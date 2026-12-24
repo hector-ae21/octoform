@@ -12,6 +12,16 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const EXIT_USAGE_ERROR = 2;
 const EXIT_FAILED = 5;
 
+/** The major version `engines` declares. npm only warns when it is not met. */
+const MINIMUM_NODE_MAJOR = 22;
+
+if (Number(process.versions.node.split('.')[0]) < MINIMUM_NODE_MAJOR) {
+  console.error(
+    `octoform requires Node.js ${MINIMUM_NODE_MAJOR} or newer. This is Node.js ${process.versions.node}.`,
+  );
+  process.exit(EXIT_USAGE_ERROR);
+}
+
 /**
  * Refuse to run a build that is older than the source it was built from.
  *

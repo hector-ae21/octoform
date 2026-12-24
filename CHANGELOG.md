@@ -20,6 +20,9 @@ a zero major means. Security fixes are always a patch bump. See
 
 ### Changed
 
+- **Breaking:** Node.js 22 or newer is required, since Node.js 20 reached end of
+  life. On an older version the `octoform` command says so and exits with status
+  `2`.
 - `@octokit/rest` is updated to version 22. The REST API version sent is the
   same, `2022-11-28`.
 - The GitHub API register tells planned work from work nobody promised. An

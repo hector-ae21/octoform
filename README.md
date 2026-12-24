@@ -4,7 +4,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/hector-ae21/octoform/ci.yml?branch=v0.x&logo=github&label=CI)](https://github.com/hector-ae21/octoform/actions/workflows/ci.yml)
 [![Documentation](https://img.shields.io/badge/docs-versioned-59d5e0)](https://hector-ae21.github.io/octoform-docs/0.5/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-20%20%7C%2022%20%7C%2024-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/en/about/previous-releases)
+[![Node.js](https://img.shields.io/badge/Node.js-22%20%7C%2024%20%7C%2026-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/en/about/previous-releases)
 
 Declarative governance for GitHub organizations and repositories. Describe the
 state you intend, review a deterministic plan, and apply only the changes you
@@ -72,7 +72,7 @@ Install the scoped package globally; the executable remains `octoform`:
 
 `npm install --global @hector21/octoform`
 
-Node.js 20 or newer is required. Node.js 20, 22, and 24 are tested.
+Node.js 22 or newer is required. Node.js 22, 24, and 26 are tested.
 
 ## Safe quick start
 
