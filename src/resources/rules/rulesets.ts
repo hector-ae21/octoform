@@ -161,6 +161,17 @@ const MERGE_QUEUE_PARAMETERS: readonly (keyof MergeQueueRule)[] = [
   'check_response_timeout_minutes',
 ];
 
+/** What GitHub gives a merge queue created without choosing. */
+const MERGE_QUEUE_DEFAULTS: Required<MergeQueueRule> = {
+  merge_method: 'MERGE',
+  grouping_strategy: 'ALLGREEN',
+  max_entries_to_build: 5,
+  max_entries_to_merge: 5,
+  min_entries_to_merge: 1,
+  min_entries_to_merge_wait_minutes: 5,
+  check_response_timeout_minutes: 60,
+};
+
 const COPILOT_PARAMETERS = ['review_draft_pull_requests', 'review_on_push'] as const;
 
 /** The parameters among `names` that are there. */
@@ -493,6 +504,13 @@ export function rulesFor(
   for (const key of RULE_KEYS) {
     const declared = (policy as RuleSettings)[key];
     if (declared !== undefined) Object.assign(settings, { [key]: declared });
+  }
+  /** GitHub takes all of these together, so those not declared keep what is stored. */
+  if (policy.merge_queue) {
+    settings.merge_queue = {
+      ...(existing?.rules.merge_queue ?? MERGE_QUEUE_DEFAULTS),
+      ...policy.merge_queue,
+    };
   }
 
   const rules: RawRule[] = [];

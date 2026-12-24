@@ -1,17 +1,39 @@
 /** The files a repository is seeded with. */
 
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { attempt } from '../outcomes.js';
 import { probe } from '../reads.js';
-import type { ChangeProposal, FilePolicy, ResourceAdapter } from '../../types/index.js';
+import type { ChangeProposal, FilePolicy, ResourceAdapter, SeedFile } from '../../types/index.js';
 
 interface Observed {
   files: Record<string, boolean>;
+  seedFiles?: Record<string, SeedFile>;
 }
 
-interface Payload {
+interface Payload extends SeedFile {
   file: FilePolicy;
+}
+
+/** How many characters of a digest are shown. */
+const SHOWN_DIGEST = 12;
+
+/**
+ * Read as bytes. Decoding to a string first and encoding it back replaces every
+ * byte that is not valid UTF-8, which quietly corrupts anything that is not
+ * text — an icon, a font, a signature.
+ *
+ * @returns The content and what identifies it, or nothing when unreadable.
+ */
+function readSeed(path: string): (SeedFile & { content: Buffer }) | undefined {
+  try {
+    const content = readFileSync(path);
+    const sha256 = createHash('sha256').update(content).digest('hex');
+    return { content, size: content.length, sha256 };
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -30,12 +52,17 @@ export const files: ResourceAdapter<'repository', FilePolicy[], Observed, Payloa
       requires: 'default_branch.name',
       because: 'it writes to the default branch, which was not renamed',
     },
+    {
+      dependent: 'files.',
+      requires: 'ensure_branches.',
+      because: 'it writes to a branch that was not created',
+    },
   ],
 
   declared: (policy) => (policy.files?.length ? policy.files : undefined),
 
   observe: {
-    parts: ['files'],
+    parts: ['files', 'seedFiles'],
     async read({ octokit, owner, repo }, declared) {
       const entries = await Promise.all(
         declared.map(async (file) => {
@@ -54,16 +81,24 @@ export const files: ResourceAdapter<'repository', FilePolicy[], Observed, Payloa
           return [file.path, exists] as const;
         }),
       );
+      const seedFiles: Record<string, SeedFile> = {};
+      for (const [index, file] of declared.entries()) {
+        if (entries[index]?.[1] !== false) continue;
+        const seed = readSeed(file.from);
+        if (seed) seedFiles[file.from] = { size: seed.size, sha256: seed.sha256 };
+      }
       return {
         files: entries.every(([, exists]) => exists !== UNREADABLE)
           ? Object.fromEntries(entries as Array<readonly [string, boolean]>)
           : UNREADABLE,
+        ...(Object.keys(seedFiles).length > 0 ? { seedFiles } : {}),
       };
     },
   },
 
   plan({ declared: wanted, observed }) {
     const existing = observed.files;
+    const seeds = observed.seedFiles === UNREADABLE ? {} : (observed.seedFiles ?? {});
     const changes: Array<ChangeProposal<Payload>> = [];
     for (const declared of wanted) {
       const key = `files.${declared.path}`;
@@ -78,11 +113,25 @@ export const files: ResourceAdapter<'repository', FilePolicy[], Observed, Payloa
       }
       if (existing[declared.path]) continue;
 
+      const seed = seeds[declared.from];
+      if (!seed) {
+        changes.push({
+          key,
+          from: null,
+          to: `seed from ${declared.from}`,
+          blocked: `cannot read local file ${declared.from}`,
+        });
+        continue;
+      }
+      const size = `${seed.size} ${seed.size === 1 ? 'byte' : 'bytes'}`;
       changes.push({
         key,
         from: null,
-        to: `seed from ${declared.from}`,
-        payload: { file: declared },
+        to: `seed from ${declared.from} (${size}, sha256 ${seed.sha256.slice(0, SHOWN_DIGEST)})`,
+        payload: { file: declared, size: seed.size, sha256: seed.sha256 },
+        ...(declared.branch === undefined
+          ? {}
+          : { waitsFor: [`ensure_branches.${declared.branch}`] }),
       });
     }
 
@@ -96,23 +145,19 @@ export const files: ResourceAdapter<'repository', FilePolicy[], Observed, Payloa
         await attempt(change, async () => {
           const payload = change.payload;
           if (!payload) throw new Error('no file to seed');
-          /**
-           * Read as bytes. Decoding to a string first and encoding it back
-           * replaces every byte that is not valid UTF-8, which quietly corrupts
-           * anything that is not text — an icon, a font, a signature.
-           */
-          let content: Buffer;
-          try {
-            content = readFileSync(payload.file.from);
-          } catch {
-            throw new Error(`cannot read local file ${payload.file.from}`);
+          const seed = readSeed(payload.file.from);
+          if (!seed) throw new Error(`cannot read local file ${payload.file.from}`);
+          if (seed.sha256 !== payload.sha256) {
+            throw new Error(
+              `${payload.file.from} changed after this change was planned, so it was not written`,
+            );
           }
           await octokit.request('PUT /repos/{owner}/{repo}/contents/{path}', {
             owner,
             repo: repo,
             path: payload.file.path,
             message: payload.file.message ?? `chore: add ${payload.file.path}`,
-            content: content.toString('base64'),
+            content: seed.content.toString('base64'),
             ...(payload.file.branch === undefined ? {} : { branch: payload.file.branch }),
           });
         }),

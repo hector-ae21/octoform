@@ -4,6 +4,7 @@
  */
 
 import { DEFAULT_CONCURRENCY, mapWithConcurrency } from '../core/concurrency.js';
+import { nameKey } from '../core/names.js';
 import {
   blockedByPrerequisite,
   orderByDependency,
@@ -43,7 +44,7 @@ export async function observeResources<S extends ResourceScope>(
   const parts: Record<string, unknown> = {};
   let asked = false;
   for (const adapter of registry.scopes[scope]) {
-    const read = await adapter.prepare(policy)?.observe(context);
+    const read = await adapter.prepare(policy)?.observe({ ...context, earlier: parts });
     if (read === undefined) continue;
     Object.assign(parts, read);
     asked = true;
@@ -116,12 +117,36 @@ export function planResources<S extends ResourceScope>(
   });
 
   const planned = new Set(changes.map((change) => change.id));
-  return withPrerequisites(changes, registry.requires).map((change) => {
+  const linked = withPrerequisites(changes, registry.requires).map((change) => {
     const own = (waits.get(change.id) ?? []).filter((id) => planned.has(id));
     return own.length === 0
       ? change
       : { ...change, prerequisites: [...new Set([...change.prerequisites, ...own])] };
   });
+  return scope === 'organization' ? blockedByRefusals(linked) : linked;
+}
+
+/**
+ * The change, blocked when something it waits for is a creation that planning
+ * blocked. A change that is blocked already keeps its own reason.
+ */
+function refusedWith(change: Change, waited: readonly Change[]): Change {
+  if (change.blocked !== undefined) return change;
+  const refused = waited.find(
+    (other) => other.blocked !== undefined && other.operation === 'create',
+  );
+  if (refused === undefined) return change;
+  return { ...change, blocked: `it waits for ${refused.key}, which is blocked` };
+}
+
+/** {@link refusedWith} over the changes of one organization, each after what it waits for. */
+function blockedByRefusals(changes: readonly Change[]): Change[] {
+  const settled = new Map(changes.map((change) => [change.id, change]));
+  for (const change of orderByDependency(changes)) {
+    const waited = change.prerequisites.flatMap((id) => settled.get(id) ?? []);
+    settled.set(change.id, refusedWith(change, waited));
+  }
+  return changes.map((change) => settled.get(change.id) ?? change);
 }
 
 /**
@@ -245,9 +270,10 @@ export async function applyResources<S extends ResourceScope>(
  * with other repositories and those that stay in their repository's own run.
  *
  * A change is shared only when its family has an owner-wide step, it waits for
- * nothing and nothing in its repository waits for it: lifting any other out of
- * its repository would let it be sent to a repository that is still archived,
- * or let a repository be archived over a change that failed.
+ * no change of a repository and nothing in its repository waits for it: lifting
+ * any other out of its repository would let it be sent to a repository that is
+ * still archived, or let a repository be archived over a change that failed.
+ * The organization is applied before either, so waiting for it is no obstacle.
  */
 export function separateShared(
   registry: ResourceRegistry,
@@ -268,7 +294,7 @@ export function separateShared(
     for (const change of group) {
       const free =
         sharing.some((adapter) => claims(adapter.keys, change.key)) &&
-        change.prerequisites.length === 0 &&
+        change.prerequisites.every((id) => id.startsWith(`${change.owner}#`)) &&
         !waitedFor.has(change.id);
       (free ? shared : sequential).push(change);
     }
@@ -370,7 +396,13 @@ export async function applyOwner(
     registry,
     changes.filter((change) => change.repo !== undefined),
   );
-  const sharedResults = await applyAcrossRepositories(registry, context, shared);
+  const stopped: AppliedChange[] = [];
+  const ready = shared.filter((change) => {
+    const reason = blockedByPrerequisite(change, failed, registry.requires);
+    if (reason !== undefined) stopped.push({ ...change, outcome: 'blocked', error: reason });
+    return reason === undefined;
+  });
+  const sharedResults = await applyAcrossRepositories(registry, context, ready);
 
   const repositoryResults = await mapWithConcurrency(
     groupByRepo(sequential),
@@ -381,6 +413,7 @@ export async function applyOwner(
 
   return oneOutcomeEach(changes, [
     ...organizationResults,
+    ...stopped,
     ...sharedResults,
     ...repositoryResults.flat(),
   ]);
@@ -404,7 +437,8 @@ async function attemptStage(
  *
  * A rule whose `requires` starts with `organization.` is such an edge. Where
  * both of its sides end with `.`, a change waits for the organization change of
- * the same name.
+ * the same name. A change that waits for a creation planning blocked is blocked
+ * too.
  *
  * @returns The repository changes, unchanged where nothing is planned to wait
  *   for.
@@ -415,11 +449,18 @@ export function linkToOrganization(
   repository: readonly Change[],
 ): Change[] {
   const rules = registry.requires.filter((rule) => rule.requires.startsWith('organization.'));
-  const byKey = new Map(organization.map((change) => [change.key, change.id]));
+  const byKey = new Map(organization.map((change) => [nameKey(change.key), change]));
   return repository.map((change) => {
-    const waited = rules.flatMap((rule) => byKey.get(requiredKey(rule, change.key) ?? '') ?? []);
+    const waited = rules.flatMap((rule) => {
+      const found = byKey.get(nameKey(requiredKey(rule, change.key) ?? ''));
+      return found !== undefined && (rule.applies?.(found) ?? true) ? [found] : [];
+    });
     if (waited.length === 0) return change;
-    return { ...change, prerequisites: [...new Set([...change.prerequisites, ...waited])] };
+    const ids = waited.map((other) => other.id);
+    return refusedWith(
+      { ...change, prerequisites: [...new Set([...change.prerequisites, ...ids])] },
+      waited,
+    );
   });
 }
 

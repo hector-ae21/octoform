@@ -14,6 +14,7 @@ import { readRuleset } from '../resources/rules/rulesets.js';
 import { canonicalLevel, readLevel } from '../resources/access/levels.js';
 import { sameName } from '../core/names.js';
 import { RESOURCES } from '../resources/index.js';
+import { runningAccount } from '../resources/account.js';
 import { decodeContent } from '../resources/reads.js';
 import { readRepositorySettings } from '../resources/settings/read.js';
 import { observeResources } from '../resources/engine.js';
@@ -39,6 +40,7 @@ import type {
   PolicySet,
   RepoDetail,
   RepoState,
+  RunningAccount,
   RepoStructure,
   Resolution,
   Resolvable,
@@ -190,8 +192,22 @@ export async function getRepoDetail(
   base: RepoState,
   policy?: PolicySet,
 ): Promise<RepoDetail> {
+  const account = runningAccount(octokit, () => authenticatedLogin(octokit));
+  return readRepoDetail(octokit, owner, base, policy, account);
+}
+
+/** {@link getRepoDetail} for a run that already knows who it is authenticated as. */
+export async function readRepoDetail(
+  octokit: Octokit,
+  owner: string,
+  base: RepoState,
+  policy: PolicySet | undefined,
+  account: RunningAccount,
+): Promise<RepoDetail> {
   const read = await readRepositorySettings(octokit, owner, base, policy);
-  const structure = policy ? await getRepoStructure(octokit, owner, base, policy) : undefined;
+  const structure = policy
+    ? await getRepoStructure(octokit, owner, base, policy, account)
+    : undefined;
 
   return { ...base, ...read, ...(structure ? { structure } : {}) };
 }
@@ -275,8 +291,14 @@ async function getRepoStructure(
   owner: string,
   base: RepoState,
   policy: PolicySet,
+  account: RunningAccount,
 ): Promise<RepoStructure | undefined> {
-  return observeResources(RESOURCES, 'repository', policy, { octokit, owner, repo: base });
+  return observeResources(RESOURCES, 'repository', policy, {
+    octokit,
+    owner,
+    repo: base,
+    account,
+  });
 }
 
 /**

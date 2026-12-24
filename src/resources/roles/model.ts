@@ -16,7 +16,7 @@
  */
 
 import type { ExistingRole, RoleHolders } from '../../types/index.js';
-import { includesName } from '../../core/names.js';
+import { entryNamed, includesName } from '../../core/names.js';
 
 /** A role as GitHub returns it, reduced to what octoform compares. */
 export function readRole(raw: {
@@ -75,6 +75,38 @@ export function holderProblems(
   }
 
   return problems;
+}
+
+/**
+ * Whether taking a role away from some teams takes it from the running account.
+ *
+ * Only an account that holds the role through teams alone can lose it this way,
+ * and an organization owner loses nothing with a role.
+ *
+ * @param role - The role as observed.
+ * @param actor - The login this run is authenticated as.
+ * @param lost - The teams this change takes the role from.
+ * @param gone - Every team the run takes the role from, `lost` included.
+ * @returns `needed` when it does, `unread` when that could not be told, and
+ *   nothing when the account keeps the role or never depended on those teams.
+ */
+export function roleReach(
+  role: ExistingRole,
+  actor: string,
+  lost: readonly string[],
+  gone: readonly string[],
+): 'needed' | 'unread' | undefined {
+  if (role.actorOwner === true || !includesName(role.indirect ?? [], actor)) return undefined;
+  const member = (slug: string): boolean | undefined => entryNamed(role.actorTeams, slug)?.[1];
+  const teams = role.teams ?? [];
+  const taken = teams.filter((slug) => includesName(lost, slug));
+  const staying = teams.filter((slug) => !includesName(gone, slug));
+  if (taken.every((slug) => member(slug) === false)) return undefined;
+  if (staying.some((slug) => member(slug) === true)) return undefined;
+  return staying.every((slug) => member(slug) === false) &&
+    taken.some((slug) => member(slug) === true)
+    ? 'needed'
+    : 'unread';
 }
 
 /** Who holds a role, in one line, for the report. */

@@ -26,6 +26,8 @@ import type {
 interface Declared {
   branch_protection?: BranchProtectionPolicy[];
   rulesets?: RulesetPolicy[];
+  /** The branches the same policy ensures exist. */
+  ensured: string[];
 }
 
 type Observed = Pick<RepoStructure, 'rulesets' | 'resolved' | 'branchProtection'>;
@@ -43,6 +45,11 @@ export const protection: ResourceAdapter<'repository', Declared, Observed, Paylo
       requires: 'default_branch.name',
       because: 'it targets branches by name and the default branch was not renamed',
     },
+    {
+      dependent: 'branch_protection.',
+      requires: 'ensure_branches.',
+      because: 'it protects a branch that was not created',
+    },
   ],
 
   declared(policy) {
@@ -51,6 +58,7 @@ export const protection: ResourceAdapter<'repository', Declared, Observed, Paylo
     return {
       ...(branch_protection?.length ? { branch_protection } : {}),
       ...(rulesets?.length ? { rulesets } : {}),
+      ensured: policy.ensure_branches ?? [],
     };
   },
 
@@ -95,6 +103,7 @@ export const protection: ResourceAdapter<'repository', Declared, Observed, Paylo
       planBranchProtection(
         declared.branch_protection,
         readable(observed.branchProtection),
+        declared.ensured,
         changes,
       );
     }

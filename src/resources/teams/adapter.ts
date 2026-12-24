@@ -4,17 +4,25 @@
  */
 
 import { UNREADABLE } from '../../config/sentinels.js';
-import { entryNamed } from '../../core/names.js';
+import { entryNamed, includesName } from '../../core/names.js';
 import { drafted } from '../drafts.js';
 import { attempt } from '../outcomes.js';
 import { planTeams } from './plan.js';
-import { readTeamMembers, readTeams } from './read.js';
-import type { ExistingTeam, OrganizationPolicy, ResourceAdapter } from '../../types/index.js';
+import { readOwners, readTeamMembers, readTeams } from './read.js';
+import type {
+  ExistingRole,
+  ExistingTeam,
+  OrganizationPolicy,
+  ResourceAdapter,
+} from '../../types/index.js';
 
 type Declared = NonNullable<OrganizationPolicy['teams']>;
 
 interface Observed {
   teams: Record<string, ExistingTeam>;
+  owners?: string[];
+  /** Read by the roles family, and used before a team is deleted. */
+  roles?: Record<string, ExistingRole>;
 }
 
 interface Payload {
@@ -35,7 +43,7 @@ export const teams: ResourceAdapter<'organization', Declared, Observed, Payload>
   declared: (policy) => policy.teams || undefined,
 
   observe: {
-    parts: ['teams'],
+    parts: ['teams', 'owners', 'roles'],
     async read({ octokit, owner }, declared) {
       const found = await readTeams(octokit, owner);
       /**
@@ -44,6 +52,7 @@ export const teams: ResourceAdapter<'organization', Declared, Observed, Payload>
        * each, and a file that declares a team's name and nothing about its
        * people has not asked a question that needs answering.
        */
+      let ownerAsMember = false;
       for (const [slug, team] of Object.entries(declared)) {
         if (!team || team.membership === undefined) continue;
         /** A team about to be renamed is still found under its old slug. */
@@ -52,8 +61,17 @@ export const teams: ResourceAdapter<'organization', Declared, Observed, Payload>
           .find((entry) => entry !== undefined);
         if (held === undefined) continue;
         held.members = await readTeamMembers(octokit, owner, held.slug);
+        const maintainers = Object.entries({
+          ...held.members?.pending,
+          ...held.members?.active,
+        }).flatMap(([login, role]) => (role === 'maintainer' ? [login] : []));
+        ownerAsMember ||= (team.membership.members ?? []).some((login) =>
+          includesName(maintainers, login),
+        );
       }
-      return { teams: found ?? UNREADABLE };
+      /** Owners are reported as maintainers, so only then is it worth knowing who they are. */
+      const owners = ownerAsMember ? await readOwners(octokit, owner) : undefined;
+      return { teams: found ?? UNREADABLE, ...(owners ? { owners } : {}) };
     },
   },
 
@@ -65,7 +83,11 @@ export const teams: ResourceAdapter<'organization', Declared, Observed, Payload>
         options.ownerKind,
         existing === UNREADABLE ? undefined : existing,
         { teams: declared },
-        options.actor,
+        {
+          actor: options.actor,
+          ...(observed.owners === UNREADABLE ? {} : { owners: observed.owners }),
+          ...(observed.roles === UNREADABLE ? {} : { roles: observed.roles }),
+        },
         draft,
       ),
     );

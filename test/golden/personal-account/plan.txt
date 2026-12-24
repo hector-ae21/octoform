@@ -13,7 +13,7 @@ exit 4
     labels.bug: (unset) -> bug #ff0000
     milestones.First: (unset) -> First
     environments.production: (unset) -> reviewers: solo
-    files.LICENSE: (unset) -> seed from <dir>/seed.txt
+    files.LICENSE: (unset) -> seed from <dir>/seed.txt (7 bytes, sha256 9fea0147f50e)
 
   tool
     features.wiki: true -> false
@@ -27,7 +27,7 @@ exit 4
     labels.bug: (unset) -> bug #ff0000
     milestones.First: (unset) -> First
     environments.production: (unset) -> reviewers: solo
-    files.LICENSE: (unset) -> seed from <dir>/seed.txt
+    files.LICENSE: (unset) -> seed from <dir>/seed.txt (7 bytes, sha256 9fea0147f50e)
 
 15 not applied:
 

@@ -86,10 +86,16 @@ export function planOrganizationRulesets(
       continue;
     }
 
+    const waitsFor = [
+      ...(declared.repositories?.properties ?? []),
+      ...(declared.repositories?.exclude_properties ?? []),
+    ].map((match) => `organization.properties.${match.name}`);
+
     const current = existing.find((ruleset) => ruleset.name === declared.name);
     if (!current) {
       draft(key, null, shown, {
         risk: 'sensitive',
+        waitsFor,
         payload: {
           ruleset: declared,
           context: storeContext(declared, context.resolution, context.repository),
@@ -112,6 +118,7 @@ export function planOrganizationRulesets(
       {
         operation: 'update',
         risk: 'sensitive',
+        waitsFor,
         payload: {
           ruleset: declared,
           id: current.id,

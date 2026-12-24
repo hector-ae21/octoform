@@ -7,6 +7,19 @@ import type { OrganizationPolicy, PolicySet } from './config.js';
 import type { PlanOptions } from './plan.js';
 import type { Change, OwnerKind, RepoDetail, RepoState } from './repository.js';
 
+/**
+ * The account a run is authenticated as, asked about when an adapter has to
+ * know. Each answer is nothing when it could not be read.
+ */
+export interface RunningAccount {
+  /** Its login, nothing when the token has no user behind it. */
+  login(): Promise<string | undefined>;
+  /** Whether it owns an organization. */
+  isOwner(org: string): Promise<boolean | undefined>;
+  /** Whether it is an active member of a team, child teams included. */
+  isMember(org: string, slug: string): Promise<boolean | undefined>;
+}
+
 /** What each scope hands to an adapter at every step. */
 export interface ResourceScopes {
   repository: {
@@ -14,7 +27,7 @@ export interface ResourceScopes {
     /** The repository as observed, without what the adapter observes itself. */
     target: RepoDetail;
     options: PlanOptions;
-    read: { octokit: Octokit; owner: string; repo: RepoState };
+    read: { octokit: Octokit; owner: string; repo: RepoState; account?: RunningAccount };
     write: {
       octokit: Octokit;
       owner: string;
@@ -28,7 +41,13 @@ export interface ResourceScopes {
     policy: OrganizationPolicy;
     target: { owner: string };
     options: { ownerKind: OwnerKind; actor?: string };
-    read: { octokit: Octokit; owner: string };
+    read: {
+      octokit: Octokit;
+      owner: string;
+      account?: RunningAccount;
+      /** The parts the families before this one have read. */
+      earlier?: Readonly<Record<string, unknown>>;
+    };
     write: { octokit: Octokit; owner: string };
   };
 }
@@ -102,6 +121,11 @@ export interface DependencyRule {
   requires: string;
   /** Why, phrased to be read as the blocked reason when the prerequisite fails. */
   because: string;
+  /**
+   * For a rule about an organization change, whether the dependent change has
+   * to wait for this one. It always does when this is absent.
+   */
+  applies?: (required: Change) => boolean;
 }
 
 /** One resource family. */

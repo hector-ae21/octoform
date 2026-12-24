@@ -9,6 +9,7 @@ import type {
   ChangeProposal,
   PlanOptions,
   RepoStructure,
+  TeamReach,
 } from '../../types/index.js';
 
 export function planCollaborators(
@@ -135,9 +136,41 @@ export function planCollaborators(
   }
 }
 
+/**
+ * The declared teams this run takes admin access from: those whose level gives
+ * it and that are removed or set to another one.
+ *
+ * @param admins - The slugs of the teams whose level gives admin access.
+ */
+export function teamsCostingReach(
+  declared: NonNullable<AccessPolicy['teams']>,
+  current: NonNullable<RepoStructure['teamAccess']>,
+  admins: readonly string[],
+): string[] {
+  return Object.entries(declared).flatMap(([name, wanted]) => {
+    const [slug, held] = entryNamed(current, name) ?? [];
+    if (slug === undefined || !isManaged(wanted) || !admins.includes(slug)) return [];
+    return typeof held !== 'string' || sameLevel(held, wanted) || canonicalLevel(wanted) === 'admin'
+      ? []
+      : [slug];
+  });
+}
+
+/** Why a team is left as it is, when the running account may depend on it. */
+function reachProblem(actor: string | undefined, reach: TeamReach | undefined): string | undefined {
+  if (actor === undefined) {
+    return 'the account this run is authenticated as is unknown, so no team has admin access removed or lowered';
+  }
+  if (reach === 'spare') return undefined;
+  return reach === 'needed'
+    ? 'the account octoform is authenticated as is a member of this team, is not an organization owner and has no other admin access, so removing or lowering the team could lock the run out of the repository'
+    : 'could not read whether the account octoform is authenticated as depends on this team for admin access, so it is neither removed nor lowered';
+}
+
 export function planTeamAccess(
   declared: NonNullable<AccessPolicy['teams']>,
   current: RepoStructure['teamAccess'],
+  reach: RepoStructure['teamReach'],
   options: PlanOptions,
   changes: ChangeProposal[],
 ): void {
@@ -179,11 +212,19 @@ export function planTeamAccess(
     }
     if (sameLevel(held, wanted)) continue;
 
-    changes.push({
+    const change = {
       key,
       from: held ?? null,
       to: wanted === REVOKED ? wanted : canonicalLevel(wanted),
-      payload: { slug, level: wanted },
-    });
+    };
+    /** A custom role is known to give admin only when it was observed to. */
+    const takesAdmin =
+      (held === 'admin' && canonicalLevel(wanted) !== 'admin') || reach?.[slug] !== undefined;
+    const blocked = takesAdmin ? reachProblem(options.actor, reach?.[slug]) : undefined;
+    changes.push(
+      blocked === undefined
+        ? { ...change, payload: { slug, level: wanted } }
+        : { ...change, blocked },
+    );
   }
 }

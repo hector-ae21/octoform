@@ -115,7 +115,9 @@
               "owner": "acme",
               "operation": "create",
               "risk": "sensitive",
-              "prerequisites": []
+              "prerequisites": [
+                "acme#organization.properties.tier"
+              ]
             },
             {
               "repo": "beta",
@@ -130,7 +132,9 @@
               "owner": "acme",
               "operation": "create",
               "risk": "sensitive",
-              "prerequisites": []
+              "prerequisites": [
+                "acme#organization.properties.tier"
+              ]
             },
             {
               "repo": "gamma",

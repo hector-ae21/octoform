@@ -614,7 +614,20 @@
       "access": "read",
       "capabilityIds": [
         "organization-member-inventory",
-        "organization-membership-commands"
+        "organization-membership-commands",
+        "team-membership"
+      ],
+      "permissionProfiles": [
+        "classic-read-org",
+        "organization-members-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/memberships/{username}",
+      "access": "read",
+      "capabilityIds": [
+        "organization-role-assignment",
+        "team-repository-access"
       ],
       "permissionProfiles": [
         "classic-read-org",
@@ -773,7 +786,9 @@
       "route": "GET /orgs/{org}/teams/{team_slug}/memberships/{username}",
       "access": "read",
       "capabilityIds": [
-        "team-membership"
+        "organization-role-assignment",
+        "team-membership",
+        "team-repository-access"
       ],
       "permissionProfiles": [
         "classic-admin-org",
@@ -975,7 +990,8 @@
       "route": "GET /repos/{owner}/{repo}/collaborators",
       "access": "read",
       "capabilityIds": [
-        "repository-collaborators"
+        "repository-collaborators",
+        "team-repository-access"
       ],
       "permissionProfiles": [
         "classic-repo",

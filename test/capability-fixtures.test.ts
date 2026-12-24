@@ -63,6 +63,7 @@ const STRUCTURE: RepoStructure = {
   actionsCacheStorage: { max_cache_size_gb: 10 },
   actionsVariables: [],
   files: { '.github/x.yml': true },
+  seedFiles: { '/tmp/new.yml': { size: 1, sha256: '0'.repeat(64) } },
   resolved: new Map([['user:hector', 1]]),
 };
 

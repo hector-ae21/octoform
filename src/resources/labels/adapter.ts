@@ -2,6 +2,7 @@
 
 import { UNREADABLE } from '../../config/sentinels.js';
 import { matchByName } from '../../core/collections.js';
+import { nameKey } from '../../core/names.js';
 import { attempt } from '../outcomes.js';
 import { describeLabel, labelBody, readLabel, sameLabel } from './model.js';
 import type {
@@ -77,7 +78,12 @@ export const labels: ResourceAdapter<'repository', LabelPolicy[], Observed, Payl
         continue;
       }
 
-      const found = matchByName(new Map(Object.entries(existing)), wanted.name, wanted.rename_from);
+      /** GitHub tells two labels apart without case, so a difference in case is an update. */
+      const found = matchByName(
+        new Map(Object.values(existing).map((label) => [nameKey(label.name), label])),
+        nameKey(wanted.name),
+        wanted.rename_from?.map(nameKey),
+      );
 
       if (wanted.mode === 'absent') {
         if (!found || found.renamedFrom !== undefined) continue;
@@ -108,7 +114,7 @@ export const labels: ResourceAdapter<'repository', LabelPolicy[], Observed, Payl
         ...(found.renamedFrom === undefined
           ? {}
           : {
-              warning: `renaming "${found.renamedFrom}" keeps it on every issue it already marks`,
+              warning: `renaming "${found.entry.name}" keeps it on every issue it already marks`,
             }),
       });
     }

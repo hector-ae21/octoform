@@ -20,6 +20,7 @@
   "reads": [
     "GET /orgs/acme",
     "GET /orgs/acme",
+    "GET /orgs/acme/members?role=admin&per_page=100",
     "GET /orgs/acme/organization-roles",
     "GET /orgs/acme/organization-roles/8/teams?per_page=100",
     "GET /orgs/acme/organization-roles/8/users?per_page=100",

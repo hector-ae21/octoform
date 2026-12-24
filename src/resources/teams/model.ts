@@ -185,6 +185,33 @@ export function teamProblems(
   return problems;
 }
 
+/** The slugs of every team under one, its children first and then theirs. */
+export function descendantTeams(existing: Record<string, ExistingTeam>, slug: string): string[] {
+  const found = [slug];
+  for (const parent of found) {
+    for (const team of Object.values(existing)) {
+      if (sameName(team.parent ?? '', parent) && !includesName(found, team.slug)) {
+        found.push(team.slug);
+      }
+    }
+  }
+  return found.slice(1);
+}
+
+/** The slugs of the teams this run deletes, those GitHub deletes with them included. */
+export function deletedTeams(
+  declared: Record<string, TeamPolicy | null | false | undefined>,
+  existing: Record<string, ExistingTeam> | undefined,
+): string[] {
+  return Object.entries(declared).flatMap(([slug, team]) => {
+    if (!team || team.mode !== 'absent') return [];
+    const held = [slug, ...(team.rename_from ?? [])]
+      .map((name) => entryNamed(existing, name)?.[0])
+      .find((entry) => entry !== undefined);
+    return held === undefined ? [] : [held, ...descendantTeams(existing ?? {}, held)];
+  });
+}
+
 /** A team in one line, for the report. */
 export function describeTeam(slug: string, team: TeamPolicy | ExistingTeam): string {
   const name = 'slug' in team ? team.name : teamName(slug, team);

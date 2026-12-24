@@ -80,7 +80,13 @@ export const properties: ResourceAdapter<'repository', Declared, Observed, Paylo
   scope: 'repository',
   keys: ['properties.'],
   after: [],
-  requires: [],
+  requires: [
+    {
+      dependent: 'properties.',
+      requires: 'organization.properties.',
+      because: 'it sets a property whose definition was not changed',
+    },
+  ],
 
   declared: (policy) => policy.properties || undefined,
 

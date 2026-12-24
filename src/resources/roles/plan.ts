@@ -2,14 +2,66 @@
 
 import { isManaged } from '../../config/resolve.js';
 import { entryNamed, findName, includesName, uniqueNames } from '../../core/names.js';
-import { holderProblems } from './model.js';
+import { holderProblems, roleReach } from './model.js';
+import { deletedTeams } from '../teams/model.js';
 import type { Draft } from '../drafts.js';
 import type {
+  ExistingRole,
+  ExistingTeam,
   OrganizationPolicy,
   OrganizationState,
   OwnerKind,
   RoleHolders,
 } from '../../types/index.js';
+
+/**
+ * Whether anything planned about a role would be refused because the running
+ * account depends on a team for it: revoking it from a team, or deleting one.
+ */
+export function refusedForActor(
+  role: ExistingRole,
+  actor: string,
+  holders: RoleHolders | undefined,
+  teams: NonNullable<OrganizationPolicy['teams']>,
+  existing: Record<string, ExistingTeam> | undefined,
+): boolean {
+  const deleted = deletedTeams(teams, existing);
+  const revoked = holders?.authoritative
+    ? (role.teams ?? []).filter((slug) => !includesName(holders.teams ?? [], slug))
+    : [];
+  const revocation = revoked.some(
+    (slug) => roleReach(role, actor, [slug], [...revoked, ...deleted]) !== undefined,
+  );
+  return (
+    revocation ||
+    Object.entries(teams).some(([slug, team]) => {
+      const lost = deletedTeams({ [slug]: team }, existing);
+      return lost.length > 0 && roleReach(role, actor, lost, deleted) !== undefined;
+    })
+  );
+}
+
+/**
+ * Why one authoritative revocation is refused.
+ *
+ * @param team - The team losing the role, absent when a user is.
+ * @param gone - Every team the run takes the role from.
+ */
+function revocationProblem(
+  role: ExistingRole,
+  actor: string | undefined,
+  team: string | undefined,
+  gone: readonly string[],
+): string | undefined {
+  if (actor === undefined) {
+    return 'the account this run is authenticated as is unknown, so an authoritative role is not revoked from anybody';
+  }
+  const reach = team === undefined ? undefined : roleReach(role, actor, [team], gone);
+  if (reach === undefined) return undefined;
+  return reach === 'needed'
+    ? 'the account this run is authenticated as holds the role only through teams, this one among them, and nothing that stays gives it, so it may be the permission it needs to grant it back'
+    : 'could not read whether the account this run is authenticated as depends on this team for the role, so it is not revoked';
+}
 
 /**
  * Who holds each organisation role.
@@ -56,7 +108,7 @@ export function planRoles(
       continue;
     }
 
-    const current = observed?.roles?.[role];
+    const current = entryNamed(observed?.roles, role)?.[1];
     const problems = holderProblems(wanted, actor, current?.users);
     if (problems.length > 0) {
       refuse(problems.join('; '));
@@ -98,20 +150,23 @@ export function planRoles(
 
     if (!wanted.authoritative) continue;
 
+    const revokedTeams = current.teams.filter((slug) => !includesName(wanted.teams ?? [], slug));
+    const gone = [...revokedTeams, ...deletedTeams(policy.teams ?? {}, observed.teams)];
     for (const kind of ['users', 'teams'] as const) {
       const declaredNames = kind === 'users' ? (wanted.users ?? []) : (wanted.teams ?? []);
       for (const name of kind === 'users' ? current.users : current.teams) {
         if (includesName(declaredNames, name)) continue;
+        const blocked = revocationProblem(
+          current,
+          actor,
+          kind === 'teams' ? name : undefined,
+          gone,
+        );
         draft(key(kind, name), role, null, {
           operation: 'detach',
           risk: 'sensitive',
           payload: { role: current.id, kind, name, remove: true },
-          ...(actor === undefined
-            ? {
-                blocked:
-                  'the account this run is authenticated as is unknown, so an authoritative role is not revoked from anybody',
-              }
-            : {}),
+          ...(blocked === undefined ? {} : { blocked }),
         });
       }
     }

@@ -3,7 +3,8 @@
 import type { Octokit } from '@octokit/rest';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { canonicalLevel, readLevel } from './levels.js';
-import type { ExistingInvitation } from '../../types/index.js';
+import { entryNamed } from '../../core/names.js';
+import type { ExistingInvitation, RunningAccount, TeamReach } from '../../types/index.js';
 
 /**
  * Collaborators granted access on this repository itself, by login.
@@ -79,28 +80,83 @@ export async function listInvitations(
   }
 }
 
-/** Teams with access to this repository, by slug. */
+/**
+ * What the running account would lose with each of some teams on a repository.
+ *
+ * A team matters only to a member of it who is in no other team that keeps
+ * admin, does not own the organization and holds no admin access granted
+ * directly. Each question is asked only while the ones before it leave the
+ * answer open.
+ *
+ * @param slugs - The teams this run takes admin access from.
+ * @param staying - The other teams with admin access to the repository.
+ * @param direct - The direct collaborators, when they were already read.
+ */
+export async function readTeamReach(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  slugs: readonly string[],
+  staying: readonly string[],
+  account: RunningAccount,
+  direct?: Record<string, string | typeof UNREADABLE>,
+): Promise<Record<string, TeamReach>> {
+  const actor = (await account.login()) as string;
+  let held: Promise<TeamReach> | undefined;
+  const otherwise = async (): Promise<TeamReach> => {
+    let unread = false;
+    for (const slug of staying) {
+      const member = await account.isMember(owner, slug);
+      if (member === true) return 'spare';
+      unread ||= member === undefined;
+    }
+    const owns = await account.isOwner(owner);
+    if (owns === true) return 'spare';
+    const collaborators = direct ?? (await listCollaborators(octokit, owner, repo));
+    const level = entryNamed(collaborators, actor)?.[1];
+    if (level === 'admin') return 'spare';
+    unread ||= owns === undefined || collaborators === undefined || level === UNREADABLE;
+    return unread ? 'unread' : 'needed';
+  };
+
+  const reach: Record<string, TeamReach> = {};
+  for (const slug of slugs) {
+    const member = await account.isMember(owner, slug);
+    if (member === undefined) reach[slug] = 'unread';
+    else if (!member) reach[slug] = 'spare';
+    else reach[slug] = await (held ??= otherwise());
+  }
+  return reach;
+}
+
+/**
+ * Teams with access to this repository: the level of each by slug, and the
+ * slugs of those whose level gives admin access.
+ */
 export async function listRepositoryTeams(
   octokit: Octokit,
   owner: string,
   repo: string,
-): Promise<Record<string, string | typeof UNREADABLE> | undefined> {
+): Promise<{ levels: Record<string, string | typeof UNREADABLE>; admins: string[] } | undefined> {
   try {
     const pages = await octokit.paginate('GET /repos/{owner}/{repo}/teams', {
       owner,
       repo,
       per_page: 100,
     });
-    const held: Record<string, string | typeof UNREADABLE> = {};
+    const levels: Record<string, string | typeof UNREADABLE> = {};
+    const admins: string[] = [];
     for (const entry of pages as Array<{
       slug?: string;
       permission?: string;
       permissions?: Record<string, boolean>;
     }>) {
-      if (entry.slug)
-        held[entry.slug] = readLevel(entry.permission, entry.permissions) ?? UNREADABLE;
+      if (!entry.slug) continue;
+      const level = readLevel(entry.permission, entry.permissions);
+      levels[entry.slug] = level ?? UNREADABLE;
+      if (level === 'admin' || entry.permissions?.admin === true) admins.push(entry.slug);
     }
-    return held;
+    return { levels, admins };
   } catch {
     return undefined;
   }

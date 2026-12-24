@@ -14,7 +14,7 @@ Risk: 17 normal, 6 sensitive, 0 destructive.
     labels.bug: (unset) -> bug #ff0000
     milestones.First: (unset) -> First
     [sensitive] environments.production: (unset) -> reviewers: solo
-    files.LICENSE: (unset) -> seed from <dir>/seed.txt
+    files.LICENSE: (unset) -> seed from <dir>/seed.txt (7 bytes, sha256 9fea0147f50e)
 
   tool
     features.wiki: true -> false
@@ -28,7 +28,7 @@ Risk: 17 normal, 6 sensitive, 0 destructive.
     labels.bug: (unset) -> bug #ff0000
     milestones.First: (unset) -> First
     [sensitive] environments.production: (unset) -> reviewers: solo
-    files.LICENSE: (unset) -> seed from <dir>/seed.txt
+    files.LICENSE: (unset) -> seed from <dir>/seed.txt (7 bytes, sha256 9fea0147f50e)
 
 (15 more are blocked and will not be attempted — see 'octoform plan')
 

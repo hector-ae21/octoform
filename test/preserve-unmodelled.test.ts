@@ -125,7 +125,7 @@ describe('ruleset parameters octoform does not model', () => {
         { merge_method: 'SQUASH', max_entries_to_build: 3, later_addition: 1 },
         { merge_queue: { merge_method: 'MERGE' } },
       ),
-      { merge_method: 'MERGE', later_addition: 1 },
+      { merge_method: 'MERGE', max_entries_to_build: 3, later_addition: 1 },
     );
   });
 

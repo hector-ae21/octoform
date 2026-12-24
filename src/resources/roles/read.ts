@@ -1,8 +1,17 @@
 /** Organisation roles and who holds them. */
 
 import type { Octokit } from '@octokit/rest';
+import { entryNamed } from '../../core/names.js';
 import { readRole } from './model.js';
 import type { ExistingRole } from '../../types/index.js';
+
+/**
+ * Whether a holder was given the role itself. One who has it only through a
+ * team is listed as `indirect`.
+ */
+function isHeld({ assignment }: { assignment?: string }): boolean {
+  return assignment !== 'indirect';
+}
 
 /**
  * The organization's roles, by name, and who holds each of the named ones.
@@ -36,21 +45,22 @@ export async function readOrganizationRoles(
   }
 
   for (const name of wanted) {
-    const role = roles[name];
+    const role = entryNamed(roles, name)?.[1];
     if (role === undefined) continue;
     try {
       const users = (await octokit.paginate('GET /orgs/{org}/organization-roles/{role_id}/users', {
         org,
         role_id: role.id,
         per_page: 100,
-      })) as Array<{ login?: string }>;
+      })) as Array<{ login?: string; assignment?: string }>;
       const teams = (await octokit.paginate('GET /orgs/{org}/organization-roles/{role_id}/teams', {
         org,
         role_id: role.id,
         per_page: 100,
-      })) as Array<{ slug?: string }>;
-      role.users = users.map((entry) => entry.login).filter((login): login is string => !!login);
-      role.teams = teams.map((entry) => entry.slug).filter((slug): slug is string => !!slug);
+      })) as Array<{ slug?: string; assignment?: string }>;
+      role.users = users.filter(isHeld).flatMap((entry) => entry.login || []);
+      role.teams = teams.filter(isHeld).flatMap((entry) => entry.slug || []);
+      role.indirect = users.filter((entry) => !isHeld(entry)).flatMap((entry) => entry.login || []);
     } catch {
       /** Left absent rather than empty, so nobody is granted a role they hold. */
     }

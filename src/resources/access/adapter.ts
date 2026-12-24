@@ -1,11 +1,12 @@
 /** Who may work on a repository. */
 
 import { UNREADABLE } from '../../config/sentinels.js';
+import { sameName } from '../../core/names.js';
 import { REVOKED } from './levels.js';
 import { attempt } from '../outcomes.js';
 import { sendCollaborator, sendTeam } from './apply.js';
-import { planCollaborators, planTeamAccess } from './plan.js';
-import { listCollaborators, listInvitations, listRepositoryTeams } from './read.js';
+import { planCollaborators, planTeamAccess, teamsCostingReach } from './plan.js';
+import { listCollaborators, listInvitations, listRepositoryTeams, readTeamReach } from './read.js';
 import type { AccessPayload } from './apply.js';
 import type {
   AccessPolicy,
@@ -13,9 +14,10 @@ import type {
   Observation,
   RepoStructure,
   ResourceAdapter,
+  RunningAccount,
 } from '../../types/index.js';
 
-type Observed = Pick<RepoStructure, 'collaborators' | 'invitations' | 'teamAccess'>;
+type Observed = Pick<RepoStructure, 'collaborators' | 'invitations' | 'teamAccess' | 'teamReach'>;
 
 /**
  * Who may work on the repository.
@@ -31,20 +33,46 @@ export const access: ResourceAdapter<'repository', AccessPolicy, Observed, Acces
   scope: 'repository',
   keys: ['access.'],
   after: [],
-  requires: [],
+  requires: [
+    {
+      dependent: 'access.teams.',
+      requires: 'organization.teams.',
+      because: 'it grants access to a team that was not created or renamed',
+      applies: (team) => {
+        const current = (team.payload as { team?: string } | undefined)?.team;
+        return (
+          team.operation === 'create' ||
+          (current !== undefined && !sameName(team.key, `organization.teams.${current}`))
+        );
+      },
+    },
+  ],
 
   declared: (policy) => (policy.access?.users || policy.access?.teams ? policy.access : undefined),
 
   observe: {
-    parts: ['collaborators', 'invitations', 'teamAccess'],
-    async read({ octokit, owner, repo }, declared) {
+    parts: ['collaborators', 'invitations', 'teamAccess', 'teamReach'],
+    async read({ octokit, owner, repo, account }, declared) {
       const observed: Observation<Observed> = {};
       if (declared.users) {
         observed.collaborators = (await listCollaborators(octokit, owner, repo.name)) ?? UNREADABLE;
         observed.invitations = (await listInvitations(octokit, owner, repo.name)) ?? UNREADABLE;
       }
       if (declared.teams) {
-        observed.teamAccess = (await listRepositoryTeams(octokit, owner, repo.name)) ?? UNREADABLE;
+        const teams = await listRepositoryTeams(octokit, owner, repo.name);
+        observed.teamAccess = teams?.levels ?? UNREADABLE;
+        const slugs = teams ? teamsCostingReach(declared.teams, teams.levels, teams.admins) : [];
+        if (teams && slugs.length > 0 && (await account?.login()) !== undefined) {
+          observed.teamReach = await readTeamReach(
+            octokit,
+            owner,
+            repo.name,
+            slugs,
+            teams.admins.filter((slug) => !slugs.includes(slug)),
+            account as RunningAccount,
+            observed.collaborators === UNREADABLE ? undefined : observed.collaborators,
+          );
+        }
       }
       return observed;
     },
@@ -64,7 +92,13 @@ export const access: ResourceAdapter<'repository', AccessPolicy, Observed, Acces
       );
     }
     if (declared.teams) {
-      planTeamAccess(declared.teams, readable(observed.teamAccess), options, changes);
+      planTeamAccess(
+        declared.teams,
+        readable(observed.teamAccess),
+        readable(observed.teamReach),
+        options,
+        changes,
+      );
     }
     return (changes as Array<ChangeProposal<AccessPayload>>).map((change) => ({
       ...change,

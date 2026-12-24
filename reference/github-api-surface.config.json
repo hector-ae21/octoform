@@ -1082,6 +1082,7 @@
         "DELETE /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}"
       ],
       "0.6.0": [
+        "GET /orgs/{org}/memberships/{username}",
         "GET /repos/{owner}/{repo}/actions/permissions",
         "GET /repos/{owner}/{repo}/actions/permissions/selected-actions",
         "GET /repos/{owner}/{repo}/actions/permissions/workflow",

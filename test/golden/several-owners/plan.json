@@ -106,7 +106,9 @@
               "owner": "globex",
               "operation": "create",
               "risk": "sensitive",
-              "prerequisites": []
+              "prerequisites": [
+                "globex#organization.properties.tier"
+              ]
             },
             {
               "repo": "gamma",
@@ -132,7 +134,9 @@
               "owner": "globex",
               "operation": "create",
               "risk": "sensitive",
-              "prerequisites": []
+              "prerequisites": [
+                "globex#organization.properties.tier"
+              ]
             }
           ],
           "blocked": [],

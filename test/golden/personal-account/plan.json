@@ -170,12 +170,14 @@
               "repo": "finished",
               "key": "files.LICENSE",
               "from": null,
-              "to": "seed from <dir>/seed.txt",
+              "to": "seed from <dir>/seed.txt (7 bytes, sha256 9fea0147f50e)",
               "payload": {
                 "file": {
                   "path": "LICENSE",
                   "from": "<dir>/seed.txt"
-                }
+                },
+                "size": 7,
+                "sha256": "9fea0147f50e2793f7bfd3bee61b188794abedd21c2d5e6ee1ad12f94499e2cd"
               },
               "id": "solo/finished#files.LICENSE",
               "owner": "solo",
@@ -343,12 +345,14 @@
               "repo": "tool",
               "key": "files.LICENSE",
               "from": null,
-              "to": "seed from <dir>/seed.txt",
+              "to": "seed from <dir>/seed.txt (7 bytes, sha256 9fea0147f50e)",
               "payload": {
                 "file": {
                   "path": "LICENSE",
                   "from": "<dir>/seed.txt"
-                }
+                },
+                "size": 7,
+                "sha256": "9fea0147f50e2793f7bfd3bee61b188794abedd21c2d5e6ee1ad12f94499e2cd"
               },
               "id": "solo/tool#files.LICENSE",
               "owner": "solo",
@@ -437,7 +441,9 @@
               "owner": "solo",
               "operation": "attach",
               "risk": "sensitive",
-              "prerequisites": []
+              "prerequisites": [
+                "solo#organization.teams.core"
+              ]
             },
             {
               "repo": "finished",
@@ -449,7 +455,9 @@
               "owner": "solo",
               "operation": "create",
               "risk": "sensitive",
-              "prerequisites": []
+              "prerequisites": [
+                "solo#organization.properties.kind"
+              ]
             },
             {
               "repo": "finished",
@@ -504,7 +512,9 @@
               "owner": "solo",
               "operation": "attach",
               "risk": "sensitive",
-              "prerequisites": []
+              "prerequisites": [
+                "solo#organization.teams.core"
+              ]
             },
             {
               "repo": "tool",
@@ -516,7 +526,9 @@
               "owner": "solo",
               "operation": "create",
               "risk": "sensitive",
-              "prerequisites": []
+              "prerequisites": [
+                "solo#organization.properties.kind"
+              ]
             },
             {
               "repo": "tool",
