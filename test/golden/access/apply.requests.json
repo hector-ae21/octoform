@@ -1,0 +1,28 @@
+{
+  "writes": [
+    "PUT /repos/acme/alpha/collaborators/newcomer {\"permission\":\"push\"}",
+    "PUT /repos/acme/alpha/collaborators/guest {\"permission\":\"pull\"}",
+    "PUT /repos/acme/alpha/collaborators/promoted {\"permission\":\"maintain\"}",
+    "DELETE /repos/acme/alpha/collaborators/leaving",
+    "PATCH /repos/acme/alpha/invitations/31 {\"permissions\":\"admin\"}",
+    "DELETE /repos/acme/alpha/invitations/32",
+    "PUT /orgs/acme/teams/builders/repos/acme/alpha {\"permission\":\"push\"}",
+    "PUT /orgs/acme/teams/reviewers/repos/acme/alpha {\"permission\":\"admin\"}",
+    "DELETE /orgs/acme/teams/departing/repos/acme/alpha"
+  ],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /repos/acme/alpha",
+    "GET /repos/acme/alpha/automated-security-fixes",
+    "GET /repos/acme/alpha/code-scanning/default-setup",
+    "GET /repos/acme/alpha/collaborators?affiliation=direct&per_page=100",
+    "GET /repos/acme/alpha/immutable-releases",
+    "GET /repos/acme/alpha/invitations?per_page=100",
+    "GET /repos/acme/alpha/private-vulnerability-reporting",
+    "GET /repos/acme/alpha/teams?per_page=100",
+    "GET /repos/acme/alpha/vulnerability-alerts",
+    "GET /user",
+    "GET /user"
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "exit": 2,
+  "document": null,
+  "stderr": "files[].from \"absent.txt\" cannot be read (<dir>/absent.txt). A seed file is read at apply time, so a missing one would fail against every repository it was declared for.\n"
+}

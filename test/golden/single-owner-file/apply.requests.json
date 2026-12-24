@@ -1,0 +1,27 @@
+{
+  "writes": [
+    "PATCH /orgs/acme {\"description\":\"Governed\"}",
+    "PATCH /repos/acme/alpha {\"has_projects\":false,\"has_wiki\":true}",
+    "PATCH /repos/acme/beta {\"has_projects\":false,\"has_wiki\":false}"
+  ],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme",
+    "GET /orgs/acme/properties/values?per_page=100",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /repos/acme/alpha",
+    "GET /repos/acme/alpha/automated-security-fixes",
+    "GET /repos/acme/alpha/code-scanning/default-setup",
+    "GET /repos/acme/alpha/immutable-releases",
+    "GET /repos/acme/alpha/private-vulnerability-reporting",
+    "GET /repos/acme/alpha/vulnerability-alerts",
+    "GET /repos/acme/beta",
+    "GET /repos/acme/beta/automated-security-fixes",
+    "GET /repos/acme/beta/code-scanning/default-setup",
+    "GET /repos/acme/beta/immutable-releases",
+    "GET /repos/acme/beta/private-vulnerability-reporting",
+    "GET /repos/acme/beta/vulnerability-alerts",
+    "GET /user",
+    "GET /user"
+  ]
+}

@@ -1,0 +1,16 @@
+exit 1
+--- stdout
+4 change(s) across 2 repositories:
+
+  retiring
+    repo.archived: false -> true
+    repo.description: Old -> Last words
+
+  reviving
+    repo.archived: true -> false
+    repo.description: Old -> Back again
+
+1 archived repository skipped: dormant
+
+Nothing was changed. This command only reports.
+--- stderr

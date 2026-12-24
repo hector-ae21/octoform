@@ -1,0 +1,26 @@
+{
+  "writes": [
+    "PATCH /repos/acme/alpha/labels/bug {\"color\":\"ff0000\",\"description\":\"Broken\"}",
+    "POST /repos/acme/alpha/labels {\"name\":\"feature\",\"color\":\"00ff00\"}",
+    "PATCH /repos/acme/alpha/labels/maintenance {\"new_name\":\"chore\"}",
+    "DELETE /repos/acme/alpha/labels/obsolete",
+    "POST /repos/acme/alpha/milestones {\"title\":\"First\",\"state\":\"open\",\"description\":\"The first one\",\"due_on\":\"2030-01-31T00:00:00Z\"}",
+    "PATCH /repos/acme/alpha/milestones/1 {\"title\":\"Second\",\"state\":\"closed\"}",
+    "PATCH /repos/acme/alpha/milestones/2 {\"title\":\"Renamed\"}",
+    "DELETE /repos/acme/alpha/milestones/3"
+  ],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /repos/acme/alpha",
+    "GET /repos/acme/alpha/automated-security-fixes",
+    "GET /repos/acme/alpha/code-scanning/default-setup",
+    "GET /repos/acme/alpha/immutable-releases",
+    "GET /repos/acme/alpha/labels?per_page=100",
+    "GET /repos/acme/alpha/milestones?state=all&per_page=100",
+    "GET /repos/acme/alpha/private-vulnerability-reporting",
+    "GET /repos/acme/alpha/vulnerability-alerts",
+    "GET /user",
+    "GET /user"
+  ]
+}

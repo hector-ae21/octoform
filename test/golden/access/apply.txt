@@ -1,0 +1,30 @@
+exit 4
+--- stdout
+9 change(s) to apply:
+
+  alpha
+    access.users.newcomer: (unset) -> write
+    access.users.guest: (unset) -> read
+    access.users.promoted: read -> maintain
+    access.users.leaving: write -> none
+    access.users.pending: invited as read -> admin
+    access.users.withdrawn: invited as write -> none
+    access.teams.builders: (unset) -> write
+    access.teams.reviewers: write -> admin
+    access.teams.departing: read -> none
+
+(1 more are blocked and will not be attempted — see 'octoform plan')
+
+
+  alpha  access.users.newcomer: done
+  alpha  access.users.guest: done
+  alpha  access.users.promoted: done
+  alpha  access.users.leaving: done
+  alpha  access.users.pending: done
+  alpha  access.users.withdrawn: done
+  alpha  access.teams.builders: done
+  alpha  access.teams.reviewers: done
+  alpha  access.teams.departing: done
+
+All changes applied.
+--- stderr
