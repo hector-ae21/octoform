@@ -130,6 +130,54 @@ test('the report names no other repository and holds no token', async () => {
   assert.match(report, /1 other repositories differ/);
 });
 
+test('the report says which changes GitHub showed late', async () => {
+  const { renderReport } = await load<Report>('report.mjs');
+  const step = {
+    name: 'one',
+    changes: [],
+    blocked: [],
+    settledLate: { keys: ['features.issues', 'features.wiki'], plans: 2 },
+  };
+  const report = renderReport(
+    {
+      context: contextFor(),
+      phases: [{ id: 'create', steps: [step], duration: 1 }],
+      left: [],
+      differences: [],
+      repositories: [REPO],
+      exitCode: 0,
+    },
+    { date: '2026-01-01', version: '0.0.0' },
+  );
+  assert.match(
+    report,
+    /- GitHub took 2 more reading\(s\) to show: features\.issues, features\.wiki/,
+  );
+});
+
+test('a result with an exit status that was not expected is not called missing', async () => {
+  const { runSuite } = await load<Runner>('run.mjs');
+  const directory = await mkdtemp(join(tmpdir(), 'octoform-live-run-'));
+  try {
+    const run = await runSuite({
+      github: fakeGitHub({}),
+      cli: async () => ({ ...answer({ changes: [], blocked: [] }), status: 5 }),
+      owner: OWNER,
+      repo: REPO,
+      directory,
+      phases: [
+        {
+          id: 'create',
+          steps: () => [{ kind: 'converge', name: 'one', policy: {}, expectBlocked: [] }],
+        },
+      ],
+    });
+    assert.equal(run.phases[0]?.error, 'plan exited 5 with a result that was not expected');
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 /**
  * Run the suite against fakes where every plan has the same changes and the
  * apply of one phase fails.

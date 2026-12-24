@@ -88,10 +88,52 @@ for (const scenario of [
   });
 }
 
+test('a change GitHub shows on the second reading passes and is reported', async () => {
+  const { run, waits } = await runLive({ plan: 'team', private: false }, {}, 1);
+  assert.equal(run.exitCode, 0);
+  assert.deepEqual(waits, [5000]);
+  const [step] = run.phases[0]?.steps ?? [];
+  assert.deepEqual(step?.settledLate, { keys: step?.changes.map(({ key }) => key), plans: 1 });
+});
+
+test('a change GitHub never shows fails naming it, and is cleaned up', async () => {
+  const { run, waits, before, after } = await runLive(
+    { plan: 'team', private: false },
+    {},
+    Infinity,
+  );
+  assert.deepEqual(waits, [5000, 10000, 20000]);
+  const [phase] = run.phases;
+  const changes = phase?.steps[0]?.changes ?? [];
+  assert.ok(changes.length > 0);
+  assert.equal(
+    phase?.error,
+    `still pending: ${changes
+      .map(
+        ({ key, from, to }) =>
+          `${key}: ${JSON.stringify(from ?? null)} -> ${JSON.stringify(to ?? null)}`,
+      )
+      .join('; ')}`,
+  );
+  assert.equal(run.exitCode, 1);
+  assert.deepEqual(run.left, []);
+  assert.deepEqual(run.differences, []);
+  assertRestored(before, after);
+});
+
+/**
+ * Run the suite against the fake. After the first apply, that many readings
+ * answer with the plan made before it, as a late GitHub read would.
+ */
 async function runLive(
   account: { plan: string; private: boolean },
   failures: Record<string, number> = {},
+  staleReadings = 0,
 ) {
+  const waits: number[] = [];
+  let planned: { status: number; document: unknown } | undefined;
+  let applied = false;
+  let stale = staleReadings;
   const target = fixture('version: 1\n', { [OWNER]: organization(account) });
   target.edit((state) => {
     state.users = { admin: 1 };
@@ -114,14 +156,24 @@ async function runLive(
         },
       }),
       cli: async (args: string[]) => {
+        if (applied && args[0] === 'plan' && stale > 0) {
+          stale -= 1;
+          return planned;
+        }
         const { status, stdout } = await target.run([...args, '--format', 'json']);
-        return { status, document: JSON.parse(stdout) as unknown };
+        const answered = { status, document: JSON.parse(stdout) as unknown };
+        if (args[0] === 'apply') applied = true;
+        else if (!applied) planned = answered;
+        return answered;
+      },
+      wait: async (milliseconds: number) => {
+        waits.push(milliseconds);
       },
       owner: OWNER,
       repo: REPO,
       directory,
     });
-    return { run, before, after: target.state() };
+    return { run, waits, before, after: target.state() };
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
@@ -215,7 +267,10 @@ interface Runner {
       id: string;
       error?: string;
       skipped?: string;
-      steps: Array<{ changes: Array<{ key: string }> }>;
+      steps: Array<{
+        changes: Array<{ key: string; from?: unknown; to?: unknown }>;
+        settledLate?: { keys: string[]; plans: number };
+      }>;
     }>;
   }>;
 }

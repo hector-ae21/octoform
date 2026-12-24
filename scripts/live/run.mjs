@@ -1,20 +1,25 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { cleanup } from './cleanup.mjs';
 import { guard } from './guard.mjs';
 import { createLedger } from './ledger.mjs';
 import { PHASES } from './phases.mjs';
 import { preflight } from './preflight.mjs';
+import { describeChange } from './report.mjs';
 import { compareSnapshots, stable, takeSnapshot } from './snapshot.mjs';
 
 const ALLOW = ['--yes', '--allow-destructive'];
+const SETTLE_DELAYS = [5_000, 10_000, 20_000];
+const INTERRUPT_CHECK = 500;
 
 /**
  * Run the suite: refuse an unfit repository, snapshot the organization, run the
  * phases, clean up whatever happened, and compare with a second snapshot.
  *
  * `cli` runs octoform and answers `{ status, document }`. `interrupted` says
- * whether the operator asked to stop.
+ * whether the operator asked to stop. `wait` pauses for the given milliseconds
+ * before changes still pending after an apply are planned again.
  *
  * @returns What the report is written from.
  */
@@ -27,6 +32,7 @@ export async function runSuite({
   only,
   log = () => undefined,
   interrupted = () => false,
+  wait = (milliseconds) => pause(milliseconds, interrupted),
   phases = PHASES,
 }) {
   if (only !== undefined && !phases.some((phase) => phase.id === only)) {
@@ -36,7 +42,7 @@ export async function runSuite({
   log('Reading the organization before the run.');
   const before = await takeSnapshot(github, owner);
   const ledger = createLedger();
-  const run = { github, cli, context, ledger, directory, interrupted };
+  const run = { github, cli, context, ledger, directory, interrupted, wait };
   const results = [];
   let failed = false;
 
@@ -118,11 +124,7 @@ async function runStep(run, step, result) {
     requireExpected(unapplied, step);
   }
 
-  const again = await run.cli(['plan', '--config', config]);
-  const pending = resultOf(again, 'plan', [0, 4]);
-  if (pending.changes.length > 0) {
-    throw new Error(`still pending: ${pending.changes.map(({ key }) => key).join(', ')}`);
-  }
+  const pending = await converged(run, config, record);
   requireExpected(pending.blocked, step);
 
   const now = await readSurvivors(run.github, step.survivors ?? []);
@@ -132,6 +134,37 @@ async function runStep(run, step, result) {
   );
   if (lost.length > 0) {
     throw new Error(`did not survive: ${lost.map(([label]) => label).join(', ')}`);
+  }
+}
+
+/**
+ * The plan that shows nothing left to change. GitHub can answer a read that
+ * follows a write with the old value, so pending changes are planned again
+ * after each delay, and `record.settledLate` says when that was needed.
+ */
+async function converged(run, config, record) {
+  const plan = async () => resultOf(await run.cli(['plan', '--config', config]), 'plan', [0, 1, 4]);
+  let pending = await plan();
+  const keys = pending.changes.map(({ key }) => key);
+  let plans = 0;
+  for (const delay of SETTLE_DELAYS) {
+    if (pending.changes.length === 0 || run.interrupted()) break;
+    await run.wait(delay);
+    if (run.interrupted()) break;
+    pending = await plan();
+    plans += 1;
+  }
+  if (pending.changes.length > 0) {
+    throw new Error(`still pending: ${pending.changes.map(describeChange).join('; ')}`);
+  }
+  if (plans > 0) record.settledLate = { keys, plans };
+  return pending;
+}
+
+/** Sleep for the time given, or less once the operator asks to stop. */
+async function pause(milliseconds, interrupted) {
+  for (let left = milliseconds; left > 0 && !interrupted(); left -= INTERRUPT_CHECK) {
+    await sleep(Math.min(left, INTERRUPT_CHECK));
   }
 }
 
@@ -153,7 +186,8 @@ function resultOf({ status, document }, command, accepted) {
   const result = entry?.result;
   const problem = document.error ?? entry?.error;
   if (!result || !accepted.includes(status)) {
-    throw new Error(`${command} exited ${status}: ${problem?.message ?? 'no result'}`);
+    const reason = result ? ' with a result that was not expected' : ': no result';
+    throw new Error(`${command} exited ${status}${problem ? `: ${problem.message}` : reason}`);
   }
   if (result.errors?.length) {
     throw new Error(

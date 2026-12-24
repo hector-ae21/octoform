@@ -40,10 +40,14 @@ export function renderReport(run, { date, version, token }) {
         `- ${step.name}: ${step.changes.length} change(s), ${step.blocked.length} blocked`,
       );
       for (const change of step.changes) {
-        lines.push(`  - ${change.key}: ${value(change.from)} -> ${value(change.to)}`);
+        lines.push(`  - ${describeChange(change)}`);
       }
       for (const change of step.blocked) {
         lines.push(`  - blocked ${change.key}: ${inline(change.blocked ?? '')}`);
+      }
+      if (step.settledLate) {
+        const { keys, plans } = step.settledLate;
+        lines.push(`  - GitHub took ${plans} more reading(s) to show: ${keys.join(', ')}`);
       }
       if (step.uncompared?.length) lines.push(`  - not compared: ${step.uncompared.join(', ')}`);
     }
@@ -63,6 +67,11 @@ export function renderReport(run, { date, version, token }) {
   }
   lines.push('');
   return scrub(lines.join('\n'), others, token);
+}
+
+/** A change as `key: from -> to`, with both values as JSON. */
+export function describeChange({ key, from, to }) {
+  return `${key}: ${value(from)} -> ${value(to)}`;
 }
 
 function inline(text) {
