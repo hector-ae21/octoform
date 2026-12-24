@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { download } from './download.mjs';
 import { routePermissionData } from './permission-data.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -231,13 +232,7 @@ async function readJson(location) {
 }
 
 async function readBytes(location) {
-  if (/^https:\/\//.test(location)) {
-    const response = await fetch(location, {
-      headers: { accept: 'application/json', 'user-agent': 'octoform-contract-drift' },
-    });
-    if (!response.ok) throw new Error(`Could not read ${location}: HTTP ${response.status}`);
-    return Buffer.from(await response.arrayBuffer());
-  }
+  if (/^https:\/\//.test(location)) return download(location);
   return readFile(resolve(location));
 }
 
