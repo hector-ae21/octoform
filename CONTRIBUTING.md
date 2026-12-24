@@ -64,8 +64,10 @@ repository level.
 `npm run audit:github-api` is the only network-dependent quality command and
 requires `GITHUB_TOKEN` for read-only GraphQL introspection. The scheduled
 workflow compares GitHub's current REST contract and GraphQL mutations with the
-reviewed immutable baseline. It writes a report and fails on drift, but never
-updates the baseline, opens an issue, or calls a mutation endpoint.
+reviewed immutable baseline. On drift it writes a report, fails, and opens or
+updates one issue in this repository, which it closes once the contracts match
+again. When the comparison itself cannot run it fails without touching the
+issue. It never updates the baseline or calls a mutation it compares.
 
 ## Running the CLI locally
 
@@ -85,9 +87,10 @@ runs against `dist/`, so `npm run build` first if you have not already.)
 ```
 src/
   config/     the configuration model: types, loading, imports, precedence
-  github/     the Octokit client — the only place that calls the GitHub API
+  github/     the Octokit client: reading GitHub and carrying out changes
   core/       the diff engine (plan), pure logic, no I/O
-  commands/   what the CLI commands do, composed from the above
+  commands/   what the CLI commands do, composed from the above; the member
+              commands send their one request from here
   report/     turning a list of changes into readable output
   cli.ts      argument parsing and dispatch
   index.ts    the programmatic entry point
@@ -143,7 +146,10 @@ absolute filesystem paths, and recognizable credential material.
    visible to a user of the CLI or the library.
 6. Open a pull request against the highest `vMAJOR.x` branch — `v0.x` today,
    which is also the default branch, so the pre-filled base is already the
-   right one. There is no `develop`. An older `vMAJOR.x` branch takes
+   right one. There is no `develop`. While a version made of several changes is
+   being prepared, a `release/X.Y.Z` branch collects them instead, and one pull
+   request brings it into `vMAJOR.x`. Merging a new version there tags it and
+   publishes it. An older `vMAJOR.x` branch takes
    security fixes only; see [SECURITY.md](.github/SECURITY.md) for what that
    scheme means.
 

@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
-const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const defaultRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const root = resolve(process.argv[2] ?? defaultRoot);
 const workflowDirectory = resolve(root, '.github', 'workflows');
 const workflowNames = (await readdir(workflowDirectory))
   .filter((name) => name.endsWith('.yml') || name.endsWith('.yaml'))
@@ -49,8 +50,13 @@ for (const workflowName of workflowNames) {
     }
 
     for (const [index, step] of job.steps.entries()) {
-      if (!isObject(step) || typeof step.uses !== 'string') continue;
+      if (!isObject(step)) continue;
       const stepLabel = `${jobLabel}:step ${index + 1}`;
+      if (typeof step.run === 'string') {
+        const shell = step.shell ?? job.defaults?.run?.shell ?? workflow.defaults?.run?.shell;
+        verifyRunScript(step.run, shell, stepLabel, violations);
+      }
+      if (typeof step.uses !== 'string') continue;
       const reference = step.uses;
       if (!reference.startsWith('./') && !/@[0-9a-f]{40}$/.test(reference)) {
         violations.push(`${stepLabel}: external action must use a complete commit SHA`);
@@ -83,6 +89,18 @@ console.log(`${workflowNames.length} workflows satisfy the security and reproduc
 
 function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function verifyRunScript(script, shell, label, violations) {
+  const commands = script.replace(/^\s*#.*$/gm, '');
+  const pipe = commands.search(/(?<![|>\\])\|(?!\|)/);
+  const pipefail = commands.search(/^\s*set\s+-[a-z]*o\s+pipefail\b/m);
+  if (pipe !== -1 && shell !== 'bash' && (pipefail === -1 || pipefail > pipe)) {
+    violations.push(`${label}: pipes a command without pipefail`);
+  }
+  if (commands.includes('--generate-notes')) {
+    violations.push(`${label}: must not generate release notes; publish the CHANGELOG section`);
+  }
 }
 
 function verifyContractDriftWorkflow(workflow, label, source, violations) {
