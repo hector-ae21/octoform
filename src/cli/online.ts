@@ -53,9 +53,9 @@ interface Session {
   /** Run one owner at a time. */
   each: (command: (scope: OwnerScope) => Promise<CommandOutcome>) => Promise<number>;
   /**
-   * Check the token. A command that only reads also runs with a token that has
-   * no user behind it, whose scopes cannot be checked. A command that writes
-   * does not.
+   * Check the token. The token of an app installation passes, as the bot
+   * account of the app. A command that only reads also runs with a token whose
+   * account cannot be told. A command that writes does not.
    */
   enter: (scopes: string[], access: 'read' | 'write') => Promise<void>;
 }

@@ -19,7 +19,14 @@
  */
 
 import type { ExistingTeam, TeamMembership, TeamPolicy, TeamRole } from '../../types/index.js';
-import { entryNamed, findName, includesName, nameKey, sameName } from '../../core/names.js';
+import {
+  entryNamed,
+  findName,
+  includesName,
+  isBotLogin,
+  nameKey,
+  sameName,
+} from '../../core/names.js';
 
 /** How GitHub spells a team's notification choice. */
 const NOTIFICATIONS = {
@@ -249,7 +256,8 @@ export function declaredMembership(membership: TeamMembership): Map<string, Team
  * authoritative block that names nobody empties the team, which is what a
  * half-rendered template looks like and never what anyone means. And a run
  * that removes the account it is running as can be the last thing that account
- * is able to do to the team.
+ * is able to do to the team. The bot account of an app cannot be on a team, so
+ * it has no membership to lose.
  *
  * @param membership - The declared membership.
  * @param actor - The login the run is authenticated as, when it is known.
@@ -273,7 +281,8 @@ export function membershipProblems(membership: TeamMembership, actor?: string): 
         'an authoritative membership that names nobody would empty the team, which is not something a blank section should say',
       );
     }
-    if (actor !== undefined && named.size > 0 && !includesName(named.keys(), actor)) {
+    const isPerson = actor !== undefined && !isBotLogin(actor);
+    if (isPerson && named.size > 0 && !includesName(named.keys(), actor)) {
       problems.push(
         `it would remove "${actor}", the account this run is authenticated as, which could be the last change that account can make to this team`,
       );

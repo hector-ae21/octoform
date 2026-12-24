@@ -27,7 +27,7 @@ import { errorCode, errorExitStatus } from '../exit-status.js';
 import { TEXT_IO, complain } from '../report/io.js';
 import { readOrganizationPeople } from '../github/client.js';
 import { readInvitation, removalProblems } from '../core/members.js';
-import { findName, includesName, sameName } from '../core/names.js';
+import { findName, includesName, isBotLogin, sameName } from '../core/names.js';
 import { errorStatus } from '../transports/errors.js';
 import { printable } from '../report/format.js';
 import type {
@@ -58,13 +58,19 @@ function heldAs(people: OrganizationPeople, login: string): string {
 
 /**
  * {@link removalProblems}, and the refusal to take administrator rights from
- * anybody while the actor is unknown, since it could be the one doing it.
+ * anybody while the actor is unknown, since it could be the one doing it, or
+ * while it is the bot account of an app.
  */
 function guardRemoval(login: string, admins: readonly string[], actor?: string): string[] {
   const problems = removalProblems(login, admins, actor);
   if (actor === undefined && includesName(admins, login)) {
     problems.push(
       `"${login}" is an owner of this organization, and the account this run is authenticated as is unknown, so it may be removing itself`,
+    );
+  }
+  if (actor !== undefined && isBotLogin(actor) && includesName(admins, login)) {
+    problems.push(
+      `"${login}" is an owner of this organization, and this run is authenticated as a GitHub App, which does not remove or convert owners`,
     );
   }
   return problems;

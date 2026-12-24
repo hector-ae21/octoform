@@ -1,6 +1,8 @@
 /** The REST transport: the client, its credential, its rate limit and its pagination. */
 
 import { Octokit } from '@octokit/rest';
+import { isUserlessTokenRefusal } from './errors.js';
+import { authenticatedLogin } from './identity.js';
 import { applyResilience } from './resilience.js';
 import type { ClientOptions, ErrorCode, RateLimitStatus, TokenProvider } from '../types/index.js';
 
@@ -67,9 +69,23 @@ export function createClient(token?: string | TokenProvider, options: ClientOpti
  * every authenticated GitHub response carries it for free, so a second
  * request to ask the same question would only spend more of the budget it is
  * trying to report on.
+ *
+ * A token of an app installation has no classic scopes, so it passes when
+ * GitHub names the bot account it acts as.
+ *
+ * @throws When the token has no user and no bot account can be named for it.
  */
 export async function requireScopes(octokit: Octokit, needed: string[]): Promise<RateLimitStatus> {
-  const res = await octokit.request('GET /user');
+  let res;
+  try {
+    res = await octokit.request('GET /user');
+  } catch (error) {
+    if (!isUserlessTokenRefusal(error) || (await authenticatedLogin(octokit)) === undefined) {
+      throw error;
+    }
+    const { response } = error as { response?: { headers?: Record<string, unknown> } };
+    return rateLimitFromHeaders(response?.headers ?? {});
+  }
   const header = res.headers['x-oauth-scopes'];
 
   if (typeof header === 'string') {

@@ -105,14 +105,17 @@ Which token a command accepts depends on whether it writes:
 | --- | --- | --- |
 | `config validate`, `config migrate`, `inspect config` | none needed | none needed |
 | `plan`, `audit`, `classify`, `inspect capabilities`, `inspect members` | accepted | accepted |
-| `plan --out`, `apply`, `apply --plan` | accepted | refused |
-| `classify --apply`, `properties sync` | accepted | refused |
-| `members invite`, `members remove`, `members convert` | accepted | refused |
+| `plan --out`, `apply`, `apply --plan` | accepted | accepted |
+| `classify --apply`, `properties sync` | accepted | accepted |
+| `members invite`, `members remove`, `members convert` | accepted | accepted, except removing or converting an owner |
 
-An installation token has no user behind it. Commands that write need one, and a
-saved plan records who made it. Of a personal account, such a token shows only
-the public repositories. A classic token also has to carry the scopes a command
-asks for: `repo`, and `admin:org` or `read:org` for organization work.
+An installation token has no user behind it, so it acts as the bot account of
+its app, such as `my-app[bot]`, and a saved plan records that login: a later
+token of the same app can apply it. It can change only what the permissions of
+the installation allow. An installation that covers only some repositories of an
+account or organization does not give octoform the other private ones. A classic
+token also has to carry the scopes a command asks for: `repo`, and `admin:org`
+or `read:org` for organization work.
 
 Review every proposed and blocked operation. Apply only when the plan matches
 your intent:

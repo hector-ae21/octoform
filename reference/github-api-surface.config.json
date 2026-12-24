@@ -20,6 +20,7 @@
     },
     "scopePrefixes": [
       "/apps/{app_slug}",
+      "/installation/repositories",
       "/user",
       "/users/{username}",
       "/orgs/{org}",
@@ -1092,6 +1093,7 @@
         "DELETE /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}"
       ],
       "0.6.0": [
+        "GET /installation/repositories",
         "GET /orgs/{org}/memberships/{username}",
         "GET /repos/{owner}/{repo}/actions/permissions",
         "GET /repos/{owner}/{repo}/actions/permissions/selected-actions",
@@ -1314,6 +1316,7 @@
       "DELETE /users/{username}/packages/{package_type}/{package_name}/versions/{package_version_id} :: packages/delete-package-version-for-user",
       "DELETE /users/{username}/projectsV2/{project_number}/items/{item_id} :: projects/delete-item-for-user",
       "GET /apps/{app_slug} :: apps/get-by-slug",
+      "GET /installation/repositories :: apps/list-repos-accessible-to-installation",
       "GET /orgs/{org} :: orgs/get",
       "GET /orgs/{org}/actions/cache/usage :: actions/get-actions-cache-usage-for-org",
       "GET /orgs/{org}/actions/cache/usage-by-repository :: actions/get-actions-cache-usage-by-repo-for-org",
