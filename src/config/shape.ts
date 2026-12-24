@@ -41,6 +41,13 @@ function mapOfObjects(of: () => ObjectShape): Field {
   return { shape: { kind: 'map', of: () => ({ kind: 'object', of }) }, merge: 'merge-by-key' };
 }
 
+/** A map keyed by logins, team slugs or repository names. */
+function keyedByName(field: Field): Field {
+  return field.shape.kind === 'map'
+    ? { ...field, shape: { ...field.shape, foldsCase: true } }
+    : field;
+}
+
 const FEATURE_POLICY: ObjectShape = {
   name: 'FeaturePolicy',
   fields: {
@@ -250,7 +257,7 @@ const BRANCH_PROTECTION_POLICY: ObjectShape = {
 
 const ACCESS_POLICY: ObjectShape = {
   name: 'AccessPolicy',
-  fields: { users: mapOfScalars, teams: mapOfScalars },
+  fields: { users: keyedByName(mapOfScalars), teams: keyedByName(mapOfScalars) },
 };
 
 const LABEL_POLICY: ObjectShape = {
@@ -314,12 +321,12 @@ const POLICY_SET: ObjectShape = {
   },
 };
 
-export { POLICY_SET };
-
 const REPO_ENTRY: ObjectShape = {
   name: 'RepoEntry',
   fields: { ...POLICY_SET.fields, type: scalar },
 };
+
+export { POLICY_SET, REPO_ENTRY };
 
 const CLASSIFY_RULE_CONDITION: ObjectShape = {
   name: 'ClassifyRuleCondition',
@@ -469,7 +476,7 @@ const ORGANIZATION_POLICY: ObjectShape = {
     members: object(() => ORGANIZATION_MEMBER_POLICY),
     properties: mapOfObjects(() => PROPERTY_DEFINITION),
     rulesets: objectList(() => ORGANIZATION_RULESET_POLICY),
-    teams: mapOfObjects(() => TEAM_POLICY),
+    teams: keyedByName(mapOfObjects(() => TEAM_POLICY)),
     roles: mapOfObjects(() => ROLE_HOLDERS),
   },
 };
@@ -480,7 +487,7 @@ const OWNER_FIELDS: Readonly<Record<string, Field>> = {
   audit: object(() => AUDIT_CONFIG),
   defaults: object(() => POLICY_SET),
   types: mapOfObjects(() => POLICY_SET),
-  repos: mapOfObjects(() => REPO_ENTRY),
+  repos: keyedByName(mapOfObjects(() => REPO_ENTRY)),
   exclude: object(() => EXCLUDE_CONFIG),
 };
 
@@ -493,7 +500,7 @@ export const CONFIG: ObjectShape = {
   fields: {
     version: scalar,
     owner: scalar,
-    owners: mapOfObjects(() => OWNER_BLOCK),
+    owners: keyedByName(mapOfObjects(() => OWNER_BLOCK)),
     imports: { shape: { kind: 'scalar-list' }, merge: 'not-layered' },
     policies: mapOfObjects(() => POLICY_SET),
     ...OWNER_FIELDS,

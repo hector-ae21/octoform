@@ -262,7 +262,7 @@ test('a ruleset that differs is updated in place, carrying the id it already has
     ruleset: policy.rulesets?.[0],
     id: 7,
     existing,
-    context: { resolution: new Map(), repository: 'account/thing' },
+    context: { resolution: {}, repository: 'account/thing' },
   });
 });
 
@@ -333,13 +333,23 @@ test('a missing environment is planned with its reviewers', () => {
 
 test('an existing environment with different reviewers is corrected, not skipped', () => {
   const policy: PolicySet = { environments: [{ name: 'npm', reviewers: ['alice'] }] };
-  const state = repo({ structure: { environments: [{ name: 'npm', reviewers: ['bob'] }] } });
+  const protection = {
+    wait_timer: 0,
+    prevent_self_review: false,
+    deployment_branch_policy: null,
+  };
+  const state = repo({
+    structure: { environments: [{ name: 'npm', reviewers: ['bob'], protection }] },
+  });
   const changes = planned(state, policy, OPTIONS);
   assert.equal(changes.length, 1);
   assert.equal(changes[0]?.key, 'environments.npm');
   assert.match(String(changes[0]?.from), /bob/);
   assert.match(String(changes[0]?.to), /alice/);
-  assert.deepEqual(changes[0]?.payload, { environment: policy.environments?.[0] });
+  assert.deepEqual(changes[0]?.payload, {
+    environment: policy.environments?.[0],
+    keep: protection,
+  });
 });
 
 test('an environment guarded by a team is blocked, never read as having no reviewers', () => {

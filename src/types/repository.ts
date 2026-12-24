@@ -77,6 +77,26 @@ export interface ExistingRuleset {
    * does not manage that rule" and "octoform silently removed it".
    */
   unmodelled: unknown[];
+  /**
+   * Stored parameters of modelled rules that no policy key describes, by rule
+   * type and as GitHub returned them. Absent when there are none.
+   */
+  unmodelledParameters?: Record<string, Record<string, unknown>>;
+  /** The required status checks as stored, when any is bound to an application. */
+  checkBindings?: StoredCheck[];
+}
+
+/** A required status check, with the application that has to report it. */
+export interface StoredCheck {
+  context: string;
+  /** Absent when any application may report it. */
+  appId?: number;
+}
+
+/** Classic protection as it stands, with what a write has to send back. */
+export interface ExistingBranchProtection extends BranchProtectionSettings {
+  /** The required status checks as stored, when any is bound to an application. */
+  checkBindings?: StoredCheck[];
 }
 
 /**
@@ -94,6 +114,22 @@ export interface ExistingRuleset {
 export interface ExistingEnvironment {
   name: string;
   reviewers: string[] | typeof UNREADABLE;
+  /**
+   * The rest of what the environment enforces, which an update has to send
+   * back. An update is blocked when this is absent or `UNREADABLE`.
+   */
+  protection?: EnvironmentProtection | typeof UNREADABLE;
+}
+
+/** Environment settings no policy declares, spelled as GitHub's endpoint takes them. */
+export interface EnvironmentProtection {
+  wait_timer: number;
+  prevent_self_review: boolean;
+  /** `null` when every branch may deploy. */
+  deployment_branch_policy: {
+    protected_branches: boolean;
+    custom_branch_policies: boolean;
+  } | null;
 }
 
 /** A label as it exists on GitHub right now. */
@@ -120,9 +156,9 @@ export interface ExistingMilestone {
 /**
  * A custom property definition as the organisation holds it right now.
  *
- * Read in full even though a policy rarely states all of it, because the
- * endpoint that writes one replaces the whole definition: the fields nobody
- * declared are exactly the fields that need carrying forward.
+ * Read in full even though a policy rarely states all of it. GitHub does not
+ * document what writing a definition does with an omitted field, so the fields
+ * nobody declared are sent back with the ones that were.
  */
 export interface ExistingProperty {
   name: string;
@@ -133,6 +169,8 @@ export interface ExistingProperty {
   allowed_values: string[] | null;
   values_editable_by: PropertyEditors | null;
   require_explicit_values: boolean;
+  /** Pattern a value of a `string` property has to match. No policy key declares it. */
+  regex?: string;
   /**
    * Where the definition comes from. An organisation can see the properties
    * its enterprise defines and cannot change them, and nothing else in the
@@ -254,7 +292,7 @@ export interface RepoStructure {
    * branch that exists with no protection on it, which is a different answer
    * from the whole map being absent because a read failed.
    */
-  branchProtection?: Record<string, BranchProtectionSettings | null>;
+  branchProtection?: Record<string, ExistingBranchProtection | null>;
   /**
    * Direct collaborators by login, with the level each one holds.
    *
@@ -263,7 +301,7 @@ export interface RepoStructure {
    * reconciling against that would offer to revoke grants that were never made
    * here — GitHub would accept the request and nothing would change.
    */
-  collaborators?: Record<string, string>;
+  collaborators?: Record<string, string | typeof UNREADABLE>;
   /**
    * Invitations still waiting to be accepted, by login.
    *
@@ -273,7 +311,7 @@ export interface RepoStructure {
    */
   invitations?: Record<string, ExistingInvitation>;
   /** Teams granted access to this repository, with the level each one holds. */
-  teamAccess?: Record<string, string>;
+  teamAccess?: Record<string, string | typeof UNREADABLE>;
   /** Every label the repository has, by name. */
   labels?: Record<string, ExistingLabel>;
   /**

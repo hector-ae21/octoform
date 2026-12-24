@@ -8,21 +8,25 @@ import { labelBody, milestoneBody } from '../core/collections.js';
 import { ORGANIZATION_FIELDS } from '../core/organization.js';
 import { batchPropertyValues } from '../core/properties.js';
 import { repositoryConditions } from '../core/organization-rulesets.js';
+import { restoreContext } from '../core/identity.js';
+import { errorStatus } from './capabilities.js';
 import { deletePropertySchema, putPropertySchema, setPropertyValues } from './client.js';
 import type { RuleContext } from '../core/rulesets.js';
 import { rulesetBody } from '../core/rulesets.js';
 import type {
   AppliedChange,
   BranchProtectionPolicy,
-  BranchProtectionSettings,
+  ExistingBranchProtection,
   Change,
   EnvironmentPolicy,
+  EnvironmentProtection,
   ExistingRuleset,
   FilePolicy,
   LabelPolicy,
   MilestonePolicy,
   OrganizationRulesetPolicy,
   RulesetPolicy,
+  StoredRuleContext,
 } from '../types/index.js';
 
 export type { AppliedChange } from '../types/index.js';
@@ -117,6 +121,9 @@ const PUT_DELETE_TOGGLES: Record<string, string> = {
  * against the name the configuration actually declares. Unarchiving comes
  * before everything, and archiving after everything, because on either side of
  * those the repository accepts no writes at all.
+ *
+ * Once a rename of the repository succeeds, every later request uses the new
+ * name. The results keep the name and ids the changes were planned with.
  */
 export async function applyRepoChanges(
   octokit: Octokit,
@@ -127,6 +134,8 @@ export async function applyRepoChanges(
   const results: AppliedChange[] = [];
   const changes = orderByDependency(planned);
   const failed = new Set<string>();
+  /** The name the repository answers to now. */
+  let address = repo;
 
   /**
    * Record an outcome, remembering a failure so anything depending on it can
@@ -151,7 +160,7 @@ export async function applyRepoChanges(
 
   const archive = changes.find((change) => change.key === ARCHIVE_KEY);
   if (archive?.to === false) {
-    record(await attempt(archive, () => setArchived(octokit, owner, repo, false)));
+    record(await attempt(archive, () => setArchived(octokit, owner, address, false)));
   }
 
   const patchBody: Record<string, unknown> = {};
@@ -191,7 +200,16 @@ export async function applyRepoChanges(
 
   if (bundled.length > 0) {
     try {
-      await octokit.request('PATCH /repos/{owner}/{repo}', { owner, repo, ...patchBody });
+      const { data } = await octokit.request('PATCH /repos/{owner}/{repo}', {
+        owner,
+        repo: address,
+        ...patchBody,
+      });
+      if (typeof patchBody.name === 'string') {
+        /** GitHub may give the repository another spelling than the one asked for. */
+        const given = (data as { name?: unknown } | undefined)?.name;
+        address = typeof given === 'string' ? given : patchBody.name;
+      }
       for (const change of bundled) record({ ...change, outcome: 'applied' });
     } catch (error) {
       const message = describeError(error);
@@ -207,7 +225,7 @@ export async function applyRepoChanges(
       await attempt(topics, () =>
         octokit.request('PUT /repos/{owner}/{repo}/topics', {
           owner,
-          repo,
+          repo: address,
           names: Array.isArray(topics.to) ? (topics.to as string[]) : [],
         }),
       ),
@@ -219,7 +237,7 @@ export async function applyRepoChanges(
     if (!change || stopped(change)) continue;
     record(
       await attempt(change, () =>
-        octokit.request(`${change.to ? 'PUT' : 'DELETE'} ${path}`, { owner, repo }),
+        octokit.request(`${change.to ? 'PUT' : 'DELETE'} ${path}`, { owner, repo: address }),
       ),
     );
   }
@@ -230,7 +248,7 @@ export async function applyRepoChanges(
       await attempt(codeScanning, () =>
         octokit.request('PATCH /repos/{owner}/{repo}/code-scanning/default-setup', {
           owner,
-          repo,
+          repo: address,
           state: codeScanning.to ? 'configured' : 'not-configured',
         }),
       ),
@@ -245,7 +263,7 @@ export async function applyRepoChanges(
         if (!payload) throw new Error('no branch to rename from');
         await octokit.request('POST /repos/{owner}/{repo}/branches/{branch}/rename', {
           owner,
-          repo,
+          repo: address,
           branch: payload.from,
           new_name: payload.to,
         });
@@ -261,12 +279,12 @@ export async function applyRepoChanges(
         if (!payload?.from) throw new Error('no source branch to create from');
         const { data } = await octokit.request('GET /repos/{owner}/{repo}/git/ref/{ref}', {
           owner,
-          repo,
+          repo: address,
           ref: `heads/${payload.from}`,
         });
         await octokit.request('POST /repos/{owner}/{repo}/git/refs', {
           owner,
-          repo,
+          repo: address,
           ref: `refs/heads/${payload.branch}`,
           sha: (data as { object: { sha: string } }).object.sha,
         });
@@ -291,14 +309,14 @@ export async function applyRepoChanges(
           if (invitation !== undefined) {
             await octokit.request('DELETE /repos/{owner}/{repo}/invitations/{invitation_id}', {
               owner,
-              repo,
+              repo: address,
               invitation_id: invitation,
             });
             return;
           }
           await octokit.request('DELETE /repos/{owner}/{repo}/collaborators/{username}', {
             owner,
-            repo,
+            repo: address,
             username: login,
           });
           return;
@@ -313,7 +331,7 @@ export async function applyRepoChanges(
           const amend: string = 'PATCH /repos/{owner}/{repo}/invitations/{invitation_id}';
           await octokit.request(amend, {
             owner,
-            repo,
+            repo: address,
             invitation_id: invitation,
             permissions: invitationLevel(level),
           });
@@ -322,7 +340,7 @@ export async function applyRepoChanges(
 
         await octokit.request('PUT /repos/{owner}/{repo}/collaborators/{username}', {
           owner,
-          repo,
+          repo: address,
           username: login,
           permission: grantLevel(level),
         });
@@ -344,7 +362,7 @@ export async function applyRepoChanges(
           org: owner,
           team_slug: payload.slug,
           owner,
-          repo,
+          repo: address,
           ...(payload.level === REVOKED ? {} : { permission: grantLevel(payload.level) }),
         });
       }),
@@ -362,7 +380,7 @@ export async function applyRepoChanges(
         if (label.mode === 'absent') {
           await octokit.request('DELETE /repos/{owner}/{repo}/labels/{name}', {
             owner,
-            repo,
+            repo: address,
             name: name ?? label.name,
           });
           return;
@@ -370,13 +388,13 @@ export async function applyRepoChanges(
 
         if (name === undefined) {
           const create: string = 'POST /repos/{owner}/{repo}/labels';
-          await octokit.request(create, { owner, repo, ...labelBody(label) });
+          await octokit.request(create, { owner, repo: address, ...labelBody(label) });
           return;
         }
 
         await octokit.request('PATCH /repos/{owner}/{repo}/labels/{name}', {
           owner,
-          repo,
+          repo: address,
           name,
           ...labelBody(label, name),
         });
@@ -395,7 +413,7 @@ export async function applyRepoChanges(
         if (milestone.mode === 'absent') {
           await octokit.request('DELETE /repos/{owner}/{repo}/milestones/{milestone_number}', {
             owner,
-            repo,
+            repo: address,
             milestone_number: number ?? 0,
           });
           return;
@@ -405,12 +423,12 @@ export async function applyRepoChanges(
 
         if (number === undefined) {
           const create: string = 'POST /repos/{owner}/{repo}/milestones';
-          await octokit.request(create, { owner, repo, ...body });
+          await octokit.request(create, { owner, repo: address, ...body });
           return;
         }
         await octokit.request('PATCH /repos/{owner}/{repo}/milestones/{milestone_number}', {
           owner,
-          repo,
+          repo: address,
           milestone_number: number,
           ...body,
         });
@@ -421,21 +439,30 @@ export async function applyRepoChanges(
   const propertyChanges = changes.filter((c) => c.key.startsWith('properties.'));
   if (propertyChanges.length > 0) {
     const sending = propertyChanges.filter((change) => !stopped(change));
-    for (const result of await applyPropertyValues(octokit, owner, sending)) record(result);
+    const addressed = sending.map((change) => ({ ...change, repo: address }));
+    for (const result of await applyPropertyValues(octokit, owner, addressed)) {
+      record({ ...result, repo });
+    }
   }
 
   for (const change of changes.filter((c) => c.key.startsWith('environments.'))) {
     if (stopped(change)) continue;
-    const payload = change.payload as { environment: EnvironmentPolicy } | undefined;
+    const payload = change.payload as
+      { environment: EnvironmentPolicy; keep?: EnvironmentProtection } | undefined;
     record(
       await attempt(change, async () => {
         if (!payload) throw new Error('no environment to create');
         const reviewers = await resolveReviewers(octokit, payload.environment.reviewers ?? []);
+        /**
+         * GitHub does not document what this endpoint does with an omitted
+         * setting, so what nothing declares is sent back.
+         */
         await octokit.request('PUT /repos/{owner}/{repo}/environments/{environment_name}', {
           owner,
-          repo,
+          repo: address,
           environment_name: payload.environment.name,
           reviewers,
+          ...payload.keep,
         });
       }),
     );
@@ -444,7 +471,7 @@ export async function applyRepoChanges(
   for (const change of changes.filter((c) => c.key.startsWith('branch_protection.'))) {
     if (stopped(change)) continue;
     const payload = change.payload as
-      | { protection: BranchProtectionPolicy; existing?: BranchProtectionSettings | null }
+      | { protection: BranchProtectionPolicy; existing?: ExistingBranchProtection | null }
       | undefined;
     record(
       await attempt(change, async () => {
@@ -452,7 +479,7 @@ export async function applyRepoChanges(
         const route: string = 'PUT /repos/{owner}/{repo}/branches/{branch}/protection';
         await octokit.request(route, {
           owner,
-          repo,
+          repo: address,
           branch: payload.protection.branch,
           ...protectionBody(payload.protection, payload.existing),
         });
@@ -465,7 +492,7 @@ export async function applyRepoChanges(
         if (signatures === undefined) return;
         await octokit.request(
           `${signatures ? 'POST' : 'DELETE'} /repos/{owner}/{repo}/branches/{branch}/protection/required_signatures`,
-          { owner, repo, branch: payload.protection.branch },
+          { owner, repo: address, branch: payload.protection.branch },
         );
       }),
     );
@@ -474,19 +501,25 @@ export async function applyRepoChanges(
   for (const change of changes.filter((c) => c.key.startsWith('rulesets.'))) {
     if (stopped(change)) continue;
     const payload = change.payload as
-      | { ruleset: RulesetPolicy; id?: number; existing?: ExistingRuleset; context?: RuleContext }
+      | {
+          ruleset: RulesetPolicy;
+          id?: number;
+          existing?: ExistingRuleset;
+          context?: RuleContext | StoredRuleContext;
+        }
       | undefined;
     record(
       await attempt(change, async () => {
         if (!payload) throw new Error('no ruleset to apply');
-        const body = rulesetBody(payload.ruleset, payload.existing, payload.context);
+        const context = restoreContext(payload.ruleset, payload.context);
+        const body = rulesetBody(payload.ruleset, payload.existing, context);
         const route: string =
           payload.id === undefined
             ? 'POST /repos/{owner}/{repo}/rulesets'
             : 'PUT /repos/{owner}/{repo}/rulesets/{ruleset_id}';
         await octokit.request(route, {
           owner,
-          repo,
+          repo: address,
           ...(payload.id === undefined ? {} : { ruleset_id: payload.id }),
           ...body,
         });
@@ -513,7 +546,7 @@ export async function applyRepoChanges(
         }
         await octokit.request('PUT /repos/{owner}/{repo}/contents/{path}', {
           owner,
-          repo,
+          repo: address,
           path: payload.file.path,
           message: payload.file.message ?? `chore: add ${payload.file.path}`,
           content: content.toString('base64'),
@@ -524,7 +557,7 @@ export async function applyRepoChanges(
   }
 
   if (archive?.to === true && !stopped(archive)) {
-    record(await attempt(archive, () => setArchived(octokit, owner, repo, true)));
+    record(await attempt(archive, () => setArchived(octokit, owner, address, true)));
   }
 
   return results;
@@ -606,8 +639,14 @@ async function resolveReviewers(
     try {
       const { data } = await octokit.request('GET /users/{username}', { username: login });
       resolved.push({ type: 'User', id: (data as { id: number }).id });
-    } catch {
-      throw new Error(`cannot resolve reviewer "${login}" to a GitHub user`);
+    } catch (error) {
+      const status = errorStatus(error);
+      throw new Error(
+        status === 404
+          ? `cannot resolve reviewer "${login}": there is no GitHub user by that login`
+          : `could not read reviewer "${login}"${status ? ` (status ${status})` : ''}`,
+        { cause: error },
+      );
     }
   }
   return resolved;
@@ -648,8 +687,7 @@ function describeError(error: unknown): string {
  * happened if the request did not.
  *
  * Custom property definitions are the exception, and not by preference: each
- * one has its own endpoint. One request each also means one outcome each,
- * which is worth having for an operation that replaces a definition wholesale.
+ * one has its own endpoint. One request each also means one outcome each.
  *
  * Teams are the first thing at this level that can depend on another thing at
  * this level, so they go through the dependency graph rather than a written
@@ -823,13 +861,14 @@ export async function applyOrganizationChanges(
           ruleset: OrganizationRulesetPolicy;
           id?: number;
           existing?: ExistingRuleset;
-          context: RuleContext;
+          context?: RuleContext | StoredRuleContext;
         }
       | undefined;
     record(
       await attempt(change, async () => {
         if (!payload) throw new Error('no ruleset to apply');
-        const body = rulesetBody(payload.ruleset, payload.existing, payload.context);
+        const context = restoreContext(payload.ruleset, payload.context);
+        const body = rulesetBody(payload.ruleset, payload.existing, context);
         body.conditions = {
           ...(body.conditions as Record<string, unknown>),
           ...repositoryConditions(payload.ruleset.repositories ?? {}),

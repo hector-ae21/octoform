@@ -11,6 +11,7 @@
  * back. The tests round-trip that description rather than each rule by hand.
  */
 
+import { bindChecks, requiredContexts, storedBindings } from './checks.js';
 import { bypassFor, describeBypass, sameBypass, storedWorkflow } from './identity.js';
 import type {
   CodeScanningRule,
@@ -25,6 +26,7 @@ import type {
   RulesetRepositories,
   RulesetTarget,
   StoredActor,
+  StoredCheck,
   WorkflowRequirement,
 } from '../types/index.js';
 
@@ -113,8 +115,54 @@ interface ParameterRule {
   type: string;
   /** Declaring any of these declares the rule. */
   keys: readonly (keyof RuleSettings)[];
+  /** The GitHub parameters `read` and `write` account for. */
+  parameters: readonly string[];
+  /** Put back what `write` cannot derive from a policy. */
+  restore?: (
+    written: Record<string, unknown>,
+    existing: ExistingRuleset,
+  ) => Record<string, unknown>;
   write: (settings: RuleSettings, context: RuleContext) => Record<string, unknown>;
   read: (parameters: Record<string, unknown>) => Partial<RuleSettings>;
+}
+
+/** A stored required status check. */
+interface RawCheck {
+  context?: string;
+  integration_id?: number | null;
+}
+
+function readChecks(parameters: Record<string, unknown>): StoredCheck[] {
+  return ((parameters['required_status_checks'] ?? []) as RawCheck[]).flatMap((check) =>
+    check.context
+      ? [
+          {
+            context: check.context,
+            ...(typeof check.integration_id === 'number' ? { appId: check.integration_id } : {}),
+          },
+        ]
+      : [],
+  );
+}
+
+const MERGE_QUEUE_PARAMETERS: readonly (keyof MergeQueueRule)[] = [
+  'merge_method',
+  'grouping_strategy',
+  'max_entries_to_build',
+  'max_entries_to_merge',
+  'min_entries_to_merge',
+  'min_entries_to_merge_wait_minutes',
+  'check_response_timeout_minutes',
+];
+
+const COPILOT_PARAMETERS = ['review_draft_pull_requests', 'review_on_push'] as const;
+
+/** The parameters among `names` that are there. */
+function only(
+  parameters: Record<string, unknown>,
+  names: readonly string[],
+): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(parameters).filter(([name]) => names.includes(name)));
 }
 
 const pattern = (parameters: Record<string, unknown>): PatternRule => ({
@@ -139,6 +187,7 @@ function patternRule(type: string, key: keyof RuleSettings): ParameterRule {
   return {
     type,
     keys: [key],
+    parameters: ['operator', 'pattern', 'negate', 'name'],
     write: (settings) => patternParameters(settings[key] as PatternRule),
     read: (parameters) => ({ [key]: pattern(parameters) }) as Partial<RuleSettings>,
   };
@@ -149,6 +198,7 @@ function singleValueRule(type: string, key: keyof RuleSettings, parameter: strin
   return {
     type,
     keys: [key],
+    parameters: [parameter],
     write: (settings) => ({ [parameter]: settings[key] }),
     read: (parameters) => ({ [key]: parameters[parameter] }) as Partial<RuleSettings>,
   };
@@ -164,6 +214,14 @@ const PARAMETER_RULES: readonly ParameterRule[] = [
       'require_code_owner_review',
       'require_last_push_approval',
       'require_thread_resolution',
+      'allowed_merge_methods',
+    ],
+    parameters: [
+      'required_approving_review_count',
+      'dismiss_stale_reviews_on_push',
+      'require_code_owner_review',
+      'require_last_push_approval',
+      'required_review_thread_resolution',
       'allowed_merge_methods',
     ],
     write: (settings) => ({
@@ -195,15 +253,33 @@ const PARAMETER_RULES: readonly ParameterRule[] = [
   {
     type: 'required_status_checks',
     keys: ['required_checks', 'strict_required_checks', 'checks_not_enforced_on_create'],
+    parameters: [
+      'required_status_checks',
+      'strict_required_status_checks_policy',
+      'do_not_enforce_on_create',
+    ],
+    restore: (written, existing) => ({
+      ...written,
+      required_status_checks: bindChecks(
+        (written['required_status_checks'] as Array<{ context: string }>).map(
+          (check) => check.context,
+        ),
+        existing.checkBindings ?? [],
+      ).map(({ context, appId }) => ({
+        context,
+        ...(appId === undefined ? {} : { integration_id: appId }),
+      })),
+    }),
     write: (settings) => ({
       required_status_checks: (settings.required_checks ?? []).map((context) => ({ context })),
       strict_required_status_checks_policy: settings.strict_required_checks ?? false,
       do_not_enforce_on_create: settings.checks_not_enforced_on_create ?? false,
     }),
     read: (parameters) => ({
-      required_checks: ((parameters['required_status_checks'] ?? []) as Array<{ context?: string }>)
-        .map((check) => check.context ?? '')
-        .filter(Boolean),
+      required_checks: requiredContexts(
+        readChecks(parameters).map((check) => check.context),
+        storedBindings(readChecks(parameters)),
+      ),
       strict_required_checks: parameters['strict_required_status_checks_policy'] === true,
       checks_not_enforced_on_create: parameters['do_not_enforce_on_create'] === true,
     }),
@@ -211,6 +287,7 @@ const PARAMETER_RULES: readonly ParameterRule[] = [
   {
     type: 'update',
     keys: ['block_update', 'allow_fetch_and_merge'],
+    parameters: ['update_allows_fetch_and_merge'],
     write: (settings) => ({
       update_allows_fetch_and_merge: settings.allow_fetch_and_merge ?? false,
     }),
@@ -235,12 +312,16 @@ const PARAMETER_RULES: readonly ParameterRule[] = [
   {
     type: 'merge_queue',
     keys: ['merge_queue'],
+    parameters: MERGE_QUEUE_PARAMETERS,
     write: (settings) => ({ ...(settings.merge_queue as MergeQueueRule) }),
-    read: (parameters) => ({ merge_queue: parameters as MergeQueueRule }),
+    read: (parameters) => ({
+      merge_queue: only(parameters, MERGE_QUEUE_PARAMETERS) as MergeQueueRule,
+    }),
   },
   {
     type: 'code_scanning',
     keys: ['required_code_scanning'],
+    parameters: ['code_scanning_tools'],
     write: (settings) => ({ code_scanning_tools: settings.required_code_scanning }),
     read: (parameters) => ({
       required_code_scanning: (parameters['code_scanning_tools'] ?? []) as CodeScanningRule[],
@@ -249,14 +330,19 @@ const PARAMETER_RULES: readonly ParameterRule[] = [
   {
     type: 'copilot_code_review',
     keys: ['copilot_code_review'],
+    parameters: COPILOT_PARAMETERS,
     write: (settings) => ({ ...settings.copilot_code_review }),
     read: (parameters) => ({
-      copilot_code_review: parameters as RuleSettings['copilot_code_review'],
+      copilot_code_review: only(
+        parameters,
+        COPILOT_PARAMETERS,
+      ) as RuleSettings['copilot_code_review'],
     }),
   },
   {
     type: 'workflows',
     keys: ['required_workflows', 'workflows_not_enforced_on_create'],
+    parameters: ['workflows', 'do_not_enforce_on_create'],
     write: (settings, context) => ({
       workflows: (settings.required_workflows ?? []).map((workflow) =>
         storedWorkflow(workflow, context.resolution, context.repository),
@@ -306,7 +392,8 @@ export function targetOf(policy: RulesetPolicy): {
 
 /**
  * Read a stored ruleset into the shape a policy is written in, keeping any
- * rule this module does not model so an update can put it back.
+ * rule, rule parameter and check binding this module does not model so an
+ * update can put it back.
  */
 export function readRuleset(raw: {
   id: number;
@@ -326,6 +413,8 @@ export function readRuleset(raw: {
 }): ExistingRuleset {
   const rules: RuleSettings = {};
   const unmodelled: unknown[] = [];
+  const unmodelledParameters: Record<string, Record<string, unknown>> = {};
+  let checkBindings: StoredCheck[] = [];
 
   for (const rule of raw.rules ?? []) {
     if (!MODELLED.has(rule.type)) {
@@ -338,7 +427,14 @@ export function readRuleset(raw: {
       continue;
     }
     const binding = PARAMETER_RULES.find((candidate) => candidate.type === rule.type);
-    if (binding) Object.assign(rules, binding.read(rule.parameters ?? {}));
+    if (!binding) continue;
+    const parameters = rule.parameters ?? {};
+    Object.assign(rules, binding.read(parameters));
+    const rest = Object.entries(parameters).filter(([name]) => !binding.parameters.includes(name));
+    if (rest.length > 0) unmodelledParameters[rule.type] = Object.fromEntries(rest);
+    if (rule.type === 'required_status_checks') {
+      checkBindings = storedBindings(readChecks(parameters));
+    }
   }
 
   /** An absent switch rule is that rule turned off, not an unknown. */
@@ -363,6 +459,8 @@ export function readRuleset(raw: {
     })),
     rules,
     unmodelled,
+    ...(Object.keys(unmodelledParameters).length === 0 ? {} : { unmodelledParameters }),
+    ...(checkBindings.length === 0 ? {} : { checkBindings }),
   };
 }
 
@@ -373,7 +471,8 @@ export function readRuleset(raw: {
  * A rule the policy did not mention keeps whatever it had, because updating a
  * ruleset replaces its whole list and octoform has no business deleting a rule
  * nobody asked it about. A rule the policy switched off is the one removal
- * this produces, and only because the file said so.
+ * this produces, and only because the file said so. A rule that is still sent
+ * keeps the stored parameters no policy key describes.
  *
  * @param policy - The declared ruleset.
  * @param existing - The stored ruleset, when there is one to preserve.
@@ -398,23 +497,37 @@ export function rulesFor(
     if (!binding.keys.some((key) => settings[key] !== undefined)) continue;
     /** `block_update: false` and `require_pull_request: false` remove the rule. */
     if (settings[binding.keys[0] as keyof RuleSettings] === false) continue;
-    rules.push({ type: binding.type, parameters: binding.write(settings, context) });
+    const written = binding.write(settings, context);
+    rules.push({
+      type: binding.type,
+      parameters: {
+        ...existing?.unmodelledParameters?.[binding.type],
+        ...(existing && binding.restore ? binding.restore(written, existing) : written),
+      },
+    });
   }
 
   return [...rules, ...((existing?.unmodelled ?? []) as RawRule[])];
 }
 
-/** The request body that creates or replaces a ruleset. */
+/**
+ * The request body that creates or replaces a ruleset.
+ *
+ * An update keeps the stored enforcement when the policy declares none, and the
+ * stored exclusions too while the target stays the same.
+ */
 export function rulesetBody(
   policy: RulesetPolicy,
   existing?: ExistingRuleset,
   context: RuleContext = NO_CONTEXT,
 ): Record<string, unknown> {
   const target = targetOf(policy);
+  const exclude =
+    policy.exclude ?? (existing && existing.target === target?.target ? existing.exclude : []);
   return {
     name: policy.name,
     target: target?.target ?? 'branch',
-    enforcement: policy.enforcement ?? 'active',
+    enforcement: policy.enforcement ?? existing?.enforcement ?? 'active',
     bypass_actors: bypassFor(policy, existing?.bypass, context.resolution),
     conditions:
       target?.target === 'push'
@@ -422,7 +535,7 @@ export function rulesetBody(
         : {
             ref_name: {
               include: (target?.include ?? []).map((ref) => toRefName(ref, target?.target)),
-              exclude: (policy.exclude ?? []).map((ref) => toRefName(ref, target?.target)),
+              exclude: exclude.map((ref) => toRefName(ref, target?.target)),
             },
           },
     rules: rulesFor(policy, existing, context),
@@ -509,7 +622,47 @@ export function describeExistingRuleset(
   parts.push(...ruleSummary(current.rules));
   if (current.bypass.length) parts.push(describeBypass(current.bypass, context.resolution));
   if (current.unmodelled.length) parts.push(`${current.unmodelled.length} unmanaged rule(s)`);
+  const kept = Object.values(current.unmodelledParameters ?? {}).flatMap(Object.keys).length;
+  if (kept > 0) parts.push(`${kept} unmanaged parameter(s)`);
   return parts.join('; ');
+}
+
+/**
+ * What the ruleset will say once the policy is written over it, in the same
+ * form as {@link describeExistingRuleset}: the body an update sends, read back.
+ */
+export function describeUpdatedRuleset(
+  policy: RulesetPolicy,
+  current: ExistingRuleset,
+  context: RuleContext = NO_CONTEXT,
+): string {
+  const body = rulesetBody(policy, current, context) as Parameters<typeof readRuleset>[0];
+  return describeExistingRuleset(readRuleset({ ...body, id: current.id }), context);
+}
+
+function patternSummary(subject: string, rule: PatternRule | undefined): string[] {
+  if (!rule) return [];
+  const negated = rule.negate ? 'not ' : '';
+  const name = rule.name ? ` (${rule.name})` : '';
+  return [`${subject} ${negated}${rule.operator} "${rule.pattern}"${name}`];
+}
+
+/** A setting object as `key=value` pairs, in a fixed order. */
+function pairs(value: object): string {
+  return Object.entries(value)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, held]) => `${key}=${String(held)}`)
+    .join(', ');
+}
+
+function workflowSummary(workflow: WorkflowRequirement): string {
+  const home = workflow.repository ?? workflow.repository_id;
+  return [
+    workflow.path,
+    home === undefined ? '' : ` in ${home}`,
+    workflow.ref ? ` at ${workflow.ref}` : '',
+    workflow.sha ? ` sha ${workflow.sha}` : '',
+  ].join('');
 }
 
 function ruleSummary(settings: RuleSettings): string[] {
@@ -519,20 +672,67 @@ function ruleSummary(settings: RuleSettings): string[] {
   } else if (settings.require_pull_request) {
     parts.push('pull request required');
   }
+  if (settings.dismiss_stale_reviews) parts.push('stale reviews dismissed');
+  if (settings.require_code_owner_review) parts.push('code owner review');
+  if (settings.require_last_push_approval) parts.push('last push approval');
+  if (settings.require_thread_resolution) parts.push('conversations resolved');
+  if (settings.allowed_merge_methods) {
+    parts.push(`merge methods: ${settings.allowed_merge_methods.join(', ')}`);
+  }
   if (settings.required_checks?.length)
     parts.push(`checks: ${settings.required_checks.join(', ')}`);
+  if (settings.strict_required_checks) parts.push('up-to-date branches');
+  if (settings.checks_not_enforced_on_create) parts.push('checks skipped on creation');
   if (settings.required_deployments?.length) {
     parts.push(`deployments: ${settings.required_deployments.join(', ')}`);
   }
   if (settings.required_workflows?.length) {
-    parts.push(`workflows: ${settings.required_workflows.map((w) => w.path).join(', ')}`);
+    parts.push(`workflows: ${settings.required_workflows.map(workflowSummary).join(', ')}`);
   }
+  if (settings.workflows_not_enforced_on_create) parts.push('workflows skipped on creation');
   if (settings.block_force_push) parts.push('no force-push');
   if (settings.block_deletion) parts.push('no deletion');
   if (settings.block_creation) parts.push('no creation');
   if (settings.block_update) parts.push('no update');
+  if (settings.allow_fetch_and_merge) parts.push('fetch and merge allowed');
   if (settings.require_linear_history) parts.push('linear history');
   if (settings.require_signatures) parts.push('signed commits');
+  if (settings.require_license_compliance_scanning) {
+    parts.push('license compliance scanning');
+  }
+  if (settings.merge_queue) {
+    const chosen = pairs(settings.merge_queue);
+    parts.push(chosen ? `merge queue: ${chosen}` : 'merge queue');
+  }
+  if (settings.required_code_scanning?.length) {
+    const tools = settings.required_code_scanning.map(
+      (rule) => `${rule.tool} (${rule.alerts_threshold}, ${rule.security_alerts_threshold})`,
+    );
+    parts.push(`code scanning: ${tools.join(', ')}`);
+  }
+  if (settings.copilot_code_review) {
+    const chosen = pairs(settings.copilot_code_review);
+    parts.push(chosen ? `copilot review: ${chosen}` : 'copilot review');
+  }
+  parts.push(
+    ...patternSummary('commit message', settings.commit_message_pattern),
+    ...patternSummary('author email', settings.commit_author_email_pattern),
+    ...patternSummary('committer email', settings.committer_email_pattern),
+    ...patternSummary('branch name', settings.branch_name_pattern),
+    ...patternSummary('tag name', settings.tag_name_pattern),
+  );
+  if (settings.restricted_file_paths?.length) {
+    parts.push(`restricted paths: ${settings.restricted_file_paths.join(', ')}`);
+  }
+  if (settings.restricted_file_extensions?.length) {
+    parts.push(`restricted extensions: ${settings.restricted_file_extensions.join(', ')}`);
+  }
+  if (settings.max_file_size !== undefined) {
+    parts.push(`max file size: ${settings.max_file_size}`);
+  }
+  if (settings.max_file_path_length !== undefined) {
+    parts.push(`max path length: ${settings.max_file_path_length}`);
+  }
   return parts;
 }
 

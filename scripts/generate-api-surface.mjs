@@ -389,6 +389,7 @@ function classifyGraphqlMutation(field) {
   const excluded = /^transferEnterpriseOrganization$/;
   const sensitive =
     /(BranchProtectionRule|Environment|IpAllowList|RepositoryCustomProperty|RepositoryRuleset|InteractionLimit|Enterprise.*Setting|Organization.*Setting|TeamsRepository|RepositoryWebCommitSignoff|PullRequestCreationCapBypassUsers|EnterpriseIdentityProvider|EnterpriseAdministratorRole|EnterpriseOwnerOrganizationRole|TeamReviewAssignment)/;
+  const copilotReview = /CopilotCodeReview(Policy|RunnerConfiguration|Settings)$/;
   const declarative = /^(archiveRepository|unarchiveRepository|updateRepository|updateTopics)$/;
   let disposition = 'operational';
   let target = '0.6.0';
@@ -398,6 +399,9 @@ function classifyGraphqlMutation(field) {
     disposition = 'excluded';
     target = null;
     rationale = 'Deletion or ownership transfer is outside normal desired-state reconciliation.';
+  } else if (copilotReview.test(name)) {
+    disposition = 'sensitive-declarative';
+    rationale = 'Durable product access and organization policy.';
   } else if (sensitive.test(name)) {
     disposition = 'sensitive-declarative';
     target =

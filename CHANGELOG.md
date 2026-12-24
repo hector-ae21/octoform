@@ -7,6 +7,129 @@ breaking change bumps the middle number rather than the first, which is what
 a zero major means. Security fixes are always a patch bump. See
 [SECURITY.md](.github/SECURITY.md) for which versions get them.
 
+## [Unreleased]
+
+## [0.5.1] - 2026-12-24
+
+A corrective release. Everything `0.5.0` announced for organizations now takes
+effect, a saved plan applies exactly what it recorded, and an update no longer
+loses settings the policy does not mention. Read the first two entries before
+upgrading: an unchanged configuration can plan new changes.
+
+### Fixed
+
+- An `organization` block is no longer ignored. `0.5.0` accepted and validated
+  it, then dropped it before planning, whether it was written at the root, under
+  an owner or in an imported file. A configuration that already declares one can
+  plan organization changes for the first time after this upgrade: run
+  `octoform plan` and read them before applying.
+- `access` and `properties` combine key by key across `defaults`, `types`,
+  `repos`, named policies and imports, as the reference documents. A repository
+  that added one grant used to lose every grant it inherited, so inherited
+  grants and values can appear in the next plan.
+- Updating a ruleset keeps its stored `enforcement` and ref exclusions when the
+  policy declares neither. It could turn on a disabled ruleset.
+- Updating a ruleset keeps the rule parameters octoform does not model, such as
+  `ignored_file_paths` or `required_reviewers`. They used to be dropped.
+- A required status check keeps the application it is bound to, on rulesets and
+  on classic branch protection. Losing it let any application satisfy the check.
+- Writing a text custom property keeps its `regex`.
+- A planned update of a ruleset or a protected branch describes what will be
+  stored, and names every setting that is on. Kept settings looked removed,
+  and two different states could print the same line.
+- An empty block says nothing instead of cancelling what it inherits. A `null`
+  still cancels a single setting, a list that is replaced whole, or one entry of
+  a map.
+- An owner declared with nothing under it no longer ends the run with a
+  `TypeError`.
+- A key such as `constructor` is reported as unknown instead of being accepted.
+- `config migrate` moves `organization` under its owner with the other
+  owner-level keys.
+- `apply --plan` applies the whole file. Organization changes and property values
+  used to be left out without a word, and repository rulesets failed, because
+  the names they rely on did not survive being saved.
+- `apply --plan` reads GitHub again before writing. When a saved change is no
+  longer what a new plan would produce, nothing is applied for any owner and the
+  run exits with `2`.
+- `apply --plan` refuses a file that names an owner the configuration does not
+  declare, or that another octoform version saved, and reports authentication
+  and API errors with their documented exit codes.
+- Every planned change ends with an outcome. One that nothing reports on counts
+  as failed instead of disappearing from the total.
+- A ruleset that names somebody whose id is unknown is failed rather than sent
+  without them.
+- `plan --out` saves nothing when an owner cannot be planned, and names the
+  repositories it could not read.
+- Logins, owners, team slugs and repository names match in any case, as they do
+  on GitHub. A team member written `Ana` who is `ana` on GitHub used to be
+  planned as one addition and one removal, and the guards that keep an account
+  from losing its own access did not recognize it.
+- Repository rulesets and environments are read across every page. One past the
+  first page used to be planned as new.
+- A failed read is no longer taken for an absent one. It is reported as could not
+  be read, and nothing is planned from it: a file a classification rule needs, a
+  custom property value, a workflow, a level of access, a code scanning state,
+  or the list of environments, roles or rulesets.
+- `classify --apply` writes nothing when the current property values cannot be
+  read, and leaves out a repository when a file its rules need cannot be read.
+  It used to move on to the next rule and could record the wrong type.
+- Changing the reviewers of an environment keeps its wait timer, its self-review
+  setting and its branch policy, which octoform now sends back. The change is
+  blocked when they cannot be read.
+- After renaming a repository, the rest of its changes use the new name.
+- `audit`, `plan`, `classify` without `--apply` and `inspect members` run with a
+  GitHub Actions token, which has no user behind it. They used to stop with a
+  `403`.
+- Exit codes follow their published meaning. An unexpected error exits with `5`
+  instead of `1`, which means pending changes. `apply` no longer exits with `0`
+  when it could not read a repository, and names it. Invalid YAML exits with
+  `2`.
+- With `--format json`, standard output is exactly one JSON document. Notes,
+  headings and totals go to standard error. For several owners `data` is a list
+  with one entry each, including the owners that failed.
+- `--fail-fast` stops after an owner whose changes failed, not only after one
+  that could not be reached, and names the owners it did not run.
+- `audit` honours `--repo`.
+- A team declared with `rename_from` has its members read under the slug it still
+  has.
+- A confirmation prompt whose input ends without an answer counts as a no
+  instead of waiting forever.
+
+### Changed
+
+- `--owner`, `--repo` and `--type` are refused together with `apply --plan`,
+  where they used to be ignored.
+- A run narrowed by `--repo` or `--type` leaves organization changes out and
+  says so. An organization is planned even when no repository matches.
+- Library: the lookup table a ruleset change carries in `payload.context` is a
+  plain object instead of a `Map`, `PlanSelector` accepts `repos` and
+  `organization`, `PlanIdentity` accepts `octoformVersion`, and a plan can be
+  rejected with `octoform-version-mismatch`.
+- When the account behind the token is unknown, octoform blocks whatever could
+  remove the last way back in: taking or lowering somebody's admin access,
+  removals and demotions in an authoritative team or role, and removing or
+  converting an owner.
+- Two entries of the same map that differ only in case, such as the owners
+  `Acme` and `acme`, are a configuration error that names both.
+- What could not be read exits with `4` in `plan`, `apply`, `audit` and
+  `classify`. A token refused for one owner exits with `3`. When owners end
+  differently, the most severe status wins: `5`, `3`, `2`, `4`, `1`, `0`.
+- A `--repo` that does not exist, a `--type` the configuration never mentions, and
+  `--format json` on a command without JSON output exit with `2`.
+- `plan`, `apply` and `audit` report archived repositories as skipped. `plan` no
+  longer reads one unless its policy unarchives it.
+- Lowering the admin access of the account octoform runs as is blocked, as
+  removing it already was.
+- Library: `readPropertyValues` returns `undefined` when the values are refused,
+  `readRepoFile` and `authenticatedLogin` raise on a failure that is not an
+  answer, access levels and classification results can be `UNREADABLE`,
+  `orgRulesets` can be `null`, and `ExistingEnvironment` carries `protection`.
+  `classify` and `propertiesSync` return the exit codes above instead of `0` or
+  `1`, and plan and apply results can carry `skipped` and `unread`.
+- The reviewed GitHub API surface moves to the REST description of 2026-12-22 and
+  the GraphQL mutations of 2026-12-24: 1,428 operations, 91 of them new. Nothing
+  octoform calls was removed.
+
 ## [0.5.0] - 2026-08-16
 
 Octoform now governs the account above the repositories as well as the

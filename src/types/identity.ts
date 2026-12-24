@@ -45,3 +45,14 @@ export interface Resolvable {
  * team and a user can share one.
  */
 export type Resolution = ReadonlyMap<string, number | null | typeof UNREADABLE>;
+
+/**
+ * What a ruleset change carries so it can be applied later: the ids of the
+ * names that ruleset uses, as plain JSON.
+ */
+export interface StoredRuleContext {
+  /** Numeric ids, keyed by kind and name. */
+  resolution: Readonly<Record<string, number>>;
+  /** `owner/name` of the repository, empty for an organisation ruleset. */
+  repository: string;
+}

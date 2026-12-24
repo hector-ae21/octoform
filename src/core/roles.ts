@@ -16,6 +16,7 @@
  */
 
 import type { ExistingRole, RoleHolders } from '../types/index.js';
+import { includesName } from './names.js';
 
 /** A role as GitHub returns it, reduced to what octoform compares. */
 export function readRole(raw: {
@@ -53,7 +54,7 @@ export function holderProblems(holders: RoleHolders, actor?: string): string[] {
         'an authoritative role that names nobody would revoke it from everyone, which is not something a blank section should say',
       );
     }
-    if (actor !== undefined && users.length > 0 && !users.includes(actor)) {
+    if (actor !== undefined && users.length > 0 && !includesName(users, actor)) {
       problems.push(
         `it would revoke the role from "${actor}", the account this run is authenticated as, which may be the permission it needs to grant it back`,
       );

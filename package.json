@@ -1,6 +1,6 @@
 {
   "name": "@hector21/octoform",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Declarative plan/apply governance for GitHub repositories: settings, branch rules, environments and files, from one YAML file",
   "keywords": [
     "github",
@@ -12,7 +12,7 @@
     "compliance",
     "infrastructure-as-code"
   ],
-  "homepage": "https://hector-ae21.github.io/octoform-docs/0.3/",
+  "homepage": "https://hector-ae21.github.io/octoform-docs/",
   "bugs": {
     "url": "https://github.com/hector-ae21/octoform/issues"
   },

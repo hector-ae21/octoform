@@ -1,10 +1,11 @@
 import { Octokit } from '@octokit/rest';
 import { UNREADABLE } from '../config/sentinels.js';
-import { capability, errorMessage, errorStatus } from './capabilities.js';
+import { capability, errorMessage, errorStatus, isUserlessTokenRefusal } from './capabilities.js';
 import { graphqlRequest, valueOrUnreadable } from './graphql.js';
 import { readProtection } from '../core/branch-protection.js';
 import { readRuleset } from '../core/rulesets.js';
 import { canonicalLevel, readLevel } from '../core/access.js';
+import { sameName } from '../core/names.js';
 import { readLabel, readMilestone } from '../core/collections.js';
 import { readDefinition } from '../core/properties.js';
 import { readTeam } from '../core/teams.js';
@@ -14,7 +15,9 @@ import { ORGANIZATION_FIELDS } from '../core/organization.js';
 import { CHANGED_BY_MUTATION } from '../core/plan.js';
 import type {
   BranchProtectionSettings,
+  ExistingBranchProtection,
   CapabilityResult,
+  EnvironmentProtection,
   ExistingEnvironment,
   ExistingInvitation,
   ExistingLabel,
@@ -201,9 +204,31 @@ export async function authenticatedLogin(octokit: Octokit): Promise<string | und
   try {
     const { data } = await octokit.users.getAuthenticated();
     return data.login;
-  } catch {
-    return undefined;
+  } catch (error) {
+    if (isUserlessTokenRefusal(error)) return undefined;
+    throw error;
   }
+}
+
+/**
+ * Every page of a listing. A page without the list it should carry raises,
+ * so that it is never read as an empty one.
+ */
+async function paginateAll(
+  octokit: Octokit,
+  route: string,
+  parameters: Record<string, unknown>,
+): Promise<unknown[]> {
+  /** The typed overloads need a literal route, which a shared helper does not have. */
+  const paginate = octokit.paginate as unknown as (
+    route: string,
+    parameters: Record<string, unknown>,
+    map: (response: { data: unknown }) => unknown[],
+  ) => Promise<unknown[]>;
+  return await paginate(route, { ...parameters, per_page: 100 }, (response) => {
+    if (!Array.isArray(response.data)) throw new Error(`${route} answered without its list`);
+    return response.data as unknown[];
+  });
 }
 
 /** List repositories owned by an organization or personal account. */
@@ -232,7 +257,7 @@ export async function listRepos(
   } else {
     const me = await authenticatedLogin(octokit);
     raw =
-      me && me.toLowerCase() === owner.toLowerCase()
+      me && sameName(me, owner)
         ? await octokit.paginate(octokit.repos.listForAuthenticatedUser, {
             per_page: 100,
             affiliation: 'owner',
@@ -574,8 +599,11 @@ interface RawEnvironment {
   name: string;
   protection_rules?: Array<{
     type: string;
+    wait_timer?: number;
+    prevent_self_review?: boolean;
     reviewers?: Array<{ type: string; reviewer?: { login?: string } }>;
   }>;
+  deployment_branch_policy?: EnvironmentProtection['deployment_branch_policy'];
 }
 
 async function listEnvironments(
@@ -584,12 +612,15 @@ async function listEnvironments(
   repo: string,
 ): Promise<ExistingEnvironment[] | undefined> {
   try {
-    const { data } = await octokit.request('GET /repos/{owner}/{repo}/environments', {
+    const list = (await paginateAll(octokit, 'GET /repos/{owner}/{repo}/environments', {
       owner,
       repo,
-    });
-    const list = (data as { environments?: RawEnvironment[] }).environments ?? [];
-    return list.map((e) => ({ name: e.name, reviewers: reviewerLogins(e) }));
+    })) as RawEnvironment[];
+    return list.map((e) => ({
+      name: e.name,
+      reviewers: reviewerLogins(e),
+      protection: environmentProtection(e),
+    }));
   } catch {
     return undefined;
   }
@@ -604,10 +635,48 @@ async function listEnvironments(
  * reporting "no reviewers" — see the type's own doc comment for why.
  */
 function reviewerLogins(environment: RawEnvironment): string[] | typeof UNREADABLE {
-  const rule = environment.protection_rules?.find((r) => r.type === 'required_reviewers');
+  if (!environment.protection_rules) return UNREADABLE;
+  const rule = environment.protection_rules.find((r) => r.type === 'required_reviewers');
   const reviewers = rule?.reviewers ?? [];
   if (reviewers.some((r) => r.type !== 'User')) return UNREADABLE;
   return reviewers.map((r) => r.reviewer?.login).filter((login): login is string => Boolean(login));
+}
+
+/**
+ * What an environment enforces besides who reviews it, or `UNREADABLE` when
+ * any part of it was not described.
+ */
+function environmentProtection(
+  environment: RawEnvironment,
+): EnvironmentProtection | typeof UNREADABLE {
+  const rules = environment.protection_rules;
+  const branches = environment.deployment_branch_policy;
+  if (!rules || branches === undefined) return UNREADABLE;
+
+  const timer = rules.find((r) => r.type === 'wait_timer');
+  const review = rules.find((r) => r.type === 'required_reviewers');
+  const wait = timer ? timer.wait_timer : 0;
+  const selfReview = review ? review.prevent_self_review : false;
+  if (typeof wait !== 'number' || typeof selfReview !== 'boolean') return UNREADABLE;
+  if (
+    branches !== null &&
+    (typeof branches.protected_branches !== 'boolean' ||
+      typeof branches.custom_branch_policies !== 'boolean')
+  ) {
+    return UNREADABLE;
+  }
+
+  return {
+    wait_timer: wait,
+    prevent_self_review: selfReview,
+    deployment_branch_policy:
+      branches === null
+        ? null
+        : {
+            protected_branches: branches.protected_branches,
+            custom_branch_policies: branches.custom_branch_policies,
+          },
+  };
 }
 
 /**
@@ -625,7 +694,7 @@ async function readBranchProtection(
   owner: string,
   repo: string,
   branch: string,
-): Promise<BranchProtectionSettings | null | typeof UNREADABLE | undefined> {
+): Promise<ExistingBranchProtection | null | typeof UNREADABLE | undefined> {
   try {
     const { data } = await octokit.request(
       'GET /repos/{owner}/{repo}/branches/{branch}/protection',
@@ -657,8 +726,10 @@ async function listRulesets(
   repo: string,
 ): Promise<ExistingRuleset[] | undefined> {
   try {
-    const { data } = await octokit.request('GET /repos/{owner}/{repo}/rulesets', { owner, repo });
-    const summaries = data as Array<{ id: number; name: string }>;
+    const summaries = (await paginateAll(octokit, 'GET /repos/{owner}/{repo}/rulesets', {
+      owner,
+      repo,
+    })) as Array<{ id: number; name: string }>;
 
     const full = await Promise.all(
       summaries.map(async (summary) => {
@@ -741,6 +812,7 @@ async function readRepositoryProperties(
       owner,
       repo,
     });
+    if (!Array.isArray(data)) return undefined;
     const values: Record<string, string | string[]> = {};
     for (const entry of data as Array<{
       property_name?: string;
@@ -769,7 +841,7 @@ async function listCollaborators(
   octokit: Octokit,
   owner: string,
   repo: string,
-): Promise<Record<string, string> | undefined> {
+): Promise<Record<string, string | typeof UNREADABLE> | undefined> {
   try {
     const pages = await octokit.paginate('GET /repos/{owner}/{repo}/collaborators', {
       owner,
@@ -777,14 +849,14 @@ async function listCollaborators(
       affiliation: 'direct',
       per_page: 100,
     });
-    const held: Record<string, string> = {};
+    const held: Record<string, string | typeof UNREADABLE> = {};
     for (const entry of pages as Array<{
       login?: string;
       role_name?: string;
       permissions?: Record<string, boolean>;
     }>) {
-      const level = readLevel(entry.role_name, entry.permissions);
-      if (entry.login && level) held[entry.login] = level;
+      if (entry.login)
+        held[entry.login] = readLevel(entry.role_name, entry.permissions) ?? UNREADABLE;
     }
     return held;
   } catch {
@@ -794,6 +866,9 @@ async function listCollaborators(
 
 /**
  * Invitations sent and not yet answered, by the login they were sent to.
+ *
+ * One without a login is left out: access is only ever declared and revoked
+ * by login, so no declared grant could refer to it.
  *
  * Adding a collaborator who is not one already creates one of these rather
  * than access. Reading them is what stops a plan re-sending the same
@@ -832,21 +907,21 @@ async function listRepositoryTeams(
   octokit: Octokit,
   owner: string,
   repo: string,
-): Promise<Record<string, string> | undefined> {
+): Promise<Record<string, string | typeof UNREADABLE> | undefined> {
   try {
     const pages = await octokit.paginate('GET /repos/{owner}/{repo}/teams', {
       owner,
       repo,
       per_page: 100,
     });
-    const held: Record<string, string> = {};
+    const held: Record<string, string | typeof UNREADABLE> = {};
     for (const entry of pages as Array<{
       slug?: string;
       permission?: string;
       permissions?: Record<string, boolean>;
     }>) {
-      const level = readLevel(entry.permission, entry.permissions);
-      if (entry.slug && level) held[entry.slug] = level;
+      if (entry.slug)
+        held[entry.slug] = readLevel(entry.permission, entry.permissions) ?? UNREADABLE;
     }
     return held;
   } catch {
@@ -952,6 +1027,7 @@ async function workflowsMatching(
     const entries = data as Array<{ name: string; path: string; type: string }>;
     const files = entries.filter((e) => e.type === 'file' && /\.ya?ml$/.test(e.name));
 
+    let unknown = false;
     const matching = await Promise.all(
       files.map(async (file) => {
         try {
@@ -960,19 +1036,34 @@ async function workflowsMatching(
             repo,
             path: file.path,
           });
-          const content = (res.data as { content?: string }).content ?? '';
-          const text = Buffer.from(content, 'base64').toString('utf8');
-          return pattern.test(text) ? file.path : undefined;
+          return pattern.test(decodeContent(res.data)) ? file.path : undefined;
         } catch {
+          unknown = true;
           return undefined;
         }
       }),
     );
-    return matching.filter((path): path is string => path !== undefined);
+    const found = matching.filter((path): path is string => path !== undefined);
+    return unknown && found.length === 0 ? undefined : found;
   } catch (error) {
     if (errorStatus(error) === 404) return [];
     return undefined;
   }
+}
+
+/**
+ * The text of a `contents` response.
+ *
+ * @throws Error for a directory, or an answer that carries no content, as for
+ *   a file too large for the endpoint.
+ */
+function decodeContent(data: unknown): string {
+  if (Array.isArray(data)) throw new Error('it is a directory');
+  const { content, encoding } = data as { content?: unknown; encoding?: string };
+  if (typeof content !== 'string' || encoding === 'none') {
+    throw new Error('GitHub did not return its content');
+  }
+  return Buffer.from(content, 'base64').toString('utf8');
 }
 
 function escapeRegExp(value: string): string {
@@ -1143,7 +1234,8 @@ async function codeScanningState(
       'GET /repos/{owner}/{repo}/code-scanning/default-setup',
       { owner, repo },
     );
-    return (data as { state?: string }).state === 'configured';
+    const state = (data as { state?: string }).state;
+    return state === undefined ? UNREADABLE : state === 'configured';
   } catch {
     return UNREADABLE;
   }
@@ -1154,16 +1246,15 @@ async function codeScanningState(
  *
  * Custom properties are an organisation-only feature: callers should not
  * invoke this for a personal account at all, since there is nothing to read
- * there, not even an empty result. It still degrades to an empty map on a
- * 403/404 from an organisation whose plan does not offer the feature, so that
- * classification falls back to the configuration file instead of the whole
- * run failing.
+ * there, not even an empty result. `undefined` means the values could not be
+ * read, because the token or the organisation's plan does not allow it, which
+ * is not the same as no repository having one.
  */
 export async function readPropertyValues(
   octokit: Octokit,
   org: string,
   property: string,
-): Promise<Map<string, string>> {
+): Promise<Map<string, string> | undefined> {
   const values = new Map<string, string>();
   try {
     const pages = await octokit.paginate('GET /orgs/{org}/properties/values', {
@@ -1179,7 +1270,7 @@ export async function readPropertyValues(
     }
   } catch (error) {
     const status = errorStatus(error);
-    if (status === 403 || status === 404) return values;
+    if (status === 403 || status === 404) return undefined;
     throw error;
   }
   return values;
@@ -1190,6 +1281,9 @@ export async function readPropertyValues(
  *
  * Only used for classification, where "no such file" is the answer half the
  * rules are looking for rather than a failure.
+ *
+ * @throws Error when the file could not be read: any failure other than a 404,
+ *   a directory, or an answer without content.
  */
 export async function readRepoFile(
   octokit: Octokit,
@@ -1203,21 +1297,20 @@ export async function readRepoFile(
       repo,
       path,
     });
-    const content = (data as { content?: string; encoding?: string }).content;
-    if (typeof content !== 'string') return null;
-    return Buffer.from(content, 'base64').toString('utf8');
-  } catch {
-    return null;
+    return decodeContent(data);
+  } catch (error) {
+    if (errorStatus(error) === 404) return null;
+    throw new Error(`could not read ${path}: ${(error as Error).message}`, { cause: error });
   }
 }
 
 /**
  * Every custom property the organisation defines, by name.
  *
- * Returns nothing rather than an empty map when the listing fails, because
- * every write to a definition replaces it: an empty map would say "this
- * property does not exist yet" about properties that do, and creating one over
- * the other is how a definition loses the fields nobody declared.
+ * Returns nothing rather than an empty map when the listing fails: an empty
+ * map would say "this property does not exist yet" about properties that do,
+ * and creating one over the other is how a definition loses the fields nobody
+ * declared.
  */
 export async function readPropertyDefinitions(
   octokit: Octokit,
@@ -1370,7 +1463,8 @@ export async function readOrganizationRoles(
   let roles: Record<string, ExistingRole>;
   try {
     const { data } = await octokit.request('GET /orgs/{org}/organization-roles', { org });
-    const listed = (data as { roles?: Array<Parameters<typeof readRole>[0]> }).roles ?? [];
+    const listed = (data as { roles?: Array<Parameters<typeof readRole>[0]> }).roles;
+    if (!Array.isArray(listed)) return undefined;
     roles = {};
     for (const raw of listed) {
       const role = readRole(raw);
@@ -1486,10 +1580,9 @@ export async function resolveOwnerNames(
 /**
  * Create or replace one custom property definition.
  *
- * The body is built by the caller from the definition that already stands, and
- * that is not a detail of convenience: this endpoint replaces, so a body
- * assembled from the configuration alone would clear every field the
- * configuration is silent about.
+ * The body is built by the caller from the definition that already stands.
+ * GitHub does not document what an omitted field becomes, so everything is
+ * sent back.
  */
 export async function putPropertySchema(
   octokit: Octokit,
@@ -1584,14 +1677,12 @@ async function requestLimits(
   kind: OwnerKind,
 ): Promise<PlanLimits> {
   if (kind === 'user') {
+    /** The plan is only reported, so an account that cannot be read is left without one. */
     let plan: string | undefined;
-    const me = await authenticatedLogin(octokit);
-    if (me && me.toLowerCase() === owner.toLowerCase()) {
-      try {
-        const { data } = await octokit.users.getAuthenticated();
-        plan = (data as { plan?: { name?: string } }).plan?.name;
-      } catch {}
-    }
+    try {
+      const { data } = await octokit.users.getAuthenticated();
+      if (sameName(data.login, owner)) plan = (data as { plan?: { name?: string } }).plan?.name;
+    } catch {}
     return { ownerKind: 'user', plan, orgRulesets: false };
   }
 
@@ -1601,11 +1692,12 @@ async function requestLimits(
     plan = (res.data as { plan?: { name?: string } }).plan?.name;
   } catch {}
 
-  let orgRulesets = true;
+  let orgRulesets: boolean | null = true;
   try {
     await octokit.request('GET /orgs/{org}/rulesets', { org: owner, per_page: 1 });
   } catch (error) {
-    if (errorStatus(error) === 403) orgRulesets = false;
+    const refused = errorStatus(error) === 403 && !/rate limit/i.test(errorMessage(error));
+    orgRulesets = refused ? false : null;
   }
 
   return { ownerKind: 'org', plan, orgRulesets };

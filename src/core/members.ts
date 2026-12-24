@@ -17,6 +17,7 @@ import type {
   PolicySet,
   RawInvitation,
 } from '../types/index.js';
+import { entryNamed, includesName, sameName } from './names.js';
 
 /** Milliseconds in a day, for the only arithmetic in this module. */
 const DAY = 24 * 60 * 60 * 1000;
@@ -33,7 +34,8 @@ const DAY = 24 * 60 * 60 * 1000;
 export function peopleNamedBy(scope: OwnerScope): Map<string, string[]> {
   const named = new Map<string, string[]>();
   const add = (login: string, path: string): void => {
-    named.set(login, [...(named.get(login) ?? []), path]);
+    const [spelled, paths] = entryNamed(Object.fromEntries(named), login) ?? [login, []];
+    named.set(spelled, [...paths, path]);
   };
 
   for (const [slug, team] of Object.entries(scope.organization?.teams ?? {})) {
@@ -77,7 +79,7 @@ export function notInTheOrganization(
 ): InspectedPerson[] {
   const missing: InspectedPerson[] = [];
   for (const [login, paths] of named) {
-    if (known.has(login)) continue;
+    if (includesName(known, login)) continue;
     missing.push({ login, named: [...paths].sort() });
   }
   return missing.sort((left, right) => left.login.localeCompare(right.login));
@@ -131,12 +133,12 @@ export function removalProblems(
 ): string[] {
   const problems: string[] = [];
 
-  if (admins.includes(login) && admins.length === 1) {
+  if (includesName(admins, login) && admins.length === 1) {
     problems.push(
       `"${login}" is the only owner of this organisation, and an organisation with no owners cannot be administered by anybody`,
     );
   }
-  if (actor !== undefined && login === actor) {
+  if (actor !== undefined && sameName(login, actor)) {
     problems.push(
       `"${login}" is the account this run is authenticated as, and it could not put itself back`,
     );

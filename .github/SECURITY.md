@@ -79,8 +79,17 @@ grants a token more access than it should is a token-scoping mistake, not a
 vulnerability in octoform.
 
 Worth being explicit about, since this is a tool that mutates repository
-settings: octoform only ever performs the changes its own `plan` output
-describes, and `apply` is the only command that writes anything. If you find
-a way to make `apply` mutate something `plan` did not show, or to make any
-other command write at all, that is a vulnerability under this policy —
-report it.
+settings. These are the only commands that write to GitHub:
+
+| Command | What it writes |
+|---|---|
+| `apply` | The changes it lists before asking, which are the ones `plan` shows |
+| `apply --plan` | The changes recorded in the saved file, refused whole when GitHub has moved since |
+| `classify --apply` | The classification property of the repositories it lists |
+| `properties sync` | The classification property: its definition and its values, without asking first |
+| `members invite`, `members remove`, `members convert` | One membership, after asking |
+
+Two more write local files only: `plan --out` and `config migrate`. Every other
+command only reads. If you find a way to make one of these commands change
+anything beyond this table, or to make any other command write at all, that
+is a vulnerability under this policy — report it.

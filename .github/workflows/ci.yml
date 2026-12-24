@@ -102,6 +102,12 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # The tag is immutable, so the release metadata has to be right before
+      # it exists.
+      - name: Check release metadata
+        if: steps.tag.outputs.exists == 'false'
+        run: node scripts/release-metadata.mjs check
+
       - name: Create version tag
         if: steps.tag.outputs.exists == 'false'
         env:
@@ -110,26 +116,15 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          # Use this version's own CHANGELOG.md section as the annotated tag
-          # message when there is one, the same extraction release.yml uses
-          # for the GitHub Release body, so the tag itself carries the notes
-          # instead of a bare "Release vX.Y.Z".
-          VERSION="${VERSION_TAG#v}"
-          awk -v ver="$VERSION" '
-            $0 ~ "^## \\[" ver "\\]" { found=1; next }
-            found && /^## \[/ { exit }
-            found { print }
-          ' CHANGELOG.md | sed -e '1{/^$/d}' > /tmp/tag-message.md
-
+          # The annotated tag carries this version's CHANGELOG.md section, the
+          # same text release.yml publishes as the GitHub Release body.
           {
             echo "Release $VERSION_TAG"
-            if [ -s /tmp/tag-message.md ]; then
-              echo
-              cat /tmp/tag-message.md
-            fi
-          } > /tmp/tag-message-final.md
+            echo
+            node scripts/release-metadata.mjs notes
+          } > "$RUNNER_TEMP/tag-message.md"
 
-          git tag -a "$VERSION_TAG" -F /tmp/tag-message-final.md
+          git tag -a "$VERSION_TAG" --cleanup=verbatim -F "$RUNNER_TEMP/tag-message.md"
           git push origin "$VERSION_TAG"
 
       - name: Start release workflow

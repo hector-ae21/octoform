@@ -14,10 +14,14 @@
  * replaces a list; here, it replaces the whole object.
  */
 
+import { bindChecks, requiredContexts, storedBindings } from './checks.js';
+import { nameKey } from './names.js';
 import type {
   BranchProtectionPolicy,
   BranchProtectionSettings,
   BranchRestrictions,
+  ExistingBranchProtection,
+  StoredCheck,
 } from '../types/index.js';
 
 /** Every key that describes protection rather than naming the branch. */
@@ -61,7 +65,11 @@ interface RawRestrictions {
 
 /** GitHub's protection response, reduced to the parts octoform manages. */
 interface RawProtection {
-  required_status_checks?: { strict?: boolean; contexts?: string[] };
+  required_status_checks?: {
+    strict?: boolean;
+    contexts?: string[];
+    checks?: Array<{ context?: string; app_id?: number | null }>;
+  };
   enforce_admins?: { enabled?: boolean };
   required_pull_request_reviews?: {
     dismiss_stale_reviews?: boolean;
@@ -110,10 +118,23 @@ function writeRestrictions(restrictions: BranchRestrictions | undefined): {
  * one level down; flattening them here is what lets a policy be compared key
  * by key against what is actually in force.
  */
-export function readProtection(raw: RawProtection): BranchProtectionSettings {
+export function readProtection(raw: RawProtection): ExistingBranchProtection {
   const reviews = raw.required_pull_request_reviews;
+  const checkBindings = storedBindings(
+    (raw.required_status_checks?.checks ?? []).flatMap((check): StoredCheck[] =>
+      check.context
+        ? [
+            {
+              context: check.context,
+              ...(typeof check.app_id === 'number' ? { appId: check.app_id } : {}),
+            },
+          ]
+        : [],
+    ),
+  );
   return {
-    required_checks: raw.required_status_checks?.contexts ?? [],
+    required_checks: requiredContexts(raw.required_status_checks?.contexts ?? [], checkBindings),
+    ...(checkBindings.length === 0 ? {} : { checkBindings }),
     strict_required_checks: raw.required_status_checks?.strict === true,
     enforce_admins: raw.enforce_admins?.enabled === true,
     require_pull_request: reviews !== undefined,
@@ -144,22 +165,18 @@ export function readProtection(raw: RawProtection): BranchProtectionSettings {
 }
 
 /**
- * The request body that puts protection on a branch, declared keys folded over
- * whatever is already there.
- *
- * The four required members are always present, because GitHub reads a missing
- * one as an instruction to remove it. Where a policy says nothing and there is
- * nothing stored either, they go out as `null`, which is that same instruction
- * said deliberately rather than by omission.
+ * What the branch will hold once the policy is written: declared keys folded
+ * over what is stored, without the settings of a review or check block that
+ * will not be sent.
  *
  * @param policy - The declared protection.
  * @param existing - What is currently in force, when the branch has any.
  */
-export function protectionBody(
+export function mergedProtection(
   policy: BranchProtectionPolicy,
-  existing?: BranchProtectionSettings | null,
-): Record<string, unknown> {
-  const settings: BranchProtectionSettings = { ...existing };
+  existing?: ExistingBranchProtection | null,
+): ExistingBranchProtection {
+  const settings: ExistingBranchProtection = { ...existing };
   for (const key of PROTECTION_KEYS) {
     const declared = policy[key];
     if (declared !== undefined) Object.assign(settings, { [key]: declared });
@@ -177,12 +194,39 @@ export function protectionBody(
     settings.require_pull_request = true;
   }
 
+  if (settings.require_pull_request !== true) {
+    for (const key of REVIEW_KEYS) delete settings[key];
+  }
+  if (!settings.required_checks?.length) delete settings.strict_required_checks;
+  return settings;
+}
+
+/**
+ * The request body that puts protection on a branch, declared keys folded over
+ * whatever is already there.
+ *
+ * The four required members are always present, because GitHub reads a missing
+ * one as an instruction to remove it. Where a policy says nothing and there is
+ * nothing stored either, they go out as `null`, which is that same instruction
+ * said deliberately rather than by omission.
+ *
+ * @param policy - The declared protection.
+ * @param existing - What is currently in force, when the branch has any.
+ */
+export function protectionBody(
+  policy: BranchProtectionPolicy,
+  existing?: ExistingBranchProtection | null,
+): Record<string, unknown> {
+  const settings = mergedProtection(policy, existing);
   const checks = settings.required_checks;
   const reviews = settings.require_pull_request === true ? settings : undefined;
 
   return {
     required_status_checks: checks?.length
-      ? { strict: settings.strict_required_checks ?? false, contexts: checks }
+      ? {
+          strict: settings.strict_required_checks ?? false,
+          ...requiredChecks(checks, settings.checkBindings ?? []),
+        }
       : null,
     enforce_admins: settings.enforce_admins ?? false,
     required_pull_request_reviews: reviews
@@ -215,6 +259,20 @@ export function protectionBody(
 }
 
 /**
+ * The required checks in whichever of the two forms carries them: GitHub takes
+ * `contexts` or `checks`, and only `checks` can name an application. `-1`
+ * stands for any.
+ */
+function requiredChecks(
+  contexts: string[],
+  bindings: readonly StoredCheck[],
+): { contexts: string[] } | { checks: Array<{ context: string; app_id: number }> } {
+  const bound = bindChecks(contexts, bindings);
+  if (bound.every((check) => check.appId === undefined)) return { contexts };
+  return { checks: bound.map(({ context, appId }) => ({ context, app_id: appId ?? -1 })) };
+}
+
+/**
  * Whether what is in force already says everything the policy declares.
  *
  * Only declared keys count, so protection somebody configured by hand and did
@@ -233,6 +291,16 @@ export function sameProtection(
   });
 }
 
+/** Who a restriction names, in one phrase. */
+function actors(restrictions: BranchRestrictions): string {
+  const names = [
+    ...(restrictions.users ?? []),
+    ...(restrictions.teams ?? []).map((team) => `team ${team}`),
+    ...(restrictions.apps ?? []).map((app) => `app ${app}`),
+  ];
+  return names.length > 0 ? names.join(', ') : 'nobody';
+}
+
 /** Protection in one line, for the report. */
 export function describeProtection(settings: BranchProtectionSettings): string {
   const parts: string[] = [];
@@ -241,15 +309,30 @@ export function describeProtection(settings: BranchProtectionSettings): string {
   } else if (settings.require_pull_request) {
     parts.push('pull request required');
   }
+  if (settings.dismiss_stale_reviews) parts.push('stale reviews dismissed');
+  if (settings.require_code_owner_review) parts.push('code owner review');
+  if (settings.require_last_push_approval) parts.push('last push approval');
+  if (settings.dismissal_restrictions) {
+    parts.push(`dismissal restricted to ${actors(settings.dismissal_restrictions)}`);
+  }
+  if (settings.bypass_pull_request_allowances) {
+    parts.push(`reviews bypassed by ${actors(settings.bypass_pull_request_allowances)}`);
+  }
   if (settings.required_checks?.length)
     parts.push(`checks: ${settings.required_checks.join(', ')}`);
+  if (settings.strict_required_checks) parts.push('up-to-date branches');
   if (settings.enforce_admins) parts.push('admins included');
-  if (settings.restrict_pushes) parts.push('push restricted');
+  if (settings.restrict_pushes) {
+    parts.push(`push restricted to ${actors(settings.restrict_pushes)}`);
+  }
   if (settings.require_linear_history) parts.push('linear history');
   if (settings.require_signatures) parts.push('signed commits');
   if (settings.lock_branch) parts.push('locked');
   if (settings.allow_force_pushes) parts.push('force-push allowed');
   if (settings.allow_deletions) parts.push('deletion allowed');
+  if (settings.block_creations) parts.push('creation blocked');
+  if (settings.require_conversation_resolution) parts.push('conversations resolved');
+  if (settings.allow_fork_syncing) parts.push('fork syncing allowed');
   return parts.length > 0 ? parts.join('; ') : 'protected, with nothing octoform manages set';
 }
 
@@ -271,8 +354,8 @@ function normalize(value: unknown): unknown {
   if (value === null || typeof value !== 'object') return value ?? null;
   const restrictions = value as BranchRestrictions;
   return {
-    users: [...(restrictions.users ?? [])].sort(),
-    teams: [...(restrictions.teams ?? [])].sort(),
+    users: (restrictions.users ?? []).map(nameKey).sort(),
+    teams: (restrictions.teams ?? []).map(nameKey).sort(),
     apps: [...(restrictions.apps ?? [])].sort(),
   };
 }

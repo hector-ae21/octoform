@@ -337,8 +337,13 @@ export interface RulesetPolicy extends RuleSettings {
   target_tags?: string[];
   /** A push ruleset, which governs the whole repository and matches no refs. */
   target_pushes?: boolean;
-  /** Refs matching any of these are exempt, whatever the target matched. */
+  /**
+   * Refs matching any of these are exempt, whatever the target matched. When
+   * undeclared, an update keeps the stored exclusions if the target is the
+   * same; an empty list clears them.
+   */
   exclude?: string[];
+  /** When undeclared, an update keeps the stored value and a new ruleset is `active`. */
   enforcement?: RulesetEnforcement;
   /**
    * Who may bypass these rules. Omitting this keeps whoever GitHub already
@@ -621,10 +626,9 @@ export type PropertyEditors = 'org_actors' | 'org_and_repo_actors';
  * repository answers it.
  *
  * Every field is optional except the type, and an unstated field keeps
- * whatever the organisation has: GitHub replaces the whole definition on
- * write, so octoform reads the current one and sends the declared fields on
- * top of it. Without that, correcting a description would reset who may edit
- * the values, and the file would never mention either.
+ * whatever the organisation has: GitHub does not document what a write does
+ * with an omitted field, so octoform reads the current definition and sends
+ * the declared fields on top of it.
  */
 export interface PropertyDefinition {
   value_type: PropertyValueType;

@@ -7,6 +7,8 @@ import {
   setPropertyValues,
 } from '../github/client.js';
 import { MAX_REPOSITORIES_PER_BATCH, definitionBody } from '../core/properties.js';
+import { entryNamed } from '../core/names.js';
+import { EXIT_BLOCKED, EXIT_FAILED, EXIT_SUCCESS, EXIT_USAGE_ERROR } from '../cli-exit-codes.js';
 import type { OwnerScope } from '../types/index.js';
 
 /**
@@ -23,12 +25,16 @@ import type { OwnerScope } from '../types/index.js';
  * an organisation-level feature and a personal account has no such API. There,
  * `repos.<name>.type` in the configuration file is the only store there is,
  * and it already works without this command.
+ *
+ * @returns The exit class: `0`, `2` when there is nothing this command can
+ *   sync for the owner, `4` when something could not be read, or `5` when a
+ *   write failed.
  */
 export async function propertiesSync(octokit: Octokit, scope: OwnerScope): Promise<number> {
   const property = scope.classify?.property;
   if (!property) {
     console.error('No classify.property declared in the configuration — nothing to sync.');
-    return 1;
+    return EXIT_USAGE_ERROR;
   }
 
   const kind = await detectOwnerKind(octokit, scope.owner);
@@ -37,7 +43,7 @@ export async function propertiesSync(octokit: Octokit, scope: OwnerScope): Promi
       `"${scope.owner}" is a personal account. Custom properties are an organisation-only ` +
         `feature, so there is nothing to sync — declare types under repos.<name>.type instead.`,
     );
-    return 1;
+    return EXIT_USAGE_ERROR;
   }
 
   const allowedValues = Object.keys(scope.types ?? {});
@@ -46,17 +52,16 @@ export async function propertiesSync(octokit: Octokit, scope: OwnerScope): Promi
       'No types declared under "types" — the allowed values of the property are taken from ' +
         'there, so there would be nothing to allow.',
     );
-    return 1;
+    return EXIT_USAGE_ERROR;
   }
 
   console.log(`Property "${property}" on ${scope.owner}`);
   console.log(`  allowed values: ${allowedValues.join(', ')}`);
 
   /**
-   * The definition is read before it is written, because the endpoint replaces
-   * rather than patches. Sending the allowed values alone would clear the
-   * description, the default and who may edit the values — none of which this
-   * command has an opinion about, and all of which somebody chose.
+   * The definition is read before it is written. GitHub does not document what
+   * an omitted field becomes, and the description, the default and who may
+   * edit the values are not this command's to change.
    */
   const definitions = await readPropertyDefinitions(octokit, scope.owner);
   if (definitions === undefined) {
@@ -64,7 +69,7 @@ export async function propertiesSync(octokit: Octokit, scope: OwnerScope): Promi
       '  schema: FAILED — could not read the current property definitions, and writing one ' +
         'replaces every field of it.',
     );
-    return 1;
+    return EXIT_BLOCKED;
   }
 
   try {
@@ -76,7 +81,7 @@ export async function propertiesSync(octokit: Octokit, scope: OwnerScope): Promi
     console.log('  schema: up to date');
   } catch (error) {
     console.error(`  schema: FAILED — ${(error as Error).message}`);
-    return 1;
+    return EXIT_FAILED;
   }
 
   const declared = new Map<string, string>();
@@ -86,21 +91,29 @@ export async function propertiesSync(octokit: Octokit, scope: OwnerScope): Promi
 
   if (declared.size === 0) {
     console.log('\nNo repos.<name>.type declared, so no values to record.');
-    return 0;
+    return EXIT_SUCCESS;
   }
 
   const current = await readPropertyValues(octokit, scope.owner, property);
+  if (current === undefined) {
+    console.error(
+      '  values: FAILED — could not read the recorded values, so which ones differ is unknown.',
+    );
+    return EXIT_BLOCKED;
+  }
+  const recorded = Object.fromEntries(current);
   const byType = new Map<string, string[]>();
   for (const [repo, type] of declared) {
-    if (current.get(repo) === type) continue;
+    const held = entryNamed(recorded, repo);
+    if (held?.[1] === type) continue;
     const list = byType.get(type) ?? [];
-    list.push(repo);
+    list.push(held?.[0] ?? repo);
     byType.set(type, list);
   }
 
   if (byType.size === 0) {
     console.log('\nEvery declared type is already recorded. Nothing to do.');
-    return 0;
+    return EXIT_SUCCESS;
   }
 
   console.log('');
@@ -128,5 +141,5 @@ export async function propertiesSync(octokit: Octokit, scope: OwnerScope): Promi
 
   console.log('');
   console.log(failures === 0 ? 'Property values recorded.' : `${failures} failed — see above.`);
-  return failures === 0 ? 0 : 1;
+  return failures === 0 ? EXIT_SUCCESS : EXIT_FAILED;
 }

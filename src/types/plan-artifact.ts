@@ -49,11 +49,14 @@ export interface PlanIdentity {
   actor: string | undefined;
   /** GitHub's numeric identity for each owner the plan targets, by login. */
   ownerIds: ReadonlyMap<string, number>;
+  /** The running octoform version; checked against the plan's when given. */
+  octoformVersion?: string;
 }
 
 /** Why a saved plan was refused. One reason per distinct failure mode. */
 export type PlanRejectionReason =
   | 'unsupported-schema-version'
+  | 'octoform-version-mismatch'
   | 'expired'
   | 'actor-mismatch'
   | 'owner-identity-mismatch'

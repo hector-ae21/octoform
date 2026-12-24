@@ -94,7 +94,7 @@ owners:
   );
 });
 
-test('two logins differing only in case stay two separate accounts', () => {
+test('two logins differing only in case are one account, so declaring both is refused', () => {
   const path = config(`
 version: 1
 owners:
@@ -104,17 +104,10 @@ owners:
   account: {}
 `);
 
-  const resolved = loadConfig(path);
-  assert.deepEqual(
-    resolved.owners.map((scope) => scope.owner),
-    ['Account', 'account'],
+  assert.throws(
+    () => loadConfig(path),
+    (error: Error) => error instanceof ConfigError && /"Account" and "account"/.test(error.message),
   );
-  assert.deepEqual(
-    selectOwners(resolved, ['account']).map((scope) => scope.owner),
-    ['account'],
-    'a lowercase selector must not fold into the differently-cased login',
-  );
-  assert.deepEqual(resolvePolicy(scopeFor(resolved, 'account'), repo('thing')), {});
 });
 
 test('a login that is only visually confusable is rejected, not quietly accepted', () => {

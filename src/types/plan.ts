@@ -32,6 +32,13 @@ export interface PlanError {
 export interface PlanSelector {
   repo?: string;
   type?: string;
+  /** Limit to these repositories, by name. An empty list selects none. */
+  repos?: readonly string[];
+  /**
+   * Whether to plan the organisation itself. By default it is planned only
+   * when the run is not narrowed by `repo`, `type` or `repos`.
+   */
+  organization?: boolean;
   /** Repositories planned at once. Defaults to the documented concurrency default. */
   concurrency?: number;
 }
@@ -48,6 +55,14 @@ export interface PlanResult {
   errors: PlanError[];
   /** Repositories the selection matched, before any of them were examined. */
   scanned: number;
+  /** Matched repositories nothing was planned for by design. Absent when none. */
+  skipped?: SkippedRepository[];
+}
+
+/** A repository left alone without being examined, and why. */
+export interface SkippedRepository {
+  repo: string;
+  reason: 'archived';
 }
 
 /** Stable, machine-readable counts for one owner's plan, or a run's total. */
@@ -66,6 +81,8 @@ export interface PlanSummary {
    * blocked under `changed` alone.
    */
   blockedRepositories: number;
+  /** Repositories skipped by design. Absent when none. */
+  skipped?: number;
   /** Repositories whose plan could not be computed at all. */
   failed: number;
   /** Repositories that matched their policy exactly. */

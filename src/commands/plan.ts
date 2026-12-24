@@ -1,5 +1,6 @@
 import type { Octokit } from '@octokit/rest';
-import { isExcluded, resolvePolicy } from '../config/resolve.js';
+import { isExcluded, repoType, resolvePolicy } from '../config/resolve.js';
+import { entryNamed, includesName, sameName } from '../core/names.js';
 import {
   authenticatedLogin,
   detectOwnerKind,
@@ -29,6 +30,8 @@ import type {
   PlanResult,
   PlanSelector,
   PlanSummary,
+  RepoState,
+  SkippedRepository,
 } from '../types/index.js';
 
 export type { PlanResult } from '../types/index.js';
@@ -61,12 +64,23 @@ export async function plan(
     property && kind === 'org'
       ? await readPropertyValues(octokit, scope.owner, property)
       : new Map<string, string>();
-  for (const repo of all) repo.type = types.get(repo.name);
+  for (const repo of all) repo.type = types?.get(repo.name);
+  /**
+   * Without the values, a repository the configuration gives no type cannot be
+   * resolved, unless there are no types for it to have.
+   */
+  const unresolved = (repo: RepoState): boolean =>
+    types === undefined &&
+    Object.keys(scope.types ?? {}).length > 0 &&
+    repoType(scope, repo) === undefined;
 
   let targets = all.filter((r) => !isExcluded(scope, r.name));
-  if (only?.repo) targets = targets.filter((r) => r.name === only.repo);
-  if (only?.type)
-    targets = targets.filter((r) => (scope.repos?.[r.name]?.type ?? r.type) === only.type);
+  const { repo: onlyRepo, repos: onlyRepos, type: onlyType } = only ?? {};
+  if (onlyRepo) targets = targets.filter((r) => sameName(r.name, onlyRepo));
+  if (onlyRepos) targets = targets.filter((r) => includesName(onlyRepos, r.name));
+  if (onlyType) {
+    targets = targets.filter((r) => unresolved(r) || repoType(scope, r) === onlyType);
+  }
   /**
    * Sorted so that two runs against unchanged remote state produce operations
    * in the same order regardless of the order GitHub's API happened to answer
@@ -74,7 +88,11 @@ export async function plan(
    */
   targets = [...targets].sort((a, b) => a.name.localeCompare(b.name));
 
-  if (targets.length === 0) {
+  const narrowed =
+    only?.repo !== undefined || only?.type !== undefined || only?.repos !== undefined;
+  const organization = (only?.organization ?? !narrowed) ? scope.organization : undefined;
+
+  if (targets.length === 0 && !organization) {
     if (!opts?.quiet) console.log('No repositories match.');
     return { changes: [], blocked: [], errors: [], scanned: 0 };
   }
@@ -84,22 +102,35 @@ export async function plan(
    * a policy asks about it: reading it otherwise would spend a request to
    * compare nothing.
    */
-  const organizationChanges = scope.organization
+  const organizationChanges = organization
     ? planOrganization(
         scope.owner,
         kind,
-        kind === 'org'
-          ? await readOrganization(octokit, scope.owner, scope.organization)
-          : undefined,
-        scope.organization,
+        kind === 'org' ? await readOrganization(octokit, scope.owner, organization) : undefined,
+        organization,
         actor,
       )
     : [];
 
+  const skipped: SkippedRepository[] = targets
+    .filter(
+      (repo) =>
+        repo.archived && !unresolved(repo) && resolvePolicy(scope, repo).repo?.archived !== false,
+    )
+    .map((repo) => ({ repo: repo.name, reason: 'archived' }));
+  const examined = targets.filter((repo) => !skipped.some((entry) => entry.repo === repo.name));
+
   const perRepo = await mapWithConcurrency<
     (typeof targets)[number],
     { repo: string; changes: Change[] } | { repo: string; error: string }
-  >(targets, only?.concurrency ?? DEFAULT_CONCURRENCY, async (repo) => {
+  >(examined, only?.concurrency ?? DEFAULT_CONCURRENCY, async (repo) => {
+    if (unresolved(repo)) {
+      return {
+        repo: repo.name,
+        error:
+          'could not read the custom property values, so its type, and the policy that applies to it, cannot be resolved',
+      };
+    }
     try {
       const policy = resolvePolicy(scope, repo);
       const rulesetCapability =
@@ -137,8 +168,15 @@ export async function plan(
     for (const change of result.changes) (change.blocked ? blocked : changes).push(change);
   }
 
-  if (!opts?.quiet) report(changes, blocked, errors, targets.length);
-  return { changes, blocked, errors, scanned: targets.length };
+  const result: PlanResult = {
+    changes,
+    blocked,
+    errors,
+    scanned: targets.length,
+    ...(skipped.length === 0 ? {} : { skipped }),
+  };
+  if (!opts?.quiet) report(result);
+  return result;
 }
 
 /**
@@ -146,7 +184,7 @@ export async function plan(
  *
  * The property definitions cost a request of their own, so a file that
  * declares no property never pays for it. A file that does gets them read
- * before anything is planned, because writing a definition replaces it and
+ * before anything is planned, because a write sends the whole definition and
  * there is nothing to carry forward from a listing that was never fetched.
  */
 async function readOrganization(
@@ -168,9 +206,12 @@ async function readOrganization(
    */
   for (const [slug, declared] of Object.entries(policy.teams ?? {})) {
     if (!declared || declared.membership === undefined) continue;
-    const team = teams?.[slug];
+    /** A team about to be renamed is still found under its old slug. */
+    const team = [slug, ...(declared.rename_from ?? [])]
+      .map((name) => entryNamed(teams, name)?.[1])
+      .find((found) => found !== undefined);
     if (team === undefined) continue;
-    team.members = await readTeamMembers(octokit, owner, slug);
+    team.members = await readTeamMembers(octokit, owner, team.slug);
   }
   const roles = policy.roles
     ? await readOrganizationRoles(octokit, owner, Object.keys(policy.roles))
@@ -208,7 +249,8 @@ export function summarizePlan(result: PlanResult): PlanSummary {
   const changed = changedRepos.size;
   const blockedOnly = [...blockedRepos].filter((repo) => !changedRepos.has(repo)).length;
   const failed = failedRepos.size;
-  const unchanged = Math.max(0, result.scanned - changed - blockedOnly - failed);
+  const skipped = result.skipped?.length ?? 0;
+  const unchanged = Math.max(0, result.scanned - changed - blockedOnly - failed - skipped);
   return {
     scanned: result.scanned,
     changed,
@@ -216,17 +258,17 @@ export function summarizePlan(result: PlanResult): PlanSummary {
     blockedRepositories: blockedRepos.size,
     failed,
     unchanged,
+    ...(skipped === 0 ? {} : { skipped }),
   };
 }
 
-function report(
-  changes: Change[],
-  blocked: Change[],
-  errors: PlanResult['errors'],
-  scanned: number,
-): void {
+function report(result: PlanResult): void {
+  const { changes, blocked, errors, skipped = [] } = result;
   if (changes.length === 0 && blocked.length === 0 && errors.length === 0) {
-    console.log(`${scanned} repositories match the configuration. Nothing to do.`);
+    reportSkipped(skipped);
+    console.log(
+      `${result.scanned - skipped.length} repositories match the configuration. Nothing to do.`,
+    );
     return;
   }
 
@@ -248,15 +290,27 @@ function report(
     }
   }
 
-  if (errors.length > 0) {
-    console.log(`${errors.length} repositories could not be examined:\n`);
-    for (const error of [...errors].sort((a, b) => a.repo.localeCompare(b.repo))) {
-      console.log(`  ${printable(error.repo)}: ${printable(error.message)}`);
-    }
-    console.log('');
-  }
-
+  reportUnexamined(errors);
+  reportSkipped(skipped);
   console.log('Nothing was changed. This command only reports.');
+}
+
+/** Name the repositories planning could not examine, when there are any. */
+export function reportUnexamined(errors: PlanResult['errors']): void {
+  if (errors.length === 0) return;
+  console.log(`${errors.length} repositories could not be examined:\n`);
+  for (const error of [...errors].sort((a, b) => a.repo.localeCompare(b.repo))) {
+    console.log(`  ${printable(error.repo)}: ${printable(error.message)}`);
+  }
+  console.log('');
+}
+
+/** Say how many repositories were skipped for being archived, and which. */
+export function reportSkipped(skipped: readonly SkippedRepository[]): void {
+  if (skipped.length === 0) return;
+  const noun = skipped.length === 1 ? 'repository' : 'repositories';
+  const names = skipped.map((entry) => printable(entry.repo)).join(', ');
+  console.log(`${skipped.length} archived ${noun} skipped: ${names}\n`);
 }
 
 /**

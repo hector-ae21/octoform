@@ -42,6 +42,9 @@ jobs:
       - run: npm run build
 
       - name: Audit
+        # The explicit shell enables pipefail, so a failing audit is not
+        # hidden behind the exit status of tee.
+        shell: bash
         env:
           # The workflow's own token, on purpose. It reads public repositories
           # only, which is all this audit is about — a personal access token

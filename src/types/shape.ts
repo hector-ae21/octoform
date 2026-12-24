@@ -27,7 +27,11 @@ export type ValueShape =
   | { readonly kind: 'scalar-list' }
   | { readonly kind: 'object'; readonly of: () => ObjectShape }
   | { readonly kind: 'object-list'; readonly of: () => ObjectShape }
-  | { readonly kind: 'map'; readonly of: () => ValueShape };
+  /**
+   * `foldsCase` marks a map keyed by names GitHub treats without case, where
+   * two spellings of a key are the same entry.
+   */
+  | { readonly kind: 'map'; readonly of: () => ValueShape; readonly foldsCase?: true };
 
 /** One declared field of one object. */
 export interface Field {
