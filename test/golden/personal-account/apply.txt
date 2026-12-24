@@ -1,0 +1,60 @@
+exit 4
+--- stdout
+23 change(s) to apply:
+
+  finished
+    merge.delete_branch_on_merge: (unset) -> true
+    security.vulnerability_alerts: false -> true
+    repo.description: (unset) -> Mine
+    repo.topics: (none) -> tools
+    repo.archived: false -> true
+    ensure_branches.develop: (unset) -> branch from main
+    access.users.dana: (unset) -> write
+    labels.bug: (unset) -> bug #ff0000
+    milestones.First: (unset) -> First
+    environments.production: (unset) -> reviewers: solo
+    files.LICENSE: (unset) -> seed from <dir>/seed.txt
+
+  tool
+    features.wiki: true -> false
+    merge.delete_branch_on_merge: (unset) -> true
+    security.vulnerability_alerts: false -> true
+    repo.description: (unset) -> Mine
+    repo.topics: (none) -> tools
+    default_branch.name: master -> main
+    ensure_branches.develop: (unset) -> branch from main
+    access.users.dana: (unset) -> write
+    labels.bug: (unset) -> bug #ff0000
+    milestones.First: (unset) -> First
+    environments.production: (unset) -> reviewers: solo
+    files.LICENSE: (unset) -> seed from <dir>/seed.txt
+
+(15 more are blocked and will not be attempted — see 'octoform plan')
+
+
+  finished  merge.delete_branch_on_merge: done
+  finished  repo.description: done
+  finished  repo.topics: done
+  finished  security.vulnerability_alerts: done
+  finished  ensure_branches.develop: done
+  finished  access.users.dana: done
+  finished  labels.bug: done
+  finished  milestones.First: done
+  finished  environments.production: done
+  finished  files.LICENSE: done
+  finished  repo.archived: done
+  tool  features.wiki: done
+  tool  merge.delete_branch_on_merge: done
+  tool  repo.description: done
+  tool  repo.topics: done
+  tool  security.vulnerability_alerts: done
+  tool  default_branch.name: done
+  tool  ensure_branches.develop: done
+  tool  access.users.dana: done
+  tool  labels.bug: done
+  tool  milestones.First: done
+  tool  environments.production: done
+  tool  files.LICENSE: done
+
+All changes applied.
+--- stderr

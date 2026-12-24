@@ -1,0 +1,26 @@
+exit 0
+--- stdout
+8 change(s) to apply:
+
+  alpha
+    labels.bug: bug #000000 -> bug #ff0000 Broken
+    labels.feature: (unset) -> feature #00ff00
+    labels.chore: maintenance #cccccc -> chore  [warning: renaming "maintenance" keeps it on every issue it already marks]
+    labels.obsolete: obsolete #cccccc -> (unset)  [warning: deleting a label removes it from every issue and pull request that carries it, and this is one GitHub creates with a new repository]
+    milestones.First: (unset) -> First; open; due 2030-01-31; The first one
+    milestones.Second: Second; open -> Second; closed
+    milestones.Renamed: Before; open -> Renamed
+    milestones.Dropped: Dropped; closed -> (unset)  [warning: deleting a milestone detaches it from every issue in it; closing it instead retires it and keeps the record]
+
+
+  alpha  labels.bug: done
+  alpha  labels.feature: done
+  alpha  labels.chore: done
+  alpha  labels.obsolete: done
+  alpha  milestones.First: done
+  alpha  milestones.Second: done
+  alpha  milestones.Renamed: done
+  alpha  milestones.Dropped: done
+
+All changes applied.
+--- stderr

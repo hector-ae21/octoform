@@ -1,0 +1,166 @@
+{
+  "exit": 4,
+  "document": {
+    "schemaVersion": 1,
+    "command": "plan",
+    "data": {
+      "owner": "acme",
+      "changes": [
+        {
+          "repo": "alpha",
+          "key": "access.users.newcomer",
+          "from": null,
+          "to": "write",
+          "payload": {
+            "login": "newcomer",
+            "level": "write"
+          },
+          "id": "acme/alpha#access.users.newcomer",
+          "owner": "acme",
+          "operation": "attach",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "alpha",
+          "key": "access.users.guest",
+          "from": null,
+          "to": "read",
+          "payload": {
+            "login": "guest",
+            "level": "read"
+          },
+          "id": "acme/alpha#access.users.guest",
+          "owner": "acme",
+          "operation": "attach",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "alpha",
+          "key": "access.users.promoted",
+          "from": "read",
+          "to": "maintain",
+          "payload": {
+            "login": "promoted",
+            "level": "maintain"
+          },
+          "id": "acme/alpha#access.users.promoted",
+          "owner": "acme",
+          "operation": "attach",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "alpha",
+          "key": "access.users.leaving",
+          "from": "write",
+          "to": "none",
+          "payload": {
+            "login": "leaving",
+            "level": "none"
+          },
+          "id": "acme/alpha#access.users.leaving",
+          "owner": "acme",
+          "operation": "detach",
+          "risk": "destructive",
+          "prerequisites": []
+        },
+        {
+          "repo": "alpha",
+          "key": "access.users.pending",
+          "from": "invited as read",
+          "to": "admin",
+          "payload": {
+            "login": "pending",
+            "level": "admin",
+            "invitation": 31
+          },
+          "id": "acme/alpha#access.users.pending",
+          "owner": "acme",
+          "operation": "attach",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "alpha",
+          "key": "access.users.withdrawn",
+          "from": "invited as write",
+          "to": "none",
+          "payload": {
+            "login": "withdrawn",
+            "level": "none",
+            "invitation": 32
+          },
+          "id": "acme/alpha#access.users.withdrawn",
+          "owner": "acme",
+          "operation": "detach",
+          "risk": "destructive",
+          "prerequisites": []
+        },
+        {
+          "repo": "alpha",
+          "key": "access.teams.builders",
+          "from": null,
+          "to": "write",
+          "payload": {
+            "slug": "builders",
+            "level": "write"
+          },
+          "id": "acme/alpha#access.teams.builders",
+          "owner": "acme",
+          "operation": "attach",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "alpha",
+          "key": "access.teams.reviewers",
+          "from": "write",
+          "to": "admin",
+          "payload": {
+            "slug": "reviewers",
+            "level": "admin"
+          },
+          "id": "acme/alpha#access.teams.reviewers",
+          "owner": "acme",
+          "operation": "attach",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "alpha",
+          "key": "access.teams.departing",
+          "from": "read",
+          "to": "none",
+          "payload": {
+            "slug": "departing",
+            "level": "none"
+          },
+          "id": "acme/alpha#access.teams.departing",
+          "owner": "acme",
+          "operation": "detach",
+          "risk": "destructive",
+          "prerequisites": []
+        }
+      ],
+      "blocked": [
+        {
+          "repo": "alpha",
+          "key": "access.users.admin",
+          "from": "admin",
+          "to": "read",
+          "blocked": "this is the account octoform is authenticated as, and removing or lowering its own admin access would lock the run out of the repository",
+          "id": "acme/alpha#access.users.admin",
+          "owner": "acme",
+          "operation": "attach",
+          "risk": "sensitive",
+          "prerequisites": []
+        }
+      ],
+      "errors": [],
+      "scanned": 1
+    }
+  },
+  "stderr": ""
+}

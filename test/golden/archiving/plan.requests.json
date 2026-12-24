@@ -1,0 +1,21 @@
+{
+  "writes": [],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /repos/acme/retiring",
+    "GET /repos/acme/retiring/automated-security-fixes",
+    "GET /repos/acme/retiring/code-scanning/default-setup",
+    "GET /repos/acme/retiring/immutable-releases",
+    "GET /repos/acme/retiring/private-vulnerability-reporting",
+    "GET /repos/acme/retiring/vulnerability-alerts",
+    "GET /repos/acme/reviving",
+    "GET /repos/acme/reviving/automated-security-fixes",
+    "GET /repos/acme/reviving/code-scanning/default-setup",
+    "GET /repos/acme/reviving/immutable-releases",
+    "GET /repos/acme/reviving/private-vulnerability-reporting",
+    "GET /repos/acme/reviving/vulnerability-alerts",
+    "GET /user",
+    "GET /user"
+  ]
+}

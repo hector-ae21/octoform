@@ -1,0 +1,22 @@
+exit 4
+--- stdout
+9 change(s) across 1 repositories:
+
+  alpha
+    access.users.newcomer: (unset) -> write
+    access.users.guest: (unset) -> read
+    access.users.promoted: read -> maintain
+    access.users.leaving: write -> none
+    access.users.pending: invited as read -> admin
+    access.users.withdrawn: invited as write -> none
+    access.teams.builders: (unset) -> write
+    access.teams.reviewers: write -> admin
+    access.teams.departing: read -> none
+
+1 not applied:
+
+  alpha
+    access.users.admin: admin -> read  [skipped: this is the account octoform is authenticated as, and removing or lowering its own admin access would lock the run out of the repository]
+
+Nothing was changed. This command only reports.
+--- stderr

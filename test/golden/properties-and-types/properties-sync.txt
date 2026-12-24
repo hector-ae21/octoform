@@ -1,0 +1,23 @@
+exit 0
+--- stdout
+Property "kind" on acme
+  allowed values: service, docs
+  schema: up to date
+
+  service: alpha
+
+Property values recorded.
+--- stderr
+--- requests
+{
+  "writes": [
+    "PUT /orgs/acme/properties/schema/kind {\"value_type\":\"single_select\",\"required\":false,\"allowed_values\":[\"service\",\"docs\"],\"require_explicit_values\":false}",
+    "PATCH /orgs/acme/properties/values {\"repository_names\":[\"alpha\"],\"properties\":[{\"property_name\":\"kind\",\"value\":\"service\"}]}"
+  ],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme/properties/schema?per_page=100",
+    "GET /orgs/acme/properties/values?per_page=100",
+    "GET /user"
+  ]
+}

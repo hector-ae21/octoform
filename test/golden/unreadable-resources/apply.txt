@@ -1,0 +1,18 @@
+exit 4
+--- stdout
+1 repositories could not be examined:
+
+  broken: forced 500
+
+1 change(s) to apply:
+
+  alpha
+    features.wiki: true -> false
+
+(18 more are blocked and will not be attempted — see 'octoform plan')
+
+
+  alpha  features.wiki: done
+
+All changes applied.
+--- stderr

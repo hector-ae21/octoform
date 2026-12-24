@@ -1,0 +1,27 @@
+{
+  "exit": 4,
+  "document": {
+    "schemaVersion": 1,
+    "command": "plan",
+    "data": {
+      "owner": "acme",
+      "changes": [],
+      "blocked": [
+        {
+          "id": "acme#organization.roles.Unknown.users.dana",
+          "owner": "acme",
+          "key": "organization.roles.Unknown.users.dana",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": [],
+          "from": null,
+          "to": "Unknown",
+          "blocked": "no organisation role called \"Unknown\", and there is no endpoint that creates one, so this is a name rather than a definition"
+        }
+      ],
+      "errors": [],
+      "scanned": 0
+    }
+  },
+  "stderr": ""
+}

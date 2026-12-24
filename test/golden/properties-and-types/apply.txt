@@ -1,0 +1,32 @@
+exit 0
+--- stdout
+8 change(s) to apply:
+
+  (acme: the organisation itself)
+    organization.properties.kind: (unset) -> single_select; allowed_values=service|docs
+    organization.properties.tier: (unset) -> single_select; description=How closely it is watched; required; default_value=bronze; allowed_values=bronze|silver|gold; values_editable_by=org_actors; require_explicit_values
+    organization.properties.notes: string; description=Old -> string; description=Free text
+    organization.properties.retired: string -> (unset)
+
+  alpha
+    features.wiki: true -> false
+    properties.tier: (unset) -> gold
+
+  beta
+    properties.tier: (unset) -> gold
+
+  gamma
+    features.wiki: (unset) -> true
+
+
+  acme  organization.properties.kind: done
+  acme  organization.properties.tier: done
+  acme  organization.properties.notes: done
+  acme  organization.properties.retired: done
+  alpha  properties.tier: done
+  beta  properties.tier: done
+  alpha  features.wiki: done
+  gamma  features.wiki: done
+
+All changes applied.
+--- stderr

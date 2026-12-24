@@ -17,6 +17,8 @@ export const UNEXPECTED_ROUTE = 99;
 export interface FakeRequest {
   method: string;
   path: string;
+  /** The query string, when the request had one. */
+  query?: string;
   body?: unknown;
 }
 
@@ -26,6 +28,8 @@ export interface FakeTeam {
   description?: string;
   privacy?: string;
   notification_setting?: string;
+  /** Slug of the parent team. */
+  parent?: string;
   members: Record<string, string>;
 }
 
@@ -36,6 +40,22 @@ export interface FakeRepository {
   environments?: Array<Record<string, unknown>>;
   /** Text files by path. */
   files?: Record<string, string>;
+  /** Branches besides the default one. */
+  branches?: string[];
+  /** Classic protection by branch, in the shape GitHub answers with. */
+  protection?: Record<string, Record<string, unknown>>;
+  /** Direct collaborators and the role each holds. */
+  collaborators?: Record<string, string>;
+  invitations?: Array<{ id: number; login: string; permissions: string }>;
+  /** Teams with access, by slug, and the role of each. */
+  teams?: Record<string, string>;
+  labels?: Array<Record<string, unknown>>;
+  milestones?: Array<Record<string, unknown>>;
+  /** Security features that are on, by endpoint name. */
+  toggles?: Record<string, boolean>;
+  codeScanning?: boolean;
+  /** The settings only GraphQL serves, by field name. */
+  graphql?: Record<string, unknown>;
 }
 
 export interface FakeOwner {
@@ -47,6 +67,8 @@ export interface FakeOwner {
   rulesets: Array<Record<string, unknown>>;
   teams: Record<string, FakeTeam>;
   roles: Array<{ id: number; name: string; users: string[]; teams: string[] }>;
+  /** Logins a collaborator grant invites instead of adding. */
+  outsiders?: string[];
 }
 
 export interface FakeState {
@@ -54,6 +76,10 @@ export interface FakeState {
   /** No user is behind the token, as with one issued to an app installation. */
   installationToken?: boolean;
   owners: Record<string, FakeOwner>;
+  /** Account ids by login. Any other account has id 500. */
+  users?: Record<string, number>;
+  /** App ids by slug. */
+  apps?: Record<string, number>;
   /** Status to answer with, by `METHOD /path`. */
   failures: Record<string, number>;
   nextId: number;
@@ -136,8 +162,116 @@ function routes(state: FakeState): Array<[string, Handler]> {
     description: held.description ?? null,
     privacy: held.privacy ?? 'secret',
     notification_setting: held.notification_setting ?? 'notifications_enabled',
-    parent: null,
+    parent: held.parent === undefined ? null : { slug: held.parent },
   });
+  const userId = (login: string): number => named(state.users, login) ?? 500;
+  const loginOf = (id: unknown): string =>
+    Object.entries(state.users ?? {}).find(([, held]) => held === id)?.[0] ?? String(id);
+  const slugOf = (name: string): string => name.toLowerCase().replace(/[^\w.-]+/g, '-');
+  const without = (list: string[], name: string): string[] =>
+    list.filter((entry) => entry.toLowerCase() !== name.toLowerCase());
+  const drop = (record: Record<string, unknown> | undefined, name: string): void => {
+    const key = keyOf(record, name);
+    if (record && key !== undefined) delete record[key];
+  };
+  const teamFields = (held: FakeTeam, body: Record<string, unknown>): void => {
+    const { parent_team_slug: parent, ...fields } = body;
+    Object.assign(held, fields);
+    if (typeof parent === 'string') held.parent = parent;
+    else if (parent === null) delete held.parent;
+  };
+  const restrictions = (sent: unknown): unknown => {
+    if (!sent) return undefined;
+    const held = sent as { users?: string[]; teams?: string[]; apps?: string[] };
+    return {
+      users: (held.users ?? []).map((login) => ({ login })),
+      teams: (held.teams ?? []).map((slug) => ({ slug })),
+      apps: (held.apps ?? []).map((slug) => ({ slug })),
+    };
+  };
+  const protection = (body: Record<string, unknown>): Record<string, unknown> => {
+    const checks = body.required_status_checks as {
+      strict: boolean;
+      contexts?: string[];
+      checks?: Array<{ context: string; app_id: number }>;
+    } | null;
+    const reviews = body.required_pull_request_reviews as Record<string, unknown> | null;
+    const on = [
+      'enforce_admins',
+      'required_linear_history',
+      'allow_force_pushes',
+      'allow_deletions',
+      'block_creations',
+      'required_conversation_resolution',
+      'lock_branch',
+      'allow_fork_syncing',
+    ];
+    return {
+      ...Object.fromEntries(on.map((key) => [key, { enabled: body[key] === true }])),
+      ...(checks
+        ? {
+            required_status_checks: {
+              strict: checks.strict,
+              contexts: checks.contexts ?? (checks.checks ?? []).map((check) => check.context),
+              checks:
+                checks.checks ??
+                (checks.contexts ?? []).map((context) => ({ context, app_id: null })),
+            },
+          }
+        : {}),
+      ...(reviews
+        ? {
+            required_pull_request_reviews: {
+              ...reviews,
+              dismissal_restrictions: restrictions(reviews.dismissal_restrictions),
+              bypass_pull_request_allowances: restrictions(reviews.bypass_pull_request_allowances),
+            },
+          }
+        : {}),
+      restrictions: restrictions(body.restrictions),
+    };
+  };
+  const environment = (held: Record<string, unknown>): Record<string, unknown> => {
+    if (held.protection_rules !== undefined || held.reviewers === undefined) return held;
+    const reviewers = held.reviewers as Array<{ type: string; id: number }>;
+    return {
+      name: held.name,
+      protection_rules: [
+        ...(reviewers.length > 0
+          ? [
+              {
+                type: 'required_reviewers',
+                prevent_self_review: held.prevent_self_review === true,
+                reviewers: reviewers.map(({ type, id }) => ({
+                  type,
+                  reviewer: { login: loginOf(id) },
+                })),
+              },
+            ]
+          : []),
+        ...(held.wait_timer ? [{ type: 'wait_timer', wait_timer: held.wait_timer }] : []),
+      ],
+      deployment_branch_policy: held.deployment_branch_policy ?? null,
+    };
+  };
+  const hasBranch = (
+    login: string,
+    name: string,
+    repo: FakeRepository,
+    branch: string,
+  ): boolean => {
+    const held = repository(login, name, repo) as { default_branch: string };
+    return branch === held.default_branch || (repo.branches ?? []).includes(branch);
+  };
+  const numbered = (
+    list: Array<Record<string, unknown>>,
+    key: string,
+    value: string,
+    answer: (at: number) => Answer,
+  ): Answer => {
+    const at = list.findIndex((entry) => String(entry[key]) === value);
+    return at < 0 ? missing : answer(at);
+  };
   const values = (properties: Record<string, unknown>, sent: unknown): void => {
     for (const entry of sent as Array<{ property_name: string; value: unknown }>) {
       properties[entry.property_name] = entry.value;
@@ -164,7 +298,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
       ([login = '']) => {
         const found = owner(login);
         if (found?.kind === 'org') return missing;
-        return ok({ login, id: found?.id ?? 500 });
+        return ok({ login, id: found?.id ?? userId(login) });
       },
     ],
     [`GET ${org}`, ([o = '']) => withOrg(o, (held) => ok({ id: held.id, ...held.settings }))],
@@ -182,8 +316,14 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `PATCH ${repo}`,
       ([o = '', r = ''], body) =>
         withRepo(o, r, (held) => {
-          const { name, ...settings } = body;
+          const { name, security_and_analysis: analysis, ...settings } = body;
           Object.assign(held.settings, settings);
+          if (analysis) {
+            held.settings.security_and_analysis = {
+              ...(held.settings.security_and_analysis as object | undefined),
+              ...(analysis as object),
+            };
+          }
           const repos = owner(o)?.repos;
           if (repos && typeof name === 'string') {
             /** GitHub replaces what a repository name cannot hold. */
@@ -231,7 +371,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `GET ${repo}/environments`,
       ([o = '', r = '']) =>
         withRepo(o, r, (held) => {
-          const environments = held.environments ?? [];
+          const environments = (held.environments ?? []).map(environment);
           return ok({ total_count: environments.length, environments });
         }),
     ],
@@ -246,6 +386,218 @@ function routes(state: FakeState): Array<[string, Handler]> {
           else list[at] = stored;
           return ok(stored);
         }),
+    ],
+    [
+      `GET ${repo}/branches/([^/]+)`,
+      ([o = '', r = '', branch = '']) =>
+        withRepo(o, r, (held) => (hasBranch(o, r, held, branch) ? ok({ name: branch }) : missing)),
+    ],
+    [
+      `POST ${repo}/branches/([^/]+)/rename`,
+      ([o = '', r = '', branch = ''], body) =>
+        withRepo(o, r, (held) => {
+          const to = String(body.new_name);
+          held.settings.default_branch = to;
+          const kept = held.protection?.[branch];
+          if (held.protection && kept) {
+            held.protection[to] = kept;
+            delete held.protection[branch];
+          }
+          return ok({ name: to });
+        }),
+    ],
+    [`GET ${repo}/git/ref/heads/(.+)`, () => ok({ object: { sha: '0'.repeat(40) } })],
+    [
+      `POST ${repo}/git/refs`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          (held.branches ??= []).push(String(body.ref).replace('refs/heads/', ''));
+          return ok();
+        }),
+    ],
+    [
+      `GET ${repo}/branches/([^/]+)/protection`,
+      ([o = '', r = '', branch = '']) =>
+        withRepo(o, r, (held) => {
+          const kept = held.protection?.[branch];
+          if (kept) return ok(kept);
+          return hasBranch(o, r, held, branch)
+            ? { status: 404, data: { message: 'Branch not protected' } }
+            : missing;
+        }),
+    ],
+    [
+      `PUT ${repo}/branches/([^/]+)/protection`,
+      ([o = '', r = '', branch = ''], body) =>
+        withRepo(o, r, (held) => {
+          const signatures = held.protection?.[branch]?.required_signatures;
+          (held.protection ??= {})[branch] = {
+            ...protection(body),
+            ...(signatures === undefined ? {} : { required_signatures: signatures }),
+          };
+          return ok();
+        }),
+    ],
+    [
+      `(POST|DELETE) ${repo}/branches/([^/]+)/protection/required_signatures`,
+      ([method = '', o = '', r = '', branch = '']) =>
+        withRepo(o, r, (held) => {
+          const kept = held.protection?.[branch];
+          if (!kept) return missing;
+          kept.required_signatures = { enabled: method === 'POST' };
+          return ok();
+        }),
+    ],
+    [
+      `GET ${repo}/collaborators`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) =>
+          ok(
+            Object.entries(held.collaborators ?? {}).map(([login, role_name]) => ({
+              login,
+              role_name,
+            })),
+          ),
+        ),
+    ],
+    [
+      `PUT ${repo}/collaborators/([^/]+)`,
+      ([o = '', r = '', login = ''], body) =>
+        withRepo(o, r, (held) => {
+          const role = { pull: 'read', push: 'write' }[String(body.permission)];
+          const granted = role ?? String(body.permission);
+          if (owner(o)?.outsiders?.includes(login)) {
+            (held.invitations ??= []).push({ id: state.nextId++, login, permissions: granted });
+          } else {
+            (held.collaborators ??= {})[keyOf(held.collaborators, login) ?? login] = granted;
+          }
+          return empty;
+        }),
+    ],
+    [
+      `DELETE ${repo}/collaborators/([^/]+)`,
+      ([o = '', r = '', login = '']) =>
+        withRepo(o, r, (held) => {
+          drop(held.collaborators, login);
+          return empty;
+        }),
+    ],
+    [
+      `GET ${repo}/invitations`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) =>
+          ok(
+            (held.invitations ?? []).map(({ id, login, permissions }) => ({
+              id,
+              permissions,
+              invitee: { login },
+            })),
+          ),
+        ),
+    ],
+    [
+      `PATCH ${repo}/invitations/(\\d+)`,
+      ([o = '', r = '', id = ''], body) =>
+        withRepo(o, r, (held) =>
+          numbered(held.invitations ?? [], 'id', id, (at) => {
+            const invitation = held.invitations?.[at];
+            if (invitation) invitation.permissions = String(body.permissions);
+            return ok();
+          }),
+        ),
+    ],
+    [
+      `DELETE ${repo}/invitations/(\\d+)`,
+      ([o = '', r = '', id = '']) =>
+        withRepo(o, r, (held) => {
+          held.invitations = (held.invitations ?? []).filter((entry) => entry.id !== Number(id));
+          return empty;
+        }),
+    ],
+    [
+      `GET ${repo}/teams`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) =>
+          ok(Object.entries(held.teams ?? {}).map(([slug, permission]) => ({ slug, permission }))),
+        ),
+    ],
+    [
+      `PUT ${org}/teams/([^/]+)/repos/([^/]+)/([^/]+)`,
+      ([, slug = '', o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          (held.teams ??= {})[slug] = String(body.permission);
+          return empty;
+        }),
+    ],
+    [
+      `DELETE ${org}/teams/([^/]+)/repos/([^/]+)/([^/]+)`,
+      ([, slug = '', o = '', r = '']) =>
+        withRepo(o, r, (held) => {
+          drop(held.teams, slug);
+          return empty;
+        }),
+    ],
+    [`GET ${repo}/labels`, ([o = '', r = '']) => withRepo(o, r, (held) => ok(held.labels ?? []))],
+    [
+      `POST ${repo}/labels`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          (held.labels ??= []).push({ color: 'ededed', ...body });
+          return ok();
+        }),
+    ],
+    [
+      `PATCH ${repo}/labels/([^/]+)`,
+      ([o = '', r = '', name = ''], body) =>
+        withRepo(o, r, (held) =>
+          numbered(held.labels ?? [], 'name', name, (at) => {
+            const { new_name: renamed, ...fields } = body;
+            Object.assign(held.labels?.[at] ?? {}, fields, renamed ? { name: renamed } : {});
+            return ok();
+          }),
+        ),
+    ],
+    [
+      `DELETE ${repo}/labels/([^/]+)`,
+      ([o = '', r = '', name = '']) =>
+        withRepo(o, r, (held) =>
+          numbered(held.labels ?? [], 'name', name, (at) => {
+            held.labels?.splice(at, 1);
+            return empty;
+          }),
+        ),
+    ],
+    [
+      `GET ${repo}/milestones`,
+      ([o = '', r = '']) => withRepo(o, r, (held) => ok(held.milestones ?? [])),
+    ],
+    [
+      `POST ${repo}/milestones`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          (held.milestones ??= []).push({ state: 'open', ...body, number: state.nextId++ });
+          return ok();
+        }),
+    ],
+    [
+      `PATCH ${repo}/milestones/(\\d+)`,
+      ([o = '', r = '', number = ''], body) =>
+        withRepo(o, r, (held) =>
+          numbered(held.milestones ?? [], 'number', number, (at) => {
+            Object.assign(held.milestones?.[at] ?? {}, body);
+            return ok();
+          }),
+        ),
+    ],
+    [
+      `DELETE ${repo}/milestones/(\\d+)`,
+      ([o = '', r = '', number = '']) =>
+        withRepo(o, r, (held) =>
+          numbered(held.milestones ?? [], 'number', number, (at) => {
+            held.milestones?.splice(at, 1);
+            return empty;
+          }),
+        ),
     ],
     [
       `GET ${org}/properties/values`,
@@ -266,11 +618,92 @@ function routes(state: FakeState): Array<[string, Handler]> {
     [`GET ${org}/outside_collaborators`, () => ok([])],
     [`GET ${org}/invitations`, () => ok([])],
     [`GET ${org}/failed_invitations`, () => ok([])],
-    [`GET ${repo}/vulnerability-alerts`, () => missing],
-    [`GET ${repo}/automated-security-fixes`, () => ok({ enabled: false })],
-    [`GET ${repo}/private-vulnerability-reporting`, () => ok({ enabled: false })],
-    [`GET ${repo}/immutable-releases`, () => ok({ enabled: false, enforced_by_owner: false })],
-    [`GET ${repo}/code-scanning/default-setup`, () => ok({ state: 'not-configured' })],
+    [
+      `GET ${repo}/vulnerability-alerts`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) => (held.toggles?.['vulnerability-alerts'] ? empty : missing)),
+    ],
+    [
+      `GET ${repo}/(automated-security-fixes|private-vulnerability-reporting)`,
+      ([o = '', r = '', toggle = '']) =>
+        withRepo(o, r, (held) => ok({ enabled: held.toggles?.[toggle] === true })),
+    ],
+    [
+      `GET ${repo}/immutable-releases`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) =>
+          ok({
+            enabled: held.toggles?.['immutable-releases'] === true,
+            enforced_by_owner: false,
+          }),
+        ),
+    ],
+    [
+      `(PUT|DELETE) ${repo}/(vulnerability-alerts|automated-security-fixes|private-vulnerability-reporting|immutable-releases)`,
+      ([method = '', o = '', r = '', toggle = '']) =>
+        withRepo(o, r, (held) => {
+          (held.toggles ??= {})[toggle] = method === 'PUT';
+          return empty;
+        }),
+    ],
+    [
+      `GET ${repo}/code-scanning/default-setup`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) =>
+          ok({ state: held.codeScanning ? 'configured' : 'not-configured' }),
+        ),
+    ],
+    [
+      `PATCH ${repo}/code-scanning/default-setup`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          held.codeScanning = body.state === 'configured';
+          return ok();
+        }),
+    ],
+    [
+      'POST /graphql',
+      (_match, body) => {
+        const { query, variables } = body as {
+          query: string;
+          variables: { owner?: string; name?: string; input?: Record<string, unknown> };
+        };
+        if (query.includes('query RepositorySettings')) {
+          const login = String(variables.owner);
+          const name = String(variables.name);
+          const held = repoOf(login, name);
+          return ok({
+            data: {
+              repository: held
+                ? {
+                    id: `${login}/${name}`,
+                    hasSponsorshipsEnabled: false,
+                    hasPullRequestsEnabled: true,
+                    issueCreationPolicy: 'ALL',
+                    pullRequestCreationPolicy: 'ALL',
+                    ...held.graphql,
+                  }
+                : null,
+            },
+          });
+        }
+        const { repositoryId, ...input } = variables.input ?? {};
+        const [login = '', name = ''] = String(repositoryId).split('/');
+        const held = repoOf(login, name);
+        if (!query.includes('mutation UpdateRepositorySettings') || !held) return missing;
+        const { hasDiscussionsEnabled: discussions, ...fields } = input;
+        if (discussions !== undefined) held.settings.has_discussions = discussions;
+        held.graphql = { ...held.graphql, ...fields };
+        return ok({ data: { updateRepository: { repository: { id: repositoryId } } } });
+      },
+    ],
+    [
+      'GET /apps/([^/]+)',
+      ([slug = '']) => {
+        const id = named(state.apps, slug);
+        return id === undefined ? missing : ok({ id, slug });
+      },
+    ],
     [
       `GET ${repo}/properties/values`,
       ([o = '', r = '']) =>
@@ -347,6 +780,14 @@ function routes(state: FakeState): Array<[string, Handler]> {
         }),
     ],
     [
+      `DELETE ${org}/properties/schema/([^/]+)`,
+      ([o = '', name = '']) =>
+        withOrg(o, (held) => {
+          delete held.properties[name];
+          return empty;
+        }),
+    ],
+    [
       `GET ${org}/teams`,
       ([o = '']) =>
         withOrg(o, (held) => ok(Object.entries(held.teams).map(([slug, t]) => team(slug, t)))),
@@ -355,9 +796,42 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `POST ${org}/teams`,
       ([o = ''], body) =>
         withOrg(o, (held) => {
-          const slug = String(body.name);
-          held.teams[slug] = { ...(body as unknown as FakeTeam), id: state.nextId++, members: {} };
-          return ok(team(slug, held.teams[slug]));
+          const slug = slugOf(String(body.name));
+          const created: FakeTeam = { id: state.nextId++, name: slug, members: {} };
+          teamFields(created, body);
+          held.teams[slug] = created;
+          return ok(team(slug, created));
+        }),
+    ],
+    [
+      `PATCH ${org}/teams/([^/]+)`,
+      ([o = '', slug = ''], body) =>
+        withOrg(o, (held) => {
+          const found = teamOf(held, slug);
+          if (!found) return missing;
+          teamFields(found, body);
+          const renamed = typeof body.name === 'string' ? slugOf(body.name) : slug;
+          if (renamed !== slug) {
+            drop(held.teams, slug);
+            held.teams[renamed] = found;
+          }
+          return ok(team(renamed, found));
+        }),
+    ],
+    [
+      `DELETE ${org}/teams/([^/]+)`,
+      ([o = '', slug = '']) =>
+        withOrg(o, (held) => {
+          drop(held.teams, slug);
+          return empty;
+        }),
+    ],
+    [
+      `DELETE ${org}/teams/([^/]+)/memberships/([^/]+)`,
+      ([o = '', slug = '', login = '']) =>
+        withOrg(o, (held) => {
+          drop(teamOf(held, slug)?.members, login);
+          return empty;
         }),
     ],
     [
@@ -405,10 +879,13 @@ function routes(state: FakeState): Array<[string, Handler]> {
         withOrg(o, (held) => ok((role(held, id)?.teams ?? []).map((slug) => ({ slug })))),
     ],
     [
-      `PUT ${org}/organization-roles/teams/([^/]+)/(\\d+)`,
-      ([o = '', slug = '', id = '']) =>
+      `(PUT|DELETE) ${org}/organization-roles/(users|teams)/([^/]+)/(\\d+)`,
+      ([method = '', o = '', kind = '', name = '', id = '']) =>
         withOrg(o, (held) => {
-          role(held, id)?.teams.push(slug);
+          const found = role(held, id);
+          if (!found) return missing;
+          const key = kind === 'users' ? 'users' : 'teams';
+          found[key] = method === 'PUT' ? [...found[key], name] : without(found[key], name);
           return empty;
         }),
     ],
@@ -455,7 +932,12 @@ function serve(state: FakeState): typeof fetch {
       typeof init?.body === 'string' && init.body !== ''
         ? (JSON.parse(init.body) as object)
         : undefined;
-    state.requests.push({ method, path, ...(body === undefined ? {} : { body }) });
+    state.requests.push({
+      method,
+      path,
+      ...(url.search === '' ? {} : { query: url.search }),
+      ...(body === undefined ? {} : { body }),
+    });
 
     const line = `${method} ${path}`;
     let answer: Answer | undefined;

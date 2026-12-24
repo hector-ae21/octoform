@@ -1,0 +1,22 @@
+exit 0
+--- stdout
+1 archived repository skipped: dormant
+
+4 change(s) to apply:
+
+  retiring
+    repo.archived: false -> true
+    repo.description: Old -> Last words
+
+  reviving
+    repo.archived: true -> false
+    repo.description: Old -> Back again
+
+
+  retiring  repo.description: done
+  retiring  repo.archived: done
+  reviving  repo.archived: done
+  reviving  repo.description: done
+
+All changes applied.
+--- stderr

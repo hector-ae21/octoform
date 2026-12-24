@@ -1,0 +1,24 @@
+exit 0
+--- stdout
+1 proposal(s):
+
+  beta  service
+
+  service: recorded on 1 repositories
+
+All proposals recorded.
+--- stderr
+--- requests
+{
+  "writes": [
+    "PATCH /orgs/acme/properties/values {\"repository_names\":[\"beta\"],\"properties\":[{\"property_name\":\"kind\",\"value\":\"service\"}]}"
+  ],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme/properties/values?per_page=100",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /repos/acme/beta/contents/docs.md",
+    "GET /repos/acme/beta/contents/package.json",
+    "GET /user"
+  ]
+}

@@ -1,0 +1,36 @@
+exit 5
+--- stdout
+10 change(s) to apply:
+
+  (acme: the organisation itself)
+    organization.teams.parent: (unset) -> parent; closed
+    organization.teams.child: (unset) -> child; closed; under parent
+    organization.membership.child.dana: (unset) -> member
+    organization.roles.Auditor.teams.parent: (unset) -> Auditor
+
+  partial
+    features.wiki: true -> false
+    features.issues: false -> true
+    repo.topics: (none) -> kept
+
+  reviving
+    features.wiki: true -> false
+    repo.archived: true -> false
+    repo.description: (unset) -> Back
+
+(1 more are blocked and will not be attempted — see 'octoform plan')
+
+
+  acme  organization.teams.parent: FAILED — 500: forced 500
+  acme  organization.teams.child: BLOCKED — not attempted: an operation it depends on failed
+  acme  organization.membership.child.dana: BLOCKED — not attempted: an operation it depends on failed
+  acme  organization.roles.Auditor.teams.parent: BLOCKED — not attempted: an operation it depends on failed
+  partial  features.wiki: done
+  partial  features.issues: done
+  partial  repo.topics: FAILED — 422: forced 422
+  reviving  repo.archived: FAILED — 500: forced 500
+  reviving  features.wiki: BLOCKED — not attempted: the repository could not be unarchived, and an archived one refuses writes
+  reviving  repo.description: BLOCKED — not attempted: the repository could not be unarchived, and an archived one refuses writes
+
+3 change(s) failed, and 5 were not attempted because something they depend on failed — see above.
+--- stderr

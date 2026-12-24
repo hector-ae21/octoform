@@ -1,0 +1,11 @@
+exit 1
+--- stdout
+3 change(s) across 1 repositories:
+
+  alpha
+    environments.production: no required reviewers -> reviewers: dana
+    environments.staging: (unset) -> no required reviewers
+    files.LICENSE: (unset) -> seed from <dir>/seed.txt
+
+Nothing was changed. This command only reports.
+--- stderr

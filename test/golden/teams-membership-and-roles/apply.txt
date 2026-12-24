@@ -1,0 +1,44 @@
+exit 4
+--- stdout
+16 change(s) to apply:
+
+  (acme: the organisation itself)
+    organization.teams.platform: (unset) -> platform; closed; notifications off; Platform
+    organization.membership.platform.eli: (unset) -> member
+    organization.membership.platform.dana: (unset) -> maintainer
+    organization.teams.platform-oncall: (unset) -> platform-oncall; closed; under platform
+    organization.membership.platform-oncall.dana: (unset) -> member
+    organization.membership.makers.fay: maintainer -> member
+    organization.membership.makers.admin: (unset) -> maintainer
+    organization.membership.makers.hal: member -> (unset)
+    organization.teams.builders: makers; secret; at the top -> builders
+    organization.teams.legacy: legacy; secret; at the top -> (unset)
+    organization.roles.Auditor.users.eli: (unset) -> Auditor
+    organization.roles.Auditor.teams.platform: (unset) -> Auditor
+    organization.roles.Operator.users.admin: (unset) -> Operator
+    organization.roles.Operator.teams.builders: (unset) -> Operator
+    organization.roles.Operator.users.hal: Operator -> (unset)
+    organization.roles.Operator.teams.steady: Operator -> (unset)
+
+(1 more are blocked and will not be attempted — see 'octoform plan')
+
+
+  acme  organization.teams.platform: done
+  acme  organization.membership.platform.eli: done
+  acme  organization.membership.platform.dana: done
+  acme  organization.teams.platform-oncall: done
+  acme  organization.membership.platform-oncall.dana: done
+  acme  organization.membership.makers.fay: done
+  acme  organization.membership.makers.admin: done
+  acme  organization.membership.makers.hal: done
+  acme  organization.teams.builders: done
+  acme  organization.teams.legacy: done
+  acme  organization.roles.Auditor.users.eli: done
+  acme  organization.roles.Auditor.teams.platform: done
+  acme  organization.roles.Operator.users.admin: done
+  acme  organization.roles.Operator.teams.builders: done
+  acme  organization.roles.Operator.users.hal: done
+  acme  organization.roles.Operator.teams.steady: done
+
+All changes applied.
+--- stderr

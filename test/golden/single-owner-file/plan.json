@@ -1,0 +1,70 @@
+{
+  "exit": 1,
+  "document": {
+    "schemaVersion": 1,
+    "command": "plan",
+    "data": {
+      "owner": "acme",
+      "changes": [
+        {
+          "id": "acme#organization.profile.description",
+          "owner": "acme",
+          "key": "organization.profile.description",
+          "operation": "update",
+          "risk": "normal",
+          "prerequisites": [],
+          "from": "Old",
+          "to": "Governed"
+        },
+        {
+          "repo": "alpha",
+          "key": "features.projects",
+          "from": true,
+          "to": false,
+          "id": "acme/alpha#features.projects",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "normal",
+          "prerequisites": []
+        },
+        {
+          "repo": "alpha",
+          "key": "features.wiki",
+          "from": false,
+          "to": true,
+          "id": "acme/alpha#features.wiki",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "normal",
+          "prerequisites": []
+        },
+        {
+          "repo": "beta",
+          "key": "features.projects",
+          "from": true,
+          "to": false,
+          "id": "acme/beta#features.projects",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "normal",
+          "prerequisites": []
+        },
+        {
+          "repo": "beta",
+          "key": "features.wiki",
+          "from": true,
+          "to": false,
+          "id": "acme/beta#features.wiki",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "normal",
+          "prerequisites": []
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "scanned": 2
+    }
+  },
+  "stderr": ""
+}

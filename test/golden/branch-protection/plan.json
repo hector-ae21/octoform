@@ -1,0 +1,188 @@
+{
+  "exit": 4,
+  "document": {
+    "schemaVersion": 1,
+    "command": "plan",
+    "data": {
+      "owner": "acme",
+      "changes": [
+        {
+          "repo": "alpha",
+          "key": "branch_protection.main",
+          "from": null,
+          "to": "2 approval(s); stale reviews dismissed; code owner review; last push approval; dismissal restricted to dana, team reviewers, app helper; reviews bypassed by dana; checks: build, lint; up-to-date branches; admins included; push restricted to team reviewers; linear history; signed commits; creation blocked; conversations resolved; fork syncing allowed",
+          "payload": {
+            "protection": {
+              "branch": "main",
+              "required_checks": [
+                "build",
+                "lint"
+              ],
+              "strict_required_checks": true,
+              "enforce_admins": true,
+              "require_pull_request": true,
+              "required_approvals": 2,
+              "dismiss_stale_reviews": true,
+              "require_code_owner_review": true,
+              "require_last_push_approval": true,
+              "dismissal_restrictions": {
+                "users": [
+                  "dana"
+                ],
+                "teams": [
+                  "reviewers"
+                ],
+                "apps": [
+                  "helper"
+                ]
+              },
+              "bypass_pull_request_allowances": {
+                "users": [
+                  "dana"
+                ],
+                "teams": [],
+                "apps": []
+              },
+              "restrict_pushes": {
+                "users": [],
+                "teams": [
+                  "reviewers"
+                ],
+                "apps": []
+              },
+              "require_linear_history": true,
+              "allow_force_pushes": false,
+              "allow_deletions": false,
+              "block_creations": true,
+              "require_conversation_resolution": true,
+              "lock_branch": false,
+              "allow_fork_syncing": true,
+              "require_signatures": true
+            },
+            "existing": null
+          },
+          "id": "acme/alpha#branch_protection.main",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "beta",
+          "key": "branch_protection.main",
+          "from": "checks: build",
+          "to": "2 approval(s); stale reviews dismissed; code owner review; last push approval; dismissal restricted to dana, team reviewers, app helper; reviews bypassed by dana; checks: build, lint; up-to-date branches; admins included; push restricted to team reviewers; linear history; signed commits; creation blocked; conversations resolved; fork syncing allowed",
+          "payload": {
+            "protection": {
+              "branch": "main",
+              "required_checks": [
+                "build",
+                "lint"
+              ],
+              "strict_required_checks": true,
+              "enforce_admins": true,
+              "require_pull_request": true,
+              "required_approvals": 2,
+              "dismiss_stale_reviews": true,
+              "require_code_owner_review": true,
+              "require_last_push_approval": true,
+              "dismissal_restrictions": {
+                "users": [
+                  "dana"
+                ],
+                "teams": [
+                  "reviewers"
+                ],
+                "apps": [
+                  "helper"
+                ]
+              },
+              "bypass_pull_request_allowances": {
+                "users": [
+                  "dana"
+                ],
+                "teams": [],
+                "apps": []
+              },
+              "restrict_pushes": {
+                "users": [],
+                "teams": [
+                  "reviewers"
+                ],
+                "apps": []
+              },
+              "require_linear_history": true,
+              "allow_force_pushes": false,
+              "allow_deletions": false,
+              "block_creations": true,
+              "require_conversation_resolution": true,
+              "lock_branch": false,
+              "allow_fork_syncing": true,
+              "require_signatures": true
+            },
+            "existing": {
+              "required_checks": [
+                "build"
+              ],
+              "checkBindings": [
+                {
+                  "context": "build",
+                  "appId": 15
+                }
+              ],
+              "strict_required_checks": false,
+              "enforce_admins": false,
+              "require_pull_request": false,
+              "required_approvals": 0,
+              "dismiss_stale_reviews": false,
+              "require_code_owner_review": false,
+              "require_last_push_approval": false,
+              "require_linear_history": false,
+              "allow_force_pushes": false,
+              "allow_deletions": false,
+              "block_creations": false,
+              "require_conversation_resolution": false,
+              "lock_branch": false,
+              "allow_fork_syncing": false,
+              "require_signatures": false
+            }
+          },
+          "id": "acme/beta#branch_protection.main",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "sensitive",
+          "prerequisites": []
+        }
+      ],
+      "blocked": [
+        {
+          "repo": "alpha",
+          "key": "branch_protection.ghost",
+          "from": null,
+          "to": "admins included",
+          "blocked": "there is no branch called \"ghost\" to protect",
+          "id": "acme/alpha#branch_protection.ghost",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "beta",
+          "key": "branch_protection.ghost",
+          "from": null,
+          "to": "admins included",
+          "blocked": "there is no branch called \"ghost\" to protect",
+          "id": "acme/beta#branch_protection.ghost",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        }
+      ],
+      "errors": [],
+      "scanned": 2
+    }
+  },
+  "stderr": ""
+}
