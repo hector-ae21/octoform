@@ -1,16 +1,14 @@
 import { accessSync, constants, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve as resolvePath } from 'node:path';
 import { parse } from 'yaml';
-import { CONFIG } from './shape.js';
+import { CONFIG, OWNER_BLOCK, POLICY_SET, REPO_ENTRY } from './shape.js';
+import { mergeByShape } from './merge.js';
 import { sourceDigest } from './digest.js';
 import { findCredentialShapedValue } from './credential-scan.js';
 import { ownerLoginProblem } from './identifier.js';
 import type {
-  AuditConfig,
-  ClassifyConfig,
   Config,
   ConfigVersion,
-  ExcludeConfig,
   Field,
   ObjectShape,
   OwnerBlock,
@@ -25,9 +23,6 @@ export class ConfigError extends Error {}
 
 /** The only configuration contract version this release accepts. */
 export const CONFIG_VERSION: ConfigVersion = 1;
-
-/** The subset of a file that layers onto another file's copy of the same. */
-type OwnerFields = Pick<Config, 'classify' | 'audit' | 'defaults' | 'types' | 'repos' | 'exclude'>;
 
 /**
  * Load a configuration file and normalize it to one scope per owner.
@@ -93,6 +88,7 @@ function resolveFile(absolutePath: string, stack: string[], sources: Map<string,
   validateObject(parsed, CONFIG, absolutePath, '');
   const file = parsed as Config;
   validateVersion(file, absolutePath);
+  fillEmptyOwners(file);
 
   const { imports = [], ...ownContent } = file;
   resolveFileSources(ownContent, dirname(absolutePath));
@@ -104,7 +100,15 @@ function resolveFile(absolutePath: string, stack: string[], sources: Map<string,
     merged = merged ? mergeConfig(merged, imported) : imported;
   }
 
-  return merged ? mergeConfig(merged, ownContent) : ownContent;
+  return mergeConfig(merged ?? {}, ownContent);
+}
+
+/** An owner declared with nothing under it is an owner with an empty block. */
+function fillEmptyOwners(file: Config): void {
+  if (!file.owners) return;
+  file.owners = Object.fromEntries(
+    Object.entries(file.owners).map(([login, block]) => [login, block ?? {}]),
+  );
 }
 
 function validateVersion(file: Config, path: string): void {
@@ -131,7 +135,9 @@ function validateObject(value: unknown, shape: ObjectShape, file: string, path: 
     throw new ConfigError(`${file}: ${describe(path)} must be a mapping`);
   }
   for (const [key, child] of Object.entries(value)) {
-    const field: Field | undefined = shape.fields[key];
+    const field: Field | undefined = Object.hasOwn(shape.fields, key)
+      ? shape.fields[key]
+      : undefined;
     if (!field) {
       throw new ConfigError(
         `${file}: unknown key "${key}" in ${describe(path)}.${suggestion(key, shape)}`,
@@ -245,7 +251,7 @@ function editDistance(left: string, right: string): number {
  * place, not a finding about every repository it would have been copied to.
  */
 function resolveFileSources(draft: Config, dir: string): void {
-  const blocks: OwnerFields[] = [draft, ...Object.values(draft.owners ?? {})];
+  const blocks: OwnerBlock[] = [draft, ...Object.values(draft.owners ?? {})];
   const sets: Array<PolicySet | undefined> = [
     ...Object.values(draft.policies ?? {}),
     ...blocks.flatMap((block) => [
@@ -292,128 +298,7 @@ function mergeConfig(base: Config, over: Config): Config {
     );
   }
 
-  return {
-    ...mergeOwnerFields(base, over),
-    ...((over.version ?? base.version) ? { version: over.version ?? base.version } : {}),
-    ...((over.owner ?? base.owner) ? { owner: over.owner ?? base.owner } : {}),
-    ...(base.owners || over.owners ? { owners: mergeOwners(base.owners, over.owners) } : {}),
-    ...(base.policies || over.policies
-      ? { policies: mergeNamedPolicies(base.policies, over.policies) }
-      : {}),
-  };
-}
-
-function mergeOwnerFields(base: OwnerFields, over: OwnerFields): OwnerFields {
-  return {
-    classify: mergeClassify(base.classify, over.classify),
-    audit: mergeAudit(base.audit, over.audit),
-    defaults:
-      base.defaults || over.defaults
-        ? mergeLayer(base.defaults ?? {}, over.defaults ?? {})
-        : undefined,
-    types: mergeNamedPolicies(base.types, over.types),
-    repos: mergeNamedPolicies(base.repos, over.repos),
-    exclude: mergeExclude(base.exclude, over.exclude),
-  };
-}
-
-function mergeOwners(
-  base: Record<string, OwnerBlock> | undefined,
-  over: Record<string, OwnerBlock> | undefined,
-): Record<string, OwnerBlock> {
-  const out: Record<string, OwnerBlock> = { ...(base ?? {}) };
-  for (const [login, block] of Object.entries(over ?? {})) {
-    const existing = out[login];
-    out[login] = existing ? mergeOwnerFields(existing, block) : block;
-  }
-  return out;
-}
-
-function mergeClassify(base?: ClassifyConfig, over?: ClassifyConfig): ClassifyConfig | undefined {
-  if (!base && !over) return undefined;
-  const rules = [...(over?.rules ?? []), ...(base?.rules ?? [])];
-  return {
-    property: over?.property ?? base?.property,
-    ...(rules.length > 0 ? { rules } : {}),
-  };
-}
-
-/**
- * Shallow: a key present in `over` replaces base's whole value for that key,
- * it is not merged one level deeper. `require_description: { visibility: ... }`
- * is small enough that "the narrower file means all of it" is the simpler and
- * more predictable rule.
- */
-function mergeAudit(base?: AuditConfig, over?: AuditConfig): AuditConfig | undefined {
-  if (!base && !over) return undefined;
-  return { ...base, ...over };
-}
-
-function mergeExclude(base?: ExcludeConfig, over?: ExcludeConfig): ExcludeConfig | undefined {
-  if (!base && !over) return undefined;
-  const repos: string[] = [];
-  const seen = new Set<string>();
-  for (const name of [...(base?.repos ?? []), ...(over?.repos ?? [])]) {
-    if (seen.has(name)) continue;
-    seen.add(name);
-    repos.push(name);
-  }
-  return { repos };
-}
-
-function mergeNamedPolicies<T extends PolicySet>(
-  base: Record<string, T> | undefined,
-  over: Record<string, T> | undefined,
-): Record<string, T> | undefined {
-  if (!base && !over) return undefined;
-  const out: Record<string, T> = { ...(base ?? {}) };
-  for (const [name, value] of Object.entries(over ?? {})) {
-    const existing = out[name];
-    out[name] = existing ? mergeLayer(existing, value) : value;
-  }
-  return out;
-}
-
-const GROUPS = ['features', 'merge', 'security', 'repo', 'default_branch'] as const;
-const LIST_KEYS = ['policies', 'ensure_branches', 'rulesets', 'environments', 'files'] as const;
-const HANDLED = new Set<string>(['manage', ...GROUPS, ...LIST_KEYS]);
-
-/**
- * Merge one policy layer on top of another, key by key.
- *
- * `null` is preserved rather than dropped: it is how a narrower layer says
- * "stop managing this", and it has to survive the merge in order to override
- * a `true`/`false` inherited from a wider one. Callers strip it at the end via
- * `isManaged`.
- *
- * Doubles as the merge step for `repos.<name>` and `types.<name>` entries
- * when folding imports together, which is why anything not otherwise handled
- * — the `type` field on a `repos.<name>` entry, for instance — is copied over
- * as a plain scalar rather than ignored.
- */
-function mergeLayer<T extends PolicySet>(base: T, over: Partial<T>): T {
-  const out = { ...base } as Record<string, unknown>;
-  const overRecord = over as Record<string, unknown>;
-
-  if (overRecord.manage !== undefined) out.manage = overRecord.manage;
-
-  for (const group of GROUPS) {
-    const overGroup = overRecord[group] as Record<string, unknown> | undefined;
-    if (overGroup === undefined) continue;
-    const baseGroup = (out[group] as Record<string, unknown> | undefined) ?? {};
-    out[group] = { ...baseGroup, ...overGroup };
-  }
-
-  for (const key of LIST_KEYS) {
-    if (overRecord[key] !== undefined) out[key] = overRecord[key];
-  }
-
-  for (const [key, value] of Object.entries(overRecord)) {
-    if (HANDLED.has(key) || value === undefined) continue;
-    out[key] = value;
-  }
-
-  return out as T;
+  return mergeByShape(CONFIG, base, over);
 }
 
 /**
@@ -432,14 +317,7 @@ function normalize(draft: Config, path: string): ResolvedConfig {
     );
   }
 
-  const shared: OwnerFields = {
-    classify: draft.classify,
-    audit: draft.audit,
-    defaults: draft.defaults,
-    types: draft.types,
-    repos: draft.repos,
-    exclude: draft.exclude,
-  };
+  const shared = ownerBlockOf(draft);
 
   if (draft.owners) {
     if (draft.version === undefined) {
@@ -463,10 +341,10 @@ function normalize(draft: Config, path: string): ResolvedConfig {
   }
 
   const policies = resolveNamedPolicies(draft.policies ?? {}, path);
-  const blocks: Array<[string, OwnerFields, string]> = draft.owners
+  const blocks: Array<[string, OwnerBlock, string]> = draft.owners
     ? Object.entries(draft.owners).map(([login, block]) => [
         login,
-        mergeOwnerFields(shared, block),
+        mergeByShape(OWNER_BLOCK, shared, block),
         `owners.${login}.`,
       ])
     : [[draft.owner ?? '', shared, '']];
@@ -490,9 +368,17 @@ function normalize(draft: Config, path: string): ResolvedConfig {
   };
 }
 
+/** The owner-level fields a file declares, without the ones that belong to the file itself. */
+function ownerBlockOf(file: Config): OwnerBlock {
+  const names = Object.keys(OWNER_BLOCK.fields) as Array<keyof OwnerBlock>;
+  return Object.fromEntries(
+    names.filter((name) => file[name] !== undefined).map((name) => [name, file[name]]),
+  ) as OwnerBlock;
+}
+
 function expandScope(
   owner: string,
-  fields: OwnerFields,
+  fields: OwnerBlock,
   policies: ReadonlyMap<string, PolicySet>,
   path: string,
   prefix: string,
@@ -500,25 +386,26 @@ function expandScope(
   const where = (suffix: string): string => `${path}: ${prefix}${suffix}`;
   const expand = <T extends PolicySet>(
     entries: Record<string, T>,
+    shape: ObjectShape,
     group: string,
   ): Record<string, T> =>
     Object.fromEntries(
-      Object.entries(entries).map(([key, value]) => [
-        key,
-        applyPolicies(value, policies, where(`${group}.${key}`)),
-      ]),
+      Object.entries(entries)
+        .filter(([, value]) => isManaged(value))
+        .map(([key, value]) => [
+          key,
+          applyPolicies(value, shape, policies, where(`${group}.${key}`)),
+        ]),
     );
 
   const scope: OwnerScope = {
     owner,
-    classify: fields.classify,
-    audit: fields.audit,
-    exclude: fields.exclude,
+    ...fields,
     ...(fields.defaults
-      ? { defaults: applyPolicies(fields.defaults, policies, where('defaults')) }
+      ? { defaults: applyPolicies(fields.defaults, POLICY_SET, policies, where('defaults')) }
       : {}),
-    ...(fields.types ? { types: expand(fields.types, 'types') } : {}),
-    ...(fields.repos ? { repos: expand(fields.repos, 'repos') } : {}),
+    ...(fields.types ? { types: expand(fields.types, POLICY_SET, 'types') } : {}),
+    ...(fields.repos ? { repos: expand(fields.repos, REPO_ENTRY, 'repos') } : {}),
   };
   validateTypeReferences(scope, path);
   return scope;
@@ -550,9 +437,10 @@ function resolveNamedPolicies(
     const { policies: references = [], ...own } = declaration;
     let out: PolicySet = {};
     for (const reference of references) {
-      out = mergeLayer(out, expand(reference, [...stack, name], `${path}: policies.${name}`));
+      const referenced = expand(reference, [...stack, name], `${path}: policies.${name}`);
+      out = mergeByShape(POLICY_SET, out, referenced);
     }
-    const expanded = mergeLayer(out, own as PolicySet);
+    const expanded = mergeByShape(POLICY_SET, out, own as PolicySet);
     resolved.set(name, expanded);
     return expanded;
   };
@@ -564,6 +452,7 @@ function resolveNamedPolicies(
 /** Fold a layer's named policy references in underneath its own keys. */
 function applyPolicies<T extends PolicySet>(
   layer: T,
+  shape: ObjectShape,
   policies: ReadonlyMap<string, PolicySet>,
   where: string,
 ): T {
@@ -573,9 +462,9 @@ function applyPolicies<T extends PolicySet>(
   for (const reference of references) {
     const policy = policies.get(reference);
     if (!policy) throw unknownPolicy(reference, [...policies.keys()], where);
-    out = mergeLayer(out, policy);
+    out = mergeByShape(POLICY_SET, out, policy);
   }
-  return mergeLayer(out, own as PolicySet) as T;
+  return mergeByShape(shape, out as T, own as T);
 }
 
 function unknownPolicy(name: string, known: string[], where: string): ConfigError {
@@ -606,17 +495,17 @@ function validateTypeReferences(scope: OwnerScope, path: string): void {
  * A repository with no type simply skips that middle layer.
  */
 export function resolvePolicy(scope: OwnerScope, repo: RepoState): PolicySet {
-  let policy: PolicySet = scope.defaults ? mergeLayer({}, scope.defaults) : {};
+  let policy = mergeByShape<PolicySet>(POLICY_SET, undefined, scope.defaults);
 
   const type = repoType(scope, repo);
   if (type && scope.types?.[type]) {
-    policy = mergeLayer(policy, scope.types[type]);
+    policy = mergeByShape(POLICY_SET, policy, scope.types[type]);
   }
 
   const entry = scope.repos?.[repo.name];
   if (entry) {
     const { type: _declaredType, ...rest } = entry;
-    policy = mergeLayer(policy, rest);
+    policy = mergeByShape(POLICY_SET, policy, rest);
   }
 
   return policy;

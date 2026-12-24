@@ -11,11 +11,12 @@
 
 import { Pair, Scalar, YAMLMap, parseDocument } from 'yaml';
 import { ConfigError } from './resolve.js';
+import { OWNER_BLOCK } from './shape.js';
 import type { MigratedConfig } from '../types/index.js';
 
 export type { MigratedConfig } from '../types/index.js';
 
-const OWNER_SCOPED_KEYS = ['classify', 'audit', 'defaults', 'types', 'repos', 'exclude'];
+const OWNER_SCOPED_KEYS = Object.keys(OWNER_BLOCK.fields);
 
 /**
  * Migrate one file's raw content in memory. Never touches disk.

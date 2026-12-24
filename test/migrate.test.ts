@@ -124,3 +124,19 @@ test('an imported file already naming accounts is left for a human', () => {
     /cannot tell which account those repositories belong to/u,
   );
 });
+
+test('organization moves under the owner with its comment and loads unchanged', () => {
+  const raw = `owner: my-account\n\n# who we are\norganization:\n  profile: { company: Example }\n`;
+  const migrated = migrateToMultiOwner(raw, 'octoform.yml');
+
+  assert.match(
+    migrated.yaml,
+    /owners:\n {2}my-account:\n(?: *\n)? {4}# who we are\n {4}organization:/,
+  );
+  assert.doesNotMatch(migrated.yaml, /^organization:/m);
+
+  const original = loadConfig(write('organization.yml', raw)).owners[0];
+  const moved = loadConfig(write('organization-moved.yml', migrated.yaml)).owners[0];
+  assert.deepEqual(original?.organization, { profile: { company: 'Example' } });
+  assert.deepEqual(moved, original);
+});
