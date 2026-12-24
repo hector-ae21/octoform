@@ -3,6 +3,7 @@
 /** A request GitHub refused for a rate limit that is not going to be waited for again. */
 export class RateLimitError extends Error {
   readonly status: number;
+  readonly code = 'github.rate-limit';
 
   constructor(status: number, resetsAt: number) {
     super(`GitHub rate limit exceeded; it resets at ${new Date(resetsAt).toISOString()}.`);

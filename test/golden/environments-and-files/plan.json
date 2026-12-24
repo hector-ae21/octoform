@@ -1,78 +1,85 @@
 {
   "exit": 1,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": {
-      "owner": "acme",
-      "changes": [
-        {
-          "repo": "alpha",
-          "key": "environments.production",
-          "from": "no required reviewers",
-          "to": "reviewers: dana",
-          "payload": {
-            "environment": {
-              "name": "production",
-              "reviewers": [
-                "dana"
-              ]
+    "exitCode": 1,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 1,
+        "result": {
+          "changes": [
+            {
+              "repo": "alpha",
+              "key": "environments.production",
+              "from": "no required reviewers",
+              "to": "reviewers: dana",
+              "payload": {
+                "environment": {
+                  "name": "production",
+                  "reviewers": [
+                    "dana"
+                  ]
+                },
+                "keep": {
+                  "wait_timer": 30,
+                  "prevent_self_review": true,
+                  "deployment_branch_policy": {
+                    "protected_branches": true,
+                    "custom_branch_policies": false
+                  }
+                }
+              },
+              "id": "acme/alpha#environments.production",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
             },
-            "keep": {
-              "wait_timer": 30,
-              "prevent_self_review": true,
-              "deployment_branch_policy": {
-                "protected_branches": true,
-                "custom_branch_policies": false
-              }
+            {
+              "repo": "alpha",
+              "key": "environments.staging",
+              "from": null,
+              "to": "no required reviewers",
+              "payload": {
+                "environment": {
+                  "name": "staging"
+                }
+              },
+              "id": "acme/alpha#environments.staging",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "files.LICENSE",
+              "from": null,
+              "to": "seed from <dir>/seed.txt",
+              "payload": {
+                "file": {
+                  "path": "LICENSE",
+                  "from": "<dir>/seed.txt",
+                  "mode": "create-if-missing",
+                  "message": "chore: add license"
+                }
+              },
+              "id": "acme/alpha#files.LICENSE",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": []
             }
-          },
-          "id": "acme/alpha#environments.production",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "environments.staging",
-          "from": null,
-          "to": "no required reviewers",
-          "payload": {
-            "environment": {
-              "name": "staging"
-            }
-          },
-          "id": "acme/alpha#environments.staging",
-          "owner": "acme",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "files.LICENSE",
-          "from": null,
-          "to": "seed from <dir>/seed.txt",
-          "payload": {
-            "file": {
-              "path": "LICENSE",
-              "from": "<dir>/seed.txt",
-              "mode": "create-if-missing",
-              "message": "chore: add license"
-            }
-          },
-          "id": "acme/alpha#files.LICENSE",
-          "owner": "acme",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": []
+          ],
+          "blocked": [],
+          "errors": [],
+          "scanned": 1
         }
-      ],
-      "blocked": [],
-      "errors": [],
-      "scanned": 1
-    }
+      }
+    ]
   },
   "stderr": ""
 }

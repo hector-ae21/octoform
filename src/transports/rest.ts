@@ -2,7 +2,7 @@
 
 import { Octokit } from '@octokit/rest';
 import { applyResilience } from './resilience.js';
-import type { RateLimitStatus, TokenProvider } from '../types/index.js';
+import type { ClientOptions, ErrorCode, RateLimitStatus, TokenProvider } from '../types/index.js';
 
 /**
  * The GitHub REST API version octoform sends with every REST request, the one
@@ -11,7 +11,14 @@ import type { RateLimitStatus, TokenProvider } from '../types/index.js';
 export const REST_API_VERSION = '2026-03-10';
 
 /** Authentication or token-scope error that can be corrected by the operator. */
-export class AuthError extends Error {}
+export class AuthError extends Error {
+  constructor(
+    message: string,
+    readonly code: ErrorCode = 'auth.rejected',
+  ) {
+    super(message);
+  }
+}
 
 /** Create an authenticated GitHub client from `GITHUB_TOKEN` or `GH_TOKEN`. */
 /**
@@ -25,13 +32,14 @@ export class AuthError extends Error {}
  * network failure or a server error. A mutation that may have been executed is
  * never sent twice.
  */
-export function createClient(token?: string | TokenProvider): Octokit {
+export function createClient(token?: string | TokenProvider, options: ClientOptions = {}): Octokit {
   const supplied = typeof token === 'function' ? token() : token;
   const resolved = supplied ?? process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
   if (!resolved) {
     throw new AuthError(
       'No token found. Pass one explicitly, or set GITHUB_TOKEN or GH_TOKEN, to a token with ' +
         '"repo" and, for organization custom properties and rulesets, "admin:org".',
+      'auth.missing',
     );
   }
   const octokit = new Octokit({
@@ -44,7 +52,7 @@ export function createClient(token?: string | TokenProvider): Octokit {
       options.headers['x-github-api-version'] = REST_API_VERSION;
     }
   });
-  applyResilience(octokit);
+  applyResilience(octokit, options);
   return octokit;
 }
 
@@ -74,6 +82,7 @@ export async function requireScopes(octokit: Octokit, needed: string[]): Promise
       throw new AuthError(
         `Token is missing the ${missing.join(', ')} scope(s). ` +
           `Run: gh auth refresh -h github.com -s ${missing.join(',')}`,
+        'auth.scope',
       );
     }
   }

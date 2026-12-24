@@ -22,11 +22,18 @@ import {
 } from '../cli-exit-codes.js';
 import { abortMessage, confirm } from '../cli-prompt.js';
 import { printable } from '../report/format.js';
+import { TEXT_IO } from '../report/io.js';
+import { errorCode } from '../exit-status.js';
 import type {
+  ErrorCode,
   ExistingProperty,
+  Io,
+  OwnerRun,
   OwnerScope,
+  PropertiesOutput,
   PropertiesSyncOptions,
   PropertyDefinition,
+  PropertyOutcome,
 } from '../types/index.js';
 
 export type { PropertiesSyncOptions } from '../types/index.js';
@@ -58,32 +65,44 @@ export async function propertiesSync(
   scope: OwnerScope,
   options: PropertiesSyncOptions = {},
 ): Promise<number> {
+  return (await syncProperties(octokit, scope, options, TEXT_IO)).status;
+}
+
+/** {@link propertiesSync}, returning what it did and printing and asking where `io` says. */
+export async function syncProperties(
+  octokit: Octokit,
+  scope: OwnerScope,
+  options: PropertiesSyncOptions,
+  io: Io,
+): Promise<OwnerRun<PropertiesOutput>> {
   const property = scope.classify?.property;
   if (!property) {
-    console.error('No classify.property declared in the configuration — nothing to sync.');
-    return EXIT_USAGE_ERROR;
+    return refuse(
+      'config.invalid',
+      'No classify.property declared in the configuration — nothing to sync.',
+    );
   }
 
   const kind = await detectOwnerKind(octokit, scope.owner);
   if (kind !== 'org') {
-    console.error(
+    return refuse(
+      'config.not-applicable',
       `"${scope.owner}" is a personal account. Custom properties are an organization-only ` +
         `feature, so there is nothing to sync — declare types under repos.<name>.type instead.`,
     );
-    return EXIT_USAGE_ERROR;
   }
 
   const allowedValues = Object.keys(scope.types ?? {});
   if (allowedValues.length === 0) {
-    console.error(
+    return refuse(
+      'config.invalid',
       'No types declared under "types" — the allowed values of the property are taken from ' +
         'there, so there would be nothing to allow.',
     );
-    return EXIT_USAGE_ERROR;
   }
 
-  console.log(`Property "${property}" on ${scope.owner}`);
-  console.log(`  allowed values: ${allowedValues.join(', ')}`);
+  io.say(`Property "${property}" on ${scope.owner}`);
+  io.say(`  allowed values: ${allowedValues.join(', ')}`);
 
   /**
    * The definition is read before it is written. GitHub does not document what
@@ -92,11 +111,12 @@ export async function propertiesSync(
    */
   const definitions = await readPropertyDefinitions(octokit, scope.owner);
   if (definitions === undefined) {
-    console.error(
+    return refuse(
+      'github.error',
       '  schema: FAILED — could not read the current property definitions, and writing one ' +
         'replaces every field of it.',
+      EXIT_BLOCKED,
     );
-    return EXIT_BLOCKED;
   }
 
   const declaredSchema: PropertyDefinition = {
@@ -116,10 +136,11 @@ export async function propertiesSync(
   if (declared.size > 0) {
     const current = await readPropertyValues(octokit, scope.owner, property);
     if (current === undefined) {
-      console.error(
+      return refuse(
+        'github.error',
         '  values: FAILED — could not read the recorded values, so which ones differ is unknown.',
+        EXIT_BLOCKED,
       );
-      return EXIT_BLOCKED;
     }
     const recorded = Object.fromEntries(current);
     for (const [repo, type] of declared) {
@@ -131,35 +152,59 @@ export async function propertiesSync(
     }
   }
 
-  preview(schema, held, declared.size, byType);
+  preview(schema, held, declared.size, byType, io.say);
   const count = [...byType.values()].reduce((sum, repos) => sum + repos.length, 0);
-  if (schema === undefined && count === 0) return EXIT_SUCCESS;
+  const result: PropertiesOutput = {
+    property,
+    schema:
+      schema === undefined
+        ? { action: 'unchanged' }
+        : { action: held ? 'update' : 'create', definition: schema },
+    values: [...byType].flatMap(([type, repos]) =>
+      repos.map((repository) => ({ repository, type })),
+    ),
+    outcomes: [],
+  };
+  if (schema === undefined && count === 0) return { status: EXIT_SUCCESS, result };
 
   if (!options.yes) {
     const what = [
       schema === undefined ? undefined : `the "${printable(property)}" schema`,
       count === 0 ? undefined : `${count} value(s)`,
     ].filter(Boolean);
-    const answer = await confirm(`Write ${what.join(' and ')} to ${printable(scope.owner)}?`);
+    const answer = await confirm(
+      `Write ${what.join(' and ')} to ${printable(scope.owner)}?`,
+      io.asks,
+    );
     if (answer !== 'yes') {
-      console.log(abortMessage(answer));
-      return EXIT_CHANGES_PENDING;
+      const message = abortMessage(answer);
+      io.say(message);
+      return {
+        status: EXIT_CHANGES_PENDING,
+        result: { ...result, declined: true },
+        error: { code: 'run.declined', message },
+      };
     }
   }
 
+  const outcomes: PropertyOutcome[] = result.outcomes;
   if (schema !== undefined) {
     try {
       await putPropertySchema(octokit, scope.owner, property, schema);
-      console.log(`  schema: ${held ? 'updated' : 'created'}`);
+      io.say(`  schema: ${held ? 'updated' : 'created'}`);
+      outcomes.push({ target: 'schema', outcome: 'applied' });
     } catch (error) {
-      console.error(`  schema: FAILED — ${(error as Error).message}`);
-      return EXIT_FAILED;
+      const reason = (error as Error).message;
+      console.error(`  schema: FAILED — ${reason}`);
+      outcomes.push({ target: 'schema', outcome: 'failed', error: reason });
+      return { status: EXIT_FAILED, result, error: { code: errorCode(error), message: reason } };
     }
   }
-  if (count === 0) return EXIT_SUCCESS;
+  if (count === 0) return { status: EXIT_SUCCESS, result };
 
-  console.log('');
+  io.say('');
   let failures = 0;
+  let code: ErrorCode | undefined;
   for (const [type, repos] of byType) {
     /**
      * The endpoint takes thirty repositories at a time, and an organisation
@@ -169,21 +214,39 @@ export async function propertiesSync(
      */
     for (let start = 0; start < repos.length; start += MAX_REPOSITORIES_PER_BATCH) {
       const batch = repos.slice(start, start + MAX_REPOSITORIES_PER_BATCH);
+      const written = { target: 'values' as const, type, repositories: batch };
       try {
         await setPropertyValues(octokit, scope.owner, batch, [
           { property_name: property, value: type },
         ]);
-        console.log(`  ${type}: ${batch.join(', ')}`);
+        io.say(`  ${type}: ${batch.join(', ')}`);
+        outcomes.push({ ...written, outcome: 'applied' });
       } catch (error) {
         failures++;
-        console.log(`  ${type}: FAILED — ${(error as Error).message}`);
+        code ??= errorCode(error);
+        const reason = (error as Error).message;
+        io.say(`  ${type}: FAILED — ${reason}`);
+        outcomes.push({ ...written, outcome: 'failed', error: reason });
       }
     }
   }
 
-  console.log('');
-  console.log(failures === 0 ? 'Property values recorded.' : `${failures} failed — see above.`);
-  return failures === 0 ? EXIT_SUCCESS : EXIT_FAILED;
+  io.say('');
+  const message = failures === 0 ? 'Property values recorded.' : `${failures} failed — see above.`;
+  io.say(message);
+  return failures === 0
+    ? { status: EXIT_SUCCESS, result }
+    : { status: EXIT_FAILED, result, error: { code: code ?? 'github.error', message } };
+}
+
+/** Say on stderr why nothing can be done. */
+function refuse(
+  code: ErrorCode,
+  text: string,
+  status: number = EXIT_USAGE_ERROR,
+): OwnerRun<PropertiesOutput> {
+  console.error(text);
+  return { status, error: { code, message: text.trim() } };
 }
 
 /** Print what a run would write, before anything is written. */
@@ -192,28 +255,29 @@ function preview(
   held: ExistingProperty | undefined,
   declaredCount: number,
   byType: ReadonlyMap<string, readonly string[]>,
+  say: Io['say'],
 ): void {
   if (schema === undefined) {
-    console.log('  schema: up to date');
+    say('  schema: up to date');
   } else if (held === undefined) {
-    console.log(`  schema: to be created: ${printable(describeDefinition(schema))}`);
+    say(`  schema: to be created: ${printable(describeDefinition(schema))}`);
   } else {
-    console.log(
+    say(
       `  schema: to be updated: ${printable(describeDefinition(held))} -> ` +
         printable(describeDefinition(schema)),
     );
   }
 
   if (declaredCount === 0) {
-    console.log('\nNo repos.<name>.type declared, so no values to record.');
+    say('\nNo repos.<name>.type declared, so no values to record.');
   } else if (byType.size === 0) {
-    console.log(
+    say(
       `\nEvery declared type is already recorded.${schema === undefined ? ' Nothing to do.' : ''}`,
     );
   } else {
-    console.log('\nValues to record:');
+    say('\nValues to record:');
     for (const [type, repos] of byType) {
-      console.log(`  ${printable(type)}: ${repos.map((repo) => printable(repo)).join(', ')}`);
+      say(`  ${printable(type)}: ${repos.map((repo) => printable(repo)).join(', ')}`);
     }
   }
 }

@@ -13,6 +13,7 @@ import type {
   TeamRole,
 } from './config.js';
 import type { Resolution, StoredActor } from './identity.js';
+import type { ErrorCode } from './output.js';
 
 /**
  * Whether `owner` turned out to be an organisation or a personal account.
@@ -439,11 +440,15 @@ export interface Change {
   to: unknown;
   /** Set when the change cannot be applied; explains why, in plain words. */
   blocked?: string;
+  /** Reserved for the code of the reason it is blocked. */
+  blockedCode?: ErrorCode;
   /**
    * Set when the change will be applied but has a consequence the operator
    * should know about first. Distinct from `blocked`: this one still happens.
    */
   warning?: string;
+  /** Reserved for the code of the warning. */
+  warningCode?: ErrorCode;
   /**
    * What `apply` needs to carry the change out, for the changes whose `to` is
    * a sentence meant for a human rather than a value an endpoint accepts. A

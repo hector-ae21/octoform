@@ -74,8 +74,16 @@ function status(run: CliRun, expected: number): void {
 
 interface Document {
   schemaVersion: number;
+  octoformVersion: string;
   command: string;
-  data: unknown;
+  exitCode: number;
+  error?: { code: string; message: string };
+  owners?: Array<{
+    owner: string;
+    exitCode?: number;
+    result?: object;
+    error?: { code: string; message: string };
+  }>;
 }
 
 /** The whole of stdout, which has to be one JSON document. */
@@ -230,7 +238,7 @@ describe('archived repositories', { concurrency: true }, () => {
       assert.match(run.stdout, /1 archived repositor[^\n]*skipped[^\n]*old/i);
     }
     const run = await one(wikiOff, owner()).run(['plan', '--format', 'json']);
-    const data = document(run).data as { skipped: unknown };
+    const data = document(run).owners?.[0]?.result as { skipped: unknown };
     assert.deepEqual(data.skipped, [{ repo: 'old', reason: 'archived' }]);
   });
 
@@ -244,13 +252,24 @@ describe('archived repositories', { concurrency: true }, () => {
 });
 
 describe('--format json', { concurrency: true }, () => {
-  test('one owner keeps its envelope, with everything else on stderr', async () => {
+  test('one owner is a list of one, with everything else on stderr', async () => {
     const run = await one().run(['plan', '--repo', 'alpha', '--format', 'json']);
     status(run, 1);
     const found = document(run);
-    assert.deepEqual(Object.keys(found), ['schemaVersion', 'command', 'data']);
-    assert.deepEqual(Object.keys(found.data as object), [
-      'owner',
+    assert.deepEqual(Object.keys(found), [
+      'schemaVersion',
+      'octoformVersion',
+      'command',
+      'exitCode',
+      'warnings',
+      'owners',
+    ]);
+    assert.equal(found.exitCode, 1);
+    assert.deepEqual(
+      found.owners?.map((entry) => entry.owner),
+      ['acme'],
+    );
+    assert.deepEqual(Object.keys(found.owners?.[0]?.result ?? {}), [
       'changes',
       'blocked',
       'errors',
@@ -277,11 +296,11 @@ describe('--format json', { concurrency: true }, () => {
       const run = await target.run([...args, '--format', 'json']);
       const found = document(run);
       assert.equal(found.command, command);
-      const data = found.data as Array<{ owner?: string; error?: string }>;
-      assert.equal(data.length, 2);
+      assert.equal(found.exitCode, run.status);
+      assert.equal(found.owners?.length, 2);
       if (command === 'plan' || command === 'inspect members') {
-        assert.equal(data[0]?.owner, 'acme');
-        assert.match(data[0]?.error ?? '', /500|forced/);
+        assert.equal(found.owners?.[0]?.owner, 'acme');
+        assert.match(found.owners?.[0]?.error?.message ?? '', /500|forced/);
       }
     });
   }
@@ -289,15 +308,15 @@ describe('--format json', { concurrency: true }, () => {
   test('a single owner that fails is still one document', async () => {
     const run = await failing(one(), { 'GET /orgs/acme/repos': 500 }, ['plan', '--format', 'json']);
     status(run, 5);
-    const data = document(run).data as { owner: string; error: string };
-    assert.equal(data.owner, 'acme');
-    assert.ok(data.error);
+    const [entry] = document(run).owners ?? [];
+    assert.equal(entry?.owner, 'acme');
+    assert.equal(entry?.error?.code, 'github.unavailable');
   });
 
   test('an owner a command cannot serve, or one not run, is in the document', async () => {
     const personal = await one(wikiOff, person()).run(['inspect', 'members', '--format', 'json']);
     status(personal, 2);
-    assert.match((document(personal).data as { error: string }).error, /personal account/);
+    assert.match(document(personal).owners?.[0]?.error?.message ?? '', /personal account/);
 
     const stopped = await failing(two(), { 'GET /orgs/acme/repos': 500 }, [
       'plan',
@@ -305,29 +324,13 @@ describe('--format json', { concurrency: true }, () => {
       'json',
       '--fail-fast',
     ]);
-    const data = document(stopped).data as Array<{ owner: string; error: string }>;
+    const { owners = [] } = document(stopped);
     assert.deepEqual(
-      data.map((entry) => entry.owner),
+      owners.map((entry) => entry.owner),
       ['acme', 'globex'],
     );
-    assert.match(data[1]?.error ?? '', /not run/);
-  });
-
-  test('a command without it refuses it', async () => {
-    for (const args of [
-      ['audit'],
-      ['apply', '--yes'],
-      ['classify'],
-      ['properties', 'sync'],
-      ['members', 'remove', '--user', 'x'],
-      ['config', 'validate'],
-      ['config', 'migrate'],
-    ]) {
-      const run = await one().run([...args, '--format', 'json']);
-      status(run, 2);
-      assert.match(run.stderr, /--format/);
-      assert.deepEqual(run.requests, []);
-    }
+    assert.equal(owners[1]?.error?.code, 'run.not-attempted');
+    assert.equal(owners[1]?.exitCode, undefined);
   });
 });
 

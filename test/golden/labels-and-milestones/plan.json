@@ -1,169 +1,176 @@
 {
   "exit": 1,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": {
-      "owner": "acme",
-      "changes": [
-        {
-          "repo": "alpha",
-          "key": "labels.bug",
-          "from": "bug #000000",
-          "to": "bug #ff0000 Broken",
-          "payload": {
-            "label": {
-              "name": "bug",
-              "color": "#FF0000",
-              "description": "Broken"
+    "exitCode": 1,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 1,
+        "result": {
+          "changes": [
+            {
+              "repo": "alpha",
+              "key": "labels.bug",
+              "from": "bug #000000",
+              "to": "bug #ff0000 Broken",
+              "payload": {
+                "label": {
+                  "name": "bug",
+                  "color": "#FF0000",
+                  "description": "Broken"
+                },
+                "name": "bug"
+              },
+              "id": "acme/alpha#labels.bug",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
             },
-            "name": "bug"
-          },
-          "id": "acme/alpha#labels.bug",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "labels.feature",
-          "from": null,
-          "to": "feature #00ff00",
-          "payload": {
-            "label": {
-              "name": "feature",
-              "color": "00ff00"
+            {
+              "repo": "alpha",
+              "key": "labels.feature",
+              "from": null,
+              "to": "feature #00ff00",
+              "payload": {
+                "label": {
+                  "name": "feature",
+                  "color": "00ff00"
+                }
+              },
+              "id": "acme/alpha#labels.feature",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "labels.chore",
+              "from": "maintenance #cccccc",
+              "to": "chore",
+              "payload": {
+                "label": {
+                  "name": "chore",
+                  "rename_from": [
+                    "maintenance"
+                  ],
+                  "mode": "present"
+                },
+                "name": "maintenance"
+              },
+              "warning": "renaming \"maintenance\" keeps it on every issue it already marks",
+              "id": "acme/alpha#labels.chore",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "labels.obsolete",
+              "from": "obsolete #cccccc",
+              "to": null,
+              "payload": {
+                "label": {
+                  "name": "obsolete",
+                  "mode": "absent"
+                },
+                "name": "obsolete"
+              },
+              "warning": "deleting a label removes it from every issue and pull request that carries it, and this is one GitHub creates with a new repository",
+              "id": "acme/alpha#labels.obsolete",
+              "owner": "acme",
+              "operation": "delete",
+              "risk": "destructive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "milestones.First",
+              "from": null,
+              "to": "First; open; due 2030-01-31; The first one",
+              "payload": {
+                "milestone": {
+                  "title": "First",
+                  "description": "The first one",
+                  "due": "2030-01-31",
+                  "state": "open"
+                }
+              },
+              "id": "acme/alpha#milestones.First",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "milestones.Second",
+              "from": "Second; open",
+              "to": "Second; closed",
+              "payload": {
+                "milestone": {
+                  "title": "Second",
+                  "state": "closed"
+                },
+                "number": 1
+              },
+              "id": "acme/alpha#milestones.Second",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "milestones.Renamed",
+              "from": "Before; open",
+              "to": "Renamed",
+              "payload": {
+                "milestone": {
+                  "title": "Renamed",
+                  "rename_from": [
+                    "Before"
+                  ]
+                },
+                "number": 2
+              },
+              "id": "acme/alpha#milestones.Renamed",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "milestones.Dropped",
+              "from": "Dropped; closed",
+              "to": null,
+              "payload": {
+                "milestone": {
+                  "title": "Dropped",
+                  "mode": "absent"
+                },
+                "number": 3
+              },
+              "warning": "deleting a milestone detaches it from every issue in it; closing it instead retires it and keeps the record",
+              "id": "acme/alpha#milestones.Dropped",
+              "owner": "acme",
+              "operation": "delete",
+              "risk": "destructive",
+              "prerequisites": []
             }
-          },
-          "id": "acme/alpha#labels.feature",
-          "owner": "acme",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "labels.chore",
-          "from": "maintenance #cccccc",
-          "to": "chore",
-          "payload": {
-            "label": {
-              "name": "chore",
-              "rename_from": [
-                "maintenance"
-              ],
-              "mode": "present"
-            },
-            "name": "maintenance"
-          },
-          "warning": "renaming \"maintenance\" keeps it on every issue it already marks",
-          "id": "acme/alpha#labels.chore",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "labels.obsolete",
-          "from": "obsolete #cccccc",
-          "to": null,
-          "payload": {
-            "label": {
-              "name": "obsolete",
-              "mode": "absent"
-            },
-            "name": "obsolete"
-          },
-          "warning": "deleting a label removes it from every issue and pull request that carries it, and this is one GitHub creates with a new repository",
-          "id": "acme/alpha#labels.obsolete",
-          "owner": "acme",
-          "operation": "delete",
-          "risk": "destructive",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "milestones.First",
-          "from": null,
-          "to": "First; open; due 2030-01-31; The first one",
-          "payload": {
-            "milestone": {
-              "title": "First",
-              "description": "The first one",
-              "due": "2030-01-31",
-              "state": "open"
-            }
-          },
-          "id": "acme/alpha#milestones.First",
-          "owner": "acme",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "milestones.Second",
-          "from": "Second; open",
-          "to": "Second; closed",
-          "payload": {
-            "milestone": {
-              "title": "Second",
-              "state": "closed"
-            },
-            "number": 1
-          },
-          "id": "acme/alpha#milestones.Second",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "milestones.Renamed",
-          "from": "Before; open",
-          "to": "Renamed",
-          "payload": {
-            "milestone": {
-              "title": "Renamed",
-              "rename_from": [
-                "Before"
-              ]
-            },
-            "number": 2
-          },
-          "id": "acme/alpha#milestones.Renamed",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "milestones.Dropped",
-          "from": "Dropped; closed",
-          "to": null,
-          "payload": {
-            "milestone": {
-              "title": "Dropped",
-              "mode": "absent"
-            },
-            "number": 3
-          },
-          "warning": "deleting a milestone detaches it from every issue in it; closing it instead retires it and keeps the record",
-          "id": "acme/alpha#milestones.Dropped",
-          "owner": "acme",
-          "operation": "delete",
-          "risk": "destructive",
-          "prerequisites": []
+          ],
+          "blocked": [],
+          "errors": [],
+          "scanned": 1
         }
-      ],
-      "blocked": [],
-      "errors": [],
-      "scanned": 1
-    }
+      }
+    ]
   },
   "stderr": ""
 }

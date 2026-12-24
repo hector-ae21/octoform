@@ -203,8 +203,10 @@ describe('a policy stating every optional value at its default', () => {
       assert.equal(applied.status, 0, applied.stdout + applied.stderr);
 
       const again = await github.run(['plan', '--format', 'json']);
-      const { data } = JSON.parse(again.stdout) as { data: { changes: unknown[] } };
-      assert.deepEqual(data.changes, []);
+      const { owners } = JSON.parse(again.stdout) as {
+        owners: Array<{ result: { changes: unknown[] } }>;
+      };
+      assert.deepEqual(owners[0]?.result.changes, []);
       assert.equal(again.status, 0, again.stderr);
     });
   }

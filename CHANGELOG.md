@@ -16,8 +16,27 @@ owner. To let it through, add `--allow-destructive`:
 `octoform apply --yes --allow-destructive`. Library callers of `apply` add
 `allowDestructive: true`.
 
+**The `--format json` document is now `schemaVersion: 2`.** What version 1 had
+under `data` is under `owners[].result`. `owners` is always a list, so a run
+over one owner is a list of one, not a single object. `owner` is on the entry,
+not inside its result, and an owner's error is `{ code, message }` instead of a
+string.
+
 ### Added
 
+- `--format json` works with every command. A run writes exactly one document
+  to standard output, also when it fails, and everything meant for people,
+  questions included, goes to standard error. The document names
+  `octoformVersion`, `command` and `exitCode`, and carries `warnings`.
+- Errors and warnings in that document have a stable `code`. The list is
+  exported as `ERROR_CODES` and published in `reference/cli.json`.
+- `reference/cli-output.schema.json`, the JSON Schema of the document, is
+  published with each release.
+- The library exports the types of the document, `ErrorCode` and `Problem`.
+  `ConfigError`, `AuthError` and `RateLimitError` have a `code`, and
+  `createClient` takes `ClientOptions`. `apply` also returns `outcomes`,
+  `blocked`, `errors`, `skipped`, `declined` and `refused`, and audit findings
+  have a `code`.
 - `apply --allow-destructive`, and `allowDestructive` in `ApplyOptions`. With
   `--yes` it authorizes destructive changes. Without `--yes` it replaces typing
   the owner login by the usual `y/N`.
@@ -37,6 +56,10 @@ owner. To let it through, add `--allow-destructive`:
 
 ### Changed
 
+- **Breaking:** the `--format json` document is `schemaVersion: 2`. `data` is
+  now `owners[].result`, one owner is a list of one, and `inspect config`
+  follows the same shape. The `OutputEnvelope` type is removed in favor of
+  `CliOutput`.
 - **Breaking:** Node.js 22 or newer is required, since Node.js 20 reached end of
   life. On an older version the `octoform` command says so and exits with status
   `2`.

@@ -49,6 +49,7 @@ const packageMetadata = readJson<{ version: string }>('package.json');
 const releaseReferenceNames = [
   'api.json',
   'capabilities.json',
+  'cli-output.schema.json',
   'cli.json',
   'config-model.json',
   'config.schema.json',
@@ -80,7 +81,11 @@ function publishedSchemaUrl(name: string): string {
 }
 
 test('every generated schema is published under this release documentation line', () => {
-  for (const name of ['config.schema.json', 'plan-artifact.schema.json'] as const) {
+  for (const name of [
+    'cli-output.schema.json',
+    'config.schema.json',
+    'plan-artifact.schema.json',
+  ] as const) {
     assert.equal(readJson<JsonSchema>(`reference/${name}`).$id, publishedSchemaUrl(name));
   }
 });

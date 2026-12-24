@@ -1,174 +1,181 @@
 {
   "exit": 4,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": {
-      "owner": "acme",
-      "changes": [
-        {
-          "id": "acme#organization.rulesets.by-name",
-          "owner": "acme",
-          "key": "organization.rulesets.by-name",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": null,
-          "to": "branch: main; 1 approval(s); bypass: team:reviewers, OrganizationAdmin; repositories ~ALL, except sandbox, which cannot be renamed",
-          "payload": {
-            "ruleset": {
-              "name": "by-name",
-              "target_branches": [
-                "main"
-              ],
-              "repositories": {
-                "include": [
-                  "~ALL"
-                ],
-                "exclude": [
-                  "sandbox"
-                ],
-                "protected": true
-              },
-              "bypass": [
-                {
-                  "teams": [
-                    "reviewers"
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 4,
+        "result": {
+          "changes": [
+            {
+              "id": "acme#organization.rulesets.by-name",
+              "owner": "acme",
+              "key": "organization.rulesets.by-name",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "branch: main; 1 approval(s); bypass: team:reviewers, OrganizationAdmin; repositories ~ALL, except sandbox, which cannot be renamed",
+              "payload": {
+                "ruleset": {
+                  "name": "by-name",
+                  "target_branches": [
+                    "main"
                   ],
-                  "organization_admins": true
-                }
-              ],
-              "required_approvals": 1
-            },
-            "context": {
-              "resolution": {
-                "team:reviewers": 110
-              },
-              "repository": ""
-            }
-          }
-        },
-        {
-          "id": "acme#organization.rulesets.by-property",
-          "owner": "acme",
-          "key": "organization.rulesets.by-property",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": null,
-          "to": "branch: main; disabled; no force-push; repositories where tier is gold or silver and except visibility is public",
-          "payload": {
-            "ruleset": {
-              "name": "by-property",
-              "target_branches": [
-                "main"
-              ],
-              "enforcement": "disabled",
-              "repositories": {
-                "properties": [
-                  {
-                    "name": "tier",
-                    "values": [
-                      "gold",
-                      "silver"
+                  "repositories": {
+                    "include": [
+                      "~ALL"
                     ],
-                    "source": "custom"
-                  }
-                ],
-                "exclude_properties": [
-                  {
-                    "name": "visibility",
-                    "values": [
-                      "public"
+                    "exclude": [
+                      "sandbox"
                     ],
-                    "source": "system"
-                  }
-                ]
-              },
-              "block_force_push": true
-            },
-            "context": {
-              "resolution": {},
-              "repository": ""
-            }
-          }
-        },
-        {
-          "id": "acme#organization.rulesets.unchanged-selection",
-          "owner": "acme",
-          "key": "organization.rulesets.unchanged-selection",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": "branch: main; no deletion; 1 unmanaged rule(s); repositories beta",
-          "to": "branch: main; no deletion; 1 unmanaged rule(s); repositories alpha",
-          "payload": {
-            "ruleset": {
-              "name": "unchanged-selection",
-              "target_branches": [
-                "main"
-              ],
-              "repositories": {
-                "include": [
-                  "alpha"
-                ]
-              },
-              "block_deletion": true
-            },
-            "id": 5,
-            "existing": {
-              "id": 5,
-              "name": "unchanged-selection",
-              "target": "branch",
-              "enforcement": "active",
-              "include": [
-                "main"
-              ],
-              "exclude": [],
-              "repositories": {
-                "include": [
-                  "beta"
-                ],
-                "exclude": []
-              },
-              "bypass": [],
-              "rules": {
-                "block_deletion": true,
-                "block_creation": false,
-                "block_force_push": false,
-                "require_linear_history": false,
-                "require_signatures": false,
-                "require_license_compliance_scanning": false
-              },
-              "unmodelled": [
-                {
-                  "type": "something_new"
+                    "protected": true
+                  },
+                  "bypass": [
+                    {
+                      "teams": [
+                        "reviewers"
+                      ],
+                      "organization_admins": true
+                    }
+                  ],
+                  "required_approvals": 1
+                },
+                "context": {
+                  "resolution": {
+                    "team:reviewers": 110
+                  },
+                  "repository": ""
                 }
-              ]
+              }
             },
-            "context": {
-              "resolution": {},
-              "repository": ""
+            {
+              "id": "acme#organization.rulesets.by-property",
+              "owner": "acme",
+              "key": "organization.rulesets.by-property",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "branch: main; disabled; no force-push; repositories where tier is gold or silver and except visibility is public",
+              "payload": {
+                "ruleset": {
+                  "name": "by-property",
+                  "target_branches": [
+                    "main"
+                  ],
+                  "enforcement": "disabled",
+                  "repositories": {
+                    "properties": [
+                      {
+                        "name": "tier",
+                        "values": [
+                          "gold",
+                          "silver"
+                        ],
+                        "source": "custom"
+                      }
+                    ],
+                    "exclude_properties": [
+                      {
+                        "name": "visibility",
+                        "values": [
+                          "public"
+                        ],
+                        "source": "system"
+                      }
+                    ]
+                  },
+                  "block_force_push": true
+                },
+                "context": {
+                  "resolution": {},
+                  "repository": ""
+                }
+              }
+            },
+            {
+              "id": "acme#organization.rulesets.unchanged-selection",
+              "owner": "acme",
+              "key": "organization.rulesets.unchanged-selection",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": "branch: main; no deletion; 1 unmanaged rule(s); repositories beta",
+              "to": "branch: main; no deletion; 1 unmanaged rule(s); repositories alpha",
+              "payload": {
+                "ruleset": {
+                  "name": "unchanged-selection",
+                  "target_branches": [
+                    "main"
+                  ],
+                  "repositories": {
+                    "include": [
+                      "alpha"
+                    ]
+                  },
+                  "block_deletion": true
+                },
+                "id": 5,
+                "existing": {
+                  "id": 5,
+                  "name": "unchanged-selection",
+                  "target": "branch",
+                  "enforcement": "active",
+                  "include": [
+                    "main"
+                  ],
+                  "exclude": [],
+                  "repositories": {
+                    "include": [
+                      "beta"
+                    ],
+                    "exclude": []
+                  },
+                  "bypass": [],
+                  "rules": {
+                    "block_deletion": true,
+                    "block_creation": false,
+                    "block_force_push": false,
+                    "require_linear_history": false,
+                    "require_signatures": false,
+                    "require_license_compliance_scanning": false
+                  },
+                  "unmodelled": [
+                    {
+                      "type": "something_new"
+                    }
+                  ]
+                },
+                "context": {
+                  "resolution": {},
+                  "repository": ""
+                }
+              }
             }
-          }
+          ],
+          "blocked": [
+            {
+              "id": "acme#organization.rulesets.unaimed",
+              "owner": "acme",
+              "key": "organization.rulesets.unaimed",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "branch: main; no deletion; repositories none",
+              "blocked": "declare repositories.include or repositories.properties, so which repositories it governs is not a guess"
+            }
+          ],
+          "errors": [],
+          "scanned": 0
         }
-      ],
-      "blocked": [
-        {
-          "id": "acme#organization.rulesets.unaimed",
-          "owner": "acme",
-          "key": "organization.rulesets.unaimed",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": null,
-          "to": "branch: main; no deletion; repositories none",
-          "blocked": "declare repositories.include or repositories.properties, so which repositories it governs is not a guess"
-        }
-      ],
-      "errors": [],
-      "scanned": 0
-    }
+      }
+    ]
   },
   "stderr": ""
 }

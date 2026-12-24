@@ -11,6 +11,7 @@ import { entryNamed, includesName, nameKey, sameName } from '../core/names.js';
 import type {
   Config,
   ConfigVersion,
+  ErrorCode,
   Field,
   ObjectShape,
   OwnerBlock,
@@ -21,7 +22,14 @@ import type {
   ValueShape,
 } from '../types/index.js';
 
-export class ConfigError extends Error {}
+export class ConfigError extends Error {
+  constructor(
+    message: string,
+    readonly code: ErrorCode = 'config.invalid',
+  ) {
+    super(message);
+  }
+}
 
 /** The only configuration contract version this release accepts. */
 export const CONFIG_VERSION: ConfigVersion = 1;
@@ -75,7 +83,7 @@ function resolveFile(absolutePath: string, stack: string[], sources: Map<string,
   try {
     raw = readFileSync(absolutePath, 'utf8');
   } catch {
-    throw new ConfigError(`Cannot read configuration file: ${absolutePath}`);
+    throw new ConfigError(`Cannot read configuration file: ${absolutePath}`, 'config.not-found');
   }
   sources.set(absolutePath, sourceDigest(raw));
 
@@ -154,6 +162,7 @@ function validateObject(value: unknown, shape: ObjectShape, file: string, path: 
     if (!field) {
       throw new ConfigError(
         `${file}: unknown key "${key}" in ${describe(path)}.${suggestion(key, shape)}`,
+        'config.unknown-key',
       );
     }
     if (child === null || child === undefined) continue;

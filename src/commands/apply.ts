@@ -1,8 +1,11 @@
 import type { Octokit } from '@octokit/rest';
 import { EXIT_BLOCKED, EXIT_CHANGES_PENDING, EXIT_SUCCESS } from '../cli-exit-codes.js';
-import { plan, reportSkipped, reportUnexamined } from './plan.js';
+import { plan } from './plan.js';
+import { reportSkipped, reportUnexamined } from '../report/plan.js';
+import { reportOutcomes } from '../report/outcomes.js';
+import { TEXT_IO } from '../report/io.js';
 import { worstStatus } from '../exit-status.js';
-import { executeChanges, outcomeStatus, reportOutcomes } from './execute.js';
+import { executeChanges, outcomeStatus } from './execute.js';
 import {
   confirmChanges,
   formatListed,
@@ -16,6 +19,7 @@ import type {
   ApplyOptions,
   ApplyRunResult,
   ApplySummary,
+  Io,
   OwnerScope,
 } from '../types/index.js';
 
@@ -39,6 +43,16 @@ export async function apply(
   scope: OwnerScope,
   options: ApplyOptions = {},
 ): Promise<ApplyRunResult> {
+  return await applyOwner(octokit, scope, options, TEXT_IO);
+}
+
+/** {@link apply}, printing and asking where `io` says. */
+export async function applyOwner(
+  octokit: Octokit,
+  scope: OwnerScope,
+  options: ApplyOptions,
+  io: Io,
+): Promise<ApplyRunResult> {
   const {
     changes,
     blocked,
@@ -52,18 +66,19 @@ export async function apply(
     { quiet: true },
   );
 
-  reportUnexamined(errors);
-  reportSkipped(skipped);
+  reportUnexamined(errors, io.say);
+  reportSkipped(skipped, io.say);
   const unread = errors.length > 0 ? EXIT_BLOCKED : EXIT_SUCCESS;
   const leftAlone = {
     ...(errors.length === 0 ? {} : { unread: errors.length }),
     ...(skipped.length === 0 ? {} : { skipped: skipped.length }),
   };
   const nothingDone = { applied: 0, failed: 0, blocked: blocked.length, ...leftAlone };
+  const held = { outcomes: [], blocked, errors, skipped };
 
   if (changes.length === 0) {
     const narrowed = options.repo !== undefined || options.type !== undefined;
-    console.log(
+    io.say(
       blocked.length > 0
         ? `Nothing to apply. ${blocked.length} change(s) are blocked — run 'octoform plan' to see why.`
         : errors.length > 0
@@ -75,40 +90,52 @@ export async function apply(
     return {
       status: worstStatus(unread, blocked.length > 0 ? EXIT_BLOCKED : EXIT_SUCCESS),
       summary: nothingDone,
+      ...held,
     };
   }
 
-  console.log(`${changes.length} change(s) to apply:`);
-  console.log(`${riskSummary(changes)}\n`);
+  io.say(`${changes.length} change(s) to apply:`);
+  io.say(`${riskSummary(changes)}\n`);
   for (const [repoName, group] of groupByRepo(changes)) {
-    console.log(`  ${printable(repoName)}`);
-    for (const change of group) console.log(`    ${formatListed(change)}`);
-    console.log('');
+    io.say(`  ${printable(repoName)}`);
+    for (const change of group) io.say(`    ${formatListed(change)}`);
+    io.say('');
   }
   if (blocked.length > 0) {
-    console.log(
+    io.say(
       `(${blocked.length} more are blocked and will not be attempted — see 'octoform plan')\n`,
     );
   }
 
-  recapDestructive(changes);
+  recapDestructive(changes, io.say);
 
-  if (refuseUnauthorized(changes, options, `nothing was applied for ${printable(scope.owner)}`)) {
+  const refused = refuseUnauthorized(changes, options, `nothing was applied for ${scope.owner}`);
+  if (refused !== undefined) {
     return {
+      ...held,
+      refused,
       status: worstStatus(unread, EXIT_BLOCKED),
       summary: { ...nothingDone, blocked: blocked.length + changes.length },
     };
   }
-  if (!(await confirmChanges([{ owner: scope.owner, changes }], options))) {
-    return { status: worstStatus(unread, EXIT_CHANGES_PENDING), summary: nothingDone };
+  const declined = await confirmChanges([{ owner: scope.owner, changes }], options, io);
+  if (declined !== undefined) {
+    return {
+      ...held,
+      declined,
+      status: worstStatus(unread, EXIT_CHANGES_PENDING),
+      summary: nothingDone,
+    };
   }
 
-  console.log('');
+  io.say('');
   const results = await executeChanges(octokit, scope.owner, changes, {
     concurrency: options.concurrency,
   });
-  reportOutcomes(results, (result) => result.repo ?? scope.owner);
+  reportOutcomes(results, (result) => result.repo ?? scope.owner, io.say);
   return {
+    ...held,
+    outcomes: results,
     status: worstStatus(unread, outcomeStatus(results, blocked.length)),
     summary: { ...summarizeApply(results, blocked.length), ...leftAlone },
   };

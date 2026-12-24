@@ -3,13 +3,6 @@
 import type { OwnerScope } from './config.js';
 import type { CapabilityResult, OwnerDiscovery } from './capabilities.js';
 
-/** The envelope every `--format json` output is wrapped in. */
-export interface OutputEnvelope<T> {
-  schemaVersion: 1;
-  command: string;
-  data: T;
-}
-
 /** What `inspect config` reports for one owner: its fully resolved scope. */
 export interface InspectedOwner {
   owner: string;

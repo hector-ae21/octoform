@@ -7,7 +7,9 @@ import {
   migrateToMultiOwner,
   moveRepositoriesUnderOwner,
 } from '../config/migrate.js';
-import type { MigrateOptions } from '../types/index.js';
+import { renderMigration, renderValidation } from '../report/config.js';
+import { TEXT_IO } from '../report/io.js';
+import type { Migration, MigrateOptions, ResolvedConfig, ValidateOutput } from '../types/index.js';
 
 /**
  * Load and resolve a configuration, reporting what it declares. Never
@@ -16,17 +18,20 @@ import type { MigrateOptions } from '../types/index.js';
  * untrusted fork.
  */
 export function validateConfig(path: string): number {
-  const config = loadConfig(path);
-
-  console.log(`${path} is valid (configuration contract version ${config.version}).`);
-  console.log('');
-  console.log(`${config.owners.length} owner(s):`);
-  for (const scope of config.owners) {
-    const types = Object.keys(scope.types ?? {}).length;
-    const repos = Object.keys(scope.repos ?? {}).length;
-    console.log(`  ${scope.owner}  (${types} type(s), ${repos} repo entry/entries declared)`);
-  }
+  renderValidation(path, validation(loadConfig(path)), TEXT_IO.say);
   return 0;
+}
+
+/** What a resolved configuration declares, by owner. */
+export function validation(config: ResolvedConfig): ValidateOutput {
+  return {
+    version: config.version,
+    owners: config.owners.map((scope) => ({
+      owner: scope.owner,
+      types: Object.keys(scope.types ?? {}).length,
+      repos: Object.keys(scope.repos ?? {}).length,
+    })),
+  };
 }
 
 /**
@@ -37,11 +42,22 @@ export function validateConfig(path: string): number {
  * asked for explicitly.
  */
 export function migrateConfig(path: string, options: MigrateOptions = {}): number {
+  renderMigration(migration(path, options), TEXT_IO.say);
+  return 0;
+}
+
+/**
+ * The files a migration changes, written when `options.write` is set.
+ *
+ * @throws ConfigError when there is nothing to migrate, a file cannot be read,
+ *   or, when writing, one has uncommitted changes.
+ */
+export function migration(path: string, options: MigrateOptions = {}): Migration {
   let raw: string;
   try {
     raw = readFileSync(path, 'utf8');
   } catch {
-    throw new ConfigError(`Cannot read configuration file: ${path}`);
+    throw new ConfigError(`Cannot read configuration file: ${path}`, 'config.not-found');
   }
   const migrated = migrateToMultiOwner(raw, path);
   const stranded = strandedImports(path).map((source) => ({
@@ -51,18 +67,10 @@ export function migrateConfig(path: string, options: MigrateOptions = {}): numbe
     shown: relative(dirname(path), source).split(sep).join('/'),
     ...moveRepositoriesUnderOwner(readFileSync(source, 'utf8'), migrated.owner, source),
   }));
-  const files = [{ path, shown: path, ...migrated }, ...stranded];
-
-  if (!options.write) {
-    for (const file of files) {
-      console.log(`# ${file.shown}`);
-      console.log(file.yaml);
-    }
-    console.error(
-      `\nPreview only. Re-run with --write to update ${describe(files.length)} in place.`,
-    );
-    return 0;
-  }
+  const files = [{ path, shown: path, ...migrated }, ...stranded].map(
+    ({ path: file, shown, yaml }) => ({ path: file, shown, yaml }),
+  );
+  if (!options.write) return { owner: migrated.owner, written: false, unchecked: false, files };
 
   /**
    * Every file is checked before any of them is written. A migration that
@@ -76,21 +84,17 @@ export function migrateConfig(path: string, options: MigrateOptions = {}): numbe
       `${blocked.map((file) => file.shown).join(', ')} ${blocked.length === 1 ? 'has' : 'have'} ` +
         `uncommitted changes. Commit or stash them first, so the migration can be reviewed as ` +
         `its own diff. Nothing was written.`,
+      'run.refused',
     );
   }
 
   for (const file of states) writeFileSync(file.path, file.yaml, 'utf8');
-
-  console.log(`Migrated ${describe(files.length)} for owner "${migrated.owner}":`);
-  for (const file of states) console.log(`  ${file.shown}`);
-  if (states.some((file) => file.dirty === undefined)) {
-    console.log('(Not inside a git working tree — nothing checked before writing.)');
-  }
-  return 0;
-}
-
-function describe(count: number): string {
-  return count === 1 ? '1 file' : `${count} files`;
+  return {
+    owner: migrated.owner,
+    written: true,
+    unchecked: states.some((file) => file.dirty === undefined),
+    files,
+  };
 }
 
 /**

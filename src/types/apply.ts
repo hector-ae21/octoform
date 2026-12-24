@@ -1,5 +1,6 @@
 /** Types describing what `apply` accepts and what it produces. */
 
+import type { PlanError, SkippedRepository } from './plan.js';
 import type { Change } from './repository.js';
 
 /** Repository selection and confirmation controls for {@link apply}. */
@@ -59,4 +60,16 @@ export interface ApplySummary {
 export interface ApplyRunResult {
   status: number;
   summary: ApplySummary;
+  /** What became of each change that was attempted. */
+  outcomes: AppliedChange[];
+  /** What planning refused to hand over. */
+  blocked: Change[];
+  /** Repositories planning could not examine. */
+  errors: PlanError[];
+  /** Repositories skipped by design. */
+  skipped: SkippedRepository[];
+  /** What was said when the operator did not agree to apply. */
+  declined?: string;
+  /** Why nothing was applied for lack of `allowDestructive`. */
+  refused?: string;
 }

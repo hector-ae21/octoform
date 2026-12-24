@@ -2,7 +2,7 @@
 
 import { abortMessage, confirm, confirmByTyping } from '../cli-prompt.js';
 import { formatChange, printable } from '../report/format.js';
-import type { Change, ConfirmationOptions, OwnerChanges, Risk } from '../types/index.js';
+import type { Change, ConfirmationOptions, Io, OwnerChanges, Risk } from '../types/index.js';
 
 type ConfirmedRisk = Exclude<Risk, 'cost'>;
 
@@ -37,11 +37,11 @@ export function riskSummary(changes: readonly Change[]): string {
  * List the destructive changes together when other risks are listed with them.
  * Meant to be the last thing printed before the question.
  */
-export function recapDestructive(changes: readonly Change[]): void {
+export function recapDestructive(changes: readonly Change[], say: Io['say']): void {
   const destructive = destructiveOf(changes);
   if (destructive.length === 0 || destructive.length === changes.length) return;
-  console.log('Destructive changes:');
-  for (const change of destructive) console.log(`  ${listedWithPlace(change)}`);
+  say('Destructive changes:');
+  for (const change of destructive) say(`  ${listedWithPlace(change)}`);
 }
 
 function listedWithPlace(change: Change): string {
@@ -50,24 +50,31 @@ function listedWithPlace(change: Change): string {
 
 /**
  * Whether the changes may not be applied at all: `yes` alone does not authorize
- * destructive changes. Says why, naming them, when that is the case.
+ * destructive changes. Says why on stderr, naming them, when that is the case.
  *
  * @param changes - Everything that would be applied or refused together.
  * @param refused - What is reported as not done.
+ * @returns The reason as it is, without terminal escaping, or nothing when the
+ *   changes may go ahead.
  */
 export function refuseUnauthorized(
   changes: readonly Change[],
   options: ConfirmationOptions,
   refused: string,
-): boolean {
+): string | undefined {
   const destructive = destructiveOf(changes);
-  if (!options.yes || options.allowDestructive || destructive.length === 0) return false;
-  console.error(
-    `Refused: ${refused}. --yes does not authorize destructive changes:\n` +
-      destructive.map((change) => `  ${listedWithPlace(change)}\n`).join('') +
-      'Add --allow-destructive to apply them with the rest.',
-  );
-  return true;
+  if (!options.yes || options.allowDestructive || destructive.length === 0) return undefined;
+  const message = (lines: string[]): string =>
+    `${refused}. --yes does not authorize destructive changes:\n` +
+    lines.map((line) => `  ${line}\n`).join('') +
+    'Add --allow-destructive to apply them with the rest.';
+  console.error(`Refused: ${printableLines(message(destructive.map(listedWithPlace)))}`);
+  return message(destructive.map((change) => `${placeOf(change)}  ${change.key}`));
+}
+
+/** {@link printable} applied to each line, keeping the line breaks. */
+function printableLines(text: string): string {
+  return text.split('\n').map(printable).join('\n');
 }
 
 /**
@@ -78,22 +85,26 @@ export function refuseUnauthorized(
  * be typed. Says so when the answer is not an agreement.
  *
  * @param owners - The changes about to be applied, by owner.
- * @returns Whether to go ahead.
+ * @returns What was said on declining, or nothing when the run goes ahead.
  */
 export async function confirmChanges(
   owners: readonly OwnerChanges[],
   options: ConfirmationOptions,
-): Promise<boolean> {
-  if (options.yes) return true;
+  io: Io,
+): Promise<string | undefined> {
+  if (options.yes) return undefined;
   const total = owners.reduce((sum, owned) => sum + owned.changes.length, 0);
   const typed = options.allowDestructive
     ? []
     : owners.filter((owned) => destructiveOf(owned.changes).length > 0);
+  const declined = (line: string): string => {
+    io.say(line);
+    return line;
+  };
 
   if (typed.length === 0) {
-    const answer = await confirm(`Apply ${total} change(s)?`);
-    if (answer !== 'yes') console.log(abortMessage(answer));
-    return answer === 'yes';
+    const answer = await confirm(`Apply ${total} change(s)?`, io.asks);
+    return answer === 'yes' ? undefined : declined(abortMessage(answer));
   }
 
   for (const { owner, changes } of typed) {
@@ -102,12 +113,12 @@ export async function confirmChanges(
       `Apply ${total} change(s), ${destructiveOf(changes).length} destructive on ${login}? ` +
         `Type ${login} to confirm:`,
       owner,
+      io.asks,
     );
     if (answer === 'yes') continue;
-    console.log(
+    return declined(
       abortMessage(answer, 'Aborted. Nothing was changed.', '--yes and --allow-destructive'),
     );
-    return false;
   }
-  return true;
+  return undefined;
 }

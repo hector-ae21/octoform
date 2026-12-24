@@ -1,0 +1,268 @@
+/** Types of the document `--format json` writes, and of what commands hand to it. */
+
+import type { ERROR_CODES } from '../cli-contract.js';
+import type { AppliedChange, ApplySummary } from './apply.js';
+import type { OwnerScope } from './config.js';
+import type { InspectedCapabilities, InspectedMembers } from './inspect.js';
+import type { PlanError, SkippedRepository } from './plan.js';
+import type { Change } from './repository.js';
+
+/** One of the codes listed with its meaning in the CLI contract. */
+export type ErrorCode = keyof typeof ERROR_CODES;
+
+/** Why something did not happen, or something worth knowing about a run. */
+export interface Problem {
+  code: ErrorCode;
+  /** The text as it is, without terminal escaping. */
+  message: string;
+}
+
+/** Where a command writes the text meant for people. */
+export interface Io {
+  /** Print one line, or several separated by newlines. */
+  say: (line: string) => void;
+  /** Where questions are asked. */
+  asks: NodeJS.WritableStream;
+}
+
+/** What one owner's run of a command produced. */
+export interface OwnerRun<Result> {
+  status: number;
+  result?: Result;
+  error?: Problem;
+}
+
+/** A planned change. `from` and `to` are absent when they could not be read. */
+export type OutputChange = Omit<Change, 'from' | 'to'> & {
+  from?: unknown;
+  to?: unknown;
+};
+
+/** A change and what became of it. */
+export type OutputOutcome = Omit<AppliedChange, 'from' | 'to'> & {
+  from?: unknown;
+  to?: unknown;
+};
+
+/** The result of `plan` for one owner. */
+export interface PlanOutput {
+  changes: OutputChange[];
+  blocked: OutputChange[];
+  errors: PlanError[];
+  scanned: number;
+  skipped?: SkippedRepository[];
+}
+
+/** The result of `apply`, with or without `--plan`, for one owner. */
+export interface ApplyOutput {
+  summary: ApplySummary;
+  outcomes: OutputOutcome[];
+  blocked: OutputChange[];
+  errors: PlanError[];
+  skipped: SkippedRepository[];
+  /** The operator did not agree to apply. */
+  declined?: boolean;
+}
+
+/** One thing `audit` found wrong with a repository. */
+export interface AuditFinding {
+  repository: string;
+  code: ErrorCode;
+  message: string;
+}
+
+/** The result of `audit` for one owner. */
+export interface AuditOutput {
+  findings: AuditFinding[];
+  /** The recorded types had to be checked and could not be read. */
+  unchecked: boolean;
+  scanned: number;
+}
+
+/** A repository `classify` examined. */
+export interface ClassifiedRepository {
+  repository: string;
+  current: string | null;
+  proposed: string | null;
+  /** Position, from 1, of the rule that matched. */
+  rule?: number;
+  /** Why nothing is proposed. */
+  reason?: string;
+}
+
+/** Whether one proposal was recorded. */
+export interface ClassifyOutcome {
+  repository: string;
+  outcome: 'applied' | 'failed';
+  error?: string;
+}
+
+/** The result of `classify` for one owner. */
+export interface ClassifyOutput {
+  proposals: ClassifiedRepository[];
+  /** Present when `--apply` wrote, or tried to write. */
+  outcomes?: ClassifyOutcome[];
+  declined?: boolean;
+}
+
+/** One write `properties sync` made. */
+export interface PropertyOutcome {
+  target: 'schema' | 'values';
+  /** The type recorded, for a write of values. */
+  type?: string;
+  repositories?: string[];
+  outcome: 'applied' | 'failed';
+  error?: string;
+}
+
+/** The result of `properties sync` for one owner. */
+export interface PropertiesOutput {
+  property: string;
+  schema: {
+    action: 'unchanged' | 'create' | 'update';
+    /** What is written. Absent when unchanged. */
+    definition?: Record<string, unknown>;
+  };
+  /** The values that differ from what is recorded. */
+  values: Array<{ repository: string; type: string }>;
+  outcomes: PropertyOutcome[];
+  declined?: boolean;
+}
+
+/** The result of `members invite`, `remove` and `convert` for one owner. */
+export interface MembersOutput {
+  person: string;
+  action: 'invite' | 'remove' | 'convert';
+  outcome:
+    | 'invited'
+    | 'removed'
+    | 'withdrawn'
+    | 'converted'
+    | 'unchanged'
+    | 'declined'
+    | 'refused'
+    | 'failed';
+}
+
+/** The result of `inspect config` for one owner. */
+export interface InspectConfigOutput {
+  resolved: OwnerScope;
+}
+
+/** The result of `inspect members` for one owner. */
+export type InspectMembersOutput = Omit<InspectedMembers, 'owner'>;
+
+/** The result of `config validate`. */
+export interface ValidateOutput {
+  version: number;
+  owners: Array<{ owner: string; types: number; repos: number }>;
+}
+
+/** The result of `config migrate`. */
+export interface MigrateOutput {
+  changed: boolean;
+  written: boolean;
+  files: Array<{
+    path: string;
+    /** The new text, when the file was not written. */
+    text?: string;
+  }>;
+}
+
+/** One owner's part of a document. */
+export interface OwnerEntry<Result> {
+  owner: string;
+  /** Absent for an owner that was not run. */
+  exitCode?: number;
+  result?: Result;
+  error?: Problem;
+  warnings?: Problem[];
+}
+
+/** What every document holds. */
+export interface DocumentHeader {
+  schemaVersion: 2;
+  octoformVersion: string;
+  /** The exit code of the process. */
+  exitCode: number;
+  warnings?: Problem[];
+  /** Why the run ended before any owner. */
+  error?: Problem;
+}
+
+export interface PlanDocument extends DocumentHeader {
+  command: 'plan';
+  owners: Array<OwnerEntry<PlanOutput>>;
+}
+
+export interface ApplyDocument extends DocumentHeader {
+  command: 'apply';
+  owners: Array<OwnerEntry<ApplyOutput>>;
+}
+
+export interface AuditDocument extends DocumentHeader {
+  command: 'audit';
+  owners: Array<OwnerEntry<AuditOutput>>;
+}
+
+export interface ClassifyDocument extends DocumentHeader {
+  command: 'classify';
+  owners: Array<OwnerEntry<ClassifyOutput>>;
+}
+
+export interface PropertiesDocument extends DocumentHeader {
+  command: 'properties sync';
+  owners: Array<OwnerEntry<PropertiesOutput>>;
+}
+
+export interface MembersDocument extends DocumentHeader {
+  command: 'members invite' | 'members remove' | 'members convert';
+  owners: Array<OwnerEntry<MembersOutput>>;
+}
+
+export interface InspectConfigDocument extends DocumentHeader {
+  command: 'inspect config';
+  owners: Array<OwnerEntry<InspectConfigOutput>>;
+}
+
+export interface InspectCapabilitiesDocument extends DocumentHeader {
+  command: 'inspect capabilities';
+  owners: Array<OwnerEntry<InspectedCapabilities>>;
+}
+
+export interface InspectMembersDocument extends DocumentHeader {
+  command: 'inspect members';
+  owners: Array<OwnerEntry<InspectMembersOutput>>;
+}
+
+export interface ValidateDocument extends DocumentHeader {
+  command: 'config validate';
+  result?: ValidateOutput;
+}
+
+export interface MigrateDocument extends DocumentHeader {
+  command: 'config migrate';
+  result?: MigrateOutput;
+}
+
+/** A run that did not reach a command it knows. */
+export interface FailureDocument extends DocumentHeader {
+  /** The words that were typed where a command goes. */
+  command: string;
+  error: Problem;
+}
+
+/** The one document a run with `--format json` writes to stdout. */
+export type CliOutput =
+  | PlanDocument
+  | ApplyDocument
+  | AuditDocument
+  | ClassifyDocument
+  | PropertiesDocument
+  | MembersDocument
+  | InspectConfigDocument
+  | InspectCapabilitiesDocument
+  | InspectMembersDocument
+  | ValidateDocument
+  | MigrateDocument
+  | FailureDocument;

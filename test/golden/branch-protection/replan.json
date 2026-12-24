@@ -1,40 +1,47 @@
 {
   "exit": 4,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": {
-      "owner": "acme",
-      "changes": [],
-      "blocked": [
-        {
-          "repo": "alpha",
-          "key": "branch_protection.ghost",
-          "from": null,
-          "to": "admins included",
-          "blocked": "there is no branch called \"ghost\" to protect",
-          "id": "acme/alpha#branch_protection.ghost",
-          "owner": "acme",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "beta",
-          "key": "branch_protection.ghost",
-          "from": null,
-          "to": "admins included",
-          "blocked": "there is no branch called \"ghost\" to protect",
-          "id": "acme/beta#branch_protection.ghost",
-          "owner": "acme",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 4,
+        "result": {
+          "changes": [],
+          "blocked": [
+            {
+              "repo": "alpha",
+              "key": "branch_protection.ghost",
+              "from": null,
+              "to": "admins included",
+              "blocked": "there is no branch called \"ghost\" to protect",
+              "id": "acme/alpha#branch_protection.ghost",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "branch_protection.ghost",
+              "from": null,
+              "to": "admins included",
+              "blocked": "there is no branch called \"ghost\" to protect",
+              "id": "acme/beta#branch_protection.ghost",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            }
+          ],
+          "errors": [],
+          "scanned": 2
         }
-      ],
-      "errors": [],
-      "scanned": 2
-    }
+      }
+    ]
   },
   "stderr": ""
 }

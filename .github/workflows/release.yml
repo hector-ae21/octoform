@@ -207,6 +207,7 @@ jobs:
           gh release upload "$VERSION_TAG" --clobber \
             reference/api.json \
             reference/capabilities.json \
+            reference/cli-output.schema.json \
             reference/cli.json \
             reference/config-model.json \
             reference/config.schema.json \

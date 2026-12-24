@@ -189,8 +189,8 @@ authenticated as, which could not put itself back.
 
 `octoform plan --out plan.json` saves the reviewed plan, and
 `octoform apply --plan plan.json` performs exactly that plan or refuses,
-naming which check failed. `--format json` wraps output in a versioned
-envelope. Exit status is a frozen set of classes: `0` success, `1` drift found
+naming which check failed. With `--format json`, every command
+writes one versioned document to standard output, also when it fails. Exit status is a frozen set of classes: `0` success, `1` drift found
 or a confirmation declined, `2` usage or configuration error, `3` authentication or
 permission failure, `4` an operation was blocked, `5` an operation or the run
 itself failed. The

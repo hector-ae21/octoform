@@ -30,6 +30,7 @@ export function selectOwners(config: ResolvedConfig, logins: readonly string[]):
     throw new ConfigError(
       `--owner ${unknown.join(', ')} ${unknown.length === 1 ? 'is' : 'are'} not declared in this ` +
         `configuration (known: ${config.owners.map((scope) => scope.owner).join(', ')}).`,
+      'config.unknown-selection',
     );
   }
 
@@ -47,7 +48,10 @@ export function parseRepoSelector(raw: string): RepoSelector {
   const owner = raw.slice(0, separator);
   const name = raw.slice(separator + 1);
   if (!owner || !name) {
-    throw new ConfigError(`--repo "${raw}" is not a valid "owner/name" selector.`);
+    throw new ConfigError(
+      `--repo "${raw}" is not a valid "owner/name" selector.`,
+      'usage.invalid-value',
+    );
   }
   return { owner, name };
 }
@@ -73,12 +77,14 @@ export function narrowToQualifiedRepo(
     throw new ConfigError(
       `--repo "${selector.owner}/${selector.name}" names the owner "${selector.owner}", which is ` +
         `not declared in this configuration (known: ${config.owners.map((scope) => scope.owner).join(', ')}).`,
+      'config.unknown-selection',
     );
   }
   if (ownerWasExplicit && !selected.some((scope) => sameName(scope.owner, selector.owner))) {
     throw new ConfigError(
       `--repo "${selector.owner}/${selector.name}" and --owner disagree: "${selector.owner}" is not ` +
         `among the selected owner(s) (${selected.map((scope) => scope.owner).join(', ')}).`,
+      'config.unknown-selection',
     );
   }
   return [match];

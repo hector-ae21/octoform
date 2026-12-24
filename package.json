@@ -73,6 +73,7 @@
     "yaml": "^2.5.0"
   },
   "devDependencies": {
+    "ajv": "^6.15.0",
     "@microsoft/tsdoc": "^0.17.0",
     "@types/node": "^22.0.0",
     "@typescript-eslint/parser": "^8.67.0",

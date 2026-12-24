@@ -1,3 +1,8 @@
+export {
+  reportInspectedCapabilities,
+  reportInspectedConfig,
+  reportInspectedMembers,
+} from '../report/inspect.js';
 import type { Octokit } from '@octokit/rest';
 import {
   detectLimits,
@@ -8,7 +13,6 @@ import {
 import { capability } from '../github/capabilities.js';
 import { describeNotApplicable, notApplicable } from '../config/applicability.js';
 import { notInTheOrganization, peopleNamedBy, readInvitation } from '../core/members.js';
-import { printable } from '../report/format.js';
 import type {
   InspectedCapabilities,
   InspectedMembers,
@@ -90,15 +94,6 @@ async function inspectRepository(
   return { name: repo, visibility: visibility ?? 'unknown', rulesets };
 }
 
-/** Print one owner's resolved configuration as text. */
-export function reportInspectedConfig(entries: InspectedOwner[]): void {
-  for (const entry of entries) {
-    console.log(`=== ${entry.owner} ===`);
-    console.log(JSON.stringify(entry.resolved, null, 2));
-    console.log('');
-  }
-}
-
 /**
  * Who is in the organisation, and which of the people the configuration names
  * are not.
@@ -142,77 +137,4 @@ export async function inspectMembers(
     failedInvitations: people.failed.map((raw) => readInvitation(raw, now)),
     notInTheOrganization: notInTheOrganization(peopleNamedBy(scope), known),
   };
-}
-
-/** Print one organisation's membership report as text. */
-export function reportInspectedMembers(report: InspectedMembers): void {
-  console.log(`Organization: ${printable(report.owner)}`);
-  console.log(`  owners: ${list(report.admins)}`);
-  console.log(`  members: ${list(report.members)}`);
-  console.log(`  outside collaborators: ${list(report.outsideCollaborators)}`);
-  console.log(
-    report.withoutTwoFactor === undefined
-      ? '  without two-factor authentication: not visible to this token'
-      : `  without two-factor authentication: ${list(report.withoutTwoFactor)}`,
-  );
-
-  if (report.pendingInvitations.length > 0) {
-    console.log('  invited and waiting:');
-    for (const invitation of report.pendingInvitations) {
-      console.log(
-        `    ${printable(invitation.login ?? invitation.email ?? 'unnamed')} as ${printable(invitation.role)}, ${invitation.waitingDays} day(s)`,
-      );
-    }
-  }
-
-  if (report.failedInvitations.length > 0) {
-    console.log('  invitations that failed:');
-    for (const invitation of report.failedInvitations) {
-      console.log(
-        `    ${printable(invitation.login ?? invitation.email ?? 'unnamed')}: ${printable(invitation.failedReason ?? 'no reason recorded')}`,
-      );
-    }
-  }
-
-  if (report.notInTheOrganization.length === 0) {
-    console.log('  everybody the configuration names is already known here');
-  } else {
-    console.log('  named by the configuration but not in the organization:');
-    for (const person of report.notInTheOrganization) {
-      console.log(`    ${printable(person.login)}: ${person.named.map(printable).join(', ')}`);
-    }
-  }
-  console.log('');
-}
-
-function list(logins: readonly string[]): string {
-  return logins.length === 0 ? 'none' : logins.map(printable).join(', ');
-}
-
-/** Print one owner's capability report as text. */
-export function reportInspectedCapabilities(owner: string, report: InspectedCapabilities): void {
-  const label = report.discovery.kind === 'org' ? 'Organization' : 'Personal account';
-  console.log(
-    `${label}: ${owner} (id ${report.discovery.id})${report.plan ? ` — ${report.plan} plan` : ''}`,
-  );
-  const rulesets =
-    report.organizationRulesets === null
-      ? 'unknown, the probe could not be read'
-      : report.organizationRulesets
-        ? 'available'
-        : 'not available';
-  console.log(`  organization-wide rulesets: ${rulesets}`);
-  if (report.notApplicable.length === 0) {
-    console.log('  no declarations that do not apply to this owner');
-  } else {
-    console.log('  declarations that do not apply to this owner:');
-    for (const finding of report.notApplicable)
-      console.log(`    ${finding.path}: ${finding.reason}`);
-  }
-  if (report.repository) {
-    const { name, visibility, rulesets } = report.repository;
-    console.log(`  ${name} (${visibility}):`);
-    console.log(`    rulesets: ${rulesets.status} — ${rulesets.reason} (${rulesets.source})`);
-  }
-  console.log('');
 }

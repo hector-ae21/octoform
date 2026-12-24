@@ -618,6 +618,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
     [`GET ${org}/outside_collaborators`, () => ok([])],
     [`GET ${org}/invitations`, () => ok([])],
     [`GET ${org}/failed_invitations`, () => ok([])],
+    [`POST ${org}/invitations`, ([o = '']) => withOrg(o, () => ok({ id: 1 }))],
     [
       `GET ${repo}/vulnerability-alerts`,
       ([o = '', r = '']) =>

@@ -2,6 +2,56 @@ import type { CliContract } from './types/cli.js';
 
 export type { CliCommandContract, CliContract, CliOptionContract } from './types/cli.js';
 
+/**
+ * Every code a `--format json` document can carry, with its meaning. A code is
+ * never reused with another meaning.
+ */
+export const ERROR_CODES = {
+  'usage.unknown-command': 'The command or subcommand does not exist, or an argument is left over.',
+  'usage.unknown-option': 'The option does not exist.',
+  'usage.unused-option': 'The command does not use the option, alone or beside the others.',
+  'usage.invalid-value': 'The value given to an option is not accepted.',
+  'usage.missing-value': 'An option, or the value an option needs, is missing.',
+  'config.not-found': 'A configuration file could not be read from disk.',
+  'config.invalid': 'The configuration could not be understood.',
+  'config.unknown-key': 'The configuration has a key that is not declared.',
+  'config.not-applicable': 'A declaration or a command does not apply to the owner.',
+  'config.legacy-owner': 'The configuration uses the single "owner" form.',
+  'config.unknown-selection': 'A selector names something the run does not have.',
+  'auth.missing': 'No token was found.',
+  'auth.rejected': 'GitHub refused the token.',
+  'auth.scope': 'The token lacks a required scope.',
+  'auth.no-user': 'No user is behind the token.',
+  'github.error': 'A request to GitHub failed, or did not answer what was needed.',
+  'github.rate-limit': 'A GitHub rate limit was reached or is close.',
+  'github.unavailable': 'GitHub answered with a server error.',
+  'github.not-found': 'What was asked for does not exist on GitHub, or the token cannot see it.',
+  'plan.unsupported-schema-version': 'The saved plan has a schema version that is not supported.',
+  'plan.octoform-version-mismatch': 'The saved plan was made by another octoform version.',
+  'plan.expired': 'The saved plan has expired.',
+  'plan.actor-mismatch': 'The saved plan was made by another account.',
+  'plan.owner-identity-mismatch': 'An owner is not the account the saved plan was made against.',
+  'plan.config-digest-mismatch': 'The resolved configuration changed since the plan was saved.',
+  'plan.source-digest-mismatch': 'A configuration file changed since the plan was saved.',
+  'plan.unreadable': 'The plan file could not be read, or is not a saved plan.',
+  'plan.stale': 'GitHub no longer matches what the saved plan recorded.',
+  'plan.incomplete': 'The saved plan leaves out what could not be read.',
+  'plan.not-saved': 'No plan file was written.',
+  'run.not-attempted': 'The owner was not run.',
+  'run.declined': 'The question was declined, or got no answer.',
+  'run.needs-permission': 'Destructive changes were not authorized by their flag.',
+  'run.refused': 'The command refused to do what was asked, to protect the account.',
+  'run.unexpected': 'Something failed that octoform did not expect.',
+  'run.repository-excluded': 'The repository asked for is excluded by the configuration.',
+  'run.repository-archived': 'The repository asked for is archived.',
+  'run.organization-left-out': 'A narrowed run leaves organization changes out.',
+  'run.no-property-values': 'No repository holds a value of the property that stores types.',
+  'audit.no-type': 'A repository has no type recorded.',
+  'audit.no-description': 'A repository has no description.',
+  'audit.no-topics': 'A repository has no topics.',
+  'audit.too-many-topics': 'A repository has more topics than the limit.',
+} as const;
+
 /** Canonical metadata used by help output and generated CLI reference data. */
 export const CLI_CONTRACT: CliContract = {
   schemaVersion: 1,
@@ -11,10 +61,10 @@ export const CLI_CONTRACT: CliContract = {
     {
       path: ['audit'],
       usage:
-        'octoform audit      [--config <path>] [--owner <login>]... [--repo <name>] [--strict] [--fail-fast]',
+        'octoform audit      [--config <path>] [--owner <login>]... [--repo <name>] [--strict] [--fail-fast] [--format <text|json>]',
       summary: 'Inspect repositories and report configured audit findings.',
       mode: 'read-only',
-      options: ['config', 'owner', 'repo', 'strict', 'fail-fast', 'help'],
+      options: ['config', 'owner', 'repo', 'strict', 'fail-fast', 'format', 'help'],
       classicScopes: ['repo'],
     },
     {
@@ -42,7 +92,7 @@ export const CLI_CONTRACT: CliContract = {
     {
       path: ['apply'],
       usage:
-        'octoform apply      [--config <path>] [--owner <login>]... [--repo <name>] [--type <type>] [--yes] [--allow-destructive] [--strict] [--concurrency <n>] [--fail-fast] | octoform apply --plan <path> [--yes] [--allow-destructive] [--concurrency <n>]',
+        'octoform apply      [--config <path>] [--owner <login>]... [--repo <name>] [--type <type>] [--yes] [--allow-destructive] [--strict] [--concurrency <n>] [--fail-fast] [--format <text|json>] | octoform apply --plan <path> [--yes] [--allow-destructive] [--concurrency <n>] [--format <text|json>]',
       summary:
         'Plan again, request confirmation according to risk, and apply unblocked changes; or apply exactly a saved plan with --plan.',
       mode: 'confirmed-write',
@@ -57,19 +107,20 @@ export const CLI_CONTRACT: CliContract = {
         'concurrency',
         'fail-fast',
         'plan',
+        'format',
         'help',
       ],
-      forms: { plan: ['plan', 'yes', 'allow-destructive', 'concurrency', 'help'] },
+      forms: { plan: ['plan', 'yes', 'allow-destructive', 'concurrency', 'format', 'help'] },
       classicScopes: ['repo'],
     },
     {
       path: ['classify'],
       usage:
-        'octoform classify   [--config <path>] [--owner <login>]... [--apply] [--yes] [--strict] [--fail-fast]',
+        'octoform classify   [--config <path>] [--owner <login>]... [--apply] [--yes] [--strict] [--fail-fast] [--format <text|json>]',
       summary:
         'Propose repository types and optionally write organization property values, after confirmation.',
       mode: 'conditional-write',
-      options: ['config', 'owner', 'apply', 'yes', 'strict', 'fail-fast', 'help'],
+      options: ['config', 'owner', 'apply', 'yes', 'strict', 'fail-fast', 'format', 'help'],
       requires: { yes: 'apply' },
       classicScopes: ['repo'],
       mutationClassicScopes: ['repo', 'admin:org'],
@@ -77,28 +128,28 @@ export const CLI_CONTRACT: CliContract = {
     {
       path: ['properties', 'sync'],
       usage:
-        'octoform properties sync [--config <path>] [--owner <login>]... [--yes] [--strict] [--fail-fast]',
+        'octoform properties sync [--config <path>] [--owner <login>]... [--yes] [--strict] [--fail-fast] [--format <text|json>]',
       summary:
         'Synchronize the organization property schema and declared repository values, after confirmation.',
       mode: 'confirmed-write',
-      options: ['config', 'owner', 'yes', 'strict', 'fail-fast', 'help'],
+      options: ['config', 'owner', 'yes', 'strict', 'fail-fast', 'format', 'help'],
       classicScopes: ['repo', 'admin:org'],
     },
     {
       path: ['config', 'validate'],
-      usage: 'octoform config validate [--config <path>]',
+      usage: 'octoform config validate [--config <path>] [--format <text|json>]',
       summary: 'Load and resolve a configuration, reporting its owners. Never contacts GitHub.',
       mode: 'read-only',
-      options: ['config', 'help'],
+      options: ['config', 'format', 'help'],
       classicScopes: [],
     },
     {
       path: ['config', 'migrate'],
-      usage: 'octoform config migrate  [--config <path>] [--write]',
+      usage: 'octoform config migrate  [--config <path>] [--write] [--format <text|json>]',
       summary:
         'Convert a legacy single-owner file to the multi-owner shape. Never contacts GitHub.',
       mode: 'conditional-write',
-      options: ['config', 'write', 'help'],
+      options: ['config', 'write', 'format', 'help'],
       classicScopes: [],
       mutationClassicScopes: [],
     },
@@ -135,31 +186,31 @@ export const CLI_CONTRACT: CliContract = {
     {
       path: ['members', 'invite'],
       usage:
-        'octoform members invite  --user <login> [--role <role>] [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast]',
+        'octoform members invite  --user <login> [--role <role>] [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]',
       summary:
         'Invite one person to the organization. Asks first, and emails them. Organizations only.',
       mode: 'confirmed-write',
-      options: ['config', 'owner', 'user', 'role', 'yes', 'strict', 'fail-fast', 'help'],
+      options: ['config', 'owner', 'user', 'role', 'yes', 'strict', 'fail-fast', 'format', 'help'],
       classicScopes: ['admin:org'],
     },
     {
       path: ['members', 'remove'],
       usage:
-        'octoform members remove  --user <login> [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast]',
+        'octoform members remove  --user <login> [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]',
       summary:
         'Remove one person from the organization, or withdraw the invitation they never answered. Refused for the last owner and for the account running it.',
       mode: 'confirmed-write',
-      options: ['config', 'owner', 'user', 'yes', 'strict', 'fail-fast', 'help'],
+      options: ['config', 'owner', 'user', 'yes', 'strict', 'fail-fast', 'format', 'help'],
       classicScopes: ['admin:org'],
     },
     {
       path: ['members', 'convert'],
       usage:
-        'octoform members convert --user <login> [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast]',
+        'octoform members convert --user <login> [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]',
       summary:
         'Turn one member into an outside collaborator, keeping only the repositories their teams allow. Guarded like a removal.',
       mode: 'confirmed-write',
-      options: ['config', 'owner', 'user', 'yes', 'strict', 'fail-fast', 'help'],
+      options: ['config', 'owner', 'user', 'yes', 'strict', 'fail-fast', 'format', 'help'],
       classicScopes: ['admin:org'],
     },
   ],
@@ -249,7 +300,7 @@ export const CLI_CONTRACT: CliContract = {
     {
       id: 'format',
       syntax: '--format <text|json>',
-      description: 'Output format for commands that support it',
+      description: 'Output format; json writes one document to stdout',
       default: 'text',
     },
     { id: 'help', syntax: '--help, -h', description: 'Show this message' },
@@ -287,6 +338,7 @@ export const CLI_CONTRACT: CliContract = {
       meaning: 'At least one operation, or the run itself, failed outright.',
     },
   ],
+  errorCodes: Object.entries(ERROR_CODES).map(([code, meaning]) => ({ code, meaning })),
   notes: [
     'audit, plan, and classify without --apply are read-only.',
     'apply displays the current plan, counts the changes by risk, marks the sensitive and destructive ones, and requests confirmation unless --yes is present.',
@@ -304,7 +356,7 @@ export const CLI_CONTRACT: CliContract = {
     'A run against more than one owner prints a total across every owner it reached.',
     'apply --plan verifies the octoform version, actor, owner identity, source and configuration digests, expiry and the current state on GitHub before applying anything; a stale or altered plan is refused, never repaired. Only --yes, --allow-destructive and --concurrency can accompany it.',
     'Exit codes are frozen for the v0 line: their meaning never changes once published here.',
-    '--format json prints one versioned envelope on stdout and everything else on stderr. With several owners, data is an array with one entry per owner. Supported by plan, inspect config, inspect capabilities, and inspect members; other commands refuse it.',
+    '--format json writes exactly one document to stdout, also when the run fails, and everything meant for people, questions included, to stderr. Its owners array has one entry per owner, in run order. --help stays text.',
   ],
 };
 
