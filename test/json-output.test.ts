@@ -1,7 +1,7 @@
 /** Every way a run can end writes one `--format json` document that the published schema accepts. */
 
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import Ajv from 'ajv';
@@ -187,6 +187,60 @@ describe('a run that ends before any owner', { concurrency: true }, () => {
   test('an argument that cannot be understood after --format=json', async () => {
     const run = await one().run(['plan', '--format=json']);
     assert.equal(read(run, 'plan', 2).error?.code, 'usage.unknown-option');
+  });
+});
+
+describe('a command line that names nothing to run', { concurrency: true }, () => {
+  const absent = (): Fixture => {
+    const target = one();
+    rmSync(join(target.dir, 'octoform.yml'));
+    return target;
+  };
+  const untokened = { env: { GITHUB_TOKEN: undefined, GH_TOKEN: undefined } };
+
+  for (const [args, command, expected] of [
+    [['wibble'], 'wibble', 'usage.unknown-command'],
+    [['properties'], 'properties', 'usage.unknown-command'],
+    [['properties', 'wibble'], 'properties wibble', 'usage.unknown-command'],
+    [['members'], 'members', 'usage.unknown-command'],
+    [['members', 'wibble'], 'members wibble', 'usage.unknown-command'],
+    [['inspect'], 'inspect', 'usage.unknown-command'],
+    [['inspect', 'wibble'], 'inspect wibble', 'usage.unknown-command'],
+    [['members', 'invite'], 'members invite', 'usage.missing-value'],
+    [['members', 'remove'], 'members remove', 'usage.missing-value'],
+    [['members', 'convert'], 'members convert', 'usage.missing-value'],
+    [['plan', 'wibble'], 'plan', 'usage.unknown-command'],
+    [['apply', 'wibble'], 'apply', 'usage.unknown-command'],
+    [['apply', 'wibble', '--plan', 'absent.json'], 'apply', 'usage.unknown-command'],
+    [['audit', 'wibble'], 'audit', 'usage.unknown-command'],
+    [['classify', 'wibble'], 'classify', 'usage.unknown-command'],
+    [['inspect', 'config', 'wibble'], 'inspect config', 'usage.unknown-command'],
+    [['members', 'invite', 'wibble', '--user', 'x'], 'members invite', 'usage.unknown-command'],
+    [['properties', 'sync', 'wibble'], 'properties sync', 'usage.unknown-command'],
+    [['config', 'validate', 'wibble'], 'config validate', 'usage.unknown-command'],
+  ] as const) {
+    test(`${args.join(' ')}: refused before anything is read or asked`, async () => {
+      const found = await json(absent(), [...args], undefined, untokened);
+      assert.equal(read(found, command, 2).error?.code, expected);
+      assert.deepEqual(found.requests, []);
+
+      const text = await absent().run([...args], undefined, untokened);
+      assert.equal(text.status, 2, text.stdout + text.stderr);
+      assert.deepEqual(text.requests, []);
+    });
+  }
+});
+
+describe('a repository named without --repo', { concurrency: true }, () => {
+  test('apply <word> --yes is refused and sends no request', async () => {
+    const found = await json(one(), ['apply', 'alpha', '--yes']);
+    const problem = read(found, 'apply', 2).error;
+    assert.equal(problem?.code, 'usage.unknown-command');
+    assert.equal(
+      problem?.message,
+      'Unexpected argument: alpha. To run apply on one repository, use --repo <name>.',
+    );
+    assert.deepEqual(found.requests, []);
   });
 });
 

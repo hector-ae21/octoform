@@ -78,6 +78,18 @@ export interface CliArguments {
   flags: string[];
 }
 
+/** A command that asks GitHub, with what only that command takes. */
+export type OnlineCommand =
+  | { name: 'audit' | 'plan' | 'apply' | 'classify' | 'properties' }
+  | { name: 'members'; action: 'invite' | 'remove' | 'convert'; login: string }
+  | { name: 'inspect'; listing: 'capabilities' | 'members' };
+
+/** Why the arguments name no command that can run. */
+export interface UsageRefusal {
+  refusal: string;
+  code: 'usage.unknown-command' | 'usage.missing-value';
+}
+
 /** The owners and, when narrowed, the single repository name a run should touch. */
 export interface Selection {
   owners: OwnerScope[];

@@ -11,6 +11,7 @@ import {
   parseArgs,
   typedCommand,
 } from './cli/arguments.js';
+import { onlineCommand } from './cli/command.js';
 import { inspectConfiguration, migrate, validate } from './cli/offline.js';
 import { runOnline } from './cli/online.js';
 import { Run } from './cli/run.js';
@@ -104,7 +105,9 @@ async function dispatch(argv: string[], run: Run, version: () => string): Promis
   if (args.command === 'inspect' && args.subcommand === 'config') {
     return inspectConfiguration(run, args);
   }
-  if (args.command === 'apply' && args.planFile) {
+  const command = onlineCommand(args);
+  if ('refusal' in command) return usage(command.refusal, command.code);
+  if (command.name === 'apply' && args.planFile) {
     const done = await applyPlan(args.planFile, {
       yes: args.yes,
       allowDestructive: args.allowDestructive,
@@ -120,7 +123,7 @@ async function dispatch(argv: string[], run: Run, version: () => string): Promis
     if (done.error) run.fail(done.error.code, done.error.message);
     return done.status;
   }
-  return await runOnline(run, args, version, usage);
+  return await runOnline(run, args, command, version);
 }
 
 function refuseUsage(run: Run, message: string, code: ErrorCode): number {

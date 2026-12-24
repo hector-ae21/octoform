@@ -19,7 +19,7 @@ import { loadConfigWithSources } from '../config/resolve.js';
 import { worstStatus } from '../exit-status.js';
 import { authenticatedLogin, detectOwnerKind, discoverOwner } from '../github/client.js';
 import { renderAudit } from '../report/audit.js';
-import { external, printable } from '../report/format.js';
+import { printable } from '../report/format.js';
 import { reportInspectedCapabilities, reportInspectedMembers } from '../report/inspect.js';
 import { isUserlessTokenRefusal } from '../transports/errors.js';
 import { requireScopes } from '../transports/rest.js';
@@ -36,6 +36,7 @@ import {
 import type {
   CliArguments,
   CommandOutcome,
+  OnlineCommand,
   OwnerScope,
   PlanResult,
   Selection,
@@ -61,16 +62,12 @@ interface Session {
   enter: (scopes: string[], access: 'read' | 'write') => Promise<void>;
 }
 
-/**
- * Load the configuration, connect, and run the command.
- *
- * @param usage - How to refuse arguments the command cannot take.
- */
+/** Load the configuration, connect, and run the command. */
 export async function runOnline(
   run: Run,
   args: CliArguments,
+  command: OnlineCommand,
   version: () => string,
-  usage: (message: string, code: 'usage.unknown-command' | 'usage.missing-value') => number,
 ): Promise<number> {
   const { config, sourceDigests, singleOwnerForm } = loadConfigWithSources(args.config);
   run.configurationLoaded(singleOwnerForm);
@@ -101,7 +98,7 @@ export async function runOnline(
     },
   };
 
-  switch (args.command) {
+  switch (command.name) {
     case 'audit':
       return await runAudit(session);
     case 'plan':
@@ -117,49 +114,16 @@ export async function runOnline(
         classifyOwner(octokit, scope, { apply: args.apply, yes: args.yes }, run.io),
       );
     case 'properties':
-      if (args.subcommand !== 'sync') {
-        return usage(
-          args.subcommand
-            ? `Unknown subcommand: properties ${external(args.subcommand)}`
-            : 'properties needs a subcommand: properties sync',
-          'usage.unknown-command',
-        );
-      }
       await session.enter(['repo', 'admin:org'], 'write');
       return await session.each((scope) =>
         syncProperties(octokit, scope, { yes: args.yes }, run.io),
       );
-    case 'members': {
-      const action = args.subcommand;
-      if (action !== 'invite' && action !== 'remove' && action !== 'convert') {
-        return usage(
-          action
-            ? `Unknown subcommand: members ${external(action)}`
-            : 'members needs a subcommand: members invite | members remove | members convert',
-          'usage.unknown-command',
-        );
-      }
-      if (!args.user) {
-        return usage(
-          'members needs --user <login>: these commands are about one person.',
-          'usage.missing-value',
-        );
-      }
-      return await runMembers(session, action, args.user);
-    }
+    case 'members':
+      return await runMembers(session, command.action, command.login);
     case 'inspect':
-      if (args.subcommand === 'members') return await runInspectMembers(session);
-      if (args.subcommand !== 'capabilities') {
-        return usage(
-          args.subcommand
-            ? `Unknown subcommand: inspect ${external(args.subcommand)}`
-            : 'inspect needs a subcommand: inspect config | inspect capabilities | inspect members',
-          'usage.unknown-command',
-        );
-      }
-      return await runInspectCapabilities(session);
-    default:
-      return usage(`Unknown command: ${external(args.command ?? '')}`, 'usage.unknown-command');
+      return command.listing === 'members'
+        ? await runInspectMembers(session)
+        : await runInspectCapabilities(session);
   }
 }
 
