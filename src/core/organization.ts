@@ -39,6 +39,7 @@ import {
 } from './properties.js';
 import { bypassProblems, storeContext, workflowProblems } from './identity.js';
 import { matchByName } from './collections.js';
+import { entryNamed, findName, includesName, nameKey, uniqueNames } from './names.js';
 import { holderProblems } from './roles.js';
 import {
   declaredMembership,
@@ -253,7 +254,9 @@ function planTeams(
   if (declared.size === 0) return;
 
   const problems = teamProblems(declared, existing);
-  const byName = new Map(Object.entries(existing ?? {}));
+  const byName = new Map(
+    Object.entries(existing ?? {}).map(([slug, team]) => [nameKey(slug), team]),
+  );
 
   for (const [slug, team] of declared) {
     const key = `organization.teams.${slug}`;
@@ -277,7 +280,10 @@ function planTeams(
       continue;
     }
 
-    const found = matchByName(byName, slug, team.rename_from);
+    const found = matchByName(byName, nameKey(slug), team.rename_from?.map(nameKey));
+    /** A parent that already exists is asked for by the slug GitHub holds. */
+    const held = team.parent ? byName.get(nameKey(team.parent))?.slug : undefined;
+    const wanted = held === undefined ? team : { ...team, parent: held };
 
     if (team.mode === 'absent') {
       if (!found) continue;
@@ -295,14 +301,12 @@ function planTeams(
        * for it. Only a parent that is actually being created counts: one that
        * already exists is nothing to wait for.
        */
-      const parent = team.parent;
+      const parent = team.parent ? findName(declared.keys(), team.parent) : undefined;
       const waitingFor =
-        parent && declared.has(parent) && !byName.has(parent)
-          ? [`${owner}#organization.teams.${parent}`]
-          : [];
+        parent && !byName.has(nameKey(parent)) ? [`${owner}#organization.teams.${parent}`] : [];
       draft(key, null, shown, {
         prerequisites: waitingFor,
-        payload: { team: slug, body: teamBody(slug, team, true) },
+        payload: { team: slug, body: teamBody(slug, wanted, true) },
       });
       /** Nobody is on a team that does not exist yet, so everyone is an addition. */
       if (team.membership) {
@@ -320,7 +324,7 @@ function planTeams(
     draft(key, describeTeam(found.entry.slug, found.entry), shown, {
       operation: 'update',
       risk: teamRisk(found.entry, team),
-      payload: { team: found.entry.slug, body: teamBody(slug, team, false) },
+      payload: { team: found.entry.slug, body: teamBody(slug, wanted, false) },
     });
   }
 }
@@ -371,9 +375,16 @@ function planMembership(
     return;
   }
 
-  for (const [login, role] of wanted) {
-    const current = held?.active[login];
-    const invited = held?.pending[login];
+  const unguarded = declared.authoritative === true && actor === undefined;
+  const unknownActor =
+    'the account this run is authenticated as is unknown, so nobody is removed from or demoted in an authoritative membership';
+
+  for (const [name, role] of wanted) {
+    const active = entryNamed(held?.active, name);
+    const pending = entryNamed(held?.pending, name);
+    const login = active?.[0] ?? pending?.[0] ?? name;
+    const current = active?.[1];
+    const invited = pending?.[1];
 
     if (current === role || (current === undefined && invited === role)) continue;
 
@@ -382,6 +393,7 @@ function planMembership(
       risk: role === 'maintainer' && current !== 'maintainer' ? 'sensitive' : 'normal',
       prerequisites: waitingForTeam,
       payload: { team: slug, login, role },
+      ...(unguarded && current === 'maintainer' ? { blocked: unknownActor } : {}),
     });
   }
 
@@ -393,12 +405,13 @@ function planMembership(
    * the reason they could reach any of them.
    */
   for (const [login, role] of Object.entries({ ...held?.active, ...held?.pending })) {
-    if (wanted.has(login)) continue;
+    if (includesName(wanted.keys(), login)) continue;
     draft(key(login), role, null, {
       operation: 'detach',
       risk: 'destructive',
       prerequisites: waitingForTeam,
       payload: { team: slug, login, remove: true },
+      ...(unguarded ? { blocked: unknownActor } : {}),
     });
   }
 }
@@ -422,7 +435,7 @@ function planRoles(
   actor: string | undefined,
   draft: Draft,
 ): void {
-  const declaredTeams = new Set(Object.keys(policy.teams ?? {}));
+  const declaredTeams = Object.keys(policy.teams ?? {});
 
   for (const [role, holders] of Object.entries(policy.roles ?? {})) {
     if (!isManaged(holders)) continue;
@@ -430,8 +443,8 @@ function planRoles(
     const key = (kind: 'users' | 'teams', name: string): string =>
       `organization.roles.${role}.${kind}.${name}`;
     const named: Array<['users' | 'teams', string]> = [
-      ...(wanted.users ?? []).map((login): ['users', string] => ['users', login]),
-      ...(wanted.teams ?? []).map((slug): ['teams', string] => ['teams', slug]),
+      ...uniqueNames(wanted.users ?? []).map((login): ['users', string] => ['users', login]),
+      ...uniqueNames(wanted.teams ?? []).map((slug): ['teams', string] => ['teams', slug]),
     ];
 
     const refuse = (reason: string): void => {
@@ -470,31 +483,39 @@ function planRoles(
 
     for (const [kind, name] of named) {
       const held = kind === 'users' ? current.users : current.teams;
-      if (held.includes(name)) continue;
+      if (includesName(held, name)) continue;
 
+      const declared = kind === 'teams' ? findName(declaredTeams, name) : undefined;
+      const existing = kind === 'teams' ? entryNamed(observed.teams, name)?.[0] : undefined;
       const waitingFor =
-        kind === 'teams' && declaredTeams.has(name) && observed.teams?.[name] === undefined
-          ? [`${owner}#organization.teams.${name}`]
+        declared !== undefined && existing === undefined
+          ? [`${owner}#organization.teams.${declared}`]
           : [];
 
       draft(key(kind, name), null, role, {
         operation: 'attach',
         risk: 'sensitive',
         prerequisites: waitingFor,
-        payload: { role: current.id, kind, name },
+        payload: { role: current.id, kind, name: existing ?? name },
       });
     }
 
     if (!wanted.authoritative) continue;
 
     for (const kind of ['users', 'teams'] as const) {
-      const declaredNames = new Set(kind === 'users' ? (wanted.users ?? []) : (wanted.teams ?? []));
+      const declaredNames = kind === 'users' ? (wanted.users ?? []) : (wanted.teams ?? []);
       for (const name of kind === 'users' ? current.users : current.teams) {
-        if (declaredNames.has(name)) continue;
+        if (includesName(declaredNames, name)) continue;
         draft(key(kind, name), role, null, {
           operation: 'detach',
           risk: 'sensitive',
           payload: { role: current.id, kind, name, remove: true },
+          ...(kind === 'users' && actor === undefined
+            ? {
+                blocked:
+                  'the account this run is authenticated as is unknown, so an authoritative role is not revoked from anybody',
+              }
+            : {}),
         });
       }
     }

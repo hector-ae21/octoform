@@ -2,6 +2,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { ConfigError, loadConfig, loadConfigWithSources } from './config/resolve.js';
 import { describeNotApplicable, notApplicable } from './config/applicability.js';
+import { sameName } from './core/names.js';
+import { isUserlessTokenRefusal } from './github/capabilities.js';
 import { narrowToQualifiedRepo, parseRepoSelector, selectOwners } from './config/selectors.js';
 import { validateConfig, migrateConfig } from './commands/config.js';
 import {
@@ -201,21 +203,30 @@ export async function main(argv: string[]): Promise<number> {
       noteOrganizationLeftOut(selection, args);
     const each = async (run: (scope: OwnerScope) => Promise<CommandOutcome>): Promise<number> =>
       await forEachOwner(octokit, selection, args.strict, args.failFast, run);
-    const enter = async (scopes: string[]): Promise<void> => {
-      const note = rateLimitWarning(await requireScopes(octokit, scopes));
-      if (note) console.error(`Note: ${note}.`);
+    /**
+     * A command that only reads also runs with a token that has no user behind
+     * it, whose scopes cannot be checked. A command that writes does not.
+     */
+    const enter = async (scopes: string[], access: 'read' | 'write'): Promise<void> => {
+      try {
+        const note = rateLimitWarning(await requireScopes(octokit, scopes));
+        if (note) console.error(`Note: ${note}.`);
+      } catch (error) {
+        if (access === 'write' || !isUserlessTokenRefusal(error)) throw error;
+        await noteOnlyPublicVisible(octokit, selection);
+      }
     };
 
     switch (args.command) {
       case 'audit': {
-        await enter(['repo']);
+        await enter(['repo'], 'read');
         return await each(async (scope) => {
           const findings = await audit(octokit, scope);
           return { status: findings > 0 ? EXIT_CHANGES_PENDING : EXIT_SUCCESS };
         });
       }
       case 'plan': {
-        await enter(['repo']);
+        await enter(['repo'], 'read');
         const planResults = new Map<string, PlanResult>();
         const ownerIds = new Map<string, number>();
         const status = await each(async (scope) => {
@@ -273,7 +284,7 @@ export async function main(argv: string[]): Promise<number> {
         return status;
       }
       case 'apply': {
-        await enter(['repo']);
+        await enter(['repo'], 'write');
         return await each(async (scope) => {
           const result = await apply(octokit, scope, {
             repo: selection.repoName,
@@ -285,7 +296,7 @@ export async function main(argv: string[]): Promise<number> {
         });
       }
       case 'classify': {
-        await enter(args.apply ? ['repo', 'admin:org'] : ['repo']);
+        await enter(args.apply ? ['repo', 'admin:org'] : ['repo'], args.apply ? 'write' : 'read');
         return await each(async (scope) => ({
           status:
             (await classify(octokit, scope, { apply: args.apply })) === 0
@@ -303,7 +314,7 @@ export async function main(argv: string[]): Promise<number> {
           console.error(USAGE);
           return EXIT_USAGE_ERROR;
         }
-        await enter(['repo', 'admin:org']);
+        await enter(['repo', 'admin:org'], 'write');
         return await each(async (scope) => ({
           status: (await propertiesSync(octokit, scope)) === 0 ? EXIT_SUCCESS : EXIT_FAILED,
         }));
@@ -325,7 +336,7 @@ export async function main(argv: string[]): Promise<number> {
           console.error(USAGE);
           return EXIT_USAGE_ERROR;
         }
-        await enter(['admin:org']);
+        await enter(['admin:org'], 'write');
         /**
          * The account this run is authenticated as, read once so the guards
          * can refuse a command that would take away the ability to undo it.
@@ -354,7 +365,7 @@ export async function main(argv: string[]): Promise<number> {
       }
       case 'inspect': {
         if (args.subcommand === 'members') {
-          await enter(['read:org']);
+          await enter(['read:org'], 'read');
           return await each(async (scope) => {
             /**
              * A personal account has no members, no outside collaborators and
@@ -564,6 +575,19 @@ async function resolveSelection(
   return { owners, repoName };
 }
 
+/** Say once that a userless token sees only what is public of a personal account. */
+async function noteOnlyPublicVisible(octokit: Octokit, selection: Selection): Promise<void> {
+  for (const scope of selection.owners) {
+    /** An owner that cannot be looked up is reported by its own run. */
+    const kind = await detectOwnerKind(octokit, scope.owner).catch(() => undefined);
+    if (kind !== 'user') continue;
+    console.error(
+      'Note: this token has no user behind it, so only public repositories are visible.',
+    );
+    return;
+  }
+}
+
 /**
  * Narrow to the owners that actually have a repository by this name.
  *
@@ -580,7 +604,7 @@ async function disambiguateRepo(
   for (const scope of owners) {
     const kind = await detectOwnerKind(octokit, scope.owner);
     const repos = await listRepos(octokit, scope.owner, kind);
-    if (repos.some((repo) => repo.name === name)) matches.push(scope);
+    if (repos.some((repo) => sameName(repo.name, name))) matches.push(scope);
   }
 
   if (matches.length > 1) {

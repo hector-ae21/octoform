@@ -22,6 +22,7 @@ import {
   targetOf,
 } from './rulesets.js';
 import { withPrerequisites } from './dependencies.js';
+import { entryNamed, includesName, nameKey, sameName } from './names.js';
 import type {
   Change,
   EnvironmentPolicy,
@@ -367,6 +368,8 @@ function planRename(repo: RepoDetail, policy: PolicySet, changes: ChangeDraft[])
   if (current === wanted) return;
 
   const renameFrom = policy.repo?.rename_from;
+  /** Another spelling of the same name is a rename only when it is asked for. */
+  if (sameName(current, wanted) && !(isManaged(renameFrom) && renameFrom.includes(current))) return;
   if (!isManaged(renameFrom)) {
     changes.push({
       repo: current,
@@ -378,7 +381,7 @@ function planRename(repo: RepoDetail, policy: PolicySet, changes: ChangeDraft[])
     });
     return;
   }
-  if (!renameFrom.includes(current)) {
+  if (!includesName(renameFrom, current)) {
     changes.push({
       repo: current,
       key: 'repo.name',
@@ -740,8 +743,11 @@ function planCollaborators(
   const current = repo.structure?.collaborators;
   const invitations = repo.structure?.invitations;
 
-  for (const [login, wanted] of Object.entries(declared)) {
+  for (const [name, wanted] of Object.entries(declared)) {
     if (!isManaged(wanted)) continue;
+    const collaborator = entryNamed(current, name);
+    const invitation = entryNamed(invitations, name);
+    const login = collaborator?.[0] ?? invitation?.[0] ?? name;
     const key = `access.users.${login}`;
 
     if (current === undefined || invitations === undefined) {
@@ -755,6 +761,20 @@ function planCollaborators(
       continue;
     }
 
+    const held = collaborator?.[1];
+    const invited = invitation?.[1];
+
+    if (held === UNREADABLE) {
+      changes.push({
+        repo: repo.name,
+        key,
+        from: UNREADABLE,
+        to: wanted,
+        blocked: `could not read the level "${login}" holds`,
+      });
+      continue;
+    }
+
     /**
      * A personal repository has one level of collaborator and no way to name
      * another: GitHub documents the permission field as valid on
@@ -764,7 +784,7 @@ function planCollaborators(
       changes.push({
         repo: repo.name,
         key,
-        from: current[login] ?? null,
+        from: held ?? null,
         to: wanted,
         blocked:
           'a personal repository grants collaborators write access and nothing else, so no other level can be asked for',
@@ -772,22 +792,21 @@ function planCollaborators(
       continue;
     }
 
-    const held = current[login];
-    const invited = invitations[login];
+    if (held === 'admin' && !sameLevel(held, wanted)) {
+      const blocked =
+        options.actor === undefined
+          ? 'the account this run is authenticated as is unknown, so nobody has admin access removed or lowered'
+          : wanted === REVOKED && sameName(options.actor, login)
+            ? 'this is the account octoform is authenticated as, and removing its own admin access would lock the run out of the repository'
+            : undefined;
+      if (blocked !== undefined) {
+        changes.push({ repo: repo.name, key, from: held, to: wanted, blocked });
+        continue;
+      }
+    }
 
     if (wanted === REVOKED) {
       if (held === undefined && invited === undefined) continue;
-      if (held !== undefined && options.actor === login && held === 'admin') {
-        changes.push({
-          repo: repo.name,
-          key,
-          from: held,
-          to: wanted,
-          blocked:
-            'this is the account octoform is authenticated as, and removing its own admin access would lock the run out of the repository',
-        });
-        continue;
-      }
       changes.push({
         repo: repo.name,
         key,
@@ -860,8 +879,10 @@ function planTeamAccess(
 
   const current = repo.structure?.teamAccess;
 
-  for (const [slug, wanted] of Object.entries(declared)) {
+  for (const [name, wanted] of Object.entries(declared)) {
     if (!isManaged(wanted)) continue;
+    const team = entryNamed(current, name);
+    const slug = team?.[0] ?? name;
     const key = `access.teams.${slug}`;
 
     if (options.ownerKind === 'user') {
@@ -886,7 +907,17 @@ function planTeamAccess(
       continue;
     }
 
-    const held = current[slug];
+    const held = team?.[1];
+    if (held === UNREADABLE) {
+      changes.push({
+        repo: repo.name,
+        key,
+        from: UNREADABLE,
+        to: wanted,
+        blocked: `could not read the level the team "${slug}" holds`,
+      });
+      continue;
+    }
     if (sameLevel(held, wanted)) continue;
 
     changes.push({
@@ -1115,6 +1146,8 @@ function planEnvironments(repo: RepoDetail, policy: PolicySet, changes: ChangeDr
   if (!policy.environments?.length) return;
 
   const existing = repo.structure?.environments;
+  const unreadableProtection =
+    'could not read the protection this environment has, which updating its reviewers would have to keep';
 
   for (const declared of policy.environments) {
     const key = `environments.${declared.name}`;
@@ -1148,20 +1181,31 @@ function planEnvironments(repo: RepoDetail, policy: PolicySet, changes: ChangeDr
         from: UNREADABLE,
         to: describeEnvironment(declared),
         blocked:
-          'has a team as a required reviewer — octoform only resolves users, and comparing would risk replacing the team',
+          current.protection === UNREADABLE
+            ? unreadableProtection
+            : 'has a team as a required reviewer — octoform only resolves users, and comparing would risk replacing the team',
       });
       continue;
     }
 
-    if (same(current.reviewers, declared.reviewers ?? [])) continue;
+    const reviewers = current.reviewers;
+    const wanted = (declared.reviewers ?? []).map(
+      (login) => reviewers.find((held) => sameName(held, login)) ?? login,
+    );
+    if (same(reviewers.map(nameKey), wanted.map(nameKey))) continue;
 
-    changes.push({
+    const environment = declared.reviewers ? { ...declared, reviewers: wanted } : declared;
+    const update = {
       repo: repo.name,
       key,
-      from: describeExistingEnvironment(current.reviewers),
-      to: describeEnvironment(declared),
-      payload: { environment: declared },
-    });
+      from: describeExistingEnvironment(reviewers),
+      to: describeEnvironment(environment),
+    };
+    if (current.protection === undefined || current.protection === UNREADABLE) {
+      changes.push({ ...update, blocked: unreadableProtection });
+      continue;
+    }
+    changes.push({ ...update, payload: { environment, keep: current.protection } });
   }
 }
 

@@ -11,6 +11,7 @@ export interface PlanLimits {
    * Whether organisation-wide rulesets are available. Always false for a
    * personal account — it is not a plan restriction there, there is simply no
    * such concept — and probed for an organisation, since it needs a paid plan.
+   * `null` when the probe could not be read.
    */
-  orgRulesets: boolean;
+  orgRulesets: boolean | null;
 }

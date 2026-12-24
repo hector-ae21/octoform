@@ -6,6 +6,7 @@ import { mergeByShape } from './merge.js';
 import { sourceDigest } from './digest.js';
 import { findCredentialShapedValue } from './credential-scan.js';
 import { ownerLoginProblem } from './identifier.js';
+import { entryNamed, includesName, nameKey, sameName } from '../core/names.js';
 import type {
   Config,
   ConfigVersion,
@@ -186,11 +187,27 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
       if (!isMapping(value)) {
         throw new ConfigError(`${file}: ${describe(path)} must be a mapping`);
       }
+      if (shape.foldsCase) refuseSameName(Object.keys(value), file, path);
       for (const [key, item] of Object.entries(value)) {
         if (item === null || item === undefined) continue;
         validateValue(item, shape.of(), file, `${path}.${key}`);
       }
       return;
+  }
+}
+
+/** Two keys of one map that GitHub would read as one name. */
+function refuseSameName(keys: readonly string[], file: string, path: string): void {
+  const seen = new Map<string, string>();
+  for (const key of keys) {
+    const other = seen.get(nameKey(key));
+    if (other !== undefined) {
+      throw new ConfigError(
+        `${file}: ${describe(path)} declares both "${other}" and "${key}", which are one name ` +
+          `to GitHub. Keep one of them.`,
+      );
+    }
+    seen.set(nameKey(key), key);
   }
 }
 
@@ -291,7 +308,7 @@ function resolveFileSources(draft: Config, dir: string): void {
  * imports.
  */
 function mergeConfig(base: Config, over: Config): Config {
-  if (base.owner && over.owner && base.owner !== over.owner) {
+  if (base.owner && over.owner && !sameName(base.owner, over.owner)) {
     throw new ConfigError(
       `Conflicting "owner": "${base.owner}" vs "${over.owner}". A file meant to be shared across ` +
         `owners should not declare "owner" itself — only the file that is actually run should.`,
@@ -502,7 +519,7 @@ export function resolvePolicy(scope: OwnerScope, repo: RepoState): PolicySet {
     policy = mergeByShape(POLICY_SET, policy, scope.types[type]);
   }
 
-  const entry = scope.repos?.[repo.name];
+  const entry = entryNamed(scope.repos, repo.name)?.[1];
   if (entry) {
     const { type: _declaredType, ...rest } = entry;
     policy = mergeByShape(POLICY_SET, policy, rest);
@@ -519,11 +536,11 @@ export function resolvePolicy(scope: OwnerScope, repo: RepoState): PolicySet {
  * properties API to read from.
  */
 export function repoType(scope: OwnerScope, repo: RepoState): string | undefined {
-  return scope.repos?.[repo.name]?.type ?? repo.type;
+  return entryNamed(scope.repos, repo.name)?.[1]?.type ?? repo.type;
 }
 
 export function isExcluded(scope: OwnerScope, name: string): boolean {
-  return (scope.exclude?.repos ?? []).includes(name);
+  return includesName(scope.exclude?.repos ?? [], name);
 }
 
 /** True when a value is being managed, i.e. it is neither absent nor cancelled. */

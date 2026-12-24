@@ -22,7 +22,7 @@ export interface InspectedCapabilities {
   /** Account plan name as GitHub reports it, when visible. Descriptive only. */
   plan?: string;
   /** Whether organisation-wide rulesets are available. Always false for a personal account. */
-  organizationRulesets: boolean;
+  organizationRulesets: boolean | null;
   /** Declarations in this owner's configuration that do not apply to its kind. */
   notApplicable: Array<{ path: string; reason: string }>;
   /**

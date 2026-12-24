@@ -9,6 +9,9 @@ export type { Finding } from '../types/index.js';
 /**
  * Read-only. Reports what deviates from the declared expectations and never
  * changes anything, so it is safe to run before any of the configuration is trusted.
+ *
+ * Returns how many things need attention: each finding, and one more when the
+ * recorded types had to be checked and could not be read.
  */
 export async function audit(octokit: Octokit, scope: OwnerScope): Promise<number> {
   const kind = await detectOwnerKind(octokit, scope.owner);
@@ -21,35 +24,44 @@ export async function audit(octokit: Octokit, scope: OwnerScope): Promise<number
       ? await readPropertyValues(octokit, scope.owner, property)
       : new Map<string, string>();
 
-  if (property && kind === 'org' && types.size === 0) {
+  if (types === undefined) {
+    console.log(
+      `Note: could not read the "${printable(property ?? '')}" property values, so whether a ` +
+        `repository without a type in the configuration file has one is unknown.\n`,
+    );
+  } else if (property && kind === 'org' && types.size === 0) {
     console.log(
       `Note: no values found for the "${property}" custom property. Either none ` +
-        `are set yet, or this plan does not expose them. Types declared in the ` +
+        `are set yet, or no repository is visible. Types declared in the ` +
         `configuration file are still used.\n`,
     );
   }
 
-  for (const repo of all) repo.type = types.get(repo.name);
+  for (const repo of all) repo.type = types?.get(repo.name);
 
   const excluded = all.filter((r) => isExcluded(scope, r.name));
   const considered = all.filter((r) => !isExcluded(scope, r.name));
 
   const findings: Finding[] = [];
   for (const repo of considered) {
-    findings.push(...inspect(repo, scope));
+    findings.push(...inspect(repo, scope, types !== undefined));
   }
+  const unchecked =
+    types === undefined &&
+    scope.audit?.require_type !== false &&
+    considered.some((repo) => !repo.archived && !repoType(scope, repo));
 
   report(scope, kind, considered, excluded, findings, limits.plan, limits.orgRulesets);
-  return findings.length;
+  return findings.length + (unchecked ? 1 : 0);
 }
 
-function inspect(repo: RepoState, scope: OwnerScope): Finding[] {
+function inspect(repo: RepoState, scope: OwnerScope, typesRead: boolean): Finding[] {
   const rules: AuditConfig = scope.audit ?? {};
   const found: Finding[] = [];
 
   if (repo.archived) return found;
 
-  if (rules.require_type !== false && !repoType(scope, repo)) {
+  if (typesRead && rules.require_type !== false && !repoType(scope, repo)) {
     found.push({ repo: repo.name, issue: 'no type recorded' });
   }
 
@@ -87,13 +99,15 @@ function report(
   excluded: RepoState[],
   findings: Finding[],
   plan: string | undefined,
-  orgRulesets: boolean,
+  orgRulesets: boolean | null,
 ): void {
   const width = Math.max(...considered.map((r) => printable(r.name).length), 4);
 
   const label = kind === 'org' ? 'Organisation' : 'Personal account';
   console.log(`${label}: ${scope.owner}${plan ? ` (${plan} plan)` : ''}`);
-  if (kind === 'org' && !orgRulesets) {
+  if (kind === 'org' && orgRulesets === null) {
+    console.log('Could not determine whether organisation-wide rulesets are available.');
+  } else if (kind === 'org' && !orgRulesets) {
     console.log(
       'Organisation-wide rulesets are not available on this plan. Branch rules ' +
         'are applied per repository instead.',

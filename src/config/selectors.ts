@@ -10,6 +10,7 @@
  */
 
 import { ConfigError } from './resolve.js';
+import { includesName, sameName } from '../core/names.js';
 import type { OwnerScope, RepoSelector, ResolvedConfig } from '../types/index.js';
 
 /**
@@ -23,8 +24,8 @@ import type { OwnerScope, RepoSelector, ResolvedConfig } from '../types/index.js
 export function selectOwners(config: ResolvedConfig, logins: readonly string[]): OwnerScope[] {
   if (logins.length === 0) return config.owners;
 
-  const known = new Map(config.owners.map((scope) => [scope.owner, scope]));
-  const unknown = logins.filter((login) => !known.has(login));
+  const declared = config.owners.map((scope) => scope.owner);
+  const unknown = logins.filter((login) => !includesName(declared, login));
   if (unknown.length > 0) {
     throw new ConfigError(
       `--owner ${unknown.join(', ')} ${unknown.length === 1 ? 'is' : 'are'} not declared in this ` +
@@ -32,8 +33,7 @@ export function selectOwners(config: ResolvedConfig, logins: readonly string[]):
     );
   }
 
-  const requested = new Set(logins);
-  return config.owners.filter((scope) => requested.has(scope.owner));
+  return config.owners.filter((scope) => includesName(logins, scope.owner));
 }
 
 /** Split a `--repo` value into its optional owner qualifier and repository name. */
@@ -62,14 +62,14 @@ export function narrowToQualifiedRepo(
   selector: RepoSelector & { owner: string },
   ownerWasExplicit: boolean,
 ): OwnerScope[] {
-  const match = config.owners.find((scope) => scope.owner === selector.owner);
+  const match = config.owners.find((scope) => sameName(scope.owner, selector.owner));
   if (!match) {
     throw new ConfigError(
       `--repo "${selector.owner}/${selector.name}" names the owner "${selector.owner}", which is ` +
         `not declared in this configuration (known: ${config.owners.map((scope) => scope.owner).join(', ')}).`,
     );
   }
-  if (ownerWasExplicit && !selected.some((scope) => scope.owner === selector.owner)) {
+  if (ownerWasExplicit && !selected.some((scope) => sameName(scope.owner, selector.owner))) {
     throw new ConfigError(
       `--repo "${selector.owner}/${selector.name}" and --owner disagree: "${selector.owner}" is not ` +
         `among the selected owner(s) (${selected.map((scope) => scope.owner).join(', ')}).`,

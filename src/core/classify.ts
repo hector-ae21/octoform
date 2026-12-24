@@ -1,3 +1,4 @@
+import { UNREADABLE } from '../config/sentinels.js';
 import type { ClassifyRule, RepoFacts } from '../types/index.js';
 
 export type { RepoFacts } from '../types/index.js';
@@ -13,6 +14,8 @@ export function pathsUsedBy(rules: ClassifyRule[]): string[] {
 
 /**
  * The type the first matching rule proposes, or undefined when none match.
+ * `UNREADABLE` when a rule needs a file that could not be read before any rule
+ * has matched: that rule might have been the one, so nothing is proposed.
  *
  * First match wins, so order in the configuration file is significant and
  * narrower rules belong above broader ones — "a package.json with private:
@@ -20,14 +23,19 @@ export function pathsUsedBy(rules: ClassifyRule[]): string[] {
  * the narrower rule. That is a property of the file, not of this code: octoform
  * has no idea which of the two is narrower.
  */
-export function classifyRepo(rules: ClassifyRule[], facts: RepoFacts): string | undefined {
+export function classifyRepo(
+  rules: ClassifyRule[],
+  facts: RepoFacts,
+): string | typeof UNREADABLE | undefined {
   for (const rule of rules) {
-    if (matches(rule, facts)) return rule.type;
+    const matched = matches(rule, facts);
+    if (matched === UNREADABLE) return UNREADABLE;
+    if (matched) return rule.type;
   }
   return undefined;
 }
 
-function matches(rule: ClassifyRule, facts: RepoFacts): boolean {
+function matches(rule: ClassifyRule, facts: RepoFacts): boolean | typeof UNREADABLE {
   const { visibility, file_exists: filePath, json } = rule.when;
 
   if (visibility !== undefined && facts.visibility !== visibility) return false;
@@ -37,6 +45,7 @@ function matches(rule: ClassifyRule, facts: RepoFacts): boolean {
   }
 
   const content = facts.files[filePath];
+  if (content === UNREADABLE) return UNREADABLE;
   if (content === null || content === undefined) return false;
   if (json === undefined) return true;
 

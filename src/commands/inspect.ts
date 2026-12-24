@@ -195,9 +195,13 @@ export function reportInspectedCapabilities(owner: string, report: InspectedCapa
   console.log(
     `${label}: ${owner} (id ${report.discovery.id})${report.plan ? ` — ${report.plan} plan` : ''}`,
   );
-  console.log(
-    `  organisation-wide rulesets: ${report.organizationRulesets ? 'available' : 'not available'}`,
-  );
+  const rulesets =
+    report.organizationRulesets === null
+      ? 'unknown, the probe could not be read'
+      : report.organizationRulesets
+        ? 'available'
+        : 'not available';
+  console.log(`  organisation-wide rulesets: ${rulesets}`);
   if (report.notApplicable.length === 0) {
     console.log('  no declarations that do not apply to this owner');
   } else {

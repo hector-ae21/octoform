@@ -23,6 +23,17 @@ export function errorStatus(error: unknown): number | undefined {
   return typeof status === 'number' ? status : undefined;
 }
 
+/**
+ * Whether GitHub refused because no user is behind the token, as with one
+ * issued to an app installation. Any other refusal is a real failure.
+ */
+export function isUserlessTokenRefusal(error: unknown): boolean {
+  return (
+    errorStatus(error) === 403 &&
+    /resource not accessible by integration/i.test(errorMessage(error))
+  );
+}
+
 /** GitHub's own error message, when the response body carried one. */
 export function errorMessage(error: unknown): string {
   const typed = error as { message?: unknown; response?: { data?: { message?: unknown } } } | null;
