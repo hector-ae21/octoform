@@ -1,0 +1,20 @@
+exit 0
+--- stdout
+1 proposal(s):
+
+  beta  service
+
+Nothing was changed. Re-run with --apply to record these.
+--- stderr
+--- requests
+{
+  "writes": [],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme/properties/values?per_page=100",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /repos/acme/beta/contents/docs.md",
+    "GET /repos/acme/beta/contents/package.json",
+    "GET /user"
+  ]
+}

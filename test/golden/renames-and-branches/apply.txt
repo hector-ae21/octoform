@@ -1,0 +1,20 @@
+exit 4
+--- stdout
+4 change(s) to apply:
+
+  old-name
+    features.wiki: true -> false
+    repo.name: old-name -> new-name  [warning: repositories are declared under repos.<name>, so the entry for "old-name" will stop matching once this is applied]
+    default_branch.name: master -> main  [warning: .github/workflows/ci.yml name "master" and will stop triggering until updated]
+    ensure_branches.develop: (unset) -> branch from main
+
+(2 more are blocked and will not be attempted — see 'octoform plan')
+
+
+  old-name  features.wiki: done
+  old-name  repo.name: done
+  old-name  default_branch.name: done
+  old-name  ensure_branches.develop: done
+
+All changes applied.
+--- stderr

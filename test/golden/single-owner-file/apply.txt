@@ -1,0 +1,24 @@
+exit 0
+--- stdout
+5 change(s) to apply:
+
+  (acme: the organisation itself)
+    organization.profile.description: Old -> Governed
+
+  alpha
+    features.projects: true -> false
+    features.wiki: false -> true
+
+  beta
+    features.projects: true -> false
+    features.wiki: true -> false
+
+
+  acme  organization.profile.description: done
+  alpha  features.projects: done
+  alpha  features.wiki: done
+  beta  features.projects: done
+  beta  features.wiki: done
+
+All changes applied.
+--- stderr

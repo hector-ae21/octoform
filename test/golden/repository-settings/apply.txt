@@ -1,0 +1,130 @@
+exit 0
+--- stdout
+59 change(s) to apply:
+
+  alpha
+    features.issues: false -> true
+    features.wiki: true -> false
+    features.projects: true -> false
+    features.discussions: false -> true
+    features.sponsorships: false -> true
+    features.pull_requests: true -> false
+    merge.allow_squash: false -> true
+    merge.allow_merge_commit: true -> false
+    merge.allow_rebase: true -> false
+    merge.allow_auto_merge: false -> true
+    merge.allow_update_branch: false -> true
+    merge.delete_branch_on_merge: false -> true
+    merge.squash_title: COMMIT_OR_PR_TITLE -> PR_TITLE
+    merge.squash_message: COMMIT_MESSAGES -> PR_BODY
+    merge.merge_commit_title: MERGE_MESSAGE -> PR_TITLE
+    merge.merge_commit_message: PR_TITLE -> PR_BODY
+    security.vulnerability_alerts: false -> true
+    security.automated_security_fixes: false -> true
+    security.private_vulnerability_reporting: false -> true
+    security.secret_scanning: false -> true
+    security.secret_scanning_push_protection: false -> true
+    security.code_scanning_default_setup: false -> true
+    security.immutable_releases: false -> true
+    repo.description: Old words -> Governed
+    repo.homepage: (empty) -> https://example.org
+    repo.topics: old -> one, two
+    repo.allow_forking: true -> false
+    repo.web_commit_signoff_required: false -> true
+    repo.issue_creation: ALL -> COLLABORATORS_ONLY
+    repo.pull_request_creation: ALL -> COLLABORATORS_ONLY
+    repo.visibility: public -> private
+    repo.template: false -> true
+
+  beta
+    features.issues: false -> true
+    features.projects: true -> false
+    features.discussions: false -> true
+    features.sponsorships: false -> true
+    features.pull_requests: true -> false
+    merge.allow_squash: false -> true
+    merge.allow_merge_commit: true -> false
+    merge.allow_rebase: true -> false
+    merge.allow_auto_merge: false -> true
+    merge.allow_update_branch: false -> true
+    merge.delete_branch_on_merge: false -> true
+    merge.squash_title: COMMIT_OR_PR_TITLE -> PR_TITLE
+    merge.squash_message: COMMIT_MESSAGES -> PR_BODY
+    merge.merge_commit_title: MERGE_MESSAGE -> PR_TITLE
+    merge.merge_commit_message: PR_TITLE -> PR_BODY
+    security.automated_security_fixes: false -> true
+    security.private_vulnerability_reporting: false -> true
+    security.secret_scanning: false -> true
+    security.secret_scanning_push_protection: false -> true
+    repo.homepage: (empty) -> https://example.org
+    repo.topics: old -> one, two
+    repo.allow_forking: true -> false
+    repo.web_commit_signoff_required: false -> true
+    repo.issue_creation: ALL -> COLLABORATORS_ONLY
+    repo.pull_request_creation: ALL -> COLLABORATORS_ONLY
+    repo.visibility: public -> private
+    repo.template: false -> true
+
+
+  alpha  features.issues: done
+  alpha  features.wiki: done
+  alpha  features.projects: done
+  alpha  merge.allow_squash: done
+  alpha  merge.allow_merge_commit: done
+  alpha  merge.allow_rebase: done
+  alpha  merge.allow_auto_merge: done
+  alpha  merge.allow_update_branch: done
+  alpha  merge.delete_branch_on_merge: done
+  alpha  merge.squash_title: done
+  alpha  merge.squash_message: done
+  alpha  merge.merge_commit_title: done
+  alpha  merge.merge_commit_message: done
+  alpha  security.secret_scanning: done
+  alpha  security.secret_scanning_push_protection: done
+  alpha  repo.description: done
+  alpha  repo.homepage: done
+  alpha  repo.allow_forking: done
+  alpha  repo.web_commit_signoff_required: done
+  alpha  repo.visibility: done
+  alpha  repo.template: done
+  alpha  features.discussions: done
+  alpha  features.sponsorships: done
+  alpha  features.pull_requests: done
+  alpha  repo.issue_creation: done
+  alpha  repo.pull_request_creation: done
+  alpha  repo.topics: done
+  alpha  security.vulnerability_alerts: done
+  alpha  security.automated_security_fixes: done
+  alpha  security.private_vulnerability_reporting: done
+  alpha  security.immutable_releases: done
+  alpha  security.code_scanning_default_setup: done
+  beta  features.issues: done
+  beta  features.projects: done
+  beta  merge.allow_squash: done
+  beta  merge.allow_merge_commit: done
+  beta  merge.allow_rebase: done
+  beta  merge.allow_auto_merge: done
+  beta  merge.allow_update_branch: done
+  beta  merge.delete_branch_on_merge: done
+  beta  merge.squash_title: done
+  beta  merge.squash_message: done
+  beta  merge.merge_commit_title: done
+  beta  merge.merge_commit_message: done
+  beta  security.secret_scanning: done
+  beta  security.secret_scanning_push_protection: done
+  beta  repo.homepage: done
+  beta  repo.allow_forking: done
+  beta  repo.web_commit_signoff_required: done
+  beta  repo.visibility: done
+  beta  repo.template: done
+  beta  features.discussions: done
+  beta  features.sponsorships: done
+  beta  features.pull_requests: done
+  beta  repo.issue_creation: done
+  beta  repo.pull_request_creation: done
+  beta  repo.topics: done
+  beta  security.automated_security_fixes: done
+  beta  security.private_vulnerability_reporting: done
+
+All changes applied.
+--- stderr

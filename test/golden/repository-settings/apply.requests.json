@@ -1,0 +1,39 @@
+{
+  "writes": [
+    "PATCH /repos/acme/alpha {\"has_issues\":true,\"has_wiki\":false,\"has_projects\":false,\"allow_squash_merge\":true,\"allow_merge_commit\":false,\"allow_rebase_merge\":false,\"allow_auto_merge\":true,\"allow_update_branch\":true,\"delete_branch_on_merge\":true,\"squash_merge_commit_title\":\"PR_TITLE\",\"squash_merge_commit_message\":\"PR_BODY\",\"merge_commit_title\":\"PR_TITLE\",\"merge_commit_message\":\"PR_BODY\",\"description\":\"Governed\",\"homepage\":\"https://example.org\",\"allow_forking\":false,\"web_commit_signoff_required\":true,\"visibility\":\"private\",\"is_template\":true,\"security_and_analysis\":{\"secret_scanning\":{\"status\":\"enabled\"},\"secret_scanning_push_protection\":{\"status\":\"enabled\"}}}",
+    "POST /graphql {\"query\":\"mutation UpdateRepositorySettings($input: UpdateRepositoryInput!) { updateRepository(input: $input) { repository { id } } }\",\"variables\":{\"input\":{\"repositoryId\":\"acme/alpha\",\"hasDiscussionsEnabled\":true,\"hasSponsorshipsEnabled\":true,\"hasPullRequestsEnabled\":false,\"issueCreationPolicy\":\"COLLABORATORS_ONLY\",\"pullRequestCreationPolicy\":\"COLLABORATORS_ONLY\"}}}",
+    "PUT /repos/acme/alpha/topics {\"names\":[\"one\",\"two\"]}",
+    "PUT /repos/acme/alpha/vulnerability-alerts",
+    "PUT /repos/acme/alpha/automated-security-fixes",
+    "PUT /repos/acme/alpha/private-vulnerability-reporting",
+    "PUT /repos/acme/alpha/immutable-releases",
+    "PATCH /repos/acme/alpha/code-scanning/default-setup {\"state\":\"configured\"}",
+    "PATCH /repos/acme/beta {\"has_issues\":true,\"has_projects\":false,\"allow_squash_merge\":true,\"allow_merge_commit\":false,\"allow_rebase_merge\":false,\"allow_auto_merge\":true,\"allow_update_branch\":true,\"delete_branch_on_merge\":true,\"squash_merge_commit_title\":\"PR_TITLE\",\"squash_merge_commit_message\":\"PR_BODY\",\"merge_commit_title\":\"PR_TITLE\",\"merge_commit_message\":\"PR_BODY\",\"homepage\":\"https://example.org\",\"allow_forking\":false,\"web_commit_signoff_required\":true,\"visibility\":\"private\",\"is_template\":true,\"security_and_analysis\":{\"secret_scanning\":{\"status\":\"enabled\"},\"secret_scanning_push_protection\":{\"status\":\"enabled\"}}}",
+    "POST /graphql {\"query\":\"mutation UpdateRepositorySettings($input: UpdateRepositoryInput!) { updateRepository(input: $input) { repository { id } } }\",\"variables\":{\"input\":{\"repositoryId\":\"acme/beta\",\"hasDiscussionsEnabled\":true,\"hasSponsorshipsEnabled\":true,\"hasPullRequestsEnabled\":false,\"issueCreationPolicy\":\"COLLABORATORS_ONLY\",\"pullRequestCreationPolicy\":\"COLLABORATORS_ONLY\"}}}",
+    "PUT /repos/acme/beta/topics {\"names\":[\"one\",\"two\"]}",
+    "PUT /repos/acme/beta/automated-security-fixes",
+    "PUT /repos/acme/beta/private-vulnerability-reporting"
+  ],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /repos/acme/alpha",
+    "GET /repos/acme/alpha/automated-security-fixes",
+    "GET /repos/acme/alpha/code-scanning/default-setup",
+    "GET /repos/acme/alpha/contents/.github/workflows",
+    "GET /repos/acme/alpha/immutable-releases",
+    "GET /repos/acme/alpha/private-vulnerability-reporting",
+    "GET /repos/acme/alpha/vulnerability-alerts",
+    "GET /repos/acme/beta",
+    "GET /repos/acme/beta/automated-security-fixes",
+    "GET /repos/acme/beta/code-scanning/default-setup",
+    "GET /repos/acme/beta/contents/.github/workflows",
+    "GET /repos/acme/beta/immutable-releases",
+    "GET /repos/acme/beta/private-vulnerability-reporting",
+    "GET /repos/acme/beta/vulnerability-alerts",
+    "GET /user",
+    "GET /user",
+    "POST /graphql {\"query\":\"query RepositorySettings($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { id hasSponsorshipsEnabled hasPullRequestsEnabled issueCreationPolicy pullRequestCreationPolicy } }\",\"variables\":{\"owner\":\"acme\",\"name\":\"alpha\"}}",
+    "POST /graphql {\"query\":\"query RepositorySettings($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { id hasSponsorshipsEnabled hasPullRequestsEnabled issueCreationPolicy pullRequestCreationPolicy } }\",\"variables\":{\"owner\":\"acme\",\"name\":\"beta\"}}"
+  ]
+}

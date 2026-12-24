@@ -1,0 +1,30 @@
+exit 1
+--- stdout
+Organisation: acme
+
+REPO   TYPE            VISIBILITY
+beta   -               public
+gamma  docs            public
+alpha  service         public
+
+6 finding(s):
+  alpha  no description
+  alpha  no topics
+  beta   no type recorded
+  beta   no description
+  beta   no topics
+  gamma  2 topics, over the limit of 1
+
+--- stderr
+--- requests
+{
+  "writes": [],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme",
+    "GET /orgs/acme/properties/values?per_page=100",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /orgs/acme/rulesets?per_page=1",
+    "GET /user"
+  ]
+}
