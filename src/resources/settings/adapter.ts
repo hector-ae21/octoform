@@ -6,6 +6,7 @@
 import { UNREADABLE } from '../../config/sentinels.js';
 import { workflowsMatching } from '../workflows.js';
 import { applySettings, writeOrder } from './apply.js';
+import { ARCHIVE_KEY, SCALAR_GROUPS } from './keys.js';
 import { planRename, planScalars } from './plan.js';
 import type { SettingsPayload } from './apply.js';
 import type { ChangeProposal, PolicySet, ResourceAdapter, Risk } from '../../types/index.js';
@@ -16,12 +17,12 @@ interface Observed {
   workflowsUploadingCodeScanning?: string[];
 }
 
-const SENSITIVE = new Set(['repo.visibility', 'repo.archived', 'repo.name']);
+const SENSITIVE = new Set(['repo.visibility', ARCHIVE_KEY, 'repo.name']);
 
 export const settings: ResourceAdapter<'repository', Declared, Observed, SettingsPayload> = {
   id: 'settings',
   scope: 'repository',
-  keys: ['features.', 'merge.', 'security.', 'repo.'],
+  keys: SCALAR_GROUPS.map((group) => `${group}.`),
   after: [],
   requires: [],
 

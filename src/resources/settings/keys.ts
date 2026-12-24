@@ -1,4 +1,10 @@
-/** The settings keys that are written in a way of their own. */
+/** The settings keys more than one module has to agree on. */
+
+/** Policy groups whose keys map one-to-one onto a repository setting. */
+export const SCALAR_GROUPS = ['features', 'merge', 'security', 'repo'] as const;
+
+/** The change that archives or unarchives a repository. */
+export const ARCHIVE_KEY = 'repo.archived';
 
 /**
  * Settings GitHub only changes through a GraphQL mutation, which addresses the

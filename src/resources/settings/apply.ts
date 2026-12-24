@@ -3,6 +3,7 @@
 import type { Octokit } from '@octokit/rest';
 import { graphqlRequest } from '../../transports/graphql.js';
 import { attempt, describeError } from '../outcomes.js';
+import { ARCHIVE_KEY } from './keys.js';
 import type { Change, ChangeOutcome, PlannedChange, ResourceScopes } from '../../types/index.js';
 
 /** What a settings change carries besides the value it sets. */
@@ -36,15 +37,6 @@ const PATCH_FIELDS: Record<string, string> = {
   'repo.template': 'is_template',
   'repo.name': 'name',
 };
-
-/**
- * Archiving is its own request rather than a field of the bundled one, because
- * its position matters: once it lands nothing else can be written, and until
- * it is undone nothing else can be written either. The planner puts the rest
- * of the run on the correct side of it; sending it in the same body as those
- * changes would leave GitHub to decide the order instead.
- */
-const ARCHIVE_KEY = 'repo.archived';
 
 /** Maps dotted plan keys to fields in the nested security settings object. */
 const SECURITY_AND_ANALYSIS_FIELDS: Record<string, string> = {
@@ -88,6 +80,12 @@ const PUT_DELETE_TOGGLES: Record<string, string> = {
  * The changes in the order they are written: unarchiving, the repository
  * update, the mutation, the settings with an endpoint of their own, and
  * archiving.
+ *
+ * Archiving is its own request rather than a field of the bundled one, because
+ * its position matters: once it lands nothing else can be written, and until
+ * it is undone nothing else can be written either. The planner puts the rest
+ * of the run on the correct side of it; sending it in the same body as those
+ * changes would leave GitHub to decide the order instead.
  */
 export function writeOrder(
   changes: ReadonlyArray<PlannedChange<SettingsPayload>>,

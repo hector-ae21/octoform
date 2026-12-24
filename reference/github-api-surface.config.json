@@ -264,7 +264,7 @@
         "disposition": "excluded",
         "status": "excluded",
         "target": null,
-        "rationale": "Every one of these states that only GitHub Apps can use it, and octoform authenticates with a personal access token."
+        "rationale": "Reviewing the personal access tokens of other people is a decision about each credential, not desired state."
       },
       {
         "id": "membership-conversion",

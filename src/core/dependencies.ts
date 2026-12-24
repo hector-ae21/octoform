@@ -21,15 +21,13 @@
  */
 
 import { RESOURCES } from '../resources/index.js';
+import { ARCHIVE_KEY } from '../resources/settings/keys.js';
 import type { Change, DependencyRule } from '../types/index.js';
 
 export type { DependencyRule } from '../types/index.js';
 
 /** Every edge between keys, as the resource families state them. */
 export const DEPENDENCY_RULES: readonly DependencyRule[] = RESOURCES.requires;
-
-/** The change that archives or unarchives a repository, planned by this run. */
-const ARCHIVE_KEY = 'repo.archived';
 
 /** Why a change was not attempted because the repository stayed archived. */
 const STILL_ARCHIVED = 'the repository could not be unarchived, and an archived one refuses writes';
