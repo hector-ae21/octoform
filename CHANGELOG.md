@@ -9,6 +9,16 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+### Fixed
+
+- A value declared at its default no longer plans a change on every run: a
+  pattern rule with `negate: false` or an empty `name`, a key of a rule that
+  is switched off, a partly declared `copilot_code_review`, a protection
+  setting the write does not send, an empty `bypass_pull_request_allowances`
+  and `values_editable_by: org_actors` on a property that stores no editors.
+- A ruleset blocked over a bypass actor names the actors the policy declared
+  instead of only their kinds.
+
 ## [0.5.1] - 2026-12-24
 
 A corrective release. Everything `0.5.0` announced for organizations now takes
