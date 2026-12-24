@@ -167,8 +167,23 @@
     },
     {
       "shape": "EnvironmentPolicy",
+      "field": "protection_apps",
+      "merge": "replace"
+    },
+    {
+      "shape": "EnvironmentPolicy",
       "field": "reviewers",
       "merge": "replace"
+    },
+    {
+      "shape": "EnvironmentPolicy",
+      "field": "team_reviewers",
+      "merge": "replace"
+    },
+    {
+      "shape": "EnvironmentPolicy",
+      "field": "variables",
+      "merge": "merge-by-key"
     },
     {
       "shape": "ExcludeConfig",

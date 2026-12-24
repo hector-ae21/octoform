@@ -1,8 +1,8 @@
 /** Which changes close the difference between the declared and the stored configuration. */
 
 import { UNREADABLE } from '../../config/sentinels.js';
-import { sameName } from '../../core/names.js';
 import { drafted } from '../drafts.js';
+import { planVariables } from '../variables.js';
 import {
   ARTIFACT_RETENTION,
   ENDPOINTS,
@@ -20,9 +20,7 @@ import type {
   ActionsPolicy,
   ChangeProposal,
   ExistingActionsPermissions,
-  ExistingVariable,
   RepoDetail,
-  VariableSetting,
 } from '../../types/index.js';
 
 /** What was read, by the member of the observed state that holds it. */
@@ -45,7 +43,13 @@ export function planActions(
 ): Array<ChangeProposal<ActionsPayload>> {
   return drafted<ActionsPayload>((draft) => {
     for (const endpoint of ENDPOINTS) planEndpoint(endpoint, declared, observed, visibility, draft);
-    planVariables(declared, observed.actionsVariables, draft);
+    planVariables(
+      declared.variables,
+      observed.actionsVariables,
+      'actions.variables.',
+      (variable) => ({ path: VARIABLE_PATH, variable }),
+      draft,
+    );
   });
 }
 
@@ -126,44 +130,6 @@ function planEndpoint(
         field,
         ...(unselected ? {} : { keep: storedFields(endpoint, held) }),
       },
-    });
-  }
-}
-
-/**
- * Variables are matched by name without case. One the policy does not name is
- * left alone, and removing one has to be spelled `absent`.
- */
-function planVariables(declared: ActionsPolicy, observed: unknown, draft: Draft): void {
-  for (const [name, declaration] of Object.entries(declared.variables ?? {})) {
-    if (declaration === null || declaration === undefined) continue;
-    const wanted: VariableSetting =
-      typeof declaration === 'string' ? { value: declaration } : declaration;
-    const key = `actions.variables.${name}`;
-    const removal = wanted.mode === 'absent';
-    const to = removal ? null : wanted.value;
-
-    if (observed === undefined || observed === UNREADABLE) {
-      draft(key, UNREADABLE, to, {
-        blocked: 'could not read the existing variables',
-        operation: 'update',
-      });
-      continue;
-    }
-    const current = (observed as ExistingVariable[]).find((held) => sameName(held.name, name));
-    if (removal) {
-      if (!current) continue;
-      draft(key, current.value, null, {
-        operation: 'delete',
-        risk: 'destructive',
-        payload: { path: VARIABLE_PATH, variable: current.name },
-      });
-      continue;
-    }
-    if (current?.value === to) continue;
-    draft(key, current?.value ?? null, to, {
-      operation: current ? 'update' : 'create',
-      payload: { path: VARIABLE_PATH, variable: current?.name ?? name },
     });
   }
 }

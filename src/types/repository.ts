@@ -106,24 +106,63 @@ export interface ExistingBranchProtection extends BranchProtectionSettings {
 
 /**
  * An environment as it exists on GitHub right now, reduced to what octoform
- * compares.
- *
- * `reviewers` is `UNREADABLE` rather than an empty list when the
- * environment's required-reviewers rule includes a team: octoform only ever
- * resolves a declared reviewer to a *user* id (see `resolveReviewers` in
- * github/apply.ts), so it has no way to represent a team's protection — and
- * must not silently overwrite it. Reading it as "no reviewers" would make
- * `plan` propose what looks like a pure addition but would actually replace
- * the team when applied.
+ * compares. `reviewers` is `UNREADABLE`, never an empty list, when the rules
+ * were not described or hold a reviewer that could not be sent back.
  */
 export interface ExistingEnvironment {
   name: string;
+  /** Logins of the users that review it. */
   reviewers: string[] | typeof UNREADABLE;
+  /** Slugs of the teams that review it. Absent when none does. */
+  team_reviewers?: string[];
+  /** Ids of its reviewers, keyed by `user:<login>` or `team:<slug>` in lower case. */
+  reviewer_ids?: Record<string, number>;
   /**
    * The rest of what the environment enforces, which an update has to send
    * back. An update is blocked when this is absent or `UNREADABLE`.
    */
   protection?: EnvironmentProtection | typeof UNREADABLE;
+  /** Read when the policy lists deployment patterns. */
+  patterns?: ExistingDeploymentPattern[] | typeof UNREADABLE;
+  /** The App rules enabled on it, read when the policy lists protection apps. */
+  protection_apps?: ExistingProtectionApp[] | typeof UNREADABLE;
+  /** The Apps that can be enabled on it, read when one the policy lists is not. */
+  available_apps?: DeploymentApp[] | typeof UNREADABLE;
+  /** Read when the policy declares variables for it. */
+  variables?: ExistingVariable[] | typeof UNREADABLE;
+}
+
+/** One branch or tag pattern that may deploy to an environment. */
+export interface ExistingDeploymentPattern {
+  id: number;
+  name: string;
+  type: 'branch' | 'tag';
+}
+
+/** A GitHub App that can guard a deployment. */
+export interface DeploymentApp {
+  id: number;
+  slug: string;
+}
+
+/** An App rule enabled on an environment. */
+export interface ExistingProtectionApp {
+  /** The id of the rule, which removing it names. */
+  id: number;
+  slug: string;
+}
+
+/** What a declared name resolved to, or why it did not. */
+export type NameLookup = { id: number } | { problem: string };
+
+/**
+ * The declared reviewers and protection apps that no environment holds yet, by
+ * their name in lower case. A name left out is looked up when it is written.
+ */
+export interface EnvironmentReferences {
+  users: Record<string, NameLookup>;
+  teams: Record<string, NameLookup>;
+  apps: Record<string, NameLookup>;
 }
 
 /** Environment settings no policy declares, spelled as GitHub's endpoint takes them. */
@@ -402,6 +441,8 @@ export interface RepoStructure {
   actionsVariables?: ExistingVariable[];
   /** Environments that exist, each with its current required reviewers. */
   environments?: ExistingEnvironment[];
+  /** What the declared names of reviewers and protection apps resolved to. */
+  environmentReferences?: EnvironmentReferences;
   rulesets?: ExistingRuleset[];
   /**
    * Classic protection by branch, for the branches a policy names. `null` is a

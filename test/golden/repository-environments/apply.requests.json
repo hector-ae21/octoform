@@ -1,0 +1,37 @@
+{
+  "writes": [
+    "PUT /repos/acme/alpha/environments/production {\"reviewers\":[{\"type\":\"User\",\"id\":600},{\"type\":\"Team\",\"id\":40}],\"wait_timer\":10,\"prevent_self_review\":true,\"deployment_branch_policy\":{\"protected_branches\":true,\"custom_branch_policies\":false}}",
+    "POST /repos/acme/alpha/environments/release/deployment-branch-policies {\"name\":\"release/*\",\"type\":\"branch\"}",
+    "POST /repos/acme/alpha/environments/release/deployment-branch-policies {\"name\":\"v*\",\"type\":\"tag\"}",
+    "DELETE /repos/acme/alpha/environments/release/deployment-branch-policies/2",
+    "POST /repos/acme/alpha/environments/release/deployment_protection_rules {\"integration_id\":8}",
+    "DELETE /repos/acme/alpha/environments/release/deployment_protection_rules/3",
+    "POST /repos/acme/alpha/environments/release/variables {\"name\":\"REGION\",\"value\":\"eu-west-1\"}",
+    "DELETE /repos/acme/alpha/environments/release/variables/OLD_NAME",
+    "PUT /repos/acme/alpha/environments/preview {\"reviewers\":[],\"wait_timer\":0,\"prevent_self_review\":false,\"deployment_branch_policy\":null}",
+    "PUT /repos/acme/alpha/environments/build/linux {\"reviewers\":[]}",
+    "POST /repos/acme/alpha/environments/build/linux/deployment_protection_rules {\"integration_id\":8}",
+    "POST /repos/acme/alpha/environments/build/linux/variables {\"name\":\"REGION\",\"value\":\"eu-west-1\"}",
+    "DELETE /repos/acme/alpha/environments/old"
+  ],
+  "reads": [
+    "GET /apps/my-gate-app",
+    "GET /orgs/acme",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /orgs/acme/teams/platform",
+    "GET /repos/acme/alpha",
+    "GET /repos/acme/alpha/automated-security-fixes",
+    "GET /repos/acme/alpha/code-scanning/default-setup",
+    "GET /repos/acme/alpha/environments/release/deployment-branch-policies?per_page=100",
+    "GET /repos/acme/alpha/environments/release/deployment_protection_rules",
+    "GET /repos/acme/alpha/environments/release/deployment_protection_rules/apps?per_page=100",
+    "GET /repos/acme/alpha/environments/release/variables?per_page=30",
+    "GET /repos/acme/alpha/environments?per_page=100",
+    "GET /repos/acme/alpha/immutable-releases",
+    "GET /repos/acme/alpha/private-vulnerability-reporting",
+    "GET /repos/acme/alpha/vulnerability-alerts",
+    "GET /user",
+    "GET /user",
+    "GET /users/dana"
+  ]
+}

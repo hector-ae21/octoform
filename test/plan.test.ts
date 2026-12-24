@@ -352,12 +352,13 @@ test('an existing environment with different reviewers is corrected, not skipped
   });
 });
 
-test('an environment guarded by a team is blocked, never read as having no reviewers', () => {
+test('reviewers that could not be read are blocked, never read as none', () => {
   const policy: PolicySet = { environments: [{ name: 'npm', reviewers: ['alice'] }] };
   const state = repo({ structure: { environments: [{ name: 'npm', reviewers: UNREADABLE }] } });
   const changes = planned(state, policy, OPTIONS);
   assert.equal(changes.length, 1);
-  assert.match(String(changes[0]?.blocked), /team/);
+  assert.match(String(changes[0]?.blocked), /could not read the reviewers/);
+  assert.equal(changes[0]?.payload, undefined);
 });
 
 test('a file that is already there is never re-seeded', () => {

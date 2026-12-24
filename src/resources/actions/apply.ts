@@ -3,6 +3,7 @@
 import type { Octokit } from '@octokit/rest';
 import { errorMessage, errorStatus } from '../../transports/errors.js';
 import { describeError } from '../outcomes.js';
+import { sendVariable } from '../variables.js';
 import {
   OIDC_SUBJECT,
   PERMISSIONS,
@@ -78,19 +79,7 @@ async function send(
   const { path, variable } = first.payload;
 
   if (variable !== undefined) {
-    if (first.operation === 'delete') {
-      await octokit.request(`DELETE ${path}`, { owner, repo, name: variable });
-    } else if (first.operation === 'create') {
-      const create: string = `POST ${VARIABLES_PATH}`;
-      await octokit.request(create, {
-        owner,
-        repo,
-        name: variable,
-        value: first.to,
-      });
-    } else {
-      await octokit.request(`PATCH ${path}`, { owner, repo, name: variable, value: first.to });
-    }
+    await sendVariable(octokit, VARIABLES_PATH, { owner, repo }, first, variable);
     return;
   }
 

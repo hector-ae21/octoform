@@ -158,6 +158,9 @@
                   "reviewers": [
                     "solo"
                   ]
+                },
+                "reviewer_ids": {
+                  "user:solo": 77
                 }
               },
               "id": "solo/finished#environments.production",
@@ -333,6 +336,9 @@
                   "reviewers": [
                     "solo"
                   ]
+                },
+                "reviewer_ids": {
+                  "user:solo": 77
                 }
               },
               "id": "solo/tool#environments.production",

@@ -92,6 +92,34 @@
         "additionalPermissions": false
       }
     ],
+    "DELETE /repos/{owner}/{repo}/environments/{environment_name}": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies/{branch_policy_id}": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/{protection_rule_id}": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}": [
+      {
+        "permission": "environments",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /repos/{owner}/{repo}/immutable-releases": [
       {
         "permission": "administration",
@@ -403,6 +431,34 @@
         "additionalPermissions": false
       }
     ],
+    "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies": [
+      {
+        "permission": "actions",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules": [
+      {
+        "permission": "actions",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/apps": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/environments/{environment_name}/variables": [
+      {
+        "permission": "environments",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /repos/{owner}/{repo}/git/ref/{ref}": [
       {
         "permission": "contents",
@@ -537,6 +593,13 @@
         "additionalPermissions": false
       }
     ],
+    "PATCH /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}": [
+      {
+        "permission": "environments",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PATCH /repos/{owner}/{repo}/invitations/{invitation_id}": [
       {
         "permission": "administration",
@@ -613,6 +676,27 @@
     "POST /repos/{owner}/{repo}/branches/{branch}/rename": [
       {
         "permission": "contents",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/environments/{environment_name}/variables": [
+      {
+        "permission": "environments",
         "access": "write",
         "additionalPermissions": false
       }

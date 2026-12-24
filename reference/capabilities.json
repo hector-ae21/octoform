@@ -253,6 +253,75 @@
       ]
     },
     {
+      "id": "deployment-environment-team-reviewers",
+      "area": "environments",
+      "support": "supported",
+      "configPaths": [
+        "environments.team_reviewers"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/teams/{team_slug}"
+      ],
+      "writeRoutes": [
+        "PUT /repos/{owner}/{repo}/environments/{environment_name}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-read-org",
+        "organization-members-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "Blocked on a personal repository: teams belong to an organization."
+      ]
+    },
+    {
+      "id": "deployment-environment-variables",
+      "area": "environments",
+      "support": "supported",
+      "configPaths": [
+        "environments.variables"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/variables"
+      ],
+      "writeRoutes": [
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}",
+        "PATCH /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}",
+        "POST /repos/{owner}/{repo}/environments/{environment_name}/variables"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-environments-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-environments-write"
+      ],
+      "limitations": [
+        "Variables are not secrets: plans print their values."
+      ]
+    },
+    {
       "id": "deployment-environments",
       "area": "environments",
       "support": "supported",
@@ -268,23 +337,36 @@
         "personal"
       ],
       "readRoutes": [
+        "GET /apps/{app_slug}",
         "GET /repos/{owner}/{repo}/environments",
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies",
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules",
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/apps",
         "GET /users/{username}"
       ],
       "writeRoutes": [
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}",
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies/{branch_policy_id}",
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/{protection_rule_id}",
+        "POST /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies",
+        "POST /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules",
         "PUT /repos/{owner}/{repo}/environments/{environment_name}"
       ],
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-actions-read"
+        "repository-actions-read",
+        "repository-administration-read"
       ],
       "writePermissions": [
         "classic-repo",
         "repository-administration-write"
       ],
       "limitations": [
-        "Declared reviewers resolve to users only; an observed team reviewer blocks replacement."
+        "At most six users and teams review one environment.",
+        "GitHub may not offer prevent_self_review and wait_minutes to a private repository on every plan; a refusal is reported when applying.",
+        "The setting that lets administrators bypass protection is not offered.",
+        "An environment the policy does not name is left alone; removing one is spelled mode: absent."
       ]
     },
     {
@@ -895,6 +977,7 @@
       "limitations": [
         "Access level and private fork settings are blocked on a public repository.",
         "A retention longer than the maximum GitHub reports for the repository is blocked.",
+        "GitHub documents the list of selected action patterns for public repositories only.",
         "A setting an organization or enterprise fixes is known only when GitHub refuses the write, and is then reported as blocked."
       ]
     },

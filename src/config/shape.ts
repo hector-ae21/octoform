@@ -285,11 +285,6 @@ const MILESTONE_POLICY: ObjectShape = {
   },
 };
 
-const ENVIRONMENT_POLICY: ObjectShape = {
-  name: 'EnvironmentPolicy',
-  fields: { name: scalar, reviewers: scalarList },
-};
-
 const SELECTED_ACTIONS_POLICY: ObjectShape = {
   name: 'SelectedActionsPolicy',
   fields: { github_owned: toggle, verified: toggle, patterns: scalarList },
@@ -355,6 +350,46 @@ function variableProblem(name: string, value: unknown): string | undefined {
   return mode === 'absent' || typeof held === 'string' ? undefined : 'needs a "value"';
 }
 
+const variables: Field = {
+  shape: {
+    kind: 'map',
+    of: () => ({ kind: 'any' }),
+    foldsCase: true,
+    entryProblem: variableProblem,
+  },
+  merge: 'merge-by-key',
+};
+
+const DEPLOYMENT_PATTERNS: ObjectShape = {
+  name: 'DeploymentPatterns',
+  fields: { branches: scalarList, tags: scalarList },
+};
+
+const ENVIRONMENT_POLICY: ObjectShape = {
+  name: 'EnvironmentPolicy',
+  fields: {
+    name: scalar,
+    reviewers: scalarList,
+    team_reviewers: scalarList,
+    prevent_self_review: toggle,
+    wait_minutes: {
+      shape: { kind: 'scalar', type: 'integer', minimum: 0, maximum: 43200 },
+      merge: 'scalar',
+    },
+    deploy_from: {
+      shape: {
+        kind: 'value-or-object',
+        values: ['any', 'protected_branches'],
+        of: () => DEPLOYMENT_PATTERNS,
+      },
+      merge: 'scalar',
+    },
+    protection_apps: scalarList,
+    variables,
+    mode: enumeration('present', 'absent'),
+  },
+};
+
 const ACTIONS_POLICY: ObjectShape = {
   name: 'ActionsPolicy',
   fields: {
@@ -368,15 +403,7 @@ const ACTIONS_POLICY: ObjectShape = {
     retention_days: count,
     cache: object(() => ACTIONS_CACHE_POLICY),
     oidc_subject: object(() => OIDC_SUBJECT_POLICY),
-    variables: {
-      shape: {
-        kind: 'map',
-        of: () => ({ kind: 'any' }),
-        foldsCase: true,
-        entryProblem: variableProblem,
-      },
-      merge: 'merge-by-key',
-    },
+    variables,
   },
 };
 

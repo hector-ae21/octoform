@@ -24,6 +24,10 @@ string.
 
 ### Added
 
+- Environments manage `team_reviewers`, `prevent_self_review`, `wait_minutes`,
+  `deploy_from` (any, protected branches, or branch and tag patterns),
+  `protection_apps`, `variables` and `mode: absent`. A team that already
+  reviews an environment no longer blocks it.
 - The repository block `actions`: permissions, selected actions, workflow token
   permissions, access level, fork pull request settings, artifact, log and cache
   limits, the OIDC subject and variables. Only the keys written are managed.
@@ -60,6 +64,9 @@ string.
 
 ### Changed
 
+- **Breaking:** an environment declared without `reviewers` keeps the stored
+  ones; `reviewers: []` removes them. Until now leaving the key out planned
+  their removal.
 - Printed text, help, schema descriptions and reference data use American
   spelling throughout. Audit output now starts with `Organization:`.
 - `plan --out` writes the file whole or not at all, readable by its owner only

@@ -58,6 +58,7 @@
       "access": "read",
       "description": "Classic scope for reading the organization's members, outside collaborators and invitations.",
       "capabilityIds": [
+        "deployment-environment-team-reviewers",
         "organization-member-inventory"
       ]
     },
@@ -76,6 +77,8 @@
         "code-scanning-default-setup",
         "create-if-missing-files",
         "default-branch-rename",
+        "deployment-environment-team-reviewers",
+        "deployment-environment-variables",
         "deployment-environments",
         "ensured-branches",
         "immutable-releases",
@@ -196,6 +199,7 @@
       "access": "read",
       "description": "Reading the organization's teams.",
       "capabilityIds": [
+        "deployment-environment-team-reviewers",
         "organization-member-inventory",
         "organization-membership-commands",
         "organization-role-assignment",
@@ -227,7 +231,7 @@
       "scope": "repository",
       "name": "Actions",
       "access": "read",
-      "description": "Reading the OpenID Connect subject customization and the cache size limit of one repository.",
+      "description": "Reading the OpenID Connect subject customization, the cache size limit and the environments of one repository.",
       "capabilityIds": [
         "deployment-environments",
         "repository-actions-cache-storage",
@@ -258,6 +262,7 @@
         "automated-security-fixes",
         "branch-protection",
         "code-scanning-default-setup",
+        "deployment-environments",
         "immutable-releases",
         "repository-actions",
         "repository-collaborators",
@@ -281,6 +286,7 @@
         "automated-security-fixes",
         "branch-protection",
         "code-scanning-default-setup",
+        "deployment-environment-team-reviewers",
         "deployment-environments",
         "immutable-releases",
         "merge-settings",
@@ -342,6 +348,30 @@
       "description": "Setting and unsetting custom property values on one repository.",
       "capabilityIds": [
         "repository-property-values"
+      ]
+    },
+    {
+      "id": "repository-environments-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "environments",
+      "scope": "repository",
+      "name": "Environments",
+      "access": "read",
+      "description": "Reading the variables of the environments of one repository.",
+      "capabilityIds": [
+        "deployment-environment-variables"
+      ]
+    },
+    {
+      "id": "repository-environments-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "environments",
+      "scope": "repository",
+      "name": "Environments",
+      "access": "write",
+      "description": "Creating, changing and removing the variables of the environments of one repository.",
+      "capabilityIds": [
+        "deployment-environment-variables"
       ]
     },
     {
@@ -586,6 +616,50 @@
       ]
     },
     {
+      "route": "DELETE /repos/{owner}/{repo}/environments/{environment_name}",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environments"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies/{branch_policy_id}",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environments"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/{protection_rule_id}",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environments"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environment-variables"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-environments-write"
+      ]
+    },
+    {
       "route": "DELETE /repos/{owner}/{repo}/immutable-releases",
       "access": "write",
       "capabilityIds": [
@@ -667,6 +741,7 @@
       "route": "GET /apps/{app_slug}",
       "access": "read",
       "capabilityIds": [
+        "deployment-environments",
         "ruleset-bypass-actors"
       ],
       "permissionProfiles": [
@@ -858,9 +933,11 @@
       "route": "GET /orgs/{org}/teams/{team_slug}",
       "access": "read",
       "capabilityIds": [
+        "deployment-environment-team-reviewers",
         "ruleset-bypass-actors"
       ],
       "permissionProfiles": [
+        "classic-read-org",
         "classic-repo",
         "organization-members-read"
       ]
@@ -1125,6 +1202,50 @@
       ]
     },
     {
+      "route": "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies",
+      "access": "read",
+      "capabilityIds": [
+        "deployment-environments"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-actions-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules",
+      "access": "read",
+      "capabilityIds": [
+        "deployment-environments"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-actions-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/apps",
+      "access": "read",
+      "capabilityIds": [
+        "deployment-environments"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/environments/{environment_name}/variables",
+      "access": "read",
+      "capabilityIds": [
+        "deployment-environment-variables"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-environments-read"
+      ]
+    },
+    {
       "route": "GET /repos/{owner}/{repo}/git/ref/{ref}",
       "access": "read",
       "capabilityIds": [
@@ -1385,6 +1506,17 @@
       ]
     },
     {
+      "route": "PATCH /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environment-variables"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-environments-write"
+      ]
+    },
+    {
       "route": "PATCH /repos/{owner}/{repo}/invitations/{invitation_id}",
       "access": "write",
       "capabilityIds": [
@@ -1505,6 +1637,39 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-contents-write"
+      ]
+    },
+    {
+      "route": "POST /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environments"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "POST /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environments"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "POST /repos/{owner}/{repo}/environments/{environment_name}/variables",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environment-variables"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-environments-write"
       ]
     },
     {
@@ -1809,6 +1974,7 @@
       "route": "PUT /repos/{owner}/{repo}/environments/{environment_name}",
       "access": "write",
       "capabilityIds": [
+        "deployment-environment-team-reviewers",
         "deployment-environments"
       ],
       "permissionProfiles": [

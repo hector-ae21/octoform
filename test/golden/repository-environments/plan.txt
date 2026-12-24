@@ -1,0 +1,21 @@
+exit 1
+--- stdout
+13 change(s) across 1 repositories:
+
+  alpha
+    environments.production: reviewers: sam; prevent_self_review: false; wait_minutes: 0; deploy_from: any -> reviewers: dana; team reviewers: platform; prevent_self_review: true; wait_minutes: 10; deploy_from: protected_branches
+    environments.Release.branches.release/*: (unset) -> release/*
+    environments.Release.tags.v*: (unset) -> v*
+    environments.Release.branches.hotfix/*: hotfix/* -> (unset)
+    environments.Release.protection_apps.my-gate-app: (unset) -> my-gate-app
+    environments.Release.protection_apps.other-app: other-app -> (unset)
+    environments.Release.variables.REGION: (unset) -> eu-west-1
+    environments.Release.variables.OLD_NAME: gone -> (unset)
+    environments.preview: deploy_from: patterns -> deploy_from: any
+    environments.build/linux: (unset) -> no required reviewers
+    environments.build/linux.protection_apps.my-gate-app: (unset) -> my-gate-app
+    environments.build/linux.variables.REGION: (unset) -> eu-west-1
+    environments.old: old -> (unset)  [warning: its secrets and variables are deleted with it]
+
+Nothing was changed. This command only reports.
+--- stderr

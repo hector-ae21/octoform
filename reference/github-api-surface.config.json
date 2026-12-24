@@ -1116,7 +1116,19 @@
         "GET /repos/{owner}/{repo}/actions/variables",
         "POST /repos/{owner}/{repo}/actions/variables",
         "PATCH /repos/{owner}/{repo}/actions/variables/{name}",
-        "DELETE /repos/{owner}/{repo}/actions/variables/{name}"
+        "DELETE /repos/{owner}/{repo}/actions/variables/{name}",
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}",
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies",
+        "POST /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies",
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies/{branch_policy_id}",
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules",
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/apps",
+        "POST /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules",
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/{protection_rule_id}",
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/variables",
+        "POST /repos/{owner}/{repo}/environments/{environment_name}/variables",
+        "PATCH /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}",
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}"
       ]
     },
     "reviewedOperations": [

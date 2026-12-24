@@ -29,6 +29,14 @@ export type ValueShape =
       readonly type?: 'boolean' | 'integer';
       /** The smallest integer accepted. */
       readonly minimum?: number;
+      /** The largest integer accepted. */
+      readonly maximum?: number;
+    }
+  /** One of the closed set of `values`, or an object of the given shape. */
+  | {
+      readonly kind: 'value-or-object';
+      readonly values: readonly string[];
+      readonly of: () => ObjectShape;
     }
   | { readonly kind: 'any' }
   | { readonly kind: 'scalar-list' }

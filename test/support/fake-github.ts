@@ -221,6 +221,23 @@ function routes(state: FakeState): Array<[string, Handler]> {
       assignment: includes(direct, slug) ? 'direct' : 'indirect',
     }));
   };
+  const slugById = (id: unknown): string | undefined =>
+    Object.values(state.owners)
+      .flatMap((held) => Object.entries(held.teams))
+      .find(([, team]) => team.id === id)?.[0];
+  const environmentOf = (
+    login: string,
+    name: string,
+    environmentName: string,
+    answer: (held: Record<string, unknown>) => Answer,
+  ): Answer =>
+    withRepo(login, name, (held) => {
+      const found = held.environments?.find(
+        (entry) => String(entry.name).toLowerCase() === environmentName.toLowerCase(),
+      );
+      return found ? answer(found) : missing;
+    });
+  const listOf = <T>(held: Record<string, unknown>, key: string): T[] => (held[key] ??= []) as T[];
   const slugOf = (name: string): string => name.toLowerCase().replace(/[^\w.-]+/g, '-');
   const without = (list: string[], name: string): string[] =>
     list.filter((entry) => entry.toLowerCase() !== name.toLowerCase());
@@ -298,7 +315,8 @@ function routes(state: FakeState): Array<[string, Handler]> {
                 prevent_self_review: held.prevent_self_review === true,
                 reviewers: reviewers.map(({ type, id }) => ({
                   type,
-                  reviewer: { login: loginOf(id) },
+                  reviewer:
+                    type === 'Team' ? { id, slug: slugById(id) } : { id, login: loginOf(id) },
                 })),
               },
             ]
@@ -432,12 +450,136 @@ function routes(state: FakeState): Array<[string, Handler]> {
         }),
     ],
     [
-      `PUT ${repo}/environments/([^/]+)`,
+      `GET ${repo}/environments/(.+)/deployment-branch-policies`,
+      ([o = '', r = '', e = '']) =>
+        environmentOf(o, r, e, (held) => {
+          const patterns = listOf(held, 'branch_policies');
+          return ok({ total_count: patterns.length, branch_policies: patterns });
+        }),
+    ],
+    [
+      `POST ${repo}/environments/(.+)/deployment-branch-policies`,
+      ([o = '', r = '', e = ''], body) =>
+        environmentOf(o, r, e, (held) => {
+          const patterns = listOf<{ id: number; name: unknown; type: unknown }>(
+            held,
+            'branch_policies',
+          );
+          const found = patterns.find((p) => p.name === body.name && p.type === body.type);
+          if (found) return ok(found);
+          const stored = { id: state.nextId++, name: body.name, type: body.type };
+          patterns.push(stored);
+          return ok(stored);
+        }),
+    ],
+    [
+      `DELETE ${repo}/environments/(.+)/deployment-branch-policies/([^/]+)`,
+      ([o = '', r = '', e = '', id = '']) =>
+        environmentOf(o, r, e, (held) => {
+          const patterns = listOf<Record<string, unknown>>(held, 'branch_policies');
+          return numbered(patterns, 'id', id, (at) => {
+            patterns.splice(at, 1);
+            return empty;
+          });
+        }),
+    ],
+    [
+      `GET ${repo}/environments/(.+)/deployment_protection_rules/apps`,
+      ([o = '', r = '', e = '']) =>
+        environmentOf(o, r, e, () => {
+          const apps = Object.entries(state.apps ?? {}).map(([slug, id]) => ({ id, slug }));
+          return ok({
+            total_count: apps.length,
+            available_custom_deployment_protection_rule_integrations: apps,
+          });
+        }),
+    ],
+    [
+      `GET ${repo}/environments/(.+)/deployment_protection_rules`,
+      ([o = '', r = '', e = '']) =>
+        environmentOf(o, r, e, (held) => {
+          const rules = listOf(held, 'protection_apps');
+          return ok({ total_count: rules.length, custom_deployment_protection_rules: rules });
+        }),
+    ],
+    [
+      `POST ${repo}/environments/(.+)/deployment_protection_rules`,
+      ([o = '', r = '', e = ''], body) =>
+        environmentOf(o, r, e, (held) => {
+          const app = Object.entries(state.apps ?? {}).find(([, id]) => id === body.integration_id);
+          if (!app) return { status: 422, data: { message: 'Validation Failed' } };
+          const rule = { id: state.nextId++, enabled: true, app: { id: app[1], slug: app[0] } };
+          listOf(held, 'protection_apps').push(rule);
+          return { status: 201, data: rule };
+        }),
+    ],
+    [
+      `DELETE ${repo}/environments/(.+)/deployment_protection_rules/([^/]+)`,
+      ([o = '', r = '', e = '', id = '']) =>
+        environmentOf(o, r, e, (held) => {
+          const rules = listOf<Record<string, unknown>>(held, 'protection_apps');
+          return numbered(rules, 'id', id, (at) => {
+            rules.splice(at, 1);
+            return empty;
+          });
+        }),
+    ],
+    [
+      `GET ${repo}/environments/(.+)/variables`,
+      ([o = '', r = '', e = '']) =>
+        environmentOf(o, r, e, (held) => {
+          const variables = listOf(held, 'variables');
+          return ok({ total_count: variables.length, variables });
+        }),
+    ],
+    [
+      `POST ${repo}/environments/(.+)/variables`,
+      ([o = '', r = '', e = ''], body) =>
+        environmentOf(o, r, e, (held) => {
+          listOf(held, 'variables').push({
+            name: String(body.name).toUpperCase(),
+            value: String(body.value),
+          });
+          return { status: 201, data: {} };
+        }),
+    ],
+    [
+      `(PATCH|DELETE) ${repo}/environments/(.+)/variables/([^/]+)`,
+      ([method = '', o = '', r = '', e = '', name = ''], body) =>
+        environmentOf(o, r, e, (held) => {
+          const list = listOf<{ name: string; value: string }>(held, 'variables');
+          const at = list.findIndex((entry) => entry.name === name.toUpperCase());
+          const found = list[at];
+          if (!found) return missing;
+          if (method === 'DELETE') list.splice(at, 1);
+          else found.value = String(body.value);
+          return empty;
+        }),
+    ],
+    [
+      `DELETE ${repo}/environments/(.+)`,
+      ([o = '', r = '', e = '']) =>
+        environmentOf(o, r, e, (found) =>
+          withRepo(o, r, (held) => {
+            held.environments = held.environments?.filter((entry) => entry !== found) ?? [];
+            return empty;
+          }),
+        ),
+    ],
+    [
+      `PUT ${repo}/environments/(.+)`,
       ([o = '', r = '', name = ''], body) =>
         withRepo(o, r, (held) => {
-          const stored = { name, ...body };
           const list = (held.environments ??= []);
           const at = list.findIndex((entry) => sameLabel(entry.name, name));
+          const { branch_policies, protection_apps, variables } = list[at] ?? {};
+          const stored = {
+            name: list[at]?.name ?? name,
+            ...body,
+            branch_policies,
+            protection_apps,
+            variables,
+          };
           if (at < 0) list.push(stored);
           else list[at] = stored;
           return ok(stored);
@@ -1100,15 +1242,24 @@ function named<T>(record: Record<string, T> | undefined, name: string): T | unde
   return key === undefined ? undefined : record?.[key];
 }
 
+/** The usual and the largest page of each listing that answers inside an object. */
+const PAGE_SIZES: Readonly<Record<string, readonly [number, number]>> = {
+  environments: [30, 100],
+  variables: [10, 30],
+  branch_policies: [30, 100],
+  available_custom_deployment_protection_rule_integrations: [30, 100],
+};
+
 /** One page of a listing, with the `Link` header GitHub sends while more remain. */
 function paged(answer: Answer, url: URL): { data: unknown; link?: string } {
-  const data = answer.data as
-    { environments?: unknown[]; variables?: unknown[] } | unknown[] | undefined;
-  const field = !Array.isArray(data) && data?.variables ? 'variables' : 'environments';
-  const list = Array.isArray(data) ? data : data?.[field];
+  const data = answer.data as Record<string, unknown> | unknown[] | undefined;
+  const field =
+    Object.keys(PAGE_SIZES).find((key) => !Array.isArray(data) && Array.isArray(data?.[key])) ??
+    'environments';
+  const list = Array.isArray(data) ? data : (data?.[field] as unknown[] | undefined);
   if (answer.status !== 200 || !list) return { data };
 
-  const [usual, most] = field === 'variables' ? [10, 30] : [30, 100];
+  const [usual, most] = PAGE_SIZES[field] ?? [30, 100];
   const size = Math.min(Number(url.searchParams.get('per_page') ?? usual), most);
   const page = Number(url.searchParams.get('page') ?? 1);
   const slice = list.slice((page - 1) * size, page * size);

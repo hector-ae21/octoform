@@ -623,6 +623,85 @@ owners:
   },
 };
 
+const repositoryEnvironments: Scenario = {
+  name: 'repository-environments',
+  config: `version: 1
+owners:
+  acme:
+    defaults:
+      environments:
+        - name: production
+          reviewers: [dana]
+          team_reviewers: [platform]
+          prevent_self_review: true
+          wait_minutes: 10
+          deploy_from: protected_branches
+        - name: Release
+          deploy_from:
+            branches: [main, 'release/*']
+            tags: ['v*']
+          protection_apps: [my-gate-app]
+          variables:
+            REGION: eu-west-1
+            OLD_NAME: { mode: absent }
+        - name: preview
+          deploy_from: any
+        - name: build/linux
+          protection_apps: [my-gate-app]
+          variables: { REGION: eu-west-1 }
+        - { name: old, mode: absent }
+`,
+  owners: {
+    acme: {
+      ...organization(11, {
+        alpha: repository({
+          environments: [
+            {
+              name: 'production',
+              protection_rules: [
+                {
+                  type: 'required_reviewers',
+                  prevent_self_review: false,
+                  reviewers: [{ type: 'User', reviewer: { id: 700, login: 'sam' } }],
+                },
+              ],
+              deployment_branch_policy: null,
+            },
+            {
+              name: 'release',
+              protection_rules: [],
+              deployment_branch_policy: {
+                protected_branches: false,
+                custom_branch_policies: true,
+              },
+              branch_policies: [
+                { id: 1, name: 'main', type: 'branch' },
+                { id: 2, name: 'hotfix/*', type: 'branch' },
+              ],
+              protection_apps: [{ id: 3, enabled: true, app: { id: 9, slug: 'other-app' } }],
+              variables: [
+                { name: 'OLD_NAME', value: 'gone' },
+                { name: 'UNDECLARED', value: 'kept' },
+              ],
+            },
+            {
+              name: 'preview',
+              protection_rules: [],
+              deployment_branch_policy: {
+                protected_branches: false,
+                custom_branch_policies: true,
+              },
+            },
+            { name: 'old', protection_rules: [], deployment_branch_policy: null },
+          ],
+        }),
+      }),
+      teams: { platform: { id: 40, name: 'platform', members: {} } },
+    },
+  },
+  state: { users: { dana: 600, sam: 700 }, apps: { 'my-gate-app': 8 } },
+};
+
 const missingSeedFile: Scenario = {
   name: 'missing-seed-file',
   config: `version: 1
@@ -983,6 +1062,7 @@ export const SCENARIOS: readonly Scenario[] = [
   labelsAndMilestones,
   environmentsAndFiles,
   repositoryActions,
+  repositoryEnvironments,
   missingSeedFile,
   organizationSettings,
   teamsAndRoles,

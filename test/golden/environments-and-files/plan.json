@@ -23,6 +23,9 @@
                     "dana"
                   ]
                 },
+                "reviewer_ids": {
+                  "user:dana": 600
+                },
                 "keep": {
                   "wait_timer": 30,
                   "prevent_self_review": true,

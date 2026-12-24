@@ -167,7 +167,7 @@
             {
               "repo": "alpha",
               "key": "environments.production",
-              "to": "no required reviewers",
+              "to": "present",
               "blocked": "could not read the existing environments",
               "id": "acme/alpha#environments.production",
               "owner": "acme",

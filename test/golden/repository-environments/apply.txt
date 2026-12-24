@@ -1,0 +1,41 @@
+exit 0
+--- stdout
+13 change(s) to apply:
+Risk: 2 normal, 8 sensitive, 3 destructive.
+
+  alpha
+    [sensitive] environments.production: reviewers: sam; prevent_self_review: false; wait_minutes: 0; deploy_from: any -> reviewers: dana; team reviewers: platform; prevent_self_review: true; wait_minutes: 10; deploy_from: protected_branches
+    [sensitive] environments.Release.branches.release/*: (unset) -> release/*
+    [sensitive] environments.Release.tags.v*: (unset) -> v*
+    [sensitive] environments.Release.branches.hotfix/*: hotfix/* -> (unset)
+    [sensitive] environments.Release.protection_apps.my-gate-app: (unset) -> my-gate-app
+    [sensitive] environments.Release.protection_apps.other-app: other-app -> (unset)
+    environments.Release.variables.REGION: (unset) -> eu-west-1
+    [destructive] environments.Release.variables.OLD_NAME: gone -> (unset)
+    [destructive] environments.preview: deploy_from: patterns -> deploy_from: any
+    [sensitive] environments.build/linux: (unset) -> no required reviewers
+    [sensitive] environments.build/linux.protection_apps.my-gate-app: (unset) -> my-gate-app
+    environments.build/linux.variables.REGION: (unset) -> eu-west-1
+    [destructive] environments.old: old -> (unset)  [warning: its secrets and variables are deleted with it]
+
+Destructive changes:
+  acme/alpha  [destructive] environments.Release.variables.OLD_NAME: gone -> (unset)
+  acme/alpha  [destructive] environments.preview: deploy_from: patterns -> deploy_from: any
+  acme/alpha  [destructive] environments.old: old -> (unset)  [warning: its secrets and variables are deleted with it]
+
+  alpha  environments.production: done
+  alpha  environments.Release.branches.release/*: done
+  alpha  environments.Release.tags.v*: done
+  alpha  environments.Release.branches.hotfix/*: done
+  alpha  environments.Release.protection_apps.my-gate-app: done
+  alpha  environments.Release.protection_apps.other-app: done
+  alpha  environments.Release.variables.REGION: done
+  alpha  environments.Release.variables.OLD_NAME: done
+  alpha  environments.preview: done
+  alpha  environments.build/linux: done
+  alpha  environments.build/linux.protection_apps.my-gate-app: done
+  alpha  environments.build/linux.variables.REGION: done
+  alpha  environments.old: done
+
+All changes applied.
+--- stderr

@@ -74,6 +74,8 @@ function sample(shape: ValueShape, tag: string, key = '', references = false): u
       return tag;
     case 'any':
       return tag;
+    case 'value-or-object':
+      return sampleObject(shape.of(), tag, references);
     case 'scalar-list':
       return [tag];
     case 'object':

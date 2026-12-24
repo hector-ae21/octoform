@@ -1,0 +1,278 @@
+{
+  "exit": 1,
+  "document": {
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
+    "command": "plan",
+    "exitCode": 1,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 1,
+        "result": {
+          "changes": [
+            {
+              "repo": "alpha",
+              "key": "environments.production",
+              "from": "reviewers: sam; prevent_self_review: false; wait_minutes: 0; deploy_from: any",
+              "to": "reviewers: dana; team reviewers: platform; prevent_self_review: true; wait_minutes: 10; deploy_from: protected_branches",
+              "payload": {
+                "environment": {
+                  "name": "production",
+                  "reviewers": [
+                    "dana"
+                  ],
+                  "team_reviewers": [
+                    "platform"
+                  ],
+                  "prevent_self_review": true,
+                  "wait_minutes": 10,
+                  "deploy_from": "protected_branches"
+                },
+                "reviewer_ids": {
+                  "user:dana": 600,
+                  "team:platform": 40
+                },
+                "keep": {
+                  "wait_timer": 0,
+                  "prevent_self_review": false,
+                  "deployment_branch_policy": null
+                }
+              },
+              "id": "acme/alpha#environments.production",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "environments.Release.branches.release/*",
+              "from": null,
+              "to": "release/*",
+              "payload": {
+                "on": "release",
+                "pattern": {
+                  "type": "branch",
+                  "name": "release/*"
+                }
+              },
+              "id": "acme/alpha#environments.Release.branches.release/*",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "environments.Release.tags.v*",
+              "from": null,
+              "to": "v*",
+              "payload": {
+                "on": "release",
+                "pattern": {
+                  "type": "tag",
+                  "name": "v*"
+                }
+              },
+              "id": "acme/alpha#environments.Release.tags.v*",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "environments.Release.branches.hotfix/*",
+              "from": "hotfix/*",
+              "to": null,
+              "payload": {
+                "on": "release",
+                "pattern": {
+                  "id": 2,
+                  "name": "hotfix/*",
+                  "type": "branch"
+                },
+                "id": 2
+              },
+              "id": "acme/alpha#environments.Release.branches.hotfix/*",
+              "owner": "acme",
+              "operation": "delete",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "environments.Release.protection_apps.my-gate-app",
+              "from": null,
+              "to": "my-gate-app",
+              "payload": {
+                "on": "release",
+                "app": {
+                  "slug": "my-gate-app",
+                  "id": 8
+                }
+              },
+              "id": "acme/alpha#environments.Release.protection_apps.my-gate-app",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "environments.Release.protection_apps.other-app",
+              "from": "other-app",
+              "to": null,
+              "payload": {
+                "on": "release",
+                "rule": 3
+              },
+              "id": "acme/alpha#environments.Release.protection_apps.other-app",
+              "owner": "acme",
+              "operation": "delete",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "environments.Release.variables.REGION",
+              "from": null,
+              "to": "eu-west-1",
+              "payload": {
+                "on": "release",
+                "variable": "REGION"
+              },
+              "id": "acme/alpha#environments.Release.variables.REGION",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "environments.Release.variables.OLD_NAME",
+              "from": "gone",
+              "to": null,
+              "payload": {
+                "on": "release",
+                "variable": "OLD_NAME"
+              },
+              "id": "acme/alpha#environments.Release.variables.OLD_NAME",
+              "owner": "acme",
+              "operation": "delete",
+              "risk": "destructive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "environments.preview",
+              "from": "deploy_from: patterns",
+              "to": "deploy_from: any",
+              "payload": {
+                "environment": {
+                  "name": "preview",
+                  "deploy_from": "any"
+                },
+                "keep": {
+                  "wait_timer": 0,
+                  "prevent_self_review": false,
+                  "deployment_branch_policy": {
+                    "protected_branches": false,
+                    "custom_branch_policies": true
+                  }
+                }
+              },
+              "id": "acme/alpha#environments.preview",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "destructive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "environments.build/linux",
+              "from": null,
+              "to": "no required reviewers",
+              "payload": {
+                "environment": {
+                  "name": "build/linux",
+                  "protection_apps": [
+                    "my-gate-app"
+                  ],
+                  "variables": {
+                    "REGION": "eu-west-1"
+                  }
+                }
+              },
+              "id": "acme/alpha#environments.build/linux",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "environments.build/linux.protection_apps.my-gate-app",
+              "from": null,
+              "to": "my-gate-app",
+              "payload": {
+                "on": "build/linux",
+                "app": {
+                  "slug": "my-gate-app",
+                  "id": 8
+                }
+              },
+              "id": "acme/alpha#environments.build/linux.protection_apps.my-gate-app",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [
+                "acme/alpha#environments.build/linux"
+              ]
+            },
+            {
+              "repo": "alpha",
+              "key": "environments.build/linux.variables.REGION",
+              "from": null,
+              "to": "eu-west-1",
+              "payload": {
+                "on": "build/linux",
+                "variable": "REGION"
+              },
+              "id": "acme/alpha#environments.build/linux.variables.REGION",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": [
+                "acme/alpha#environments.build/linux"
+              ]
+            },
+            {
+              "repo": "alpha",
+              "key": "environments.old",
+              "from": "old",
+              "to": null,
+              "warning": "its secrets and variables are deleted with it",
+              "payload": {
+                "environment": {
+                  "name": "old",
+                  "mode": "absent"
+                }
+              },
+              "id": "acme/alpha#environments.old",
+              "owner": "acme",
+              "operation": "delete",
+              "risk": "destructive",
+              "prerequisites": []
+            }
+          ],
+          "blocked": [],
+          "errors": [],
+          "scanned": 1
+        }
+      }
+    ]
+  },
+  "stderr": ""
+}
