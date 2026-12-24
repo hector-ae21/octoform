@@ -6,8 +6,15 @@
 import { noteSingleOwnerForm } from '../cli-notes.js';
 import { EXIT_FAILED } from '../cli-exit-codes.js';
 import { TEXT_IO, complain } from '../report/io.js';
-import { createClient } from '../transports/rest.js';
-import type { CliOutput, ErrorCode, Io, OwnerEntry, Problem } from '../types/index.js';
+import { createClient, rateLimitWarning } from '../transports/rest.js';
+import type {
+  CliOutput,
+  ErrorCode,
+  Io,
+  OwnerEntry,
+  Problem,
+  RateLimitStatus,
+} from '../types/index.js';
 import type { Octokit } from '@octokit/rest';
 
 export class Run {
@@ -57,6 +64,14 @@ export class Run {
     }
     const held = this.ownerWarnings.get(owner) ?? [];
     this.ownerWarnings.set(owner, [...held, warning]);
+  }
+
+  /** Say so when the request budget is running low. */
+  noteRateLimit(budget: RateLimitStatus): void {
+    const note = rateLimitWarning(budget);
+    if (!note) return;
+    complain(`Note: ${note}.`);
+    this.warn({ code: 'github.rate-limit', message: `${note}.` });
   }
 
   /** Note the configuration form in use. */

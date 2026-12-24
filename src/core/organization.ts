@@ -11,8 +11,8 @@
  *
  * Custom property definitions belong here for the same reason and travel by a
  * different endpoint, so they are planned alongside the settings and applied
- * one at a time. See `core/properties.ts` for why a definition is read before
- * it is written.
+ * one at a time. See `resources/property-definitions/plan.ts` for why a definition
+ * is read before it is written.
  */
 
 import { planResources } from '../resources/engine.js';

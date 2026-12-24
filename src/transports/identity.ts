@@ -27,6 +27,11 @@ export async function authenticatedLogin(octokit: Octokit): Promise<string | und
   }
 }
 
+/** Keep a login already read from GitHub, so that it is not asked for again. */
+export function rememberLogin(octokit: Octokit, login: string): void {
+  logins.set(octokit, Promise.resolve(login));
+}
+
 async function requestLogin(octokit: Octokit): Promise<string | undefined> {
   try {
     const { data } = await octokit.users.getAuthenticated();

@@ -3,7 +3,7 @@
  *
  * Loaded with `node --import`, it replaces `globalThis.fetch`. The state is
  * read from the JSON file named by `FAKE_GITHUB_STATE`, and written back with
- * every request received when the process exits. A route it does not know ends
+ * the requests received, as each one arrives and when the process exits. A route it does not know ends
  * the process with {@link UNEXPECTED_ROUTE}, so that no behaviour can rest on
  * an answer nobody wrote.
  */
@@ -85,7 +85,23 @@ export interface FakeVariable {
   repositories?: number[];
 }
 
+export interface FakeInvitation {
+  login?: string | null;
+  email?: string;
+  role?: string;
+  created_at?: string;
+  failed_reason?: string;
+}
+
 export interface FakeOwner {
+  outsideCollaborators?: string[];
+  /** Invitations to the organization nobody has answered. */
+  invitations?: FakeInvitation[];
+  failedInvitations?: FakeInvitation[];
+  /** Logins without two-factor authentication. */
+  withoutTwoFactor?: string[];
+  /** GitHub refuses to list the logins without two-factor authentication. */
+  twoFactorHidden?: boolean;
   /** Actions settings that are not GitHub's defaults, by path under `actions/`. */
   actions?: Record<string, Record<string, unknown>>;
   runnerGroups?: FakeRunnerGroup[];
@@ -127,6 +143,18 @@ export interface FakeState {
   messages?: Record<string, string>;
   nextId: number;
   requests: FakeRequest[];
+  /** The `Authorization` header of each request, in the order received. */
+  authorizations?: string[];
+  /** Classic scopes GitHub reports for the token; every one when absent. */
+  scopes?: string;
+  /** The request budget GitHub reports; none when absent. */
+  rateLimit?: { remaining: number; limit: number; reset: number };
+  /** How far ahead of the real one the clock of the process is. */
+  minutesLater?: number;
+  /** Keep repository requests open for a turn, and count how many coincide. */
+  holdRepositoryRequests?: boolean;
+  /** The most repositories that were being asked about at the same time. */
+  mostRepositoriesAtOnce?: number;
 }
 
 interface Answer {
@@ -887,13 +915,15 @@ function routes(state: FakeState): Array<[string, Handler]> {
     [
       `GET ${org}/members`,
       ([o = ''], _body, query) =>
-        withOrg(o, (held) =>
-          ok(
-            (query.get('role') === 'admin' ? (held.admins ?? []) : (held.members ?? [])).map(
-              (login) => ({ login }),
-            ),
-          ),
-        ),
+        withOrg(o, (held) => {
+          const logins = (list: string[] = []): Answer => ok(list.map((login) => ({ login })));
+          if (query.get('filter') === '2fa_disabled') {
+            return held.twoFactorHidden
+              ? { status: 403, data: { message: 'Only owners can use this filter.' } }
+              : logins(held.withoutTwoFactor);
+          }
+          return logins(query.get('role') === 'admin' ? held.admins : held.members);
+        }),
     ],
     [
       `GET ${org}/memberships/([^/]+)`,
@@ -917,12 +947,29 @@ function routes(state: FakeState): Array<[string, Handler]> {
       ([o = '', login = '']) =>
         withOrg(o, (held) => {
           held.members = without(held.members ?? [], login);
+          held.invitations = held.invitations?.filter((invitation) => invitation.login !== login);
           return empty;
         }),
     ],
-    [`GET ${org}/outside_collaborators`, () => ok([])],
-    [`GET ${org}/invitations`, () => ok([])],
-    [`GET ${org}/failed_invitations`, () => ok([])],
+    [
+      `GET ${org}/outside_collaborators`,
+      ([o = '']) =>
+        withOrg(o, (held) => ok((held.outsideCollaborators ?? []).map((login) => ({ login })))),
+    ],
+    [
+      `PUT ${org}/outside_collaborators/([^/]+)`,
+      ([o = '', login = '']) =>
+        withOrg(o, (held) => {
+          held.members = without(held.members ?? [], login);
+          (held.outsideCollaborators ??= []).push(login);
+          return empty;
+        }),
+    ],
+    [`GET ${org}/invitations`, ([o = '']) => withOrg(o, (held) => ok(held.invitations ?? []))],
+    [
+      `GET ${org}/failed_invitations`,
+      ([o = '']) => withOrg(o, (held) => ok(held.failedInvitations ?? [])),
+    ],
     [`POST ${org}/invitations`, ([o = '']) => withOrg(o, () => ok({ id: 1 }))],
     [
       `GET ${repo}/vulnerability-alerts`,
@@ -1549,6 +1596,18 @@ function serve(state: FakeState): typeof fetch {
     ([route, handler]) => [new RegExp(`^${route}$`), handler] as const,
   );
 
+  const open = new Map<string, number>();
+  const hold = async (path: string): Promise<void> => {
+    const name = /^\/repos\/([^/]+\/[^/]+)/.exec(path)?.[1];
+    if (!state.holdRepositoryRequests || name === undefined) return;
+    open.set(name, (open.get(name) ?? 0) + 1);
+    state.mostRepositoriesAtOnce = Math.max(state.mostRepositoriesAtOnce ?? 0, open.size);
+    await new Promise((resolve) => setImmediate(resolve));
+    const left = (open.get(name) ?? 1) - 1;
+    if (left === 0) open.delete(name);
+    else open.set(name, left);
+  };
+
   return async (input, init) => {
     const url = new URL(String(input));
     const method = init?.method ?? 'GET';
@@ -1563,6 +1622,10 @@ function serve(state: FakeState): typeof fetch {
       ...(url.search === '' ? {} : { query: url.search }),
       ...(body === undefined ? {} : { body }),
     });
+    const authorization = new Headers(init?.headers).get('authorization');
+    if (authorization !== null) (state.authorizations ??= []).push(authorization);
+    save(state);
+    await hold(path);
 
     const line = `${method} ${path}`;
     let answer: Answer | undefined;
@@ -1593,11 +1656,24 @@ function serve(state: FakeState): typeof fetch {
       headers: {
         ...(answer.status === 204 ? {} : { 'content-type': 'application/json; charset=utf-8' }),
         ...(link === undefined ? {} : { link }),
-        'x-oauth-scopes': 'repo, admin:org, read:org',
+        'x-oauth-scopes': state.scopes ?? 'repo, admin:org, read:org',
+        ...(state.rateLimit === undefined
+          ? {}
+          : {
+              'x-ratelimit-remaining': String(state.rateLimit.remaining),
+              'x-ratelimit-limit': String(state.rateLimit.limit),
+              'x-ratelimit-reset': String(state.rateLimit.reset),
+            }),
       },
     });
     return Object.defineProperty(response, 'url', { value: url.href });
   };
+}
+
+/** Put the clock of the process ahead, for what expires. */
+function moveClock(minutes: number): void {
+  const now = Date.now;
+  Date.now = () => now() + minutes * 60_000;
 }
 
 /**
@@ -1609,10 +1685,16 @@ function skipWaits(): void {
   globalThis.setTimeout = ((callback: () => void) => timer(callback, 0)) as typeof setTimeout;
 }
 
+/** Write the state where the test that started the process reads it. */
+function save(state: FakeState): void {
+  if (statePath) writeFileSync(statePath, JSON.stringify(state), 'utf8');
+}
+
 const statePath = process.env.FAKE_GITHUB_STATE;
 if (statePath) {
   skipWaits();
   const state = JSON.parse(readFileSync(statePath, 'utf8')) as FakeState;
+  moveClock(state.minutesLater ?? 0);
   globalThis.fetch = serve(state);
-  process.on('exit', () => writeFileSync(statePath, JSON.stringify(state), 'utf8'));
+  process.on('exit', () => save(state));
 }

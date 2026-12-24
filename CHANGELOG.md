@@ -208,6 +208,11 @@ string.
   or Pull requests is enough. Operations gain `additionalPermissions`,
   `alternativeProfiles` and `unlistedReason`, and fine-grained profiles gain
   `githubPermission`.
+- `apply --plan` checks the classic scopes of the token as `apply` does, so a
+  missing one is refused with exit status `3` before anything is written, and it
+  warns when few API requests remain.
+- `inspect capabilities` warns when few API requests remain. A missing scope
+  still does not make it fail.
 
 ## [0.5.2] - 2026-12-24
 

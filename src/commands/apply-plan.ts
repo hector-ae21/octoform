@@ -10,6 +10,8 @@ import { structuralDigest } from '../config/digest.js';
 import { readPlanArtifact, toPlainChange, verifyPlanArtifact } from '../config/plan-artifact.js';
 import { loadConfigWithSources } from '../config/resolve.js';
 import { authenticatedLogin, discoverOwner } from '../github/client.js';
+import { rememberLogin } from '../transports/identity.js';
+import { checkToken } from '../transports/rest.js';
 import { sameName } from '../core/names.js';
 import {
   asShown,
@@ -40,6 +42,7 @@ import type {
   PlanArtifact,
   PlanArtifactOwner,
   Problem,
+  RateLimitStatus,
 } from '../types/index.js';
 
 /** How a saved plan is applied. */
@@ -58,6 +61,10 @@ export interface ApplyPlanOptions {
   io: Io;
   /** Build the client, once the file has been read. */
   connect: () => Octokit;
+  /** The classic scopes the token needs, checked before GitHub is asked anything else. */
+  scopes: string[];
+  /** Told the request budget left once the token has passed the check. */
+  entered: (budget: RateLimitStatus) => void;
   /** Told whether the configuration behind a valid plan has the single-owner form. */
   loaded: (singleOwnerForm: boolean) => void;
 }
@@ -71,6 +78,9 @@ export interface ApplyPlanRun {
 
 /**
  * Apply exactly a saved plan, to the owners and changes the file recorded.
+ *
+ * The token needs the classic scopes in `scopes`, checked before anything else
+ * is asked of GitHub.
  *
  * Every check in {@link verifyPlanArtifact} must pass, and every change must
  * still be what planning GitHub again would produce, before anything is
@@ -86,6 +96,9 @@ export async function applyPlan(
   const { io } = options;
   const artifact = readPlanArtifact(planFile);
   const octokit = options.connect();
+  const token = await checkToken(octokit, options.scopes);
+  options.entered(token.rateLimit);
+  if (token.login !== undefined) rememberLogin(octokit, token.login);
 
   const ownerIds = new Map<string, number>();
   for (const owner of artifact.owners) {

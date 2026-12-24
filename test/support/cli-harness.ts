@@ -17,6 +17,8 @@ export interface CliRun {
   requests: FakeRequest[];
   /** The ones among them that would have changed something. */
   writes: FakeRequest[];
+  /** What had been sent when the question of `answerWhenAsked` appeared. */
+  sentBeforeAnswer?: FakeRequest[];
 }
 
 /** How the process a run happens in differs from the usual one. */
@@ -25,6 +27,8 @@ export interface Surroundings {
   env?: NodeJS.ProcessEnv;
   /** Close the reading end of stdout before anything is written to it. */
   closedStdout?: boolean;
+  /** Keep stdin open, and write the reply only once the question is printed. */
+  answerWhenAsked?: { question: string; reply: string };
 }
 
 export interface Fixture {
@@ -76,10 +80,23 @@ export function fixture(config: string, owners: Record<string, FakeOwner>): Fixt
     );
     let stdout = '';
     let stderr = '';
+    let sentBeforeAnswer: FakeRequest[] | undefined;
+    const asked = surroundings.answerWhenAsked;
+    const answer = (): void => {
+      if (!asked || sentBeforeAnswer || !(stdout + stderr).includes(asked.question)) return;
+      sentBeforeAnswer = state().requests.slice(before);
+      child.stdin.end(asked.reply);
+    };
     if (surroundings.closedStdout) child.stdout.destroy();
-    child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString()));
-    child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()));
-    child.stdin.end(input);
+    child.stdout.on('data', (chunk: Buffer) => {
+      stdout += chunk.toString();
+      answer();
+    });
+    child.stderr.on('data', (chunk: Buffer) => {
+      stderr += chunk.toString();
+      answer();
+    });
+    if (!asked) child.stdin.end(input);
 
     return new Promise((resolve, reject) => {
       child.on('error', reject);
@@ -92,6 +109,7 @@ export function fixture(config: string, owners: Record<string, FakeOwner>): Fixt
           stderr,
           requests,
           writes: requests.filter((request) => request.method !== 'GET' && !asksWhoActs(request)),
+          ...(sentBeforeAnswer === undefined ? {} : { sentBeforeAnswer }),
         });
       });
     });
