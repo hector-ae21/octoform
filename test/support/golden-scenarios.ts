@@ -1164,6 +1164,7 @@ owners:
       11,
       {
         alpha: repository({
+          settings: { visibility: 'private' },
           secrets: ['API_TOKEN', 'OLD_TOKEN', 'UNDECLARED'].map((name) => ({
             name,
             updated_at: '2019-01-01T00:00:00Z',

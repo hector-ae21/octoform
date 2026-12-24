@@ -51,13 +51,15 @@ export async function lookUpRepositories(
           repo: name,
         });
         const now = movedTo(data, org, name);
-        found[nameKey(name)] =
-          now === undefined
-            ? { id: (data as { id: number }).id }
-            : {
-                problem: `"${external(name)}" is now "${external(now)}"`,
-                code: 'reference.not-found',
-              };
+        if (now !== undefined) {
+          found[nameKey(name)] = {
+            problem: `"${external(name)}" is now "${external(now)}"`,
+            code: 'reference.not-found',
+          };
+          return;
+        }
+        const { id, visibility } = data as { id: number; visibility?: string };
+        found[nameKey(name)] = { id, ...(visibility === 'public' ? { public: true } : {}) };
       } catch (error) {
         if (errorStatus(error) === 404) {
           found[nameKey(name)] = {

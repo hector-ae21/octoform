@@ -30,11 +30,21 @@ export function productRefusal(error: unknown): UnattributedOutcome | undefined 
     : undefined;
 }
 
+/** Whether an organization setting turns deploy keys off for the repository. */
+export function deployKeysDisabled(error: unknown): boolean {
+  return (
+    errorStatus(error) === 422 &&
+    /deploy keys are disabled for this repository/i.test(errorMessage(error))
+  );
+}
+
 /** A setting an organization or enterprise fixes is refused with a conflict or says so. */
 export function unmadeInRepository(error: unknown): UnattributedOutcome {
   if (error instanceof SecretUnavailable) return unavailable(error);
   const status = errorStatus(error);
-  return status === 409 || (status === 403 && /organization|enterprise/i.test(errorMessage(error)))
+  return deployKeysDisabled(error) ||
+    status === 409 ||
+    (status === 403 && /organization|enterprise/i.test(errorMessage(error)))
     ? refused('repository', 'unsupported.enforced', error)
     : failed(error);
 }

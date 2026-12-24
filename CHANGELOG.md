@@ -29,8 +29,9 @@ a zero major means. Security fixes are always a patch bump. See
   never removes a stored one unless the policy says so.
 - Autolinks and deploy keys of a repository (`autolinks`, `deploy_keys`). GitHub
   has no way to update either, so a change removes the entry and creates it
-  again, and puts the previous one back when the new one is refused. Entries
-  the policy does not name are left alone, and only public keys are accepted.
+  again, and puts the previous one back when the new one is refused, unless
+  deploy keys are turned off. Entries the policy does not name are left alone,
+  and only public keys are accepted.
 - The GitHub Pages site of a repository (`pages`): creation from a workflow or a
   branch, the custom domain, enforced HTTPS and removal. A certificate that is
   not issued yet blocks enforcing HTTPS until a later run.

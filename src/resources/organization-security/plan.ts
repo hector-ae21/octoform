@@ -28,6 +28,18 @@ const ATTACHED: ReadonlySet<string> = new Set([
   'enterprise_enforced',
 ]);
 
+/** The settings GitHub leaves out of a configuration when the plan does not offer them. */
+const UNBUNDLED: ReadonlySet<string> = new Set(['code_security', 'secret_protection']);
+
+/** Why a setting GitHub did not answer with cannot be compared. */
+const unanswered = (name: string): Blocked =>
+  UNBUNDLED.has(name)
+    ? blockedBy(
+        'unsupported.plan',
+        `${name} is only available on an unbundled Advanced Security plan`,
+      )
+    : blockedBy('read.incomplete', `GitHub does not answer with ${name}`);
+
 /** Whether a setting of a configuration turns a paid product on. */
 function costs(name: string, value: unknown): boolean {
   if (name === 'advanced_security') return value !== 'disabled';
@@ -144,7 +156,7 @@ function planFields(
     if (held === undefined) {
       write(name, UNREADABLE, value, {
         payload: undefined,
-        ...(refused ?? blockedBy('read.incomplete', `GitHub does not answer with ${name}`)),
+        ...(refused ?? unanswered(name)),
       });
     } else if (!matches(held, value)) write(name, text(held), value, {});
   }

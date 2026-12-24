@@ -75,7 +75,6 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
     refuse(
       policy.autolinks?.map((autolink) => autolink.prefix),
       `${path}.autolinks`,
-      exact,
     );
     /** Compared and named by fingerprint, without repeating the key. */
     refuse(

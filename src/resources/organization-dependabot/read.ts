@@ -2,6 +2,7 @@
 
 import type { Octokit } from '@octokit/rest';
 import { UNREADABLE } from '../../config/sentinels.js';
+import { includesName } from '../../core/names.js';
 import { DEPENDABOT_SECRETS, readOrganizationSecrets } from '../organization-secrets.js';
 import { lookUpRepositories } from '../selected-repositories.js';
 import { ACCESS_PATH } from './endpoints.js';
@@ -41,6 +42,10 @@ export async function readOrganizationDependabot(
     if (secrets !== UNREADABLE) state.dependabotSecrets = secrets;
   }
 
+  /**
+   * A name of the access list is looked up unless that list holds it, because
+   * only a lookup tells whether the repository is public.
+   */
   const ids = await lookUpRepositories(
     octokit,
     org,
@@ -50,9 +55,9 @@ export async function readOrganizationDependabot(
     ],
     [
       ...(state.dependabotAccess?.repositories ?? []),
-      ...(state.dependabotSecrets ?? []).flatMap(({ repositories }) =>
-        Array.isArray(repositories) ? repositories : [],
-      ),
+      ...(state.dependabotSecrets ?? [])
+        .flatMap(({ repositories }) => (Array.isArray(repositories) ? repositories : []))
+        .filter(({ name }) => !includesName(declared.repositories ?? [], name)),
     ],
   );
   if (ids) state.dependabotRepositoryIds = ids;

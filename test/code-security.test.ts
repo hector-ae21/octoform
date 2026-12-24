@@ -477,3 +477,72 @@ describe('the security configuration', () => {
     }
   });
 });
+
+describe('what GitHub accepts and does not do', () => {
+  const unoffered = 'secret_scanning_non_provider_patterns';
+
+  test('a field answered as it was is blocked, and the others stay applied', async () => {
+    const github = account(policy(`{ secret_scanning: true, ${unoffered}: true }`), {
+      ...analysis({ secret_scanning: false, [unoffered]: false }),
+      unofferedAnalysis: [unoffered],
+    });
+
+    const document = documentOf(await apply(github, '--format', 'json'));
+
+    assert.deepEqual(
+      document.outcomes.map(({ key, outcome, blockedCode }) => [key, outcome, blockedCode]),
+      [
+        ['security.secret_scanning', 'applied', undefined],
+        [`security.${unoffered}`, 'blocked', 'unsupported.plan'],
+      ],
+    );
+  });
+
+  test('a field the answer leaves out is not judged', async () => {
+    const github = account(policy(`{ ${unoffered}: true }`), {
+      ...analysis({ [unoffered]: false }),
+      unofferedAnalysis: [unoffered],
+      unansweredAnalysis: true,
+    });
+
+    assert.deepEqual(await outcomes(github), [[`security.${unoffered}`, 'applied', undefined]]);
+  });
+
+  test('reviewers answered as they were are blocked', async () => {
+    const github = account(
+      policy(
+        '{ secret_scanning_delegated_bypass: true, secret_scanning_bypass_reviewers: [{ team: security }] }',
+      ),
+      { ...bypass([]), unofferedAnalysis: ['secret_scanning_delegated_bypass_options'] },
+    );
+
+    assert.deepEqual(await outcomes(github), [
+      ['security.secret_scanning_bypass_reviewers', 'blocked', 'unsupported.plan'],
+    ]);
+  });
+});
+
+describe('the languages of the default setup', () => {
+  const declared = policy('{ code_scanning: { languages: [javascript-typescript] } }');
+
+  test('are read under the name GitHub analyzes them as', async () => {
+    const github = account(declared, configured({ languages: ['javascript-typescript'] }));
+
+    await converged(github);
+  });
+
+  test('are not known while the first analysis runs', async () => {
+    const github = account(declared, { ...configured(), firstAnalysisPending: true });
+
+    const { changes, blocked } = await planned(github);
+
+    assert.deepEqual(changes, []);
+    assert.deepEqual(codes({ changes, blocked, outcomes: [] }), [
+      ['security.code_scanning.languages', 'read.incomplete'],
+    ]);
+    assert.match(
+      (await run(github, ['plan'])).stdout,
+      /GitHub lists the languages when the first analysis ends/,
+    );
+  });
+});

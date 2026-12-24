@@ -1,5 +1,6 @@
 /** The autolinks of a repository. */
 
+import { nameKey } from '../../core/names.js';
 import { applyReplaceable, planReplaceable, readReplaceable } from '../replaceable.js';
 import type {
   AutolinkBody,
@@ -28,7 +29,8 @@ const family: ReplaceableFamily<AutolinkBody> = {
     const { key_prefix, url_template, is_alphanumeric } = raw as AutolinkBody;
     return { key_prefix, url_template, is_alphanumeric };
   },
-  identity: ({ key_prefix }) => key_prefix,
+  /** GitHub compares prefixes without case. */
+  identity: ({ key_prefix }) => nameKey(key_prefix),
   /** What a body leaves out is as GitHub would fill it in. */
   same: (wanted, held) =>
     wanted.url_template === held.url_template &&
@@ -70,7 +72,7 @@ export const autolinks: ResourceAdapter<
       family,
       declared.map(({ prefix, url = '', alphanumeric, mode }) => ({
         key: `${PREFIX}${prefix}`,
-        identity: prefix,
+        identity: nameKey(prefix),
         absent: mode === 'absent',
         /** An undeclared flag keeps what is stored. */
         body: (held?: AutolinkBody): AutolinkBody => {

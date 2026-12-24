@@ -102,6 +102,53 @@ const PUT_DELETE_TOGGLES: Record<string, string> = {
   'security.immutable_releases': '/repos/{owner}/{repo}/immutable-releases',
 };
 
+const UNCHANGED: UnattributedOutcome = {
+  outcome: 'blocked',
+  error: 'GitHub accepted the request and left it as it was',
+  blockedCode: 'unsupported.plan',
+};
+
+interface Analysis {
+  status?: string;
+  reviewers?: Array<Partial<BypassReviewer>>;
+}
+
+const reviewerSet = (reviewers: ReadonlyArray<Partial<BypassReviewer>>): string =>
+  reviewers
+    .map(({ reviewer_type: type, reviewer_id: id, mode }) => `${type}:${id}:${mode ?? 'ALWAYS'}`)
+    .sort()
+    .join();
+
+/**
+ * The keys of the security settings the answer shows GitHub did not change. A
+ * field the answer does not carry is not judged.
+ */
+function leftAsItWas(sent: Record<string, unknown>, answer: unknown): Set<string> {
+  const held =
+    (answer as { security_and_analysis?: Record<string, Analysis | undefined> | null } | undefined)
+      ?.security_and_analysis ?? {};
+  const differs = (field: string): boolean => {
+    const wanted = (sent[field] as Analysis | undefined)?.status;
+    const found = held[field]?.status;
+    return wanted !== undefined && found !== undefined && found !== wanted;
+  };
+  const kept = new Set(
+    Object.entries(SECURITY_AND_ANALYSIS_FIELDS)
+      .filter(([, field]) => differs(field))
+      .map(([key]) => key),
+  );
+  const wanted = (sent.secret_scanning_delegated_bypass_options as Analysis | undefined)?.reviewers;
+  const found = held.secret_scanning_delegated_bypass_options?.reviewers;
+  if (
+    wanted &&
+    (differs('secret_scanning_delegated_bypass') ||
+      (found && reviewerSet(found) !== reviewerSet(wanted)))
+  ) {
+    kept.add(BYPASS_REVIEWERS);
+  }
+  return kept;
+}
+
 /**
  * The changes in the order they are written: unarchiving, the repository
  * update, the mutation, the settings with an endpoint of their own, and
@@ -211,7 +258,12 @@ export async function applySettings(
         address = typeof given === 'string' ? given : patchBody.name;
         renamed(address);
       }
-      outcomes.push(...bundled.map(({ id }) => ({ id, outcome: 'applied' as const })));
+      const kept = leftAsItWas(securityAndAnalysis, data);
+      outcomes.push(
+        ...bundled.map(({ id, key }) =>
+          kept.has(key) ? { id, ...UNCHANGED } : { id, outcome: 'applied' as const },
+        ),
+      );
     } catch (error) {
       const message = describeError(error);
       const refused = productRefusal(error);

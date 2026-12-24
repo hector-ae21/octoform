@@ -1215,7 +1215,7 @@
       "limitations": [
         "When the licenses for a paid product are missing, GitHub enables only the free features of a configuration.",
         "Reviewers are named by id in the options of delegated bypass, so those options cannot be declared.",
-        "GitHub does not list code_security or secret_protection when it answers a configuration, so changing them on an existing one is reported as blocked.",
+        "GitHub offers code_security and secret_protection only on an unbundled Advanced Security plan; without it, a change to them is reported as blocked.",
         "GitHub attaches repositories in the background, and a run does not wait for it.",
         "Removing a configuration or detaching a repository leaves the repository with its settings.",
         "GitHub's recommended configuration takes only a default and repositories; one of the enterprise takes nothing.",

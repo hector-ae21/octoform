@@ -234,8 +234,8 @@
               "risk": "cost",
               "prerequisites": [],
               "to": "enabled",
-              "blocked": "GitHub does not answer with code_security",
-              "blockedCode": "read.incomplete"
+              "blocked": "code_security is only available on an unbundled Advanced Security plan",
+              "blockedCode": "unsupported.plan"
             },
             {
               "id": "acme#organization.security.configurations.Baseline.secret_protection",
@@ -245,8 +245,8 @@
               "risk": "cost",
               "prerequisites": [],
               "to": "enabled",
-              "blocked": "GitHub does not answer with secret_protection",
-              "blockedCode": "read.incomplete"
+              "blocked": "secret_protection is only available on an unbundled Advanced Security plan",
+              "blockedCode": "unsupported.plan"
             }
           ],
           "errors": [],

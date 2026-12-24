@@ -708,7 +708,9 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
       },
     },
     publicKeys: 1,
-    owner: { repos: { api: { settings: {}, properties: {}, rulesets: [] } } },
+    owner: {
+      repos: { api: { settings: { visibility: 'private' }, properties: {}, rulesets: [] } },
+    },
     listings: {
       'GET /orgs/{org}/dependabot/repository-access': {
         default_level: null,

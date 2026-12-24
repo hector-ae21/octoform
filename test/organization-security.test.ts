@@ -136,11 +136,17 @@ describe('security configurations', () => {
       ['PUT', `${BASE}/${String(id)}/defaults`],
       ['POST', `${BASE}/${String(id)}/attach`],
     ]);
-    assert.deepEqual(held(github.state())[0]?.held, {
-      enforcement: 'unenforced',
+    assert.deepEqual(result.writes[0]?.body, {
+      name: 'Baseline',
       description: 'Everything',
       dependency_graph: 'enabled',
+      enforcement: 'unenforced',
     });
+    const { enforcement, description, dependency_graph } = held(github.state())[0]?.held ?? {};
+    assert.deepEqual(
+      [enforcement, description, dependency_graph],
+      ['unenforced', 'Everything', 'enabled'],
+    );
     assert.equal(held(github.state())[0]?.default_for, 'all');
     await converged(github);
   });
@@ -191,12 +197,63 @@ describe('security configurations', () => {
 
   test('a setting GitHub does not answer with is never assumed', async () => {
     const github = account(
-      configurations('{ name: Baseline, settings: { code_security: enabled } }'),
+      configurations('{ name: Baseline, settings: { dependabot_alerts: enabled } }'),
       { securityConfigurations: [stored(5, 'Baseline')] },
     );
     assert.deepEqual(codes(await planned(github)), [
-      [`${KEY}Baseline.code_security`, 'read.incomplete'],
+      [`${KEY}Baseline.dependabot_alerts`, 'read.incomplete'],
     ]);
+  });
+
+  test('a product the plan leaves out of the answer is blocked as such', async () => {
+    const github = account(
+      configurations(
+        '{ name: Baseline, settings: { code_security: enabled, secret_protection: disabled } }',
+      ),
+      { securityConfigurations: [stored(5, 'Baseline')] },
+    );
+    const { blocked } = await planned(github);
+    assert.deepEqual(
+      blocked.map(({ blockedCode }) => blockedCode),
+      ['unsupported.plan', 'unsupported.plan'],
+    );
+    assert.match(
+      (await run(github, ['plan'])).stdout,
+      /code_security is only available on an unbundled Advanced Security plan/,
+    );
+  });
+
+  test('a product refused when creating is blocked, not failed', async () => {
+    const github = account(configurations('{ name: A, settings: { code_security: enabled } }'));
+    assert.deepEqual(await outcomes(github), [[`${KEY}A`, 'blocked', 'unsupported.plan']]);
+  });
+
+  test('a product refused when updating is blocked, not failed', async () => {
+    const github = account(
+      configurations('{ name: A, settings: { dependency_graph: disabled } }'),
+      {
+        securityConfigurations: [stored(5, 'A')],
+      },
+    );
+    github.edit((state) => {
+      state.failures[`PATCH ${BASE}/5`] = 400;
+      state.messages = {
+        [`PATCH ${BASE}/5`]:
+          'code_security or secret_protection options are only available on an unbundled Advanced Security plan.',
+      };
+    });
+    assert.deepEqual(await outcomes(github), [
+      [`${KEY}A.dependency_graph`, 'blocked', 'unsupported.plan'],
+    ]);
+  });
+
+  test('a GitHub Advanced Security setting without the product fails with its text', async () => {
+    const github = account(
+      configurations('{ name: A, settings: { code_scanning_delegated_alert_dismissal: not_set } }'),
+    );
+    const document = documentOf(await apply(github, '--format', 'json'));
+    assert.equal(document.outcomes[0]?.outcome, 'failed');
+    assert.match(JSON.stringify(document.outcomes[0]), /GitHub advanced security must be enabled/);
   });
 
   test('moving repositories warns with their number and detaches the unlisted', async () => {

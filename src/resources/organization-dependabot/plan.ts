@@ -2,10 +2,12 @@
 
 import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
+import { nameKey } from '../../core/names.js';
+import { external } from '../../report/format.js';
 import { blockedBy } from '../diagnostics.js';
 import { drafted } from '../drafts.js';
 import { DEPENDABOT_SECRETS, planOrganizationSecrets } from '../organization-secrets.js';
-import { planRepositories } from '../selected-repositories.js';
+import { namesOf, planRepositories } from '../selected-repositories.js';
 import type { OrganizationDependabotPayload } from './apply.js';
 import type { Draft } from '../drafts.js';
 import type { OrganizationDependabotPolicy, OrganizationState } from '../../types/index.js';
@@ -63,6 +65,21 @@ function planAccess(
   if (!names) return;
   const stored = observed.dependabotAccess?.repositories;
   const held = (stored ?? []).map(({ id }) => id);
+  const open = names.filter((name) => {
+    const found = observed.dependabotRepositoryIds?.[nameKey(name)];
+    return found !== undefined && 'id' in found && found.public === true;
+  });
+  if (stored && open.length > 0) {
+    draft(`${KEY}repositories`, namesOf(stored), [...names], {
+      risk: 'sensitive',
+      operation: 'update',
+      ...blockedBy(
+        'unsupported.visibility',
+        `Dependabot can already read public repositories, so leave out ${open.map((name) => `"${external(name)}"`).join(', ')}`,
+      ),
+    });
+    return;
+  }
   planRepositories<OrganizationDependabotPayload>(
     `${KEY}repositories`,
     names,
