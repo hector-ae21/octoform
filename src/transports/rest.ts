@@ -1,6 +1,7 @@
 /** The REST transport: the client, its credential, its rate limit and its pagination. */
 
 import { Octokit } from '@octokit/rest';
+import { applyResilience } from './resilience.js';
 import type { RateLimitStatus, TokenProvider } from '../types/index.js';
 
 /** The GitHub REST API version octoform is written against. */
@@ -16,6 +17,10 @@ export class AuthError extends Error {}
  * history, not a git credential store, not an unrelated environment
  * variable — so where the token came from is always one of these three
  * places, never a guess.
+ *
+ * Its requests wait out short rate limits, and reads are sent again after a
+ * network failure or a server error. A mutation that may have been executed is
+ * never sent twice.
  */
 export function createClient(token?: string | TokenProvider): Octokit {
   const supplied = typeof token === 'function' ? token() : token;
@@ -26,12 +31,14 @@ export function createClient(token?: string | TokenProvider): Octokit {
         '"repo" and, for organisation custom properties and rulesets, "admin:org".',
     );
   }
-  return new Octokit({
+  const octokit = new Octokit({
     auth: resolved,
     userAgent: 'octoform',
     log: { debug: () => {}, info: () => {}, warn: () => {}, error: () => {} },
     request: { headers: { 'x-github-api-version': REST_API_VERSION } },
   });
+  applyResilience(octokit);
+  return octokit;
 }
 
 /**

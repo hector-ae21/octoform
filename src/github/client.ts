@@ -1,7 +1,12 @@
 import type { Octokit } from '@octokit/rest';
 import { UNREADABLE } from '../config/sentinels.js';
 import { capability } from './capabilities.js';
-import { errorMessage, errorStatus, isUserlessTokenRefusal } from '../transports/errors.js';
+import {
+  RateLimitError,
+  errorMessage,
+  errorStatus,
+  isUserlessTokenRefusal,
+} from '../transports/errors.js';
 import { graphqlRequest, valueOrUnreadable } from '../transports/graphql.js';
 import { paginateAll } from '../transports/rest.js';
 import { readProtection } from '../core/branch-protection.js';
@@ -92,7 +97,7 @@ async function requestOwnerDiscovery(octokit: Octokit, owner: string): Promise<O
     if (errorStatus(error) !== 404) throw error;
   }
   const { data } = await octokit.request('GET /users/{username}', { username: owner });
-  return { login: owner, kind: 'user', id: data.id };
+  return { login: owner, kind: 'user', id: Number(data.id) };
 }
 
 /**
@@ -215,9 +220,10 @@ export async function getRepoDetail(
     'security.secret_scanning_push_protection': enabled('secret_scanning_push_protection'),
   };
 
+  const unreadableReasons: Record<string, string> = {};
   const [alerts, codeScanning, autoFixes, privateReporting, immutableReleases] = await Promise.all([
     probe(octokit, 'GET /repos/{owner}/{repo}/vulnerability-alerts', owner, base.name),
-    codeScanningState(octokit, owner, base.name),
+    codeScanningState(octokit, owner, base.name, unreadableReasons),
     enabledFlag(octokit, 'GET /repos/{owner}/{repo}/automated-security-fixes', owner, base.name),
     enabledFlag(
       octokit,
@@ -252,6 +258,7 @@ export async function getRepoDetail(
     settings,
     ...(graphql.nodeId ? { nodeId: graphql.nodeId } : {}),
     ...(Object.keys(enforced).length > 0 ? { enforced } : {}),
+    ...(Object.keys(unreadableReasons).length > 0 ? { unreadableReasons } : {}),
     ...(structure ? { structure } : {}),
   };
 }
@@ -287,6 +294,13 @@ export async function detectRulesetCapability(
     });
     return capability('supported', 'branch protection is readable for this repository', 'endpoint');
   } catch (error) {
+    if (error instanceof RateLimitError) {
+      return capability(
+        'unknown',
+        `branch protection could not be read: ${error.message}`,
+        'endpoint',
+      );
+    }
     const status = errorStatus(error);
     const message = errorMessage(error);
 
@@ -1108,6 +1122,7 @@ async function codeScanningState(
   octokit: Octokit,
   owner: string,
   repo: string,
+  reasons: Record<string, string>,
 ): Promise<boolean | typeof UNREADABLE> {
   try {
     const { data } = await octokit.request(
@@ -1116,7 +1131,10 @@ async function codeScanningState(
     );
     const state = (data as { state?: string }).state;
     return state === undefined ? UNREADABLE : state === 'configured';
-  } catch {
+  } catch (error) {
+    if (error instanceof RateLimitError) {
+      reasons['security.code_scanning_default_setup'] = error.message;
+    }
     return UNREADABLE;
   }
 }

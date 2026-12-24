@@ -32,13 +32,14 @@ function client(replies: Record<string, Reply>): Octokit {
         const page = url.searchParams.get('page');
         const path = decodeURIComponent(url.pathname) + (page ? `?page=${page}` : '');
         const reply = replies[path] ?? { status: 404, data: { message: 'Not Found' } };
-        return new Response(JSON.stringify(reply.data ?? {}), {
+        const response = new Response(JSON.stringify(reply.data ?? {}), {
           status: reply.status ?? 200,
           headers: {
             'content-type': 'application/json; charset=utf-8',
             ...(reply.next ? { link: `<https://api.github.com${reply.next}>; rel="next"` } : {}),
           },
         });
+        return Object.defineProperty(response, 'url', { value: url.href });
       },
     },
   });

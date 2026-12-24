@@ -1,5 +1,16 @@
 /** How a failed request to GitHub is classified. */
 
+/** A request GitHub refused for a rate limit that is not going to be waited for again. */
+export class RateLimitError extends Error {
+  readonly status: number;
+
+  constructor(status: number, resetsAt: number) {
+    super(`GitHub rate limit exceeded; it resets at ${new Date(resetsAt).toISOString()}.`);
+    this.name = 'RateLimitError';
+    this.status = status;
+  }
+}
+
 /**
  * The HTTP status of a thrown Octokit error, or `undefined` for anything that
  * is not one — a network failure, for instance, has no status to classify by

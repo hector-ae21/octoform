@@ -365,6 +365,8 @@ export interface RepoStructure {
  */
 export interface RepoDetail extends RepoState {
   settings: Record<string, SettingValue>;
+  /** Why a setting could not be read, by key, when the cause is known. */
+  unreadableReasons?: Record<string, string>;
   /**
    * GitHub's node identity for the repository, which its GraphQL mutations
    * address it by instead of by owner and name.

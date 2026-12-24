@@ -15,6 +15,7 @@
  */
 
 import { UNREADABLE } from '../config/sentinels.js';
+import { RateLimitError } from './errors.js';
 import type {
   GraphqlFailure,
   GraphqlFailureKind,
@@ -76,10 +77,12 @@ export function normalizeFailures(errors: readonly unknown[]): GraphqlFailure[] 
 /**
  * Send one GraphQL query and report what arrived alongside what failed.
  *
- * Retries only while every failure is transient and no data arrived: a
- * response that already carried part of the answer is not repeated, because
- * repeating it would spend budget re-reading what is already in hand. A
- * mutation is never retried — pass `{ attempts: 0 }` for one, since an
+ * Retries only while every failure is a transient one GraphQL itself reported
+ * and no data arrived: a response that already carried part of the answer is
+ * not repeated, because repeating it would spend budget re-reading what is
+ * already in hand. A request that failed outright is not repeated here, since
+ * the client's transport has already decided about it. A mutation is never
+ * retried — pass `{ attempts: 0 }` for one, since an
  * ambiguous write must be resolved by observing, not by trying again.
  *
  * @param octokit - Authenticated client.
@@ -93,16 +96,17 @@ export async function graphqlRequest<T>(
   variables: Record<string, unknown> = {},
   retry: GraphqlRetryPolicy = DEFAULT_RETRY,
 ): Promise<GraphqlOutcome<T>> {
-  let outcome = await attempt<T>(octokit, query, variables);
+  let { outcome, answered } = await attempt<T>(octokit, query, variables);
 
   for (let remaining = retry.attempts; remaining > 0; remaining--) {
     const retryable =
+      answered &&
       outcome.data === undefined &&
       outcome.failures.length > 0 &&
       outcome.failures.every((failure) => TRANSIENT.has(failure.kind));
     if (!retryable) break;
     await retry.wait(backoff(retry.attempts - remaining));
-    outcome = await attempt<T>(octokit, query, variables);
+    ({ outcome, answered } = await attempt<T>(octokit, query, variables));
   }
 
   return outcome;
@@ -157,14 +161,15 @@ export function valueOrUnreadable<T, V>(
   return read(outcome.data);
 }
 
+/** One send, and whether what came back is GraphQL's own answer. */
 async function attempt<T>(
   octokit: Octokit,
   query: string,
   variables: Record<string, unknown>,
-): Promise<GraphqlOutcome<T>> {
+): Promise<{ outcome: GraphqlOutcome<T>; answered: boolean }> {
   try {
     const data = await octokit.graphql<T>(query, variables);
-    return { data, failures: [] };
+    return { outcome: { data, failures: [] }, answered: true };
   } catch (error) {
     const thrown = error as {
       errors?: unknown;
@@ -173,12 +178,10 @@ async function attempt<T>(
       message?: unknown;
     };
     if (Array.isArray(thrown.errors)) {
-      return {
-        data: (thrown.data as T | undefined) ?? undefined,
-        failures: normalizeFailures(thrown.errors),
-      };
+      const data = (thrown.data as T | undefined) ?? undefined;
+      return { outcome: { data, failures: normalizeFailures(thrown.errors) }, answered: true };
     }
-    return { data: undefined, failures: [transportFailure(thrown)] };
+    return { outcome: { data: undefined, failures: [transportFailure(thrown)] }, answered: false };
   }
 }
 
@@ -189,6 +192,7 @@ async function attempt<T>(
 function transportFailure(error: { status?: unknown; message?: unknown }): GraphqlFailure {
   const status = typeof error.status === 'number' ? error.status : undefined;
   const message = typeof error.message === 'string' ? error.message : 'request failed';
+  if (error instanceof RateLimitError) return { path: '', kind: 'rate-limited', message };
   if (status === 401 || status === 403) return { path: '', kind: 'forbidden', message };
   if (status === 404) return { path: '', kind: 'not-found', message };
   if (status === 429) return { path: '', kind: 'rate-limited', message };
