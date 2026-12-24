@@ -844,6 +844,22 @@ export interface DependabotPolicy {
   secrets?: Record<string, Managed<SecretDeclaration>>;
 }
 
+/** A webhook of a repository or an organization, identified by its URL. */
+export interface WebhookPolicy {
+  /** An absolute `http` or `https` URL without user information. */
+  url: string;
+  /** URLs the hook may still have. */
+  rename_from?: string[];
+  /** Needed to create the hook. `*` stands alone. */
+  events?: string[];
+  active?: boolean;
+  content_type?: 'json' | 'form';
+  insecure_ssl?: boolean;
+  secret?: SecretDeclaration;
+  /** `absent` removes the hook, and takes no other key but `url`. */
+  mode?: CollectionMode;
+}
+
 /** Everything that can be declared at any level of the precedence chain. */
 export interface PolicySet {
   /**
@@ -877,6 +893,7 @@ export interface PolicySet {
   environments?: EnvironmentPolicy[];
   actions?: ActionsPolicy;
   dependabot?: DependabotPolicy;
+  webhooks?: WebhookPolicy[];
   files?: FilePolicy[];
 }
 
@@ -1037,6 +1054,7 @@ export interface OrganizationDependabotPolicy {
 export interface OrganizationPolicy {
   actions?: OrganizationActionsPolicy;
   dependabot?: OrganizationDependabotPolicy;
+  webhooks?: WebhookPolicy[];
   profile?: OrganizationProfile;
   members?: OrganizationMemberPolicy;
   /**

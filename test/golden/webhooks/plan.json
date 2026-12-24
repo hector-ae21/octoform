@@ -1,0 +1,203 @@
+{
+  "exit": 1,
+  "document": {
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
+    "command": "plan",
+    "exitCode": 1,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 1,
+        "result": {
+          "changes": [
+            {
+              "id": "acme#organization.webhooks.https://audit.example.com/github",
+              "owner": "acme",
+              "key": "organization.webhooks.https://audit.example.com/github",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "events: *; active: true; content_type: json; insecure_ssl: false; secret from OCTOFORM_SECRET_HOOK",
+              "payload": {
+                "kind": "create",
+                "url": "https://audit.example.com/github",
+                "events": [
+                  "*"
+                ],
+                "active": true,
+                "content_type": "json",
+                "insecure_ssl": false
+              },
+              "valueFrom": "OCTOFORM_SECRET_HOOK"
+            },
+            {
+              "repo": "alpha",
+              "key": "webhooks.https://ci.example.com/github.url",
+              "from": "https://old.example.com/github",
+              "to": "https://ci.example.com/github",
+              "payload": {
+                "kind": "field",
+                "id": 1,
+                "hasSecret": true,
+                "rotation": "OCTOFORM_SECRET_HOOK",
+                "field": "url",
+                "value": "https://ci.example.com/github"
+              },
+              "id": "acme/alpha#webhooks.https://ci.example.com/github.url",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "webhooks.https://ci.example.com/github.events",
+              "from": [
+                "push"
+              ],
+              "to": [
+                "push",
+                "pull_request"
+              ],
+              "payload": {
+                "kind": "field",
+                "id": 1,
+                "hasSecret": true,
+                "rotation": "OCTOFORM_SECRET_HOOK",
+                "field": "events",
+                "value": [
+                  "push",
+                  "pull_request"
+                ]
+              },
+              "id": "acme/alpha#webhooks.https://ci.example.com/github.events",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "webhooks.https://ci.example.com/github.content_type",
+              "from": "form",
+              "to": "json",
+              "payload": {
+                "kind": "field",
+                "id": 1,
+                "hasSecret": true,
+                "rotation": "OCTOFORM_SECRET_HOOK",
+                "field": "content_type",
+                "value": "json"
+              },
+              "id": "acme/alpha#webhooks.https://ci.example.com/github.content_type",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "webhooks.https://ci.example.com/github.insecure_ssl",
+              "from": false,
+              "to": true,
+              "warning": "the certificate of the receiver is not verified",
+              "warningCode": "webhook.unverified-tls",
+              "payload": {
+                "kind": "field",
+                "id": 1,
+                "hasSecret": true,
+                "rotation": "OCTOFORM_SECRET_HOOK",
+                "field": "insecure_ssl",
+                "value": true
+              },
+              "id": "acme/alpha#webhooks.https://ci.example.com/github.insecure_ssl",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "webhooks.https://ci.example.com/github.secret",
+              "from": "set (webhook updated 2019-01-01T00:00:00Z)",
+              "to": "value from OCTOFORM_SECRET_HOOK",
+              "payload": {
+                "kind": "field",
+                "id": 1,
+                "hasSecret": true,
+                "field": "secret"
+              },
+              "valueFrom": "OCTOFORM_SECRET_HOOK",
+              "id": "acme/alpha#webhooks.https://ci.example.com/github.secret",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "webhooks.http://plain.example.com/github",
+              "from": null,
+              "to": "events: push",
+              "warning": "the URL is http, so what is delivered can be read on the way",
+              "warningCode": "webhook.plain-http",
+              "payload": {
+                "kind": "create",
+                "url": "http://plain.example.com/github",
+                "events": [
+                  "push"
+                ]
+              },
+              "id": "acme/alpha#webhooks.http://plain.example.com/github",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "webhooks.https://gone.example.com/github",
+              "from": "events: push; active: true",
+              "to": null,
+              "payload": {
+                "kind": "delete",
+                "id": 2
+              },
+              "id": "acme/alpha#webhooks.https://gone.example.com/github",
+              "owner": "acme",
+              "operation": "delete",
+              "risk": "destructive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "webhooks.https://unsigned.example.com/github.secret",
+              "from": "set",
+              "to": null,
+              "payload": {
+                "kind": "unsign",
+                "id": 3,
+                "keep": {
+                  "url": "https://unsigned.example.com/github",
+                  "content_type": "form",
+                  "insecure_ssl": false
+                }
+              },
+              "id": "acme/alpha#webhooks.https://unsigned.example.com/github.secret",
+              "owner": "acme",
+              "operation": "delete",
+              "risk": "destructive",
+              "prerequisites": []
+            }
+          ],
+          "blocked": [],
+          "errors": [],
+          "scanned": 1
+        }
+      }
+    ]
+  },
+  "stderr": ""
+}

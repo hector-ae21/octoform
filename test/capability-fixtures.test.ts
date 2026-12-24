@@ -64,6 +64,7 @@ const STRUCTURE: RepoStructure = {
   actionsVariables: [],
   actionsSecrets: [],
   dependabotSecrets: [],
+  webhooks: [],
   files: { '.github/x.yml': true },
   seedFiles: { '/tmp/new.yml': { size: 1, sha256: '0'.repeat(64) } },
   resolved: new Map([['user:hector', 1]]),
@@ -240,6 +241,10 @@ const EXERCISES: Readonly<Record<string, { policy: PolicySet; key: string }>> = 
     policy: { dependabot: { secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_TOKEN' } } } },
     key: 'dependabot.secrets.TOKEN',
   },
+  'repository-webhooks': {
+    policy: { webhooks: [{ url: 'https://hook.example.com/', events: ['push'] }] },
+    key: 'webhooks.https://hook.example.com/',
+  },
   'create-if-missing-files': {
     policy: { files: [{ path: 'new.yml', from: '/tmp/new.yml', mode: 'create-if-missing' }] },
     key: 'files.new.yml',
@@ -256,7 +261,7 @@ const NOT_PLANNED_PER_REPOSITORY: ReadonlySet<string> = new Set([
    * Planned against the owner rather than a repository, so there is no
    * repository to plan them on. Their own cases live in organization.test.ts,
    * properties.definitions.test.ts, organization-rulesets.test.ts and
-   * organization-actions.test.ts, organization-secrets.test.ts and dependabot.test.ts.
+   * organization-actions.test.ts, organization-secrets.test.ts, dependabot.test.ts and webhooks.test.ts.
    */
   'organization-actions',
   'organization-runner-groups',
@@ -264,6 +269,7 @@ const NOT_PLANNED_PER_REPOSITORY: ReadonlySet<string> = new Set([
   'organization-actions-secrets',
   'organization-dependabot-secrets',
   'organization-dependabot-repository-access',
+  'organization-webhooks',
   'organization-profile',
   'organization-member-policies',
   'organization-property-definitions',

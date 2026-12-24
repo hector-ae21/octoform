@@ -53,6 +53,8 @@ interface Family {
   stray?: string;
   /** A policy asking for the named entry to go, where the family allows it. */
   removes?: PolicySet;
+  /** How the key names the entry, when it is not `declared`. */
+  entry?: string;
   /** What that removal is classified as. */
   operation?: OperationKind;
 }
@@ -117,6 +119,26 @@ const FAMILIES: readonly Family[] = [
     stray: 'stray',
     removes: { access: { teams: { declared: 'none' } } },
     operation: 'detach',
+  },
+  {
+    key: 'webhooks',
+    names: { webhooks: [{ url: 'https://declared.example.com/', events: ['push'] }] },
+    structure: {
+      webhooks: ['declared', 'stray'].map((name, id) => ({
+        id,
+        url: `https://${name}.example.com/`,
+        events: ['push'],
+        active: true,
+        content_type: 'form',
+        insecure_ssl: false,
+        has_secret: false,
+        updated_at: '2020-01-01T00:00:00Z',
+      })),
+    },
+    stray: 'stray',
+    entry: 'https://declared.example.com/',
+    removes: { webhooks: [{ url: 'https://declared.example.com/', mode: 'absent' }] },
+    operation: 'delete',
   },
   {
     key: 'labels',
@@ -237,7 +259,7 @@ for (const family of FAMILIES) {
       const changes = planRepo('account', repo(family.structure), removes, OPTIONS);
 
       assert.equal(changes.length, 1, 'and only for the entry that asked');
-      assert.equal(changes[0]?.key, `${family.key}.declared`);
+      assert.equal(changes[0]?.key, `${family.key}.${family.entry ?? 'declared'}`);
       assert.equal(changes[0]?.operation, family.operation);
     });
   }

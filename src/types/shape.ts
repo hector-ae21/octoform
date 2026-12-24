@@ -40,7 +40,8 @@ export type ValueShape =
       readonly values: readonly string[];
       readonly of: () => ObjectShape;
     }
-  | { readonly kind: 'any' }
+  /** Taken as written, unless `problem` says what is wrong with it. */
+  | { readonly kind: 'any'; readonly problem?: (value: unknown) => string | undefined }
   | { readonly kind: 'scalar-list' }
   | { readonly kind: 'object'; readonly of: () => ObjectShape }
   | { readonly kind: 'object-list'; readonly of: () => ObjectShape }
@@ -66,6 +67,8 @@ export interface Field {
 export interface ObjectShape {
   readonly name: string;
   readonly fields: Readonly<Record<string, Field>>;
+  /** What is wrong with the object as a whole, phrased to follow its path. */
+  readonly problem?: (value: Readonly<Record<string, unknown>>) => string | undefined;
 }
 
 /** One published statement of how a field combines across layers. */

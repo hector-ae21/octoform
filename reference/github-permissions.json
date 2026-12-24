@@ -45,6 +45,13 @@
         "additionalPermissions": false
       }
     ],
+    "DELETE /orgs/{org}/hooks/{hook_id}": [
+      {
+        "permission": "organization_hooks",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /orgs/{org}/memberships/{username}": [
       {
         "permission": "members",
@@ -172,6 +179,13 @@
     "DELETE /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}": [
       {
         "permission": "environments",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/hooks/{hook_id}": [
+      {
+        "permission": "repository_hooks",
         "access": "write",
         "additionalPermissions": false
       }
@@ -385,6 +399,13 @@
     "GET /orgs/{org}/failed_invitations": [
       {
         "permission": "members",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/hooks": [
+      {
+        "permission": "organization_hooks",
         "access": "read",
         "additionalPermissions": false
       }
@@ -718,6 +739,13 @@
         "additionalPermissions": false
       }
     ],
+    "GET /repos/{owner}/{repo}/hooks": [
+      {
+        "permission": "repository_hooks",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /repos/{owner}/{repo}/immutable-releases": [
       {
         "permission": "administration",
@@ -831,6 +859,20 @@
         "additionalPermissions": false
       }
     ],
+    "PATCH /orgs/{org}/hooks/{hook_id}": [
+      {
+        "permission": "organization_hooks",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /orgs/{org}/hooks/{hook_id}/config": [
+      {
+        "permission": "organization_hooks",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PATCH /orgs/{org}/properties/values": [
       {
         "permission": "organization_custom_properties",
@@ -869,6 +911,20 @@
     "PATCH /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}": [
       {
         "permission": "environments",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /repos/{owner}/{repo}/hooks/{hook_id}": [
+      {
+        "permission": "repository_hooks",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /repos/{owner}/{repo}/hooks/{hook_id}/config": [
+      {
+        "permission": "repository_hooks",
         "access": "write",
         "additionalPermissions": false
       }
@@ -928,6 +984,13 @@
     "POST /orgs/{org}/actions/variables": [
       {
         "permission": "organization_actions_variables",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /orgs/{org}/hooks": [
+      {
+        "permission": "organization_hooks",
         "access": "write",
         "additionalPermissions": false
       }
@@ -1005,6 +1068,13 @@
         "permission": "workflows",
         "access": "write",
         "additionalPermissions": true
+      }
+    ],
+    "POST /repos/{owner}/{repo}/hooks": [
+      {
+        "permission": "repository_hooks",
+        "access": "write",
+        "additionalPermissions": false
       }
     ],
     "POST /repos/{owner}/{repo}/labels": [

@@ -14,6 +14,9 @@ import type { OwnerScope, PolicySet, RulesetPolicy } from '../types/index.js';
 /** The form two spellings of one entry share. */
 type Comparison = (value: string) => string;
 
+/** URLs of webhooks, two spellings of which can be one. */
+const address: Comparison = (value) => new URL(value).href;
+
 /** Branches, paths, titles and ruleset names, which are matched as written. */
 const exact: Comparison = (value) => value;
 
@@ -63,6 +66,11 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
 
   const policySet = (policy: PolicySet | null | undefined, path: string): void => {
     if (!policy) return;
+    refuse(
+      policy.webhooks?.map((webhook) => webhook.url),
+      `${path}.webhooks`,
+      address,
+    );
     refuse(
       policy.labels?.map((label) => label.name),
       `${path}.labels`,
@@ -132,6 +140,11 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
     policySet(policy, `repos.${name}`);
 
   rulesets(scope.organization?.rulesets, 'organization.rulesets');
+  refuse(
+    scope.organization?.webhooks?.map((webhook) => webhook.url),
+    'organization.webhooks',
+    address,
+  );
   const actions = scope.organization?.actions;
   const at = 'organization.actions';
   refuse(actions?.repositories ?? undefined, `${at}.repositories`);

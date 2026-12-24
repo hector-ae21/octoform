@@ -74,7 +74,8 @@ function sample(shape: ValueShape, tag: string, key = '', references = false): u
       if (shape.values) return shape.values[tag === 'over' ? 1 : 0] ?? shape.values[0];
       return tag;
     case 'any':
-      return tag;
+      /** A value that refuses a text, as a secret does, takes a removal. */
+      return shape.problem?.(tag) ? { mode: 'absent' } : tag;
     case 'value-or-object':
       return sampleObject(shape.of(), tag, references);
     case 'scalar-list':
@@ -92,11 +93,20 @@ function sample(shape: ValueShape, tag: string, key = '', references = false): u
 }
 
 function sampleObject(shape: ObjectShape, tag: string, references: boolean): Mapping {
-  return Object.fromEntries(
+  const sampled: Mapping = Object.fromEntries(
     Object.entries(shape.fields)
       .filter(([key]) => references || key !== 'policies')
       .map(([key, field]) => [key, sample(field.shape, tag, key, references)]),
   );
+  /** A webhook is named by URLs, which a bare tag is not. */
+  return shape.name === 'WebhookPolicy'
+    ? {
+        ...sampled,
+        url: `https://${tag}.example.com/`,
+        rename_from: [`https://${tag}.example.org/`],
+        mode: 'present',
+      }
+    : sampled;
 }
 
 /** Drop every `policies` list, which loading consumes. */

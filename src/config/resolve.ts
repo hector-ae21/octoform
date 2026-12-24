@@ -158,7 +158,7 @@ function refuseOtherThanConfiguration(written: string, path: string, importer: s
  * neither is let through for a file that declares secrets.
  */
 function parseYaml(raw: string, path: string): unknown {
-  const guarded = /\bsecrets\b/.test(raw);
+  const guarded = /\bsecrets?\b/.test(raw);
   try {
     return parse(raw, guarded ? { logLevel: 'error' } : {});
   } catch (error) {
@@ -214,11 +214,18 @@ function validateObject(value: unknown, shape: ObjectShape, file: string, path: 
     if (child === null || child === undefined) continue;
     validateValue(child, field.shape, file, path ? `${path}.${key}` : key);
   }
+  refuseProblem(shape.problem?.(value), file, path);
+}
+
+function refuseProblem(problem: string | undefined, file: string, path: string): void {
+  if (problem === undefined) return;
+  throw new ConfigError(`${external(file)}: ${describe(path)} ${external(problem)}.`);
 }
 
 function validateValue(value: unknown, shape: ValueShape, file: string, path: string): void {
   switch (shape.kind) {
     case 'any':
+      refuseProblem(shape.problem?.(value), file, path);
       return;
     case 'scalar':
       if (isMapping(value) || Array.isArray(value)) {

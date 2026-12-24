@@ -1,0 +1,22 @@
+{
+  "exit": 0,
+  "document": {
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
+    "command": "plan",
+    "exitCode": 0,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 0,
+        "result": {
+          "changes": [],
+          "blocked": [],
+          "errors": [],
+          "scanned": 1
+        }
+      }
+    ]
+  },
+  "stderr": ""
+}

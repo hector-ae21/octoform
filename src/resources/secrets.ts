@@ -41,7 +41,10 @@ export async function readSecrets<Held extends ExistingSecret = ExistingSecret>(
 }
 
 /** Whether a stored secret was last updated before `updated_since`. */
-export function isStale({ updated_at }: ExistingSecret, since: string | undefined): boolean {
+export function isStale(
+  { updated_at }: Pick<ExistingSecret, 'updated_at'>,
+  since: string | undefined,
+): boolean {
   const due = since === undefined ? undefined : instantOf(since);
   return due !== undefined && Date.parse(updated_at) < due;
 }

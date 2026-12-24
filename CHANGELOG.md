@@ -23,6 +23,10 @@ a zero major means. Security fixes are always a patch bump. See
 - What Dependabot may read of an organization, under `organization.dependabot`:
   `default_level`, and `repositories`, the complete list of private or internal
   repositories it may read for updates.
+- Webhooks of repositories and organizations, under `webhooks` and
+  `organization.webhooks`: creation, updates and removal of hooks identified by
+  their URL. A secret comes from an `OCTOFORM_SECRET_*` variable, and a change
+  never removes a stored one unless the policy says so.
 
 ## [0.6.0] - 2026-12-25
 

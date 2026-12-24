@@ -42,6 +42,7 @@ export interface FakeRepository {
   /** Actions secrets. An environment keeps its own under the same member. */
   secrets?: FakeSecret[];
   dependabotSecrets?: FakeSecret[];
+  hooks?: FakeHook[];
   /** Text files by path. */
   files?: Record<string, string>;
   /** Branches besides the default one. */
@@ -103,6 +104,15 @@ export interface FakeOrganizationSecret extends FakeSecret {
   repositories?: number[];
 }
 
+/** A webhook, holding its secret as it was sent so that losing it can be seen. */
+export interface FakeHook {
+  id: number;
+  active: boolean;
+  events: string[];
+  updated_at: string;
+  config: { url: string; content_type?: string; insecure_ssl?: string; secret?: string };
+}
+
 export interface FakeInvitation {
   login?: string | null;
   email?: string;
@@ -126,6 +136,9 @@ export interface FakeOwner {
   variables?: FakeVariable[];
   secrets?: FakeOrganizationSecret[];
   dependabotSecrets?: FakeOrganizationSecret[];
+  hooks?: FakeHook[];
+  /** A change of events or activity drops the secret of a webhook. */
+  dropsHookSecrets?: boolean;
   /** The default level, and the ids of the repositories Dependabot may read. */
   dependabotAccess?: {
     default_level?: string | null;
@@ -351,6 +364,84 @@ function routes(state: FakeState): Array<[string, Handler]> {
     ['actions', 'secrets'],
     ['dependabot', 'dependabotSecrets'],
   ] as const;
+  /** The secret is masked in every answer. */
+  const shown = ({ config, ...hook }: FakeHook) => ({
+    ...hook,
+    config: { ...config, ...(config.secret === undefined ? {} : { secret: '********' }) },
+  });
+  const now = (): string => new Date(Date.now()).toISOString().replace(/\.\d+Z$/, 'Z');
+
+  /**
+   * The routes of one scope's webhooks. A `config` sent to the hook replaces
+   * the stored one whole, while its own route changes single properties.
+   */
+  const hookRoutes = (
+    base: string,
+    parts: number,
+    holding: (
+      match: string[],
+      answer: (held: { hooks?: FakeHook[]; dropsHookSecrets?: boolean }) => Answer,
+    ) => Answer,
+  ): Array<[string, Handler]> => {
+    const withHook = (
+      match: string[],
+      answer: (held: { dropsHookSecrets?: boolean }, hook: FakeHook, list: FakeHook[]) => Answer,
+    ): Answer =>
+      holding(match, (held) => {
+        const list = (held.hooks ??= []);
+        const found = list.find((hook) => hook.id === Number(match[parts]));
+        return found ? answer(held, found, list) : missing;
+      });
+    return [
+      [`GET ${base}/hooks`, (match) => holding(match, (held) => ok((held.hooks ?? []).map(shown)))],
+      [
+        `POST ${base}/hooks`,
+        (match, body) =>
+          holding(match, (held) => {
+            const list = (held.hooks ??= []);
+            const hook: FakeHook = {
+              id: (state.nextId += 1),
+              active: (body.active as boolean | undefined) ?? true,
+              events: (body.events as string[] | undefined) ?? ['push'],
+              updated_at: now(),
+              config: body.config as FakeHook['config'],
+            };
+            list.push(hook);
+            return { status: 201, data: shown(hook) };
+          }),
+      ],
+      [
+        `PATCH ${base}/hooks/(\\d+)`,
+        (match, body) =>
+          withHook(match, (held, hook) => {
+            if (body.config) hook.config = body.config as FakeHook['config'];
+            if (body.events) hook.events = body.events as string[];
+            if (body.active !== undefined) hook.active = body.active as boolean;
+            if (held.dropsHookSecrets) delete hook.config.secret;
+            hook.updated_at = now();
+            return ok(shown(hook));
+          }),
+      ],
+      [
+        `PATCH ${base}/hooks/(\\d+)/config`,
+        (match, body) =>
+          withHook(match, (_held, hook) => {
+            Object.assign(hook.config, body);
+            hook.updated_at = now();
+            return ok(shown(hook).config);
+          }),
+      ],
+      [
+        `DELETE ${base}/hooks/(\\d+)`,
+        (match) =>
+          withHook(match, (_held, hook, list) => {
+            list.splice(list.indexOf(hook), 1);
+            return empty;
+          }),
+      ],
+    ];
+  };
+
   const listedSecrets = (held: FakeSecret[] = []): Answer => {
     const secrets = held.map(({ name, updated_at }) => ({ name, updated_at }));
     return ok({ total_count: secrets.length, secrets });
@@ -1459,6 +1550,8 @@ function routes(state: FakeState): Array<[string, Handler]> {
           return empty;
         }),
     ],
+    ...hookRoutes(repo, 2, ([o = '', r = ''], answer) => withRepo(o, r, (held) => answer(held))),
+    ...hookRoutes(org, 1, ([o = ''], answer) => withOrg(o, answer)),
     [
       'POST /graphql',
       (_match, body) => {
