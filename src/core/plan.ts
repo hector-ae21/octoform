@@ -12,7 +12,7 @@ import {
   sameMilestone,
   samePropertyValue,
 } from './collections.js';
-import { bypassProblems, workflowProblems } from './identity.js';
+import { bypassProblems, storeContext, workflowProblems } from './identity.js';
 import type { RuleContext } from './rulesets.js';
 import {
   coversBranch,
@@ -685,7 +685,10 @@ function planRulesets(
         key,
         from: null,
         to: describeRuleset(declared, context),
-        payload: { ruleset: declared, context },
+        payload: {
+          ruleset: declared,
+          context: storeContext(declared, context.resolution, context.repository),
+        },
       });
       continue;
     }
@@ -696,7 +699,12 @@ function planRulesets(
       key,
       from: describeExistingRuleset(current, context),
       to: describeRuleset(declared, context),
-      payload: { ruleset: declared, id: current.id, existing: current, context },
+      payload: {
+        ruleset: declared,
+        id: current.id,
+        existing: current,
+        context: storeContext(declared, context.resolution, context.repository),
+      },
     });
   }
 }

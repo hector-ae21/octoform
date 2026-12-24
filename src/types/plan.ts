@@ -32,6 +32,13 @@ export interface PlanError {
 export interface PlanSelector {
   repo?: string;
   type?: string;
+  /** Limit to these repositories, by name. An empty list selects none. */
+  repos?: readonly string[];
+  /**
+   * Whether to plan the organisation itself. By default it is planned only
+   * when the run is not narrowed by `repo`, `type` or `repos`.
+   */
+  organization?: boolean;
   /** Repositories planned at once. Defaults to the documented concurrency default. */
   concurrency?: number;
 }

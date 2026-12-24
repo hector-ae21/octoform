@@ -1,6 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
-import { confirm } from './cli-prompt.js';
 import { ConfigError, loadConfig, loadConfigWithSources } from './config/resolve.js';
 import { describeNotApplicable, notApplicable } from './config/applicability.js';
 import { narrowToQualifiedRepo, parseRepoSelector, selectOwners } from './config/selectors.js';
@@ -13,7 +12,7 @@ import {
   reportInspectedConfig,
   reportInspectedMembers,
 } from './commands/inspect.js';
-import { buildPlanArtifact, readPlanArtifact, verifyPlanArtifact } from './config/plan-artifact.js';
+import { buildPlanArtifact } from './config/plan-artifact.js';
 import {
   AuthError,
   authenticatedLogin,
@@ -24,14 +23,14 @@ import {
   rateLimitWarning,
   requireScopes,
 } from './github/client.js';
-import { applyRepoChanges } from './github/apply.js';
 import { audit } from './commands/audit.js';
 import { plan, summarizePlan } from './commands/plan.js';
 import { apply } from './commands/apply.js';
+import { applyPlan } from './commands/apply-plan.js';
 import { classify } from './commands/classify.js';
 import { propertiesSync } from './commands/properties.js';
 import { convertMember, inviteMember, removeMember } from './commands/members.js';
-import { formatChange, groupByRepo, printable } from './report/format.js';
+import { printable } from './report/format.js';
 import { renderUsage } from './cli-contract.js';
 import {
   EXIT_AUTH_ERROR,
@@ -41,13 +40,7 @@ import {
   EXIT_SUCCESS,
   EXIT_USAGE_ERROR,
 } from './cli-exit-codes.js';
-import type {
-  AppliedChange,
-  OwnerScope,
-  PlanResult,
-  RepoSelector,
-  ResolvedConfig,
-} from './types/index.js';
+import type { OwnerScope, PlanResult, RepoSelector, ResolvedConfig } from './types/index.js';
 import type { Octokit } from '@octokit/rest';
 
 const USAGE = renderUsage();
@@ -197,15 +190,15 @@ export async function main(argv: string[]): Promise<number> {
     return runInspectConfigCommand(args);
   }
 
-  if (args.command === 'apply' && args.planFile) {
-    return await runApplyPlanCommand(args.planFile, args.yes);
-  }
-
   try {
+    if (args.command === 'apply' && args.planFile) return await runApplyPlan(args, args.planFile);
+
     const { config, sourceDigests } = loadConfigWithSources(args.config);
     const octokit = createClient();
     const selection = await resolveSelection(octokit, config, args);
     printScopeSummary(config, selection, args);
+    if (args.command === 'plan' || args.command === 'apply')
+      noteOrganizationLeftOut(selection, args);
     const each = async (run: (scope: OwnerScope) => Promise<CommandOutcome>): Promise<number> =>
       await forEachOwner(octokit, selection, args.strict, args.failFast, run);
     const enter = async (scopes: string[]): Promise<void> => {
@@ -238,12 +231,27 @@ export async function main(argv: string[]): Promise<number> {
             );
           }
           if (args.out) {
-            planResults.set(scope.owner, result);
             ownerIds.set(scope.owner, (await discoverOwner(octokit, scope.owner)).id);
+            planResults.set(scope.owner, result);
           }
           return { status: planExitStatus(result), summary: toRecord(summarizePlan(result)) };
         });
-        if (args.out) {
+        if (args.out && selection.owners.length > 0) {
+          const unplanned = selection.owners
+            .map((scope) => scope.owner)
+            .filter((owner) => !planResults.has(owner));
+          if (unplanned.length > 0) {
+            console.error(`No plan was saved: could not plan ${unplanned.join(', ')}.`);
+            return status;
+          }
+          const unread = [...planResults].flatMap(([owner, result]) =>
+            result.errors.map((error) => printable(`${owner}/${error.repo}`)),
+          );
+          if (unread.length > 0) {
+            console.error(
+              `The saved plan has no changes for what could not be read: ${unread.join(', ')}.`,
+            );
+          }
           const artifact = buildPlanArtifact(
             await authenticatedLogin(octokit),
             args.config,
@@ -258,7 +266,9 @@ export async function main(argv: string[]): Promise<number> {
             encoding: 'utf8',
             mode: 0o600,
           });
-          console.log(`\nSaved plan to ${args.out} (expires ${artifact.expiresAt}).`);
+          const saved = `Saved plan to ${args.out} (expires ${artifact.expiresAt}).`;
+          if (args.format === 'json') console.error(saved);
+          else console.log(`\n${saved}`);
         }
         return status;
       }
@@ -424,91 +434,25 @@ function planExitStatus(result: PlanResult): number {
 }
 
 /**
- * Apply exactly a saved plan: no re-planning, no owner selection beyond what
- * the file itself recorded. Every check in {@link verifyPlanArtifact} must
- * pass before anything is touched, and a failed check names which one.
+ * `apply --plan`: the saved file already says which owners and changes it is
+ * about, so a selector beside it is a mistake rather than something to ignore.
  */
-async function runApplyPlanCommand(planFile: string, skipConfirm: boolean): Promise<number> {
-  try {
-    const artifact = readPlanArtifact(planFile);
-    const octokit = createClient();
-
-    const ownerIds = new Map<string, number>();
-    for (const owner of artifact.owners) {
-      ownerIds.set(owner.login, (await discoverOwner(octokit, owner.login)).id);
-    }
-    const verification = verifyPlanArtifact(artifact, {
-      actor: await authenticatedLogin(octokit),
-      ownerIds,
-    });
-    if (!verification.valid) {
-      console.error(
-        `Refusing to apply ${planFile}: ${verification.detail} (${verification.reason}).`,
-      );
-      return EXIT_USAGE_ERROR;
-    }
-
-    const changeCount = artifact.owners.reduce((sum, owner) => sum + owner.changes.length, 0);
-    const blockedCount = artifact.owners.reduce((sum, owner) => sum + owner.blocked.length, 0);
-    if (changeCount === 0) {
-      console.log('Nothing to apply. The saved plan has no unblocked changes.');
-      return blockedCount > 0 ? EXIT_BLOCKED : EXIT_SUCCESS;
-    }
-
-    console.log(`${changeCount} change(s) to apply from ${planFile}:\n`);
-    for (const owner of artifact.owners) {
-      if (owner.changes.length === 0) continue;
-      console.log(`=== ${owner.login} ===`);
-      for (const [repoName, group] of groupByRepo(owner.changes)) {
-        console.log(`  ${repoName}`);
-        for (const change of group) console.log(`    ${formatChange(change)}`);
-      }
-      console.log('');
-    }
-
-    if (!skipConfirm && !(await confirm(`Apply ${changeCount} change(s)?`))) {
-      console.log('Aborted. Nothing was changed.');
-      return EXIT_CHANGES_PENDING;
-    }
-
-    console.log('');
-    let failures = 0;
-    let applied = 0;
-    for (const owner of artifact.owners) {
-      for (const [repoName, group] of groupByRepo(owner.changes)) {
-        const results: AppliedChange[] = await applyRepoChanges(
-          octokit,
-          owner.login,
-          repoName,
-          group,
-        );
-        for (const result of results) {
-          if (result.outcome === 'applied') applied++;
-          else failures++;
-          const outcome = result.outcome === 'applied' ? 'done' : `FAILED — ${result.error}`;
-          console.log(`  ${owner.login}/${repoName}  ${result.key}: ${outcome}`);
-        }
-      }
-    }
-
-    console.log('');
-    console.log(
-      failures === 0 ? 'All changes applied.' : `${failures} change(s) failed — see above.`,
+async function runApplyPlan(args: Args, planFile: string): Promise<number> {
+  const selectors = [
+    args.owners.length > 0 ? '--owner' : undefined,
+    args.repo === undefined ? undefined : '--repo',
+    args.type === undefined ? undefined : '--type',
+  ].filter(Boolean);
+  if (selectors.length > 0) {
+    throw new ConfigError(
+      `--plan cannot be combined with ${selectors.join(', ')}: a saved plan is applied as it is.`,
     );
-    console.log(`Total — applied: ${applied}, failed: ${failures}`);
-    if (failures > 0) return EXIT_FAILED;
-    return blockedCount > 0 ? EXIT_BLOCKED : EXIT_SUCCESS;
-  } catch (error) {
-    if (error instanceof AuthError) {
-      console.error(error.message);
-      return EXIT_AUTH_ERROR;
-    }
-    if (error instanceof ConfigError) {
-      console.error(error.message);
-      return EXIT_USAGE_ERROR;
-    }
-    throw error;
   }
+  return await applyPlan(planFile, {
+    yes: args.yes,
+    concurrency: args.concurrency,
+    octoformVersion: packageVersion(),
+  });
 }
 
 function runConfigCommand(args: Args): number {
@@ -674,6 +618,18 @@ function printScopeSummary(config: ResolvedConfig, selection: Selection, args: A
       (excluded.length > 0 ? ` — excluded: ${excluded.join(', ')}` : ''),
   );
   console.log('');
+}
+
+/**
+ * A run narrowed to some repositories says nothing about the organisation
+ * above them, and says so when a selected owner declares one.
+ */
+function noteOrganizationLeftOut(selection: Selection, args: Args): void {
+  if (selection.repoName === undefined && args.type === undefined) return;
+  if (!selection.owners.some((scope) => scope.organization)) return;
+  const note = 'Note: organization changes are left out of a run narrowed by --repo or --type.';
+  if (args.format === 'json') console.error(note);
+  else console.log(`${note}\n`);
 }
 
 /**

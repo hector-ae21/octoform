@@ -9,9 +9,12 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { resolve as resolvePath } from 'node:path';
 import { structuralDigest } from './digest.js';
 import { ConfigError, loadConfigWithSources } from './resolve.js';
+import { UNREADABLE } from './sentinels.js';
 import type {
+  Change,
   OwnerScope,
   PlanArtifact,
   PlanArtifactOwner,
@@ -57,7 +60,12 @@ export function buildPlanArtifact(
     if (!result || id === undefined) {
       throw new ConfigError(`Internal error: no plan result for owner "${scope.owner}".`);
     }
-    return { login: scope.owner, id, changes: result.changes, blocked: result.blocked };
+    return {
+      login: scope.owner,
+      id,
+      changes: result.changes.map(toPlainChange),
+      blocked: result.blocked.map(toPlainChange),
+    };
   });
 
   return {
@@ -66,11 +74,48 @@ export function buildPlanArtifact(
     actor,
     observedAt: now.toISOString(),
     expiresAt: new Date(now.getTime() + expiryMinutes * 60_000).toISOString(),
-    configPath,
+    configPath: resolvePath(configPath),
     configDigest: structuralDigest(selectedOwners),
     sourceDigests,
     owners,
   };
+}
+
+/**
+ * A change exactly as a saved plan holds it: plain JSON, with `from` and
+ * `to` always present and {@link UNREADABLE} spelled out.
+ *
+ * @throws ConfigError when the change holds something JSON would silently
+ *   lose, such as a `Map`, a `Set`, a function or a class instance.
+ */
+export function toPlainChange(change: Change): Change {
+  const plain = (value: unknown, path: string): unknown => {
+    if (value === UNREADABLE) return '(unreadable)';
+    if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) return value;
+    if (Array.isArray(value)) {
+      return value.map((item, index) =>
+        item === undefined ? null : plain(item, `${path}[${index}]`),
+      );
+    }
+    if (isPlainObject(value)) {
+      return Object.fromEntries(
+        Object.entries(value)
+          .filter(([, held]) => held !== undefined)
+          .map(([key, held]) => [key, plain(held, `${path}.${key}`)]),
+      );
+    }
+    throw new ConfigError(
+      `Cannot save the change "${change.id}": ${path} holds a value that JSON cannot represent.`,
+    );
+  };
+
+  return plain({ ...change, from: change.from ?? null, to: change.to ?? null }, 'change') as Change;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null) return false;
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
 }
 
 /**
@@ -92,6 +137,19 @@ export function verifyPlanArtifact(
       valid: false,
       reason: 'unsupported-schema-version',
       detail: `plan schema version ${artifact.schemaVersion} is not supported (expected ${SCHEMA_VERSION})`,
+    };
+  }
+
+  if (
+    observed.octoformVersion !== undefined &&
+    observed.octoformVersion !== artifact.octoformVersion
+  ) {
+    return {
+      valid: false,
+      reason: 'octoform-version-mismatch',
+      detail:
+        `the plan was produced by octoform ${artifact.octoformVersion}, and this is ` +
+        observed.octoformVersion,
     };
   }
 
@@ -162,9 +220,40 @@ export function readPlanArtifact(path: string): PlanArtifact {
   } catch {
     throw new ConfigError(`Cannot read plan file: ${path}`);
   }
+  let parsed: unknown;
   try {
-    return JSON.parse(raw) as PlanArtifact;
+    parsed = JSON.parse(raw);
   } catch {
     throw new ConfigError(`${path} is not valid JSON.`);
   }
+  if (!isPlanArtifact(parsed)) {
+    throw new ConfigError(`${path} is not a plan saved by 'octoform plan --out'.`);
+  }
+  return parsed;
+}
+
+/** Whether a parsed file has every part verification and apply read. */
+function isPlanArtifact(value: unknown): value is PlanArtifact {
+  const isString = (held: unknown): held is string => typeof held === 'string';
+  const isDate = (held: unknown): boolean => isString(held) && !Number.isNaN(Date.parse(held));
+  const isChange = (held: unknown): boolean =>
+    isPlainObject(held) &&
+    [held.id, held.owner, held.key].every(isString) &&
+    Array.isArray(held.prerequisites);
+  const isOwner = (held: unknown): boolean =>
+    isPlainObject(held) &&
+    isString(held.login) &&
+    typeof held.id === 'number' &&
+    [held.changes, held.blocked].every((list) => Array.isArray(list) && list.every(isChange));
+
+  return (
+    isPlainObject(value) &&
+    typeof value.schemaVersion === 'number' &&
+    [value.octoformVersion, value.actor, value.configPath, value.configDigest].every(isString) &&
+    [value.observedAt, value.expiresAt].every(isDate) &&
+    isPlainObject(value.sourceDigests) &&
+    Object.values(value.sourceDigests).every(isString) &&
+    Array.isArray(value.owners) &&
+    value.owners.every(isOwner)
+  );
 }

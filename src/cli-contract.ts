@@ -212,7 +212,7 @@ export const CLI_CONTRACT: CliContract = {
       id: 'out',
       syntax: '--out <path>',
       description:
-        'plan: also save the plan as a signed-evidence JSON file apply --plan can consume',
+        'plan: also save the plan as a JSON file apply --plan can consume; nothing is saved if an owner cannot be planned',
     },
     {
       id: 'plan',
@@ -274,7 +274,7 @@ export const CLI_CONTRACT: CliContract = {
     'config validate and config migrate never contact GitHub.',
     'By default a failed owner is reported and the rest of the selection continues; --fail-fast stops at the first one.',
     'A run against more than one owner prints a total across every owner it reached.',
-    'apply --plan verifies actor, owner identity, source and configuration digests, and expiry before applying anything; a stale or altered plan is refused, never repaired.',
+    'apply --plan verifies the octoform version, actor, owner identity, source and configuration digests, expiry and the current state on GitHub before applying anything; a stale or altered plan is refused, never repaired. It cannot be combined with --owner, --repo or --type.',
     'Exit codes are frozen for the v0 line: their meaning never changes once published here.',
     '--format json wraps output in a versioned envelope. Currently supported by plan, inspect config, inspect capabilities, and inspect members; other commands remain text-only.',
   ],

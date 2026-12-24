@@ -65,6 +65,10 @@ export async function plan(
 
   let targets = all.filter((r) => !isExcluded(scope, r.name));
   if (only?.repo) targets = targets.filter((r) => r.name === only.repo);
+  if (only?.repos) {
+    const named = new Set(only.repos);
+    targets = targets.filter((r) => named.has(r.name));
+  }
   if (only?.type)
     targets = targets.filter((r) => (scope.repos?.[r.name]?.type ?? r.type) === only.type);
   /**
@@ -74,7 +78,11 @@ export async function plan(
    */
   targets = [...targets].sort((a, b) => a.name.localeCompare(b.name));
 
-  if (targets.length === 0) {
+  const narrowed =
+    only?.repo !== undefined || only?.type !== undefined || only?.repos !== undefined;
+  const organization = (only?.organization ?? !narrowed) ? scope.organization : undefined;
+
+  if (targets.length === 0 && !organization) {
     if (!opts?.quiet) console.log('No repositories match.');
     return { changes: [], blocked: [], errors: [], scanned: 0 };
   }
@@ -84,14 +92,12 @@ export async function plan(
    * a policy asks about it: reading it otherwise would spend a request to
    * compare nothing.
    */
-  const organizationChanges = scope.organization
+  const organizationChanges = organization
     ? planOrganization(
         scope.owner,
         kind,
-        kind === 'org'
-          ? await readOrganization(octokit, scope.owner, scope.organization)
-          : undefined,
-        scope.organization,
+        kind === 'org' ? await readOrganization(octokit, scope.owner, organization) : undefined,
+        organization,
         actor,
       )
     : [];

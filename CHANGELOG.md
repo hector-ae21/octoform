@@ -28,6 +28,32 @@ a zero major means. Security fixes are always a patch bump. See
 - A key such as `constructor` is reported as unknown instead of being accepted.
 - `config migrate` moves `organization` under its owner with the other
   owner-level keys.
+- `apply --plan` applies the whole file. Organization changes and property values
+  used to be left out without a word, and repository rulesets failed, because
+  the names they rely on did not survive being saved.
+- `apply --plan` reads GitHub again before writing. When a saved change is no
+  longer what a new plan would produce, nothing is applied for any owner and the
+  run exits with `2`.
+- `apply --plan` refuses a file that names an owner the configuration does not
+  declare, or that another octoform version saved, and reports authentication
+  and API errors with their documented exit codes.
+- Every planned change ends with an outcome. One that nothing reports on counts
+  as failed instead of disappearing from the total.
+- A ruleset that names somebody whose id is unknown is failed rather than sent
+  without them.
+- `plan --out` saves nothing when an owner cannot be planned, and names the
+  repositories it could not read.
+
+### Changed
+
+- `--owner`, `--repo` and `--type` are refused together with `apply --plan`,
+  where they used to be ignored.
+- A run narrowed by `--repo` or `--type` leaves organization changes out and
+  says so. An organization is planned even when no repository matches.
+- Library: the lookup table a ruleset change carries in `payload.context` is a
+  plain object instead of a `Map`, `PlanSelector` accepts `repos` and
+  `organization`, `PlanIdentity` accepts `octoformVersion`, and a plan can be
+  rejected with `octoform-version-mismatch`.
 
 ## [0.5.0] - 2026-08-16
 

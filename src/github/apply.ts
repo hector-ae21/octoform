@@ -8,6 +8,7 @@ import { labelBody, milestoneBody } from '../core/collections.js';
 import { ORGANIZATION_FIELDS } from '../core/organization.js';
 import { batchPropertyValues } from '../core/properties.js';
 import { repositoryConditions } from '../core/organization-rulesets.js';
+import { restoreContext } from '../core/identity.js';
 import { deletePropertySchema, putPropertySchema, setPropertyValues } from './client.js';
 import type { RuleContext } from '../core/rulesets.js';
 import { rulesetBody } from '../core/rulesets.js';
@@ -23,6 +24,7 @@ import type {
   MilestonePolicy,
   OrganizationRulesetPolicy,
   RulesetPolicy,
+  StoredRuleContext,
 } from '../types/index.js';
 
 export type { AppliedChange } from '../types/index.js';
@@ -474,12 +476,18 @@ export async function applyRepoChanges(
   for (const change of changes.filter((c) => c.key.startsWith('rulesets.'))) {
     if (stopped(change)) continue;
     const payload = change.payload as
-      | { ruleset: RulesetPolicy; id?: number; existing?: ExistingRuleset; context?: RuleContext }
+      | {
+          ruleset: RulesetPolicy;
+          id?: number;
+          existing?: ExistingRuleset;
+          context?: RuleContext | StoredRuleContext;
+        }
       | undefined;
     record(
       await attempt(change, async () => {
         if (!payload) throw new Error('no ruleset to apply');
-        const body = rulesetBody(payload.ruleset, payload.existing, payload.context);
+        const context = restoreContext(payload.ruleset, payload.context);
+        const body = rulesetBody(payload.ruleset, payload.existing, context);
         const route: string =
           payload.id === undefined
             ? 'POST /repos/{owner}/{repo}/rulesets'
@@ -823,13 +831,14 @@ export async function applyOrganizationChanges(
           ruleset: OrganizationRulesetPolicy;
           id?: number;
           existing?: ExistingRuleset;
-          context: RuleContext;
+          context?: RuleContext | StoredRuleContext;
         }
       | undefined;
     record(
       await attempt(change, async () => {
         if (!payload) throw new Error('no ruleset to apply');
-        const body = rulesetBody(payload.ruleset, payload.existing, payload.context);
+        const context = restoreContext(payload.ruleset, payload.context);
+        const body = rulesetBody(payload.ruleset, payload.existing, context);
         body.conditions = {
           ...(body.conditions as Record<string, unknown>),
           ...repositoryConditions(payload.ruleset.repositories ?? {}),
