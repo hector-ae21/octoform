@@ -6,6 +6,7 @@ import { mergeByShape } from './merge.js';
 import { sourceDigest } from './digest.js';
 import { findCredentialShapedValue } from './credential-scan.js';
 import { ownerLoginProblem } from './identifier.js';
+import { duplicateProblem } from './duplicates.js';
 import { entryNamed, includesName, nameKey, sameName } from '../core/names.js';
 import type {
   Config,
@@ -436,6 +437,8 @@ function expandScope(
     ...(fields.repos ? { repos: expand(fields.repos, REPO_ENTRY, 'repos') } : {}),
   };
   validateTypeReferences(scope, path);
+  const duplicate = duplicateProblem(scope, prefix);
+  if (duplicate) throw new ConfigError(`${path}: ${duplicate}`);
   return scope;
 }
 

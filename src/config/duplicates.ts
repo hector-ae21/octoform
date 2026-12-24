@@ -1,0 +1,128 @@
+/**
+ * Finds a list that names one thing twice.
+ *
+ * Each of these lists is matched against GitHub by one field, so two entries
+ * for the same thing plan the same change twice, or ask for a state GitHub
+ * cannot hold and that every later plan would report again. A narrower layer
+ * replaces these lists instead of adding to them, so naming an entry in two
+ * layers is not a duplicate.
+ */
+
+import { nameKey } from '../core/names.js';
+import type { OwnerScope, PolicySet, RulesetPolicy } from '../types/index.js';
+
+/** The form two spellings of one entry share. */
+type Comparison = (value: string) => string;
+
+/** Branches, paths, titles and ruleset names, which are matched as written. */
+const exact: Comparison = (value) => value;
+
+/**
+ * Check every list of one resolved owner.
+ *
+ * @param scope - The owner, with its named policies already expanded.
+ * @param prefix - Where the owner is declared, such as `owners.acme.`.
+ * @returns What is wrong with the first list that repeats an entry, naming
+ *   both, or `undefined` when none does.
+ */
+export function duplicateProblem(scope: OwnerScope, prefix: string): string | undefined {
+  const problems: string[] = [];
+  const refuse = (values: readonly unknown[] | undefined, path: string, key = nameKey): void => {
+    const seen = new Map<string, string>();
+    for (const value of values ?? []) {
+      if (value === undefined || value === null) continue;
+      const written = String(value);
+      const other = seen.get(key(written));
+      if (other !== undefined) {
+        const problem =
+          other === written
+            ? `declares "${written}" twice`
+            : `declares both "${other}" and "${written}", which are one name to GitHub`;
+        problems.push(`"${prefix}${path}" ${problem}. Keep one of them.`);
+      }
+      seen.set(key(written), written);
+    }
+  };
+
+  const ruleset = (declared: RulesetPolicy, path: string): void => {
+    for (const [index, bypass] of (declared.bypass ?? []).entries()) {
+      for (const actors of ['users', 'teams', 'apps', 'roles'] as const) {
+        refuse(bypass[actors], `${path}.bypass[${index}].${actors}`);
+      }
+    }
+  };
+
+  const rulesets = (declared: readonly RulesetPolicy[] | undefined, path: string): void => {
+    refuse(
+      declared?.map((entry) => entry.name),
+      path,
+      exact,
+    );
+    for (const [index, entry] of (declared ?? []).entries()) ruleset(entry, `${path}[${index}]`);
+  };
+
+  const policySet = (policy: PolicySet | null | undefined, path: string): void => {
+    if (!policy) return;
+    refuse(
+      policy.labels?.map((label) => label.name),
+      `${path}.labels`,
+    );
+    refuse(
+      policy.milestones?.map((milestone) => milestone.title),
+      `${path}.milestones`,
+      exact,
+    );
+    refuse(
+      policy.environments?.map((environment) => environment.name),
+      `${path}.environments`,
+    );
+    for (const [index, environment] of (policy.environments ?? []).entries()) {
+      refuse(environment.reviewers, `${path}.environments[${index}].reviewers`);
+    }
+    rulesets(policy.rulesets ?? undefined, `${path}.rulesets`);
+    refuse(
+      policy.branch_protection?.map((protection) => protection.branch),
+      `${path}.branch_protection`,
+      exact,
+    );
+    for (const [index, protection] of (policy.branch_protection ?? []).entries()) {
+      for (const field of [
+        'dismissal_restrictions',
+        'bypass_pull_request_allowances',
+        'restrict_pushes',
+      ] as const) {
+        for (const actors of ['users', 'teams', 'apps'] as const) {
+          refuse(
+            protection[field]?.[actors],
+            `${path}.branch_protection[${index}].${field}.${actors}`,
+          );
+        }
+      }
+    }
+    refuse(
+      policy.files?.map((entry) => entry.path),
+      `${path}.files`,
+      exact,
+    );
+    refuse(policy.ensure_branches, `${path}.ensure_branches`, exact);
+  };
+
+  policySet(scope.defaults, 'defaults');
+  for (const [name, policy] of Object.entries(scope.types ?? {}))
+    policySet(policy, `types.${name}`);
+  for (const [name, policy] of Object.entries(scope.repos ?? {}))
+    policySet(policy, `repos.${name}`);
+
+  rulesets(scope.organization?.rulesets, 'organization.rulesets');
+  for (const [slug, team] of Object.entries(scope.organization?.teams ?? {})) {
+    for (const role of ['maintainers', 'members'] as const) {
+      refuse(team?.membership?.[role], `organization.teams.${slug}.membership.${role}`);
+    }
+  }
+  for (const [role, holders] of Object.entries(scope.organization?.roles ?? {})) {
+    for (const kind of ['users', 'teams'] as const) {
+      refuse(holders?.[kind], `organization.roles.${role}.${kind}`);
+    }
+  }
+  return problems[0];
+}

@@ -4,8 +4,11 @@ import { Octokit } from '@octokit/rest';
 import { applyResilience } from './resilience.js';
 import type { RateLimitStatus, TokenProvider } from '../types/index.js';
 
-/** The GitHub REST API version octoform is written against. */
-export const REST_API_VERSION = '2022-11-28';
+/**
+ * The GitHub REST API version octoform sends with every REST request, the one
+ * its audited API register describes.
+ */
+export const REST_API_VERSION = '2026-03-10';
 
 /** Authentication or token-scope error that can be corrected by the operator. */
 export class AuthError extends Error {}
@@ -35,7 +38,11 @@ export function createClient(token?: string | TokenProvider): Octokit {
     auth: resolved,
     userAgent: 'octoform',
     log: { debug: () => {}, info: () => {}, warn: () => {}, error: () => {} },
-    request: { headers: { 'x-github-api-version': REST_API_VERSION } },
+  });
+  octokit.hook.before('request', (options) => {
+    if (!options.url.endsWith('/graphql')) {
+      options.headers['x-github-api-version'] = REST_API_VERSION;
+    }
   });
   applyResilience(octokit);
   return octokit;
