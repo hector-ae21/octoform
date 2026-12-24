@@ -50,6 +50,21 @@ test('an authoritative block naming nobody is refused rather than emptying the t
   assert.deepEqual(membershipProblems({ authoritative: true, members: ['ana'] }, undefined), []);
 });
 
+test('an authoritative block naming nobody is reported on the membership itself', () => {
+  const changes = planned({ members: [], authoritative: true });
+
+  assert.deepEqual(
+    changes.map((change) => [change.key, change.to]),
+    [['organization.membership.platform', 'nobody']],
+  );
+  assert.match(String(changes[0]?.blocked), /would empty the team/u);
+});
+
+test('an additive block naming nobody asks for nothing', () => {
+  assert.deepEqual(planned({}), []);
+  assert.deepEqual(planned({ members: [] }, team()), []);
+});
+
 test('an authoritative block that would remove the running account is refused', () => {
   const problems = membershipProblems({ members: ['ana'], authoritative: true }, 'octoform-bot');
 
