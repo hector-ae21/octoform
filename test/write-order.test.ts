@@ -4,6 +4,8 @@
  */
 
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import type { Octokit } from '@octokit/rest';
 import { withPrerequisites } from '../src/core/dependencies.js';
@@ -61,7 +63,10 @@ const changes = (archived: boolean): Change[] => [
   change('properties.tier', 'gold', { property: 'tier', value: 'gold' }),
   change('properties.kind', 'docs', { property: 'kind', value: 'docs' }),
   change('environments.live', 'x', { environment: { name: 'live', reviewers: ['dana'] } }),
-  change('files.LICENSE', 'seed', { file: { path: 'LICENSE', from: 'package.json' } }),
+  change('files.LICENSE', 'seed', {
+    file: { path: 'LICENSE', from: 'package.json' },
+    sha256: createHash('sha256').update(readFileSync('package.json')).digest('hex'),
+  }),
 ];
 
 async function run(planned: Change[], failing?: string) {

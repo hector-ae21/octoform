@@ -5,9 +5,9 @@ import {
   authenticatedLogin,
   detectOwnerKind,
   detectRulesetCapability,
-  getRepoDetail,
   listRepos,
   readPropertyValues,
+  readRepoDetail,
 } from '../github/client.js';
 import { capability } from '../github/capabilities.js';
 import { DEFAULT_CONCURRENCY, mapWithConcurrency } from '../core/concurrency.js';
@@ -15,6 +15,7 @@ import { planRepo } from '../core/plan.js';
 import { planOrganization } from '../core/organization.js';
 import { linkToOrganization, observeResources } from '../resources/engine.js';
 import { RESOURCES } from '../resources/index.js';
+import { runningAccount } from '../resources/account.js';
 import { renderPlan } from '../report/plan.js';
 import { TEXT_IO } from '../report/io.js';
 import type {
@@ -26,6 +27,7 @@ import type {
   PlanSelector,
   PlanSummary,
   RepoState,
+  RunningAccount,
   SkippedRepository,
 } from '../types/index.js';
 
@@ -52,6 +54,7 @@ export async function plan(
    * it, and the answer cannot change while the run is in progress.
    */
   const actor = await authenticatedLogin(octokit);
+  const account = runningAccount(octokit, async () => actor);
   const all = await listRepos(octokit, scope.owner, kind);
 
   const property = scope.classify?.property;
@@ -101,7 +104,9 @@ export async function plan(
     ? planOrganization(
         scope.owner,
         kind,
-        kind === 'org' ? await readOrganization(octokit, scope.owner, organization) : undefined,
+        kind === 'org'
+          ? await readOrganization(octokit, scope.owner, organization, account)
+          : undefined,
         organization,
         actor,
       )
@@ -136,7 +141,7 @@ export async function plan(
               'resource-state',
             )
           : await detectRulesetCapability(octokit, scope.owner, repo.name, repo.default_branch);
-      const detail = await getRepoDetail(octokit, scope.owner, repo, policy);
+      const detail = await readRepoDetail(octokit, scope.owner, repo, policy, account);
       return {
         repo: repo.name,
         changes: planRepo(scope.owner, detail, policy, {
@@ -181,8 +186,10 @@ async function readOrganization(
   octokit: Octokit,
   owner: string,
   policy: OrganizationPolicy,
+  account: RunningAccount,
 ): Promise<OrganizationState> {
-  return (await observeResources(RESOURCES, 'organization', policy, { octokit, owner })) ?? {};
+  const context = { octokit, owner, account };
+  return (await observeResources(RESOURCES, 'organization', policy, context)) ?? {};
 }
 
 /**

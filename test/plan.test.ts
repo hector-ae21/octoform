@@ -380,10 +380,16 @@ test('a missing file is planned, carrying the local source to copy', () => {
     from: '/presets/dependabot.yml',
     mode: 'create-if-missing' as const,
   };
-  const state = repo({ structure: { files: { '.github/dependabot.yml': false } } });
+  const seed = { size: 3, sha256: 'a'.repeat(64) };
+  const state = repo({
+    structure: {
+      files: { '.github/dependabot.yml': false },
+      seedFiles: { '/presets/dependabot.yml': seed },
+    },
+  });
   const changes = planned(state, { files: [file] }, OPTIONS);
   assert.equal(changes.length, 1);
-  assert.deepEqual(changes[0]?.payload, { file });
+  assert.deepEqual(changes[0]?.payload, { file, ...seed });
 });
 
 /**

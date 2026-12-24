@@ -42,6 +42,8 @@ export interface FakeRepository {
   files?: Record<string, string>;
   /** Branches besides the default one. */
   branches?: string[];
+  /** Branches GitHub refuses to create. */
+  refusedBranches?: string[];
   /** Classic protection by branch, in the shape GitHub answers with. */
   protection?: Record<string, Record<string, unknown>>;
   /** Direct collaborators and the role each holds. */
@@ -72,6 +74,10 @@ export interface FakeOwner {
   roles: Array<{ id: number; name: string; users: string[]; teams: string[] }>;
   /** Logins a collaborator grant invites instead of adding. */
   outsiders?: string[];
+  /** Logins of the organization owners. */
+  admins?: string[];
+  /** Custom repository roles that give admin access. */
+  adminRoles?: string[];
 }
 
 export interface FakeState {
@@ -172,6 +178,49 @@ function routes(state: FakeState): Array<[string, Handler]> {
   const userId = (login: string): number => named(state.users, login) ?? 500;
   const loginOf = (id: unknown): string =>
     Object.entries(state.users ?? {}).find(([, held]) => held === id)?.[0] ?? String(id);
+  /** A team and every team under it. */
+  const subtree = (held: FakeOwner, slug: string): string[] => {
+    const found = [slug];
+    for (const parent of found) {
+      for (const [child, entry] of Object.entries(held.teams)) {
+        if (entry.parent === parent && !found.includes(child)) found.push(child);
+      }
+    }
+    return found;
+  };
+  /** The role somebody has on a team, members of its child teams included. */
+  const roleOnTeam = (held: FakeOwner, slug: string, login: string): string | undefined => {
+    const held_role = subtree(held, slug)
+      .map((name) => named(teamOf(held, name)?.members, login))
+      .find((entry) => entry !== undefined);
+    if (held_role === undefined) return undefined;
+    return includes(held.admins ?? [], login) ? 'maintainer' : held_role;
+  };
+  const includes = (list: string[], name: string): boolean =>
+    without(list, name).length !== list.length;
+  const roleUsers = (held: FakeOwner, id: string): unknown[] => {
+    const found = role(held, id);
+    const direct = found?.users ?? [];
+    const inherited = (found?.teams ?? []).flatMap((slug) =>
+      subtree(held, slug).flatMap((name) => Object.keys(teamOf(held, name)?.members ?? {})),
+    );
+    return [...new Set([...direct, ...inherited])].map((login) => ({
+      login,
+      assignment: !includes(direct, login)
+        ? 'indirect'
+        : includes(inherited, login)
+          ? 'mixed'
+          : 'direct',
+    }));
+  };
+  const roleTeams = (held: FakeOwner, id: string): unknown[] => {
+    const direct = role(held, id)?.teams ?? [];
+    const all = direct.flatMap((slug) => subtree(held, slug));
+    return [...new Set(all)].map((slug) => ({
+      slug,
+      assignment: includes(direct, slug) ? 'direct' : 'indirect',
+    }));
+  };
   const slugOf = (name: string): string => name.toLowerCase().replace(/[^\w.-]+/g, '-');
   const without = (list: string[], name: string): string[] =>
     list.filter((entry) => entry.toLowerCase() !== name.toLowerCase());
@@ -274,7 +323,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
     value: string,
     answer: (at: number) => Answer,
   ): Answer => {
-    const at = list.findIndex((entry) => String(entry[key]) === value);
+    const at = list.findIndex((entry) => sameLabel(entry[key], value));
     return at < 0 ? missing : answer(at);
   };
   const values = (properties: Record<string, unknown>, sent: unknown): void => {
@@ -368,6 +417,8 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `PUT ${repo}/contents/(.+)`,
       ([o = '', r = '', path = ''], body) =>
         withRepo(o, r, (held) => {
+          const branch = body.branch === undefined ? undefined : String(body.branch);
+          if (branch !== undefined && !hasBranch(o, r, held, branch)) return missing;
           (held.files ??= {})[path] = Buffer.from(String(body.content), 'base64').toString();
           return ok();
         }),
@@ -386,7 +437,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
         withRepo(o, r, (held) => {
           const stored = { name, ...body };
           const list = (held.environments ??= []);
-          const at = list.findIndex((entry) => entry.name === name);
+          const at = list.findIndex((entry) => sameLabel(entry.name, name));
           if (at < 0) list.push(stored);
           else list[at] = stored;
           return ok(stored);
@@ -416,7 +467,11 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `POST ${repo}/git/refs`,
       ([o = '', r = ''], body) =>
         withRepo(o, r, (held) => {
-          (held.branches ??= []).push(String(body.ref).replace('refs/heads/', ''));
+          const branch = String(body.ref).replace('refs/heads/', '');
+          if (held.refusedBranches?.includes(branch)) {
+            return { status: 422, data: { message: 'Validation Failed' } };
+          }
+          (held.branches ??= []).push(branch);
           return ok();
         }),
     ],
@@ -435,6 +490,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `PUT ${repo}/branches/([^/]+)/protection`,
       ([o = '', r = '', branch = ''], body) =>
         withRepo(o, r, (held) => {
+          if (!hasBranch(o, r, held, branch)) return missing;
           const signatures = held.protection?.[branch]?.required_signatures;
           (held.protection ??= {})[branch] = {
             ...protection(body),
@@ -523,7 +579,15 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `GET ${repo}/teams`,
       ([o = '', r = '']) =>
         withRepo(o, r, (held) =>
-          ok(Object.entries(held.teams ?? {}).map(([slug, permission]) => ({ slug, permission }))),
+          ok(
+            Object.entries(held.teams ?? {}).map(([slug, permission]) => ({
+              slug,
+              permission,
+              permissions: {
+                admin: permission === 'admin' || !!owner(o)?.adminRoles?.includes(permission),
+              },
+            })),
+          ),
         ),
     ],
     [
@@ -619,7 +683,30 @@ function routes(state: FakeState): Array<[string, Handler]> {
           ),
         ),
     ],
-    [`GET ${org}/members`, ([o = '']) => withOrg(o, () => ok([]))],
+    [
+      `GET ${org}/members`,
+      ([o = ''], _body, query) =>
+        withOrg(o, (held) =>
+          ok(query.get('role') === 'admin' ? (held.admins ?? []).map((login) => ({ login })) : []),
+        ),
+    ],
+    [
+      `GET ${org}/memberships/([^/]+)`,
+      ([o = '', login = '']) =>
+        withOrg(o, (held) => {
+          if (includes(held.admins ?? [], login)) return ok({ state: 'active', role: 'admin' });
+          const joined = Object.values(held.teams).some((entry) => named(entry.members, login));
+          return joined ? ok({ state: 'active', role: 'member' }) : missing;
+        }),
+    ],
+    [
+      `GET ${org}/teams/([^/]+)/memberships/([^/]+)`,
+      ([o = '', slug = '', login = '']) =>
+        withOrg(o, (held) => {
+          const found = roleOnTeam(held, slug, login);
+          return found === undefined ? missing : ok({ state: 'active', role: found });
+        }),
+    ],
     [`GET ${org}/outside_collaborators`, () => ok([])],
     [`GET ${org}/invitations`, () => ok([])],
     [`GET ${org}/failed_invitations`, () => ok([])],
@@ -867,7 +954,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `DELETE ${org}/teams/([^/]+)`,
       ([o = '', slug = '']) =>
         withOrg(o, (held) => {
-          drop(held.teams, slug);
+          for (const name of subtree(held, slug)) drop(held.teams, name);
           return empty;
         }),
     ],
@@ -915,13 +1002,11 @@ function routes(state: FakeState): Array<[string, Handler]> {
     ],
     [
       `GET ${org}/organization-roles/(\\d+)/users`,
-      ([o = '', id = '']) =>
-        withOrg(o, (held) => ok((role(held, id)?.users ?? []).map((login) => ({ login })))),
+      ([o = '', id = '']) => withOrg(o, (held) => ok(roleUsers(held, id))),
     ],
     [
       `GET ${org}/organization-roles/(\\d+)/teams`,
-      ([o = '', id = '']) =>
-        withOrg(o, (held) => ok((role(held, id)?.teams ?? []).map((slug) => ({ slug })))),
+      ([o = '', id = '']) => withOrg(o, (held) => ok(roleTeams(held, id))),
     ],
     [
       `(PUT|DELETE) ${org}/organization-roles/(users|teams)/([^/]+)/(\\d+)`,
@@ -998,6 +1083,11 @@ function actionsSetting(
   }
   (repo.actions ??= {})[path] = { ...body, ...kept };
   return path === 'oidc/customization/sub' ? { status: 201, data: {} } : empty;
+}
+
+/** Whether GitHub would treat two names of environments or labels as one. */
+function sameLabel(held: unknown, name: string): boolean {
+  return String(held).toLowerCase() === name.toLowerCase();
 }
 
 /** The key of a record GitHub would treat as this name. */

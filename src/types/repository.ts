@@ -308,8 +308,34 @@ export interface ExistingRole {
   source: 'Organization' | 'Enterprise' | 'Predefined';
   /** Logins holding it directly, absent when they could not be read. */
   users?: string[];
-  /** Team slugs holding it, absent when they could not be read. */
+  /** Team slugs holding it directly, absent when they could not be read. */
   teams?: string[];
+  /** Logins holding it only through a team. */
+  indirect?: string[];
+  /**
+   * Whether the running account is a member of each team in `teams`, gathered
+   * only when a planned change could take the role from it. A team that is
+   * absent could not be read.
+   */
+  actorTeams?: Record<string, boolean>;
+  /**
+   * Whether the running account owns the organization, gathered only when a
+   * planned change would otherwise be refused.
+   */
+  actorOwner?: boolean;
+}
+
+/**
+ * Whether the running account keeps its admin access to a repository without a
+ * team: `needed` when it would not, `spare` when it would, `unread` when that
+ * could not be told.
+ */
+export type TeamReach = 'needed' | 'spare' | 'unread';
+
+/** What a seed file holds: its size in bytes and the SHA-256 of them. */
+export interface SeedFile {
+  size: number;
+  sha256: string;
 }
 
 /**
@@ -335,6 +361,11 @@ export interface OrganizationState {
    * reported as the failure it is instead of being retried.
    */
   teams?: Record<string, ExistingTeam>;
+  /**
+   * Logins of the organization owners, gathered only when a declared member is
+   * reported as a maintainer.
+   */
+  owners?: string[];
   /** Organization roles, by name, with who holds each one. */
   roles?: Record<string, ExistingRole>;
   /** The names a ruleset has to send as numbers, already looked up. */
@@ -397,6 +428,11 @@ export interface RepoStructure {
   invitations?: Record<string, ExistingInvitation>;
   /** Teams granted access to this repository, with the level each one holds. */
   teamAccess?: Record<string, string | typeof UNREADABLE>;
+  /**
+   * What the running account would lose with each team, by slug, for the teams
+   * a policy removes or lowers from admin.
+   */
+  teamReach?: Record<string, TeamReach>;
   /** Every label the repository has, by name. */
   labels?: Record<string, ExistingLabel>;
   /**
@@ -414,6 +450,11 @@ export interface RepoStructure {
   propertyValues?: Record<string, string | string[]>;
   /** Existence state by path for the paths named by a `files` policy. */
   files?: Record<string, boolean>;
+  /**
+   * The local files that would be seeded, by the path they are read from. A
+   * file that could not be read is absent.
+   */
+  seedFiles?: Record<string, SeedFile>;
   /** Existence state by branch for the branches named by `ensure_branches`. */
   branches?: Record<string, boolean>;
   /**

@@ -3,9 +3,12 @@
 import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { matchByName } from '../../core/collections.js';
-import { entryNamed, findName, includesName, nameKey } from '../../core/names.js';
+import { entryNamed, findName, includesName, nameKey, sameName } from '../../core/names.js';
+import { roleReach } from '../roles/model.js';
 import {
   declaredMembership,
+  deletedTeams,
+  descendantTeams,
   describeTeam,
   membershipProblems,
   sameTeam,
@@ -14,6 +17,7 @@ import {
 } from './model.js';
 import type { Draft } from '../drafts.js';
 import type {
+  ExistingRole,
   ExistingTeam,
   OrganizationPolicy,
   OwnerKind,
@@ -21,6 +25,48 @@ import type {
   TeamMembership,
   TeamPolicy,
 } from '../../types/index.js';
+
+/** What the run knows about who it is and what teams give. */
+interface TeamContext {
+  actor: string | undefined;
+  /** Logins of the organization owners, when they were asked for and read. */
+  owners?: string[];
+  roles?: Record<string, ExistingRole>;
+}
+
+/** Why deleting a team is refused, when the running account may depend on it for a role. */
+function deletionProblem(
+  team: string,
+  existing: Record<string, ExistingTeam>,
+  deleted: readonly string[],
+  { actor, roles }: TeamContext,
+): string | undefined {
+  if (actor === undefined) return undefined;
+  const lost = [team, ...descendantTeams(existing, team)];
+  for (const [name, role] of Object.entries(roles ?? {})) {
+    const reach = roleReach(role, actor, lost, deleted);
+    if (reach === 'needed') {
+      return `the account this run is authenticated as holds the organization role "${name}" only through teams, this one among them, so deleting it could be the last change that account can make`;
+    }
+    if (reach === 'unread') {
+      return `could not read whether the account this run is authenticated as depends on this team for the organization role "${name}", so it is not deleted`;
+    }
+  }
+  return undefined;
+}
+
+/** What GitHub deletes along with a team, when some of it was never declared. */
+function childWarning(
+  team: string,
+  existing: Record<string, ExistingTeam>,
+  declared: ReadonlyMap<string, TeamPolicy>,
+): string | undefined {
+  const named = [...declared].flatMap(([slug, entry]) => [slug, ...(entry.rename_from ?? [])]);
+  const children = descendantTeams(existing, team);
+  return children.every((child) => includesName(named, child))
+    ? undefined
+    : `GitHub deletes its child teams with it: ${children.join(', ')}`;
+}
 
 /**
  * Teams, which are the first thing octoform plans that refers to another thing
@@ -36,9 +82,11 @@ export function planTeams(
   ownerKind: OwnerKind,
   existing: Record<string, ExistingTeam> | undefined,
   policy: OrganizationPolicy,
-  actor: string | undefined,
+  context: TeamContext,
   draft: Draft,
 ): void {
+  const { actor } = context;
+  const deleted = deletedTeams(policy.teams ?? {}, existing);
   const declared = new Map<string, TeamPolicy>();
   for (const [slug, team] of Object.entries(policy.teams ?? {})) {
     if (isManaged(team)) declared.set(slug, team as TeamPolicy);
@@ -63,7 +111,14 @@ export function planTeams(
 
     const wrong = problems.get(slug);
     if (wrong && wrong.length > 0) {
-      draft(key, null, shown, { blocked: wrong.join('; ') });
+      /** A team that may exist already is not a creation, whatever else is wrong. */
+      const exists =
+        existing === undefined ||
+        matchByName(byName, nameKey(slug), team.rename_from?.map(nameKey)) !== undefined;
+      draft(key, null, shown, {
+        blocked: wrong.join('; '),
+        ...(exists && ownerKind === 'org' ? { operation: 'update' as const } : {}),
+      });
       continue;
     }
 
@@ -79,10 +134,14 @@ export function planTeams(
 
     if (team.mode === 'absent') {
       if (!found) continue;
+      const blocked = deletionProblem(found.entry.slug, existing, deleted, context);
+      const warning = childWarning(found.entry.slug, existing, declared);
       draft(key, describeTeam(found.entry.slug, found.entry), null, {
         operation: 'delete',
         risk: 'destructive',
         payload: { team: found.entry.slug, remove: true },
+        ...(blocked === undefined ? {} : { blocked }),
+        ...(warning === undefined ? {} : { warning }),
       });
       continue;
     }
@@ -102,13 +161,13 @@ export function planTeams(
       });
       /** Nobody is on a team that does not exist yet, so everyone is an addition. */
       if (team.membership) {
-        planMembership(owner, slug, undefined, team.membership, actor, [key], draft);
+        planMembership(owner, slug, undefined, team.membership, context, [key], draft);
       }
       continue;
     }
 
     if (team.membership) {
-      planMembership(owner, found.entry.slug, found.entry, team.membership, actor, [], draft);
+      planMembership(owner, found.entry.slug, found.entry, team.membership, context, [], draft);
     }
 
     if (sameTeam(found.entry, slug, team)) continue;
@@ -138,7 +197,7 @@ function planMembership(
   slug: string,
   team: ExistingTeam | undefined,
   declared: TeamMembership,
-  actor: string | undefined,
+  { actor, owners }: TeamContext,
   waitingForTeam: string[],
   draft: Draft,
 ): void {
@@ -183,13 +242,27 @@ function planMembership(
     const invited = pending?.[1];
 
     if (current === role || (current === undefined && invited === role)) continue;
+    /** GitHub reports an organization owner as a maintainer whatever is asked. */
+    const maintains = (current ?? invited) === 'maintainer';
+    if (role === 'member' && maintains && includesName(owners ?? [], login)) continue;
+
+    const demotesActor =
+      actor !== undefined &&
+      sameName(actor, login) &&
+      current === 'maintainer' &&
+      role === 'member';
+    const blocked = demotesActor
+      ? `it would demote "${actor}", the account this run is authenticated as, from maintainer, which could be the last change that account can make to this team`
+      : unguarded && current === 'maintainer'
+        ? unknownActor
+        : undefined;
 
     draft(key(login), current ?? (invited === undefined ? null : `${invited} (invited)`), role, {
       operation: current === undefined && invited === undefined ? 'attach' : 'update',
       risk: role === 'maintainer' && current !== 'maintainer' ? 'sensitive' : 'normal',
       waitsFor: waitingForTeam,
       payload: { team: slug, login, role },
-      ...(unguarded && current === 'maintainer' ? { blocked: unknownActor } : {}),
+      ...(blocked === undefined ? {} : { blocked }),
     });
   }
 

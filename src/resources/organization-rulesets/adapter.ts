@@ -41,7 +41,13 @@ export const organizationRulesets: ResourceAdapter<
   keys: ['organization.rulesets.'],
   /** A ruleset can select repositories by a property the same run defines. */
   after: ['property_definitions'],
-  requires: [],
+  requires: [
+    {
+      dependent: 'organization.rulesets.',
+      requires: 'organization.properties.',
+      because: 'it selects repositories by a property that was not changed',
+    },
+  ],
 
   declared: (policy) => (policy.rulesets?.length ? policy.rulesets : undefined),
 

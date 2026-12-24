@@ -89,7 +89,9 @@
               "owner": "solo",
               "operation": "attach",
               "risk": "sensitive",
-              "prerequisites": []
+              "prerequisites": [
+                "solo#organization.teams.core"
+              ]
             },
             {
               "repo": "tool",
@@ -101,7 +103,9 @@
               "owner": "solo",
               "operation": "create",
               "risk": "sensitive",
-              "prerequisites": []
+              "prerequisites": [
+                "solo#organization.properties.kind"
+              ]
             },
             {
               "repo": "tool",

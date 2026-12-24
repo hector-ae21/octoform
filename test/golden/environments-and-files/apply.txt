@@ -6,7 +6,7 @@ Risk: 1 normal, 2 sensitive, 0 destructive.
   alpha
     [sensitive] environments.production: no required reviewers -> reviewers: dana
     [sensitive] environments.staging: (unset) -> no required reviewers
-    files.LICENSE: (unset) -> seed from <dir>/seed.txt
+    files.LICENSE: (unset) -> seed from <dir>/seed.txt (7 bytes, sha256 9fea0147f50e)
 
 
   alpha  environments.production: done

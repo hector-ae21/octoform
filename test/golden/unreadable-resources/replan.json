@@ -160,7 +160,9 @@
               "owner": "acme",
               "operation": "update",
               "risk": "sensitive",
-              "prerequisites": []
+              "prerequisites": [
+                "acme#organization.properties.kind"
+              ]
             },
             {
               "repo": "alpha",

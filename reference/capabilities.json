@@ -629,9 +629,11 @@
         "organization"
       ],
       "readRoutes": [
+        "GET /orgs/{org}/memberships/{username}",
         "GET /orgs/{org}/organization-roles",
         "GET /orgs/{org}/organization-roles/{role_id}/teams",
-        "GET /orgs/{org}/organization-roles/{role_id}/users"
+        "GET /orgs/{org}/organization-roles/{role_id}/users",
+        "GET /orgs/{org}/teams/{team_slug}/memberships/{username}"
       ],
       "writeRoutes": [
         "DELETE /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}",
@@ -655,7 +657,9 @@
         "The role listing is what turns a declared name into the id the assignment endpoints take, which repository roles in a ruleset bypass have no equivalent of.",
         "Granting and revoking are both sensitive: an organization role carries permissions across every repository the organization owns.",
         "Additive unless the block says authoritative, with the same two guards team membership uses.",
-        "A team granted a role waits for a team the same run is creating."
+        "A team granted a role waits for a team the same run is creating.",
+        "Only a role held directly counts as held; one held through a team is neither revoked from the person nor taken as the grant a declared user asks for.",
+        "A role the running account holds only through teams is not revoked from the last of them that gives it, unless it owns the organization."
       ]
     },
     {
@@ -735,7 +739,8 @@
         "A team is declared under the slug GitHub addresses it by; a rename says which slug it currently has, the way a label does.",
         "A child team waits for a parent the same run is creating, and is blocked when that creation fails.",
         "A team with a parent, or with children, cannot be secret; declaring it so is refused.",
-        "Deleting a team is destructive: GitHub deletes its child teams with it, so a parent whose children the file declares is refused.",
+        "Deleting a team is destructive: GitHub deletes its child teams with it, so a parent whose children the file declares is refused, and the children the file does not declare are named in a warning.",
+        "A team that alone gives the running account a declared organization role is not deleted. Repository access lost with a deleted team is not checked.",
         "The permission field is not modeled: GitHub documents it as closing down.",
         "The listing is what the token can see, so a secret team it cannot see reads as absent."
       ]
@@ -1595,6 +1600,7 @@
         "organization"
       ],
       "readRoutes": [
+        "GET /orgs/{org}/members",
         "GET /orgs/{org}/teams/{team_slug}/invitations",
         "GET /orgs/{org}/teams/{team_slug}/members",
         "GET /orgs/{org}/teams/{team_slug}/memberships/{username}"
@@ -1616,6 +1622,8 @@
         "Additive unless the block says authoritative: nobody is removed for not appearing in a file.",
         "An authoritative block that names nobody is refused, because emptying a team is not something a blank section should say.",
         "An authoritative block that would remove the account the run is authenticated as is refused.",
+        "The account the run is authenticated as is not demoted from maintainer.",
+        "GitHub reports organization owners as maintainers, so an owner declared as a member is satisfied.",
         "A pending invitation counts as somebody already asked, so nobody is invited twice.",
         "The team role of a pending invitation is asked for per person: the role on the invitation listing is the organization invitation role, not the team one.",
         "An invitation sent to an email address has no login and is skipped, since nothing in the file can name it.",
@@ -1638,6 +1646,9 @@
         "organization"
       ],
       "readRoutes": [
+        "GET /orgs/{org}/memberships/{username}",
+        "GET /orgs/{org}/teams/{team_slug}/memberships/{username}",
+        "GET /repos/{owner}/{repo}/collaborators",
         "GET /repos/{owner}/{repo}/teams"
       ],
       "writeRoutes": [
@@ -1655,7 +1666,9 @@
       ],
       "limitations": [
         "Blocked on a personal repository, which has no teams.",
-        "A team the policy does not name keeps whatever access it has; revoking is spelled none."
+        "A team the policy does not name keeps whatever access it has; revoking is spelled none.",
+        "A team with admin access is not removed or lowered when the account the run is authenticated as is on it, is on no other team that keeps admin, does not own the organization and has no direct admin, or when that cannot be read.",
+        "A grant to a team the same run creates or renames waits for it."
       ]
     },
     {

@@ -16,7 +16,7 @@
   },
   "summary": {
     "total": 1428,
-    "implemented": 118,
+    "implemented": 119,
     "deprecated": 48,
     "byTransport": {
       "graphql": 288,
@@ -31,22 +31,22 @@
     },
     "byStatus": {
       "excluded": 12,
-      "implemented": 118,
-      "not-planned": 1131,
+      "implemented": 119,
+      "not-planned": 1130,
       "planned": 167
     },
     "byTarget": {
       "0.3.1": 37,
       "0.5.0": 57,
-      "0.6.0": 67,
+      "0.6.0": 68,
       "0.7.0": 55,
       "0.8.0": 69,
-      "none": 1143
+      "none": 1142
     },
     "byImplementedIn": {
       "0.3.1": 37,
       "0.5.0": 57,
-      "0.6.0": 24
+      "0.6.0": 25
     }
   },
   "operations": [
@@ -4378,10 +4378,10 @@
       "tag": "orgs",
       "summary": "Get organization membership for a user",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.6.0",
+      "status": "implemented-v0.6.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/orgs/members#get-organization-membership-for-a-user"

@@ -30,6 +30,20 @@ export async function readTeams(
   }
 }
 
+/** The logins of the organization owners, or nothing when they could not be read. */
+export async function readOwners(octokit: Octokit, org: string): Promise<string[] | undefined> {
+  try {
+    const pages = await octokit.paginate('GET /orgs/{org}/members', {
+      org,
+      role: 'admin',
+      per_page: 100,
+    });
+    return (pages as Array<{ login?: string }>).flatMap((entry) => entry.login || []);
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Who is on a team, with the people who have answered kept apart from the
  * people who have only been asked.

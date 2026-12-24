@@ -54,7 +54,7 @@ function planEnvironments(
       continue;
     }
 
-    const current = existing.find((e) => e.name === declared.name);
+    const current = existing.find((e) => sameName(e.name, declared.name));
     if (!current) {
       changes.push({
         key,
@@ -84,7 +84,8 @@ function planEnvironments(
     );
     if (sameNames(reviewers, wanted)) continue;
 
-    const environment = declared.reviewers ? { ...declared, reviewers: wanted } : declared;
+    const named = { ...declared, name: current.name };
+    const environment = declared.reviewers ? { ...named, reviewers: wanted } : named;
     const update = {
       key,
       from: describeExistingEnvironment(reviewers),

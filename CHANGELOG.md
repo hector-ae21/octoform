@@ -106,6 +106,20 @@ string.
 - A plan lists the changes of a repository in the order they are applied:
   environments, access, labels, milestones and properties now come before
   branch protection and rulesets. The changes themselves are the same.
+- A planned seed file shows its size and SHA-256, and the change carries both.
+  A saved plan whose seed file changed afterwards is refused, and `apply` does
+  not write a file that differs from the planned one.
+- A change that waits for an organization creation the plan blocked, such as a
+  property value whose definition cannot be created, is blocked too.
+- Removing a team with admin access to a repository, or lowering it, is blocked
+  when the account the run is authenticated as has admin only through it, when
+  that cannot be read, or when the account is unknown. Organization role
+  revocations and team deletions that would take the account's own role are
+  blocked unless it owns the organization, and so is demoting it from
+  maintainer.
+- Library callers that build a repository's `structure` by hand have to give
+  `seedFiles` for each file to seed and, for `planRepo` with a team losing
+  admin, `teamReach`. Without them those changes are blocked.
 - The GitHub API register tells planned work from work nobody promised. An
   operation is `planned` only with a release still to come, `not-planned` with
   no target and a reason otherwise, or `excluded`. It used to report reads,
@@ -139,6 +153,20 @@ string.
 - The help of `inspect config` no longer says that secrets are redacted.
   Credential-shaped values are refused when the configuration loads.
 - The help lists `--strict` and `--fail-fast` for the commands that honor them.
+- An organization role held only through a team no longer counts as held by the
+  person. It is not planned for revocation, and a declared user is granted it.
+- An organization owner declared as a team member no longer plans a change that
+  never goes away.
+- Deleting a team warns about the child teams GitHub deletes with it that the
+  configuration does not declare.
+- Organization rulesets, property values, team grants, seed files and branch
+  protection wait for the property, team or branch the same run creates.
+  Protection of a branch listed in `ensure_branches` is planned instead of
+  blocked while the branch does not exist.
+- Environments, labels and organization roles are matched without case, as
+  GitHub does. A label that differs only in case is renamed.
+- A `merge_queue` rule declared in part converges: the other parameters keep
+  what GitHub holds, or take GitHub's defaults on a new rule.
 
 ## [0.5.2] - 2026-12-24
 

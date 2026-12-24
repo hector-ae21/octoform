@@ -5,7 +5,7 @@ exit 1
   alpha
     environments.production: no required reviewers -> reviewers: dana
     environments.staging: (unset) -> no required reviewers
-    files.LICENSE: (unset) -> seed from <dir>/seed.txt
+    files.LICENSE: (unset) -> seed from <dir>/seed.txt (7 bytes, sha256 9fea0147f50e)
 
 Nothing was changed. This command only reports.
 --- stderr

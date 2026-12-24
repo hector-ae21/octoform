@@ -14,6 +14,7 @@ import type { BranchProtectionPolicy, ChangeProposal, RepoStructure } from '../.
 export function planBranchProtection(
   declarations: readonly BranchProtectionPolicy[],
   existing: RepoStructure['branchProtection'],
+  ensured: readonly string[],
   changes: ChangeProposal[],
 ): void {
   for (const declared of declarations) {
@@ -28,7 +29,8 @@ export function planBranchProtection(
       continue;
     }
 
-    const current = existing[declared.branch];
+    const created = existing[declared.branch] === undefined && ensured.includes(declared.branch);
+    const current = created ? null : existing[declared.branch];
     if (current === undefined) {
       changes.push({
         key,
@@ -45,6 +47,7 @@ export function planBranchProtection(
       from: current === null ? null : describeProtection(current),
       to: describeProtection(current === null ? declared : mergedProtection(declared, current)),
       payload: { protection: declared, existing: current },
+      ...(created ? { waitsFor: [`ensure_branches.${declared.branch}`] } : {}),
     });
   }
 }
