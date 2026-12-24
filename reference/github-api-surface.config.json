@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "rest": {
     "source": {
       "apiVersion": "2026-03-10",
@@ -19,213 +19,192 @@
     "readDisposition": {
       "id": "rest-read",
       "disposition": "observational",
+      "status": "not-planned",
       "target": null,
-      "rationale": "Read-only inventory, capability evidence, or audit data."
+      "rationale": "Read-only; adopted when a managed resource needs it."
     },
     "mutationDispositionByTag": {
       "actions": {
         "id": "actions-mutation",
         "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Workflow, runner, artifact, or cache operation; durable policy exceptions are overridden explicitly."
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Workflow run approval, and run, artifact, image, or cache history."
       },
       "activity": {
         "id": "activity-mutation",
         "disposition": "operational",
-        "target": "0.6.0",
+        "status": "not-planned",
+        "target": null,
         "rationale": "Transient subscription, starring, watching, or feed activity."
-      },
-      "agents": {
-        "id": "agents-mutation",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Agent task lifecycle rather than durable governance state."
       },
       "apps": {
         "id": "apps-mutation",
         "disposition": "operational",
-        "target": "0.6.0",
+        "status": "not-planned",
+        "target": null,
         "rationale": "Application installation and permission workflow."
-      },
-      "billing": {
-        "id": "billing-mutation",
-        "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Billing policy has organization-wide financial impact."
       },
       "campaigns": {
         "id": "campaigns-mutation",
         "disposition": "operational",
-        "target": "0.6.0",
+        "status": "not-planned",
+        "target": null,
         "rationale": "Security campaign lifecycle is an explicit workflow."
       },
       "checks": {
         "id": "checks-mutation",
         "disposition": "operational",
-        "target": "0.6.0",
+        "status": "not-planned",
+        "target": null,
         "rationale": "Check runs and suites are execution history."
       },
       "code-quality": {
         "id": "code-quality-mutation",
         "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Durable security or quality configuration."
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Code quality setup."
       },
       "code-scanning": {
         "id": "code-scanning-mutation",
-        "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Security configuration; alert workflow exceptions are overridden explicitly."
+        "disposition": "operational",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Analysis uploads, alert handling, autofixes, and analysis data are events, not desired state."
       },
       "code-security": {
         "id": "code-security-mutation",
         "disposition": "sensitive-declarative",
-        "target": "0.6.0",
+        "status": "planned",
+        "target": "0.7.0",
         "rationale": "Organization-wide security configuration."
       },
       "codespaces": {
         "id": "codespaces-mutation",
         "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Codespace lifecycle; secret and policy exceptions are overridden explicitly."
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Codespace lifecycle."
       },
       "copilot": {
         "id": "copilot-mutation",
         "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Durable product access and organization policy."
+        "status": "planned",
+        "target": "0.8.0",
+        "rationale": "Durable Copilot access, policy, and content exclusion."
       },
       "copilot-spaces": {
         "id": "copilot-spaces-mutation",
         "disposition": "operational",
-        "target": "0.6.0",
+        "status": "not-planned",
+        "target": null,
         "rationale": "Copilot space content lifecycle."
-      },
-      "dependabot": {
-        "id": "dependabot-mutation",
-        "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Dependabot secrets and repository access; alert workflow exceptions are overridden explicitly."
       },
       "dependency-graph": {
         "id": "dependency-graph-mutation",
         "disposition": "operational",
-        "target": "0.6.0",
+        "status": "not-planned",
+        "target": null,
         "rationale": "Snapshot and SBOM submission is an event, not desired state."
-      },
-      "gists": {
-        "id": "gists-mutation",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Content creation workflow outside repository governance."
       },
       "git": {
         "id": "git-mutation",
         "disposition": "operational",
-        "target": "0.6.0",
+        "status": "not-planned",
+        "target": null,
         "rationale": "Git object/ref mutation is explicit content workflow; current branch creation is a bounded implemented exception."
       },
       "hosted-compute": {
         "id": "hosted-compute-mutation",
         "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Durable compute policy and access."
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Hosted compute network configurations."
       },
       "interactions": {
         "id": "interactions-mutation",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Time-bounded interaction restriction workflow."
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Interaction limits and pull request creation caps."
       },
       "issues": {
         "id": "issues-mutation",
         "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Issue, comment, label, milestone, and assignment workflow."
-      },
-      "licenses": {
-        "id": "licenses-mutation",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "No ordinary durable governance mutation is expected in this family."
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Issue, comment, and assignment workflow."
       },
       "migrations": {
         "id": "migrations-mutation",
         "disposition": "operational",
-        "target": "0.6.0",
+        "status": "not-planned",
+        "target": null,
         "rationale": "Migration lifecycle is explicit and transactional."
-      },
-      "oidc": {
-        "id": "oidc-mutation",
-        "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Durable workload identity trust policy."
-      },
-      "orgs": {
-        "id": "orgs-mutation",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable organization settings, access, roles, custom properties, and rules."
       },
       "packages": {
         "id": "packages-mutation",
         "disposition": "operational",
-        "target": "0.6.0",
+        "status": "not-planned",
+        "target": null,
         "rationale": "Package/version lifecycle is publication history."
       },
       "private-registries": {
         "id": "private-registries-mutation",
         "disposition": "sensitive-declarative",
-        "target": "0.6.0",
+        "status": "planned",
+        "target": "0.7.0",
         "rationale": "Durable credential-backed registry configuration."
       },
       "projects": {
         "id": "projects-mutation",
         "disposition": "operational",
-        "target": "0.6.0",
+        "status": "not-planned",
+        "target": null,
         "rationale": "Project content and workflow are outside governance reconciliation."
       },
       "pulls": {
         "id": "pulls-mutation",
         "disposition": "operational",
-        "target": "0.6.0",
+        "status": "not-planned",
+        "target": null,
         "rationale": "Pull request and review workflow."
       },
       "reactions": {
         "id": "reactions-mutation",
         "disposition": "operational",
-        "target": "0.6.0",
+        "status": "not-planned",
+        "target": null,
         "rationale": "Transient social interaction."
       },
       "repos": {
         "id": "repos-mutation",
-        "disposition": "declarative",
-        "target": "0.5.0",
-        "rationale": "Durable repository state; destructive and workflow exceptions are overridden explicitly."
+        "disposition": "operational",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Content and history operation such as commit comments, dispatches, forks, merges, and builds."
       },
       "secret-scanning": {
         "id": "secret-scanning-mutation",
         "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Secret scanning configuration; alert resolution is overridden explicitly."
+        "status": "planned",
+        "target": "0.7.0",
+        "rationale": "Durable secret scanning patterns and settings."
       },
       "security-advisories": {
         "id": "security-advisories-mutation",
         "disposition": "operational",
-        "target": "0.6.0",
+        "status": "not-planned",
+        "target": null,
         "rationale": "Advisory and remediation lifecycle."
-      },
-      "teams": {
-        "id": "teams-mutation",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable team membership, hierarchy, and repository access."
       },
       "users": {
         "id": "users-mutation",
         "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "User profile, identity, keys, and account policy; transient exceptions are overridden explicitly."
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Setting of the authenticated user; octoform manages the accounts and repositories a policy names."
       }
     },
     "overrides": [
@@ -235,6 +214,7 @@
           "repos/delete"
         ],
         "disposition": "excluded",
+        "status": "excluded",
         "target": null,
         "rationale": "Repository deletion is never inferred from desired-state omission."
       },
@@ -244,6 +224,7 @@
           "repos/transfer"
         ],
         "disposition": "excluded",
+        "status": "excluded",
         "target": null,
         "rationale": "Ownership transfer is outside normal reconciliation."
       },
@@ -253,17 +234,9 @@
           "orgs/delete"
         ],
         "disposition": "excluded",
+        "status": "excluded",
         "target": null,
         "rationale": "Organization deletion is never inferred from desired-state omission."
-      },
-      {
-        "id": "membership-conversion",
-        "operationIds": [
-          "orgs/convert-member-to-outside-collaborator"
-        ],
-        "disposition": "operational",
-        "target": "0.5.0",
-        "rationale": "Membership conversion is an explicit actor-driven access workflow."
       },
       {
         "id": "personal-access-token-governance",
@@ -278,59 +251,114 @@
           "orgs/list-pat-grant-repositories"
         ],
         "disposition": "excluded",
+        "status": "excluded",
         "target": null,
         "rationale": "Every one of these states that only GitHub Apps can use it, and octoform authenticates with a personal access token."
       },
       {
-        "id": "access-and-secrets",
-        "pathPattern": "(secrets|variables|collaborators|memberships|members|invitations|outside_collaborators|teams|deploy-keys|keys|hooks|oidc|runner-groups)",
-        "methods": [
-          "POST",
-          "PUT",
-          "PATCH",
-          "DELETE"
-        ],
-        "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Durable access, secret, identity, webhook, runner, or trust state with elevated impact."
-      },
-      {
-        "id": "actions-policy",
-        "pathPattern": "^/(orgs/\\{org\\}|repos/\\{owner\\}/\\{repo\\})/actions/(permissions|allowed-actions|permissions/workflow|permissions/fork-pr-contributor-approval)",
-        "methods": [
-          "PUT",
-          "PATCH"
-        ],
-        "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Durable Actions execution and token policy."
-      },
-      {
-        "id": "environment-policy",
-        "pathPattern": "/environments(?:/|$)",
-        "methods": [
-          "PUT",
-          "PATCH"
-        ],
-        "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Durable deployment environment and protection policy."
-      },
-      {
-        "id": "security-alert-workflow",
+        "id": "membership-conversion",
         "operationIds": [
-          "code-scanning/update-alert",
-          "dependabot/update-alert",
-          "secret-scanning/update-alert",
-          "secret-scanning/update-org-pattern-config"
+          "orgs/convert-member-to-outside-collaborator"
         ],
+        "implemented": true,
         "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Finding resolution or campaign workflow is explicit, not desired-state reconciliation."
+        "rationale": "Membership conversion is an explicit actor-driven access workflow."
       },
       {
-        "id": "repository-release-deployment-workflow",
-        "pathPattern": "/(releases|deployments|statuses)(?:/|$)",
+        "id": "bulk-read",
+        "operationIds": [
+          "orgs/list-attestations-bulk",
+          "users/list-attestations-bulk"
+        ],
+        "disposition": "observational",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Read-only; adopted when a managed resource needs it."
+      },
+      {
+        "id": "secrets",
+        "pathPattern": "/(?:actions|dependabot)/secrets|/environments/\\{environment_name\\}/secrets",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "planned",
+        "target": "0.7.0",
+        "rationale": "Durable credential-backed state."
+      },
+      {
+        "id": "actions-variables",
+        "pathPattern": "/actions/variables|/environments/\\{environment_name\\}/variables",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "planned",
+        "target": "0.6.0",
+        "rationale": "Durable Actions configuration variables."
+      },
+      {
+        "id": "agents-configuration",
+        "pathPattern": "/agents/(?:secrets|variables)",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "planned",
+        "target": "0.8.0",
+        "rationale": "Durable agent secrets and variables."
+      },
+      {
+        "id": "codespaces-policy",
+        "pathPattern": "^/(?:orgs/\\{org\\}|repos/\\{owner\\}/\\{repo\\})/codespaces/(?:access|secrets)",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "planned",
+        "target": "0.8.0",
+        "rationale": "Durable Codespaces access policy and secrets."
+      },
+      {
+        "id": "authenticated-user-secrets",
+        "pathPattern": "^/user/codespaces/secrets",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Setting of the authenticated user; octoform manages the accounts and repositories a policy names."
+      },
+      {
+        "id": "repository-creation",
+        "pathPattern": "^/user/repos$|^/orgs/\\{org\\}/repos$",
+        "methods": [
+          "POST"
+        ],
+        "disposition": "operational",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Creating repositories is outside reconciliation of the repositories that already exist."
+      },
+      {
+        "id": "authenticated-user-responses",
+        "pathPattern": "^/user/(?:memberships|repository_invitations)/",
         "methods": [
           "POST",
           "PUT",
@@ -338,21 +366,87 @@
           "DELETE"
         ],
         "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Release, deployment, and status records are historical workflow."
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Invitation and membership responses are actions of the authenticated user."
       },
       {
-        "id": "repository-invitation-workflow",
-        "pathPattern": "/invitations(?:/|$)",
+        "id": "authenticated-user-visibility",
+        "pathPattern": "^/orgs/\\{org\\}/public_members/",
         "methods": [
           "POST",
           "PUT",
           "PATCH",
           "DELETE"
         ],
-        "disposition": "operational",
-        "target": "0.5.0",
-        "rationale": "Invitation acceptance and lifecycle are actor-driven operations."
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Setting of the authenticated user; octoform manages the accounts and repositories a policy names."
+      },
+      {
+        "id": "legacy-team-routes",
+        "pathPattern": "^/teams/\\{team_id\\}",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Legacy team route duplicating the organization team route octoform uses."
+      },
+      {
+        "id": "branch-protection-deletion",
+        "pathPattern": "/branches/\\{branch\\}/protection$",
+        "methods": [
+          "DELETE"
+        ],
+        "disposition": "declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state octoform does not implement: omitting branch protection from the policy never deletes it."
+      },
+      {
+        "id": "granular-branch-protection",
+        "pathPattern": "/branches/\\{branch\\}/protection/(?:enforce_admins|required_pull_request_reviews|required_status_checks|restrictions)",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Duplicates a part of the branch protection update octoform already uses."
+      },
+      {
+        "id": "ruleset-deletion",
+        "pathPattern": "/rulesets/\\{ruleset_id\\}$",
+        "methods": [
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state octoform does not implement: omitting a ruleset from the policy never deletes it."
+      },
+      {
+        "id": "actions-permissions",
+        "pathPattern": "/actions/permissions(?:/|$)",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "planned",
+        "target": "0.6.0",
+        "rationale": "Durable Actions execution, token, fork, and retention policy."
       },
       {
         "id": "actions-policies",
@@ -360,38 +454,533 @@
         "methods": [
           "POST",
           "PUT",
+          "PATCH",
           "DELETE"
         ],
         "disposition": "sensitive-declarative",
+        "status": "planned",
         "target": "0.6.0",
         "rationale": "Durable Actions execution policy."
       },
       {
-        "id": "security-run-workflow",
-        "operationIds": [
-          "code-scanning/create-agentic-autofix",
-          "dependabot/trigger-version-update",
-          "dependabot/trigger-multi-ecosystem-group-update",
-          "secret-scanning/bulk-dry-run-org-custom-patterns",
-          "secret-scanning/cancel-bulk-dry-run-org-custom-patterns",
-          "secret-scanning/bulk-dry-run-repo-custom-patterns",
-          "secret-scanning/cancel-bulk-dry-run-repo-custom-patterns"
+        "id": "actions-cache-limits",
+        "pathPattern": "/actions/cache/(?:retention|storage)-limit$",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "planned",
+        "target": "0.6.0",
+        "rationale": "Durable Actions cache limits."
+      },
+      {
+        "id": "oidc-customization",
+        "pathPattern": "/actions/oidc/customization/",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "planned",
+        "target": "0.6.0",
+        "rationale": "Durable workload identity trust policy."
+      },
+      {
+        "id": "runner-group-membership",
+        "pathPattern": "/actions/runner-groups/\\{runner_group_id\\}/runners",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Assignment of individual self-hosted runners to runner groups."
+      },
+      {
+        "id": "runner-groups",
+        "pathPattern": "/actions/runner-groups",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "planned",
+        "target": "0.6.0",
+        "rationale": "Durable runner group settings and repository access."
+      },
+      {
+        "id": "environment-policy",
+        "pathPattern": "/environments/\\{environment_name\\}",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "planned",
+        "target": "0.6.0",
+        "rationale": "Durable deployment environment and protection policy."
+      },
+      {
+        "id": "runner-lifecycle",
+        "pathPattern": "/actions/runners/(?:registration-token|remove-token|\\{runner_id\\})",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
         ],
         "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Starting or cancelling a run is an event, not desired state."
+        "status": "planned",
+        "target": "0.8.0",
+        "rationale": "Explicit self-hosted runner registration, removal, and labeling."
+      },
+      {
+        "id": "runner-jit-configuration",
+        "pathPattern": "/actions/runners/generate-jitconfig$",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "operational",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Just-in-time runner provisioning belongs to the tooling that scales runners."
+      },
+      {
+        "id": "workflow-operations",
+        "pathPattern": "/actions/(?:jobs/\\{job_id\\}/rerun|runs/\\{run_id\\}/(?:rerun|rerun-failed-jobs|cancel|force-cancel)|workflows/\\{workflow_id\\}/(?:enable|disable|dispatches))$",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "operational",
+        "status": "planned",
+        "target": "0.8.0",
+        "rationale": "Explicit workflow dispatch, rerun, cancellation, and enablement."
+      },
+      {
+        "id": "webhook-delivery",
+        "pathPattern": "/hooks/\\{hook_id\\}/(?:pings|tests|deliveries)",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "operational",
+        "status": "planned",
+        "target": "0.8.0",
+        "rationale": "Explicit webhook ping, test, and redelivery."
+      },
+      {
+        "id": "webhooks",
+        "pathPattern": "/hooks(?:/\\{hook_id\\}(?:/config)?)?$",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "planned",
+        "target": "0.7.0",
+        "rationale": "Durable webhook configuration."
+      },
+      {
+        "id": "invitation-cancellation",
+        "pathPattern": "^/orgs/\\{org\\}/invitations/\\{invitation_id\\}$",
+        "methods": [
+          "DELETE"
+        ],
+        "disposition": "operational",
+        "status": "planned",
+        "target": "0.8.0",
+        "rationale": "Explicit cancellation of a pending organization invitation."
+      },
+      {
+        "id": "deploy-keys",
+        "pathPattern": "^/repos/\\{owner\\}/\\{repo\\}/keys(?:/|$)",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "planned",
+        "target": "0.7.0",
+        "rationale": "Durable deploy key access."
+      },
+      {
+        "id": "pages-settings",
+        "pathPattern": "^/repos/\\{owner\\}/\\{repo\\}/pages$",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "declarative",
+        "status": "planned",
+        "target": "0.7.0",
+        "rationale": "Durable Pages settings."
+      },
+      {
+        "id": "autolinks",
+        "pathPattern": "/autolinks(?:/|$)",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "declarative",
+        "status": "planned",
+        "target": "0.7.0",
+        "rationale": "Durable repository autolink references."
+      },
+      {
+        "id": "immutable-releases-settings",
+        "pathPattern": "^/orgs/\\{org\\}/settings/immutable-releases",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "planned",
+        "target": "0.7.0",
+        "rationale": "Durable organization immutable releases policy."
+      },
+      {
+        "id": "security-managers",
+        "pathPattern": "/security-managers/",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "planned",
+        "target": "0.7.0",
+        "rationale": "Durable security manager access."
+      },
+      {
+        "id": "dependabot-repository-access",
+        "pathPattern": "/dependabot/repository-access",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "planned",
+        "target": "0.7.0",
+        "rationale": "Durable Dependabot access to private repositories."
+      },
+      {
+        "id": "dependabot-runner-settings",
+        "pathPattern": "/dependabot/runner-settings$",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Dependabot runner selection."
+      },
+      {
+        "id": "code-scanning-ai-scan",
+        "pathPattern": "/code-scanning/ai-scan$",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. AI code scanning enablement."
+      },
+      {
+        "id": "secret-scanning-events",
+        "pathPattern": "/secret-scanning/(?:alerts|push-protection-bypasses|custom-patterns/dry-runs)",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "operational",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Alert resolution, push protection bypass, and pattern dry runs are events, not desired state."
+      },
+      {
+        "id": "dependabot-events",
+        "pathPattern": "/dependabot/(?:alerts|updates)",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "operational",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Alert resolution and update runs are events, not desired state."
+      },
+      {
+        "id": "attestations",
+        "pathPattern": "/attestations(?:/|$)",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "operational",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Attestations are records produced by builds, not declared state."
+      },
+      {
+        "id": "artifact-metadata",
+        "pathPattern": "/artifacts/metadata/",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "operational",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Artifact deployment and storage records are reported by delivery tooling."
       },
       {
         "id": "external-property-values",
         "pathPattern": "/properties/installations(?:/|$)",
         "methods": [
           "POST",
+          "PUT",
           "PATCH",
           "DELETE"
         ],
         "disposition": "operational",
-        "target": "0.6.0",
+        "status": "not-planned",
+        "target": null,
         "rationale": "External property values are reported by an installed application, not declared by the organization."
+      },
+      {
+        "id": "bulk-property-schema",
+        "pathPattern": "^/orgs/\\{org\\}/properties/schema$",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Bulk variant of the single-property schema update octoform already uses."
+      },
+      {
+        "id": "bulk-security-products",
+        "operationIds": [
+          "orgs/enable-or-disable-security-product-on-all-org-repos"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Deprecated bulk enablement, superseded by code security configurations."
+      },
+      {
+        "id": "member-removal-duplicate",
+        "operationIds": [
+          "orgs/remove-member"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Duplicates the organization membership removal octoform already uses."
+      },
+      {
+        "id": "bulk-role-revocation",
+        "operationIds": [
+          "orgs/revoke-all-org-roles-team",
+          "orgs/revoke-all-org-roles-user"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Bulk variant of the single role revocation octoform already uses."
+      },
+      {
+        "id": "bulk-collaborator-removal",
+        "operationIds": [
+          "orgs/remove-outside-collaborator"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Bulk variant of the per-repository collaborator removal octoform already uses."
+      },
+      {
+        "id": "organization-membership-role",
+        "operationIds": [
+          "orgs/set-membership-for-user"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Organization membership and its role."
+      },
+      {
+        "id": "blocked-users",
+        "pathPattern": "^/orgs/\\{org\\}/blocks/",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Users blocked by the organization."
+      },
+      {
+        "id": "issue-types-and-fields",
+        "pathPattern": "^/orgs/\\{org\\}/issue-(?:types|fields)(?:/|$)",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Organization issue types and issue fields."
+      },
+      {
+        "id": "hosted-runners",
+        "pathPattern": "/actions/hosted-runners(?:/\\{hosted_runner_id\\})?$",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. GitHub-hosted larger runners."
+      },
+      {
+        "id": "check-suite-preferences",
+        "pathPattern": "/check-suites/preferences$",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Automatic check suite creation preferences."
+      },
+      {
+        "id": "repository-release-deployment-workflow",
+        "pathPattern": "/(?:releases|deployments|statuses)(?:/|$)",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "operational",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Release, deployment, and status records are historical workflow."
+      },
+      {
+        "id": "managed-reads",
+        "methods": [
+          "GET"
+        ],
+        "implemented": true,
+        "disposition": "observational",
+        "rationale": "Read-only inventory, capability evidence, or audit data."
+      },
+      {
+        "id": "managed-access",
+        "pathPattern": "/(?:collaborators|memberships|members|invitations|teams|organization-roles)(?:/|$)",
+        "implemented": true,
+        "disposition": "sensitive-declarative",
+        "rationale": "Durable team membership, hierarchy, and repository access."
+      },
+      {
+        "id": "managed-labels-and-milestones",
+        "tags": [
+          "issues"
+        ],
+        "implemented": true,
+        "disposition": "declarative",
+        "rationale": "Repository labels and milestones declared by the policy."
+      },
+      {
+        "id": "managed-repository-state",
+        "tags": [
+          "repos"
+        ],
+        "implemented": true,
+        "disposition": "declarative",
+        "rationale": "Durable repository desired state."
+      },
+      {
+        "id": "managed-organization-state",
+        "tags": [
+          "orgs"
+        ],
+        "implemented": true,
+        "disposition": "sensitive-declarative",
+        "rationale": "Durable organization settings, access, roles, custom properties, and rules."
+      },
+      {
+        "id": "managed-code-scanning",
+        "tags": [
+          "code-scanning"
+        ],
+        "implemented": true,
+        "disposition": "sensitive-declarative",
+        "rationale": "Durable code scanning configuration."
       }
     ],
     "implementedRoutes": {
@@ -1644,2598 +2233,1906 @@
         "updateRepository"
       ]
     },
+    "defaultDisposition": {
+      "id": "graphql-workflow",
+      "disposition": "operational",
+      "status": "not-planned",
+      "target": null,
+      "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+    },
+    "overrides": [
+      {
+        "id": "graphql-organization-transfer",
+        "operationIds": [
+          "transferEnterpriseOrganization"
+        ],
+        "disposition": "excluded",
+        "status": "excluded",
+        "target": null,
+        "rationale": "Deletion or ownership transfer is outside normal desired-state reconciliation."
+      },
+      {
+        "id": "graphql-repository-update",
+        "operationIds": [
+          "updateRepository"
+        ],
+        "implemented": true,
+        "disposition": "declarative",
+        "rationale": "Durable repository desired state with readable current state."
+      },
+      {
+        "id": "graphql-identity-providers",
+        "operationPattern": "IdentityProvider",
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Identity provider administration is outside repository and account governance."
+      },
+      {
+        "id": "graphql-ip-allow-lists",
+        "operationPattern": "IpAllowList",
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "IP allow lists are network access administration octoform does not manage."
+      },
+      {
+        "id": "graphql-enterprise-settings",
+        "operationPattern": "^updateEnterprise(?!Profile)|^promoteRepositoryCustomProperty$",
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Enterprise-level administration; octoform manages accounts and repositories, not enterprises."
+      },
+      {
+        "id": "graphql-enterprise-administration",
+        "operationPattern": "Enterprise",
+        "disposition": "operational",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Enterprise-level administration; octoform manages accounts and repositories, not enterprises."
+      },
+      {
+        "id": "graphql-copilot-code-review",
+        "operationPattern": "^update(?:Organization|Repository)CopilotCodeReview(?:Policy|RunnerConfiguration|Settings)$",
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Duplicates the REST operation octoform uses or will use."
+      },
+      {
+        "id": "graphql-repository-creation",
+        "operationPattern": "^(?:createRepository|cloneTemplateRepository)$",
+        "disposition": "operational",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Creating repositories is outside reconciliation of the repositories that already exist."
+      },
+      {
+        "id": "graphql-branch-protection-deletion",
+        "operationPattern": "^deleteBranchProtectionRule$",
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state octoform does not implement: omitting branch protection from the policy never deletes it."
+      },
+      {
+        "id": "graphql-ruleset-deletion",
+        "operationPattern": "^deleteRepositoryRuleset$",
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state octoform does not implement: omitting a ruleset from the policy never deletes it."
+      },
+      {
+        "id": "graphql-rest-governance-duplicates",
+        "operationPattern": "^(?:(?:create|update)(?:BranchProtectionRule|RepositoryRuleset)|(?:create|update|delete)(?:Environment|RepositoryCustomProperty)|setRepositoryCustomPropertyValues|updateTeamsRepository|updateOrganizationAllowPrivateRepositoryForkingSetting|update(?:Organization|Repository)WebCommitSignoff(?:Setting)?)$",
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Duplicates the REST operation octoform uses or will use."
+      },
+      {
+        "id": "graphql-rest-repository-duplicates",
+        "operationPattern": "^(?:archiveRepository|unarchiveRepository|updateTopics)$",
+        "disposition": "declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Duplicates the REST operation octoform uses or will use."
+      },
+      {
+        "id": "graphql-rest-label-duplicates",
+        "operationPattern": "^(?:create|update|delete)Label$",
+        "disposition": "declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Duplicates the REST operation octoform uses or will use."
+      },
+      {
+        "id": "graphql-rest-content-duplicates",
+        "operationPattern": "^(?:createRef|createCommitOnBranch)$",
+        "disposition": "operational",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Duplicates the REST operation octoform uses or will use."
+      },
+      {
+        "id": "graphql-environment-ordering",
+        "operationPattern": "^(?:pin|reorder)Environment$",
+        "disposition": "declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Environment pinning and order."
+      },
+      {
+        "id": "graphql-team-review-assignment",
+        "operationPattern": "^updateTeamReviewAssignment$",
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Team code review assignment."
+      },
+      {
+        "id": "graphql-interaction-limits",
+        "operationPattern": "InteractionLimit|PullRequestCreationCap",
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Interaction limits and pull request creation caps."
+      },
+      {
+        "id": "graphql-issue-types-and-fields",
+        "operationPattern": "^(?:create|update|delete)Issue(?:Type|Field)$",
+        "disposition": "declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Organization issue types and issue fields."
+      },
+      {
+        "id": "graphql-domains",
+        "operationPattern": "VerifiableDomain|^updateNotificationRestrictionSetting$",
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Verified domains and notification restrictions."
+      },
+      {
+        "id": "graphql-check-suite-preferences",
+        "operationPattern": "^updateCheckSuitePreferences$",
+        "disposition": "declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Automatic check suite creation preferences."
+      }
+    ],
     "mutations": [
       {
         "name": "abortQueuedMigrations",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "migrations",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "migrations"
       },
       {
         "name": "abortRepositoryMigration",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "repository-governance"
       },
       {
         "name": "acceptEnterpriseAdministratorInvitation",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "acceptEnterpriseMemberInvitation",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "acceptTopicSuggestion",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "accessUserNamespaceRepository",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "repository-governance"
       },
       {
         "name": "addAssigneesToAssignable",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "addBlockedBy",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "addCloseIssueReferences",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "repository-governance"
       },
       {
         "name": "addComment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "addDiscussionComment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "addDiscussionPollVote",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "addEnterpriseOrganizationMember",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "addEnterpriseSupportEntitlement",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "addLabelsToLabelable",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "addProjectCard",
         "deprecated": true,
         "deprecationReason": "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "addProjectColumn",
         "deprecated": true,
         "deprecationReason": "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "addProjectV2DraftIssue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "addProjectV2ItemById",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "addPullRequestCreationCapBypassUsers",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "delivery"
       },
       {
         "name": "addPullRequestReview",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "addPullRequestReviewComment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "addPullRequestReviewThread",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "addPullRequestReviewThreadReply",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "addReaction",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "addRelatesTo",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "addStar",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "addSubIssue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "addUpvote",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "addVerifiableDomain",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "applyPendingIssueSuggestions",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "approveDeployments",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "approveVerifiableDomain",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "archiveProjectV2Item",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "archivePullRequest",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "archiveRepository",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "declarative",
-        "target": "0.5.0",
-        "rationale": "Durable repository desired state with readable current state."
+        "family": "repository-governance"
       },
       {
         "name": "cancelEnterpriseAdminInvitation",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "cancelEnterpriseMemberInvitation",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "cancelSponsorship",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "sponsors",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "sponsors"
       },
       {
         "name": "changeUserStatus",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "clearLabelsFromLabelable",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "clearProjectV2ItemFieldValue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "cloneProject",
         "deprecated": true,
         "deprecationReason": "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "cloneTemplateRepository",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "repository-governance"
       },
       {
         "name": "closeDiscussion",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "closeIssue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "closePullRequest",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "convertProjectCardNoteToIssue",
         "deprecated": true,
         "deprecationReason": "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "convertProjectV2DraftIssueItemToIssue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "convertPullRequestToDraft",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "copyProjectV2",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "createAttributionInvitation",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "migrations",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "migrations"
       },
       {
         "name": "createBranchProtectionRule",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "createCheckRun",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "createCheckSuite",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "createCommitOnBranch",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "createDeployment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "createDeploymentStatus",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "createDiscussion",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "createEnterpriseOrganization",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "createEnvironment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "createIpAllowListEntry",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "createIssue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "createIssueField",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "createIssueFieldValue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "createIssueType",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "createLabel",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "createLinkedBranch",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "createMigrationSource",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "migrations",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "migrations"
       },
       {
         "name": "createProject",
         "deprecated": true,
         "deprecationReason": "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "createProjectV2",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "createProjectV2Field",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "createProjectV2IssueField",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "createProjectV2StatusUpdate",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "createProjectV2View",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "createPullRequest",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "createRef",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "repository-governance"
       },
       {
         "name": "createRepository",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "repository-governance"
       },
       {
         "name": "createRepositoryCustomProperty",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "createRepositoryRuleset",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "createSponsorship",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "sponsors",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "sponsors"
       },
       {
         "name": "createSponsorships",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "sponsors",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "sponsors"
       },
       {
         "name": "createSponsorsListing",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "sponsors",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "sponsors"
       },
       {
         "name": "createSponsorsTier",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "sponsors",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "sponsors"
       },
       {
         "name": "createUserList",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "declineTopicSuggestion",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "deleteBranchProtectionRule",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "deleteDeployment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "deleteDiscussion",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "deleteDiscussionComment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "deleteEnvironment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "deleteIpAllowListEntry",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "deleteIssue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "deleteIssueComment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "deleteIssueField",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "deleteIssueFieldValue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "deleteIssueType",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "deleteLabel",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "deleteLinkedBranch",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "deletePackageVersion",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "deleteProject",
         "deprecated": true,
         "deprecationReason": "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "deleteProjectCard",
         "deprecated": true,
         "deprecationReason": "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "deleteProjectColumn",
         "deprecated": true,
         "deprecationReason": "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "deleteProjectV2",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "deleteProjectV2Field",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "deleteProjectV2Item",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "deleteProjectV2StatusUpdate",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "deleteProjectV2View",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "deleteProjectV2Workflow",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "deletePullRequestReview",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "deletePullRequestReviewComment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "deleteRef",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "repository-governance"
       },
       {
         "name": "deleteRepositoryCustomProperty",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "deleteRepositoryRuleset",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "deleteUserList",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "deleteVerifiableDomain",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "dequeuePullRequest",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "disablePullRequestAgentMerge",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "disablePullRequestAutoMerge",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "dismissPullRequestReview",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "dismissRepositoryVulnerabilityAlert",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "repository-governance"
       },
       {
         "name": "enablePullRequestAgentMerge",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "enablePullRequestAutoMerge",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "enqueuePullRequest",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "followOrganization",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "followUser",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "grantEnterpriseOrganizationsMigratorRole",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "grantMigratorRole",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "importProject",
         "deprecated": true,
         "deprecationReason": "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "inviteEnterpriseAdmin",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "inviteEnterpriseMember",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "linkProjectV2ToRepository",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "repository-governance"
       },
       {
         "name": "linkProjectV2ToTeam",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "linkRepositoryToProject",
         "deprecated": true,
         "deprecationReason": "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-        "family": "repository-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "repository-governance"
       },
       {
         "name": "lockLockable",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "markDiscussionCommentAsAnswer",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "markFileAsViewed",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "markProjectV2AsTemplate",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "markPullRequestReadyForReview",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "mergeBranch",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "mergePullRequest",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "minimizeComment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "moveProjectCard",
         "deprecated": true,
         "deprecationReason": "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "moveProjectColumn",
         "deprecated": true,
         "deprecationReason": "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "pinEnvironment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "pinIssue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "pinIssueComment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "promoteRepositoryCustomProperty",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "publishSponsorsTier",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "sponsors",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "sponsors"
       },
       {
         "name": "regenerateEnterpriseIdentityProviderRecoveryCodes",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "regenerateVerifiableDomainToken",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "rejectDeployments",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "rejectPendingIssueSuggestions",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "removeAssigneesFromAssignable",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "removeBlockedBy",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "removeCloseIssueReferences",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "repository-governance"
       },
       {
         "name": "removeEnterpriseAdmin",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "removeEnterpriseIdentityProvider",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "removeEnterpriseMember",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "removeEnterpriseOrganization",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "removeEnterpriseSupportEntitlement",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "removeLabelsFromLabelable",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "removeOutsideCollaborator",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "removePullRequestCreationCapBypassUsers",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "delivery"
       },
       {
         "name": "removeReaction",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "removeRelatesTo",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "removeStar",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "removeSubIssue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "removeUpvote",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "reopenDiscussion",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "reopenIssue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "reopenPullRequest",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "reorderEnvironment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "replaceActorsForAssignable",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "reprioritizeSubIssue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "requestCopilotCodeReview",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "requestReviews",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "requestReviewsByLogin",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "rerequestCheckSuite",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "rerequestReviews",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "resolveReviewThread",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "retireSponsorsTier",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "sponsors",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "sponsors"
       },
       {
         "name": "revertPullRequest",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "revokeEnterpriseOrganizationsMigratorRole",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "revokeMigratorRole",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "setEnterpriseIdentityProvider",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "setIssueFieldValue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "setIssueStatus",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "setOrganizationInteractionLimit",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "setPullRequestStatus",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "setRepositoryCustomPropertyValues",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "setRepositoryInteractionLimit",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "setUserInteractionLimit",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "user-and-platform"
       },
       {
         "name": "startOrganizationMigration",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "startRepositoryMigration",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "repository-governance"
       },
       {
         "name": "submitPullRequestReview",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "transferEnterpriseOrganization",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "excluded",
-        "target": null,
-        "rationale": "Deletion or ownership transfer is outside normal desired-state reconciliation."
+        "family": "organization-governance"
       },
       {
         "name": "transferIssue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "unarchiveProjectV2Item",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "unarchivePullRequest",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "unarchiveRepository",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "declarative",
-        "target": "0.5.0",
-        "rationale": "Durable repository desired state with readable current state."
+        "family": "repository-governance"
       },
       {
         "name": "unfollowOrganization",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "unfollowUser",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "unlinkProjectV2FromRepository",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "repository-governance"
       },
       {
         "name": "unlinkProjectV2FromTeam",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "unlinkRepositoryFromProject",
         "deprecated": true,
         "deprecationReason": "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-        "family": "repository-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "repository-governance"
       },
       {
         "name": "unlockLockable",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "unmarkDiscussionCommentAsAnswer",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "unmarkFileAsViewed",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "unmarkIssueAsDuplicate",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "unmarkProjectV2AsTemplate",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "unminimizeComment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "unpinIssue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "unpinIssueComment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "unresolveReviewThread",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "updateBranchProtectionRule",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "updateCheckRun",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "updateCheckSuitePreferences",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "updateDiscussion",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "updateDiscussionComment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "updateEnterpriseAdministratorRole",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseAllowPrivateRepositoryForkingSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseCopilotCodeReviewPolicy",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Durable product access and organization policy."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseDefaultRepositoryPermissionSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseDeployKeySetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseMembersCanChangeRepositoryVisibilitySetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseMembersCanCreateRepositoriesSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseMembersCanDeleteIssuesSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseMembersCanDeleteRepositoriesSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseMembersCanInviteCollaboratorsSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseMembersCanMakePurchasesSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseMembersCanUpdateProtectedBranchesSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseMembersCanViewDependencyInsightsSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseOrganizationProjectsSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseOwnerOrganizationRole",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseProfile",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseRepositoryProjectsSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseTwoFactorAuthenticationDisallowedMethodsSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnterpriseTwoFactorAuthenticationRequiredSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateEnvironment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "updateIpAllowListEnabledSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateIpAllowListEntry",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateIpAllowListForInstalledAppsEnabledSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateIpAllowListUserLevelEnforcementEnabledSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateIssue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "updateIssueComment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "updateIssueField",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "updateIssueFieldValue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "updateIssueIssueType",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "updateIssueType",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "updateLabel",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "collaboration",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "collaboration"
       },
       {
         "name": "updateNotificationRestrictionSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "updateOrganizationAllowPrivateRepositoryForkingSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateOrganizationCopilotCodeReviewPolicy",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Durable product access and organization policy."
+        "family": "organization-governance"
       },
       {
         "name": "updateOrganizationCopilotCodeReviewRunnerConfiguration",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Durable product access and organization policy."
+        "family": "organization-governance"
       },
       {
         "name": "updateOrganizationCopilotCodeReviewSettings",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Durable product access and organization policy."
+        "family": "organization-governance"
       },
       {
         "name": "updateOrganizationWebCommitSignoffSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updatePatreonSponsorability",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "sponsors",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "sponsors"
       },
       {
         "name": "updateProject",
         "deprecated": true,
         "deprecationReason": "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "updateProjectCard",
         "deprecated": true,
         "deprecationReason": "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "updateProjectColumn",
         "deprecated": true,
         "deprecationReason": "Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. Removal on 2025-04-01 UTC.",
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "updateProjectV2",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "updateProjectV2Collaborators",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "updateProjectV2DraftIssue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "updateProjectV2Field",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "updateProjectV2ItemFieldValue",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "updateProjectV2ItemPosition",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "updateProjectV2StatusUpdate",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "updateProjectV2View",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "projects",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "projects"
       },
       {
         "name": "updatePullRequest",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "updatePullRequestBranch",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "updatePullRequestReview",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "updatePullRequestReviewComment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "delivery",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "delivery"
       },
       {
         "name": "updateRef",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "repository-governance"
       },
       {
         "name": "updateRefs",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "repository-governance"
       },
       {
         "name": "updateRepository",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "declarative",
-        "target": "0.5.0",
-        "rationale": "Durable repository desired state with readable current state."
+        "family": "repository-governance"
       },
       {
         "name": "updateRepositoryCopilotCodeReviewSettings",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.6.0",
-        "rationale": "Durable product access and organization policy."
+        "family": "repository-governance"
       },
       {
         "name": "updateRepositoryCustomProperty",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "updateRepositoryRuleset",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "updateRepositoryWebCommitSignoffSetting",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "repository-governance"
       },
       {
         "name": "updateSponsorshipPreferences",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "sponsors",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "sponsors"
       },
       {
         "name": "updateSubscription",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "updateTeamReviewAssignment",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateTeamsRepository",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "sensitive-declarative",
-        "target": "0.5.0",
-        "rationale": "Durable access, identity, security, or broad governance state."
+        "family": "organization-governance"
       },
       {
         "name": "updateTopics",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "repository-governance",
-        "disposition": "declarative",
-        "target": "0.5.0",
-        "rationale": "Durable repository desired state with readable current state."
+        "family": "repository-governance"
       },
       {
         "name": "updateUserList",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "updateUserListsForItem",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "user-and-platform",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "user-and-platform"
       },
       {
         "name": "verifyVerifiableDomain",
         "deprecated": false,
         "deprecationReason": null,
-        "family": "organization-governance",
-        "disposition": "operational",
-        "target": "0.6.0",
-        "rationale": "Transient collaboration, migration, delivery, or historical workflow."
+        "family": "organization-governance"
       }
     ]
   }

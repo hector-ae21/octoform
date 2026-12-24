@@ -4,10 +4,13 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const configPath = resolve(root, 'reference/github-api-surface.config.json');
-const jsonOutputPath = resolve(root, 'reference/github-api-surface.json');
 
 const args = parseArgs(process.argv.slice(2));
+const configPath = resolve(
+  args.config ?? resolve(root, 'reference/github-api-surface.config.json'),
+);
+const jsonOutputPath = resolve(args.output ?? resolve(root, 'reference/github-api-surface.json'));
+const packageVersion = parseJson(await readFile(resolve(root, 'package.json'), 'utf8')).version;
 const config = parseJson(await readFile(configPath, 'utf8'));
 const openApi = await loadOpenApi(config.rest.source, args.openapi);
 let configChanged = false;
@@ -41,8 +44,16 @@ if (args.check) {
 }
 
 function parseArgs(values) {
+  const PATH_OPTIONS = {
+    '--config': 'config',
+    '--output': 'output',
+    '--openapi': 'openapi',
+    '--graphql-snapshot': 'graphqlSnapshot',
+  };
   const parsed = {
     check: false,
+    config: undefined,
+    output: undefined,
     openapi: undefined,
     graphqlSnapshot: undefined,
     updateRestSnapshot: false,
@@ -57,11 +68,10 @@ function parseArgs(values) {
       parsed.updateRestSnapshot = true;
       continue;
     }
-    if (value === '--openapi' || value === '--graphql-snapshot') {
+    if (Object.hasOwn(PATH_OPTIONS, value)) {
       const next = values[index + 1];
       if (!next) throw new Error(`${value} needs a path`);
-      if (value === '--openapi') parsed.openapi = next;
-      else parsed.graphqlSnapshot = next;
+      parsed[PATH_OPTIONS[value]] = next;
       index += 1;
       continue;
     }
@@ -116,12 +126,14 @@ function arrivals(declared, where) {
 }
 
 function buildRegister(config, openApi) {
+  declaredRules(config).forEach(validateRule);
   const routeArrivals = arrivalsByRoute(config);
   const unmatched = new Set(routeArrivals.keys());
   const reviewedOperations = new Set(config.rest.reviewedOperations);
   if (reviewedOperations.size !== config.rest.reviewedOperations.length) {
     throw new Error('Duplicate entry in rest.reviewedOperations');
   }
+  const matched = new Set();
   const undispositioned = [];
   const rest = [];
   for (const [path, pathItem] of Object.entries(openApi.paths)) {
@@ -131,23 +143,24 @@ function buildRegister(config, openApi) {
       if (!operation) continue;
       const tag = operation.tags?.[0];
       if (!tag) throw new Error(`${method.toUpperCase()} ${path} has no tag`);
-      const override = config.rest.overrides.find((candidate) =>
-        matchesOverride(candidate, method, path, operation.operationId),
-      );
-      const policy =
-        override ??
-        (method === 'get'
-          ? {
-              ...config.rest.readDisposition,
-              target: config.rest.mutationDispositionByTag[tag]?.target,
-            }
-          : config.rest.mutationDispositionByTag[tag]);
-      if (!policy) {
-        throw new Error(`No disposition for ${method.toUpperCase()} ${path} (${tag})`);
-      }
-      validatePolicy(policy, `${method.toUpperCase()} ${path}`);
       const route = `${method.toUpperCase()} ${path}`;
       const arrivedIn = routeArrivals.get(route);
+      const candidate = {
+        method: method.toUpperCase(),
+        path,
+        operationId: operation.operationId,
+        tag,
+        implemented: Boolean(arrivedIn),
+      };
+      const policy =
+        config.rest.overrides.find((rule) => matchesRule(rule, candidate)) ??
+        (method === 'get'
+          ? config.rest.readDisposition
+          : config.rest.mutationDispositionByTag[tag]);
+      if (!policy) {
+        throw new Error(`No disposition for ${route} (${tag})`);
+      }
+      matched.add(policy);
       const reviewedKey = restOperationKey(method, path, operation.operationId);
       if (!reviewedOperations.delete(reviewedKey)) undispositioned.push(reviewedKey);
       rest.push({
@@ -158,10 +171,9 @@ function buildRegister(config, openApi) {
         tag,
         summary: operation.summary ?? '',
         disposition: policy.disposition,
-        target: arrivedIn ?? policy.target,
+        ...releaseState(policy, arrivedIn, route),
         rationale: policy.rationale,
         rule: policy.id,
-        status: arrivedIn ? `implemented-v${arrivedIn}` : statusFor(policy.disposition),
         deprecated: Boolean(operation.deprecated),
         githubApps: operation['x-github']?.enabledForGitHubApps ?? null,
         documentation: operation.externalDocs?.url ?? null,
@@ -192,9 +204,19 @@ function buildRegister(config, openApi) {
     if (graphqlNames.has(mutation.name))
       throw new Error(`Duplicate GraphQL mutation: ${mutation.name}`);
     graphqlNames.add(mutation.name);
-    validatePolicy(mutation, `GraphQL mutation ${mutation.name}`);
     const arrivedIn = mutationArrivals.get(mutation.name);
     mutationArrivals.delete(mutation.name);
+    const candidate = {
+      method: 'mutation',
+      path: '',
+      operationId: mutation.name,
+      tag: mutation.family,
+      implemented: Boolean(arrivedIn),
+    };
+    const policy =
+      config.graphql.overrides.find((rule) => matchesRule(rule, candidate)) ??
+      config.graphql.defaultDisposition;
+    matched.add(policy);
     return {
       transport: 'graphql',
       operation: mutation.name,
@@ -202,11 +224,10 @@ function buildRegister(config, openApi) {
       path: null,
       tag: mutation.family,
       summary: '',
-      disposition: mutation.disposition,
-      target: arrivedIn ?? mutation.target,
-      rationale: mutation.rationale,
-      rule: 'graphql-explicit-snapshot',
-      status: arrivedIn ? `implemented-v${arrivedIn}` : statusFor(mutation.disposition),
+      disposition: policy.disposition,
+      ...releaseState(policy, arrivedIn, `GraphQL mutation ${mutation.name}`),
+      rationale: policy.rationale,
+      rule: policy.id,
       deprecated: mutation.deprecated,
       githubApps: null,
       documentation: 'https://docs.github.com/en/graphql/reference/mutations',
@@ -217,6 +238,8 @@ function buildRegister(config, openApi) {
       `Implemented GraphQL mutations absent from the snapshot: ${[...mutationArrivals.keys()].join(', ')}`,
     );
   }
+
+  assertRulesUsed(config, matched);
 
   rest.sort(compareOperations);
   graphql.sort(compareOperations);
@@ -254,7 +277,37 @@ function restOperationKey(method, path, operationId) {
   return `${method.toUpperCase()} ${path} :: ${operationId}`;
 }
 
-function validatePolicy(policy, context) {
+/** Every disposition rule the configuration declares, across both transports. */
+function declaredRules(config) {
+  return [
+    config.rest.readDisposition,
+    ...config.rest.overrides,
+    ...Object.values(config.rest.mutationDispositionByTag),
+    config.graphql.defaultDisposition,
+    ...config.graphql.overrides,
+  ];
+}
+
+/**
+ * Refuse a rule that decides no operation, whether it matches none or earlier
+ * rules claim every operation it matches.
+ */
+function assertRulesUsed(config, matched) {
+  const unused = declaredRules(config).filter((rule) => !matched.has(rule));
+  if (unused.length > 0) {
+    throw new Error(
+      `Disposition rules matching no operation: ${unused.map((rule) => rule.id).join(', ')}`,
+    );
+  }
+}
+
+/**
+ * A rule restricted to implemented operations states no status or target,
+ * which come from the release the operation arrived in. Every other rule
+ * states both, consistently with each other and with its disposition.
+ */
+function validateRule(rule) {
+  const context = `Rule ${rule.id}`;
   const dispositions = new Set([
     'observational',
     'declarative',
@@ -262,28 +315,55 @@ function validatePolicy(policy, context) {
     'operational',
     'excluded',
   ]);
-  if (!dispositions.has(policy.disposition)) {
-    throw new Error(`${context} has invalid disposition: ${policy.disposition}`);
+  if (!dispositions.has(rule.disposition)) {
+    throw new Error(`${context} has invalid disposition: ${rule.disposition}`);
   }
-  if (policy.disposition === 'excluded' && policy.target !== null) {
-    throw new Error(`${context} is excluded but has a target release`);
+  if (!rule.rationale?.trim()) throw new Error(`${context} needs a rationale`);
+  if (rule.implemented) {
+    if (rule.status !== undefined || rule.target !== undefined) {
+      throw new Error(`${context} covers implemented operations and takes no status or target`);
+    }
+    return;
   }
-  if (policy.disposition !== 'excluded' && !/^\d+\.\d+\.\d+$/.test(policy.target ?? '')) {
+  if (!['planned', 'not-planned', 'excluded'].includes(rule.status)) {
+    throw new Error(`${context} has invalid status: ${rule.status}`);
+  }
+  if ((rule.status === 'excluded') !== (rule.disposition === 'excluded')) {
+    throw new Error(`${context} must be excluded in both disposition and status, or in neither`);
+  }
+  if (rule.status !== 'planned' && rule.target !== null) {
+    throw new Error(`${context} is ${rule.status} but has a target release`);
+  }
+  if (rule.status === 'planned' && !/^\d+\.\d+\.\d+$/.test(rule.target ?? '')) {
     throw new Error(`${context} needs a complete x.y.z target release`);
   }
-  if (!policy.rationale?.trim()) throw new Error(`${context} needs a rationale`);
 }
 
-function matchesOverride(rule, method, path, operationId) {
-  if (rule.methods && !rule.methods.includes(method.toUpperCase())) return false;
-  if (rule.operationIds && !rule.operationIds.includes(operationId)) return false;
-  if (rule.pathPattern && !new RegExp(rule.pathPattern).test(path)) return false;
+/** The target and status of an operation, refusing a plan for a release already reached. */
+function releaseState(rule, arrivedIn, operation) {
+  if (arrivedIn) return { target: arrivedIn, status: `implemented-v${arrivedIn}` };
+  if (rule.status === 'planned' && compareVersions(rule.target, packageVersion) <= 0) {
+    throw new Error(
+      `${operation} is planned for ${rule.target}, which is not after version ${packageVersion}`,
+    );
+  }
+  return { target: rule.target, status: rule.status };
+}
+
+function compareVersions(left, right) {
+  return left.localeCompare(right, 'en', { numeric: true });
+}
+
+function matchesRule(rule, candidate) {
+  if (rule.implemented && !candidate.implemented) return false;
+  if (rule.methods && !rule.methods.includes(candidate.method)) return false;
+  if (rule.tags && !rule.tags.includes(candidate.tag)) return false;
+  if (rule.operationIds && !rule.operationIds.includes(candidate.operationId)) return false;
+  if (rule.operationPattern && !new RegExp(rule.operationPattern).test(candidate.operationId)) {
+    return false;
+  }
+  if (rule.pathPattern && !new RegExp(rule.pathPattern).test(candidate.path)) return false;
   return true;
-}
-
-function statusFor(disposition) {
-  if (disposition === 'excluded') return 'excluded';
-  return 'planned';
 }
 
 function compareOperations(left, right) {
@@ -305,18 +385,22 @@ function summarize(operations) {
   const done = operations.filter((operation) => implementedIn(operation) !== undefined);
   const byImplementedIn = countBy(done, implementedIn);
   const deprecated = operations.filter((operation) => operation.deprecated).length;
+  const byStatus = countBy(operations, (operation) =>
+    implementedIn(operation) === undefined ? operation.status : 'implemented',
+  );
   return {
     total: operations.length,
     implemented: done.length,
     deprecated,
     byTransport,
     byDisposition,
+    byStatus,
     byTarget,
     byImplementedIn,
   };
 }
 
-/** The release an operation shipped in, or undefined while it is only planned. */
+/** The release an operation shipped in, or undefined while it is not implemented. */
 function implementedIn(operation) {
   return operation.status.startsWith('implemented-v')
     ? operation.status.slice('implemented-v'.length)
@@ -338,7 +422,12 @@ function countBy(items, keyFor) {
 async function updateGraphqlSnapshot(currentConfig, snapshotPath) {
   const source = await readGraphqlSnapshot(snapshotPath);
   currentConfig.graphql.mutations = source
-    .map((field) => classifyGraphqlMutation(field))
+    .map((field) => ({
+      name: field.name,
+      deprecated: Boolean(field.isDeprecated),
+      deprecationReason: field.deprecationReason ?? null,
+      family: graphqlFamily(field.name),
+    }))
     .sort((left, right) => left.name.localeCompare(right.name));
 }
 
@@ -382,47 +471,6 @@ async function readGraphqlSnapshot(snapshotPath) {
     throw new Error('GraphQL snapshot contains a mutation without a name');
   }
   return source;
-}
-
-function classifyGraphqlMutation(field) {
-  const name = field.name;
-  const excluded = /^transferEnterpriseOrganization$/;
-  const sensitive =
-    /(BranchProtectionRule|Environment|IpAllowList|RepositoryCustomProperty|RepositoryRuleset|InteractionLimit|Enterprise.*Setting|Organization.*Setting|TeamsRepository|RepositoryWebCommitSignoff|PullRequestCreationCapBypassUsers|EnterpriseIdentityProvider|EnterpriseAdministratorRole|EnterpriseOwnerOrganizationRole|TeamReviewAssignment)/;
-  const copilotReview = /CopilotCodeReview(Policy|RunnerConfiguration|Settings)$/;
-  const declarative = /^(archiveRepository|unarchiveRepository|updateRepository|updateTopics)$/;
-  let disposition = 'operational';
-  let target = '0.6.0';
-  let rationale = 'Transient collaboration, migration, delivery, or historical workflow.';
-  let family = graphqlFamily(name);
-  if (excluded.test(name)) {
-    disposition = 'excluded';
-    target = null;
-    rationale = 'Deletion or ownership transfer is outside normal desired-state reconciliation.';
-  } else if (copilotReview.test(name)) {
-    disposition = 'sensitive-declarative';
-    rationale = 'Durable product access and organization policy.';
-  } else if (sensitive.test(name)) {
-    disposition = 'sensitive-declarative';
-    target =
-      family === 'repository-governance' || family === 'organization-governance'
-        ? '0.5.0'
-        : '0.6.0';
-    rationale = 'Durable access, identity, security, or broad governance state.';
-  } else if (declarative.test(name)) {
-    disposition = 'declarative';
-    target = '0.5.0';
-    rationale = 'Durable repository desired state with readable current state.';
-  }
-  return {
-    name,
-    deprecated: Boolean(field.isDeprecated),
-    deprecationReason: field.deprecationReason ?? null,
-    family,
-    disposition,
-    target,
-    rationale,
-  };
 }
 
 function graphqlFamily(name) {
