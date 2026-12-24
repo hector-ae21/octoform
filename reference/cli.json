@@ -397,5 +397,5 @@
     "Exit codes are frozen for the v0 line: their meaning never changes once published here.",
     "--format json prints one versioned envelope on stdout and everything else on stderr. With several owners, data is an array with one entry per owner. Supported by plan, inspect config, inspect capabilities, and inspect members; other commands refuse it."
   ],
-  "productVersion": "0.5.0"
+  "productVersion": "0.5.1"
 }

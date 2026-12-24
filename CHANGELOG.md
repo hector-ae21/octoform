@@ -9,6 +9,13 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-24
+
+A corrective release. Everything `0.5.0` announced for organizations now takes
+effect, a saved plan applies exactly what it recorded, and an update no longer
+loses settings the policy does not mention. Read the first two entries before
+upgrading: an unchanged configuration can plan new changes.
+
 ### Fixed
 
 - An `organization` block is no longer ignored. `0.5.0` accepted and validated
