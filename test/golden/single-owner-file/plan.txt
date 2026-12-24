@@ -1,0 +1,17 @@
+exit 1
+--- stdout
+5 change(s) across 2 repositories:
+
+  (acme: the organisation itself)
+    organization.profile.description: Old -> Governed
+
+  alpha
+    features.projects: true -> false
+    features.wiki: false -> true
+
+  beta
+    features.projects: true -> false
+    features.wiki: true -> false
+
+Nothing was changed. This command only reports.
+--- stderr

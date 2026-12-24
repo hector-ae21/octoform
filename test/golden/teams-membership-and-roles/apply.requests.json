@@ -1,0 +1,39 @@
+{
+  "writes": [
+    "POST /orgs/acme/teams {\"name\":\"platform\",\"description\":\"Platform\",\"privacy\":\"closed\",\"notification_setting\":\"notifications_disabled\"}",
+    "PUT /orgs/acme/teams/platform/memberships/eli {\"role\":\"member\"}",
+    "PUT /orgs/acme/teams/platform/memberships/dana {\"role\":\"maintainer\"}",
+    "POST /orgs/acme/teams {\"name\":\"platform-oncall\",\"privacy\":\"closed\",\"parent_team_slug\":\"platform\"}",
+    "PUT /orgs/acme/teams/platform-oncall/memberships/dana {\"role\":\"member\"}",
+    "PUT /orgs/acme/teams/makers/memberships/fay {\"role\":\"member\"}",
+    "PUT /orgs/acme/teams/makers/memberships/admin {\"role\":\"maintainer\"}",
+    "DELETE /orgs/acme/teams/makers/memberships/hal",
+    "PATCH /orgs/acme/teams/makers {\"name\":\"builders\"}",
+    "DELETE /orgs/acme/teams/legacy",
+    "PUT /orgs/acme/organization-roles/users/eli/8",
+    "PUT /orgs/acme/organization-roles/teams/platform/8",
+    "PUT /orgs/acme/organization-roles/users/admin/9",
+    "PUT /orgs/acme/organization-roles/teams/builders/9",
+    "DELETE /orgs/acme/organization-roles/users/hal/9",
+    "DELETE /orgs/acme/organization-roles/teams/steady/9"
+  ],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme",
+    "GET /orgs/acme/organization-roles",
+    "GET /orgs/acme/organization-roles/8/teams?per_page=100",
+    "GET /orgs/acme/organization-roles/8/users?per_page=100",
+    "GET /orgs/acme/organization-roles/9/teams?per_page=100",
+    "GET /orgs/acme/organization-roles/9/users?per_page=100",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /orgs/acme/teams/makers/invitations?per_page=100",
+    "GET /orgs/acme/teams/makers/members?role=maintainer&per_page=100",
+    "GET /orgs/acme/teams/makers/members?role=member&per_page=100",
+    "GET /orgs/acme/teams/steady/invitations?per_page=100",
+    "GET /orgs/acme/teams/steady/members?role=maintainer&per_page=100",
+    "GET /orgs/acme/teams/steady/members?role=member&per_page=100",
+    "GET /orgs/acme/teams?per_page=100",
+    "GET /user",
+    "GET /user"
+  ]
+}

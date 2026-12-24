@@ -1,0 +1,30 @@
+exit 1
+--- stdout
+Note: no values found for the "kind" custom property. Either none are set yet, or no repository is visible. Types declared in the configuration file are still used.
+
+Organisation: acme
+
+REPO   TYPE            VISIBILITY
+beta   -               public
+alpha  docs            public
+
+Excluded (1): sandbox
+
+3 finding(s):
+  alpha  no description
+  beta   no type recorded
+  beta   no description
+
+--- stderr
+--- requests
+{
+  "writes": [],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme",
+    "GET /orgs/acme/properties/values?per_page=100",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /orgs/acme/rulesets?per_page=1",
+    "GET /user"
+  ]
+}

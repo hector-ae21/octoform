@@ -1,0 +1,29 @@
+exit 4
+--- stdout
+16 change(s) across 0 repositories:
+
+  (acme: the organisation itself)
+    organization.teams.platform: (unset) -> platform; closed; notifications off; Platform
+    organization.membership.platform.eli: (unset) -> member
+    organization.membership.platform.dana: (unset) -> maintainer
+    organization.teams.platform-oncall: (unset) -> platform-oncall; closed; under platform
+    organization.membership.platform-oncall.dana: (unset) -> member
+    organization.membership.makers.fay: maintainer -> member
+    organization.membership.makers.admin: (unset) -> maintainer
+    organization.membership.makers.hal: member -> (unset)
+    organization.teams.builders: makers; secret; at the top -> builders
+    organization.teams.legacy: legacy; secret; at the top -> (unset)
+    organization.roles.Auditor.users.eli: (unset) -> Auditor
+    organization.roles.Auditor.teams.platform: (unset) -> Auditor
+    organization.roles.Operator.users.admin: (unset) -> Operator
+    organization.roles.Operator.teams.builders: (unset) -> Operator
+    organization.roles.Operator.users.hal: Operator -> (unset)
+    organization.roles.Operator.teams.steady: Operator -> (unset)
+
+1 not applied:
+
+  (acme: the organisation itself)
+    organization.roles.Unknown.users.dana: (unset) -> Unknown  [skipped: no organisation role called "Unknown", and there is no endpoint that creates one, so this is a name rather than a definition]
+
+Nothing was changed. This command only reports.
+--- stderr

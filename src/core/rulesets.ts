@@ -12,7 +12,13 @@
  */
 
 import { bindChecks, requiredContexts, storedBindings } from './checks.js';
-import { bypassFor, describeBypass, sameBypass, storedWorkflow } from './identity.js';
+import {
+  bypassFor,
+  describeBypass,
+  describeDeclaredBypass,
+  sameBypass,
+  storedWorkflow,
+} from './identity.js';
 import type {
   CodeScanningRule,
   ExistingRuleset,
@@ -548,6 +554,10 @@ export function rulesetBody(
  * Only declared keys are compared. A rule somebody configured by hand, and a
  * rule octoform models but this policy says nothing about, are both left out
  * of the question — otherwise every run would offer to strip them.
+ *
+ * Each rule key is compared with what writing the policy would leave, read
+ * back as the stored ruleset is, so a value spelled out at its default is not
+ * a difference.
  */
 export function sameRuleset(
   current: ExistingRuleset,
@@ -563,9 +573,14 @@ export function sameRuleset(
   }
   if (!sameBypass(current.bypass, declared, context.resolution)) return false;
 
+  const written = readRuleset({
+    id: current.id,
+    name: current.name,
+    rules: rulesFor(declared, current, context),
+  }).rules;
+
   return RULE_KEYS.every((key) => {
-    const wanted = (declared as RuleSettings)[key];
-    if (wanted === undefined) return true;
+    if ((declared as RuleSettings)[key] === undefined) return true;
     /**
      * A required workflow names its repository and GitHub stores its id, so
      * the two forms are compared as the one GitHub keeps rather than as text
@@ -574,10 +589,13 @@ export function sameRuleset(
     if (key === 'required_workflows') {
       return same(
         workflowForms(current.rules.required_workflows, context),
-        workflowForms(wanted as WorkflowRequirement[], context),
+        workflowForms(written.required_workflows, context),
       );
     }
-    return same(current.rules[key], wanted);
+    if (key === 'copilot_code_review') {
+      return same(copilotForm(current.rules[key]), copilotForm(written[key]));
+    }
+    return same(current.rules[key], written[key]);
   });
 }
 
@@ -588,6 +606,11 @@ function workflowForms(
   return (workflows ?? []).map((workflow) =>
     storedWorkflow(workflow, context.resolution, context.repository),
   );
+}
+
+/** A copilot review rule with every parameter GitHub may leave out as off. */
+function copilotForm(review: RuleSettings['copilot_code_review']): object | undefined {
+  return review && { review_draft_pull_requests: false, review_on_push: false, ...review };
 }
 
 /** A ruleset in one line, for the report. */
@@ -602,9 +625,7 @@ export function describeRuleset(policy: RulesetPolicy, context: RuleContext = NO
   if (policy.enforcement && policy.enforcement !== 'active') parts.push(policy.enforcement);
   parts.push(...ruleSummary(policy));
   if (policy.bypass !== undefined) {
-    parts.push(
-      describeBypass(bypassFor(policy, undefined, context.resolution), context.resolution),
-    );
+    parts.push(describeDeclaredBypass(policy));
   }
   return parts.join('; ');
 }

@@ -122,7 +122,12 @@ export function definitionBody(
  * still be about to change, as the pattern does when the type changes.
  */
 export function sameDefinition(current: ExistingProperty, declared: PropertyDefinition): boolean {
-  return canonical(definitionBody(declared, current)) === canonical(asBody(current));
+  return comparable(definitionBody(declared, current)) === comparable(asBody(current));
+}
+
+/** A body with the editors GitHub assumes when none are stored spelled out. */
+function comparable(body: Record<string, unknown>): string {
+  return canonical({ values_editable_by: 'org_actors', ...body });
 }
 
 /** A definition in one line, for the report. */

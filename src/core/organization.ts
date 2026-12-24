@@ -361,8 +361,12 @@ function planMembership(
 
   const problems = membershipProblems(declared, actor);
   if (problems.length > 0) {
+    const blocked = problems.join('; ');
+    if (wanted.size === 0) {
+      draft(`organization.membership.${slug}`, null, 'nobody', { blocked });
+    }
     for (const [login, role] of wanted) {
-      draft(key(login), null, role, { blocked: problems.join('; ') });
+      draft(key(login), null, role, { blocked });
     }
     return;
   }
@@ -454,6 +458,9 @@ function planRoles(
     ];
 
     const refuse = (reason: string): void => {
+      if (named.length === 0 && wanted.authoritative) {
+        draft(`organization.roles.${role}`, null, 'nobody', { risk: 'sensitive', blocked: reason });
+      }
       for (const [kind, name] of named) {
         draft(key(kind, name), null, role, { risk: 'sensitive', blocked: reason });
       }
@@ -464,7 +471,8 @@ function planRoles(
       continue;
     }
 
-    const problems = holderProblems(wanted, actor);
+    const current = observed?.roles?.[role];
+    const problems = holderProblems(wanted, actor, current?.users);
     if (problems.length > 0) {
       refuse(problems.join('; '));
       continue;
@@ -475,7 +483,6 @@ function planRoles(
       continue;
     }
 
-    const current = observed.roles[role];
     if (current === undefined) {
       refuse(
         `no organisation role called "${role}", and there is no endpoint that creates one, so this is a name rather than a definition`,
@@ -516,7 +523,7 @@ function planRoles(
           operation: 'detach',
           risk: 'sensitive',
           payload: { role: current.id, kind, name, remove: true },
-          ...(kind === 'users' && actor === undefined
+          ...(actor === undefined
             ? {
                 blocked:
                   'the account this run is authenticated as is unknown, so an authoritative role is not revoked from anybody',

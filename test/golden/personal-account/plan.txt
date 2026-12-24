@@ -1,0 +1,56 @@
+exit 4
+--- stdout
+23 change(s) across 2 repositories:
+
+  finished
+    merge.delete_branch_on_merge: (unset) -> true
+    security.vulnerability_alerts: false -> true
+    repo.description: (unset) -> Mine
+    repo.topics: (none) -> tools
+    repo.archived: false -> true
+    ensure_branches.develop: (unset) -> branch from main
+    access.users.dana: (unset) -> write
+    labels.bug: (unset) -> bug #ff0000
+    milestones.First: (unset) -> First
+    environments.production: (unset) -> reviewers: solo
+    files.LICENSE: (unset) -> seed from <dir>/seed.txt
+
+  tool
+    features.wiki: true -> false
+    merge.delete_branch_on_merge: (unset) -> true
+    security.vulnerability_alerts: false -> true
+    repo.description: (unset) -> Mine
+    repo.topics: (none) -> tools
+    default_branch.name: master -> main
+    ensure_branches.develop: (unset) -> branch from main
+    access.users.dana: (unset) -> write
+    labels.bug: (unset) -> bug #ff0000
+    milestones.First: (unset) -> First
+    environments.production: (unset) -> reviewers: solo
+    files.LICENSE: (unset) -> seed from <dir>/seed.txt
+
+15 not applied:
+
+  (solo: the organisation itself)
+    organization.profile.description: (unset) -> Mine  [skipped: "solo" is a personal account, which has none of the organisation settings]
+    organization.properties.kind: (unset) -> string  [skipped: custom properties are an organisation feature, and a personal account has none]
+    organization.teams.core: (unset) -> core; Core  [skipped: "solo" is a personal account, which has no teams]
+    organization.roles.Auditor.users.dana: (unset) -> Auditor  [skipped: "solo" is a personal account, which has no organisation roles]
+    organization.rulesets.all: (unset) -> branch: main; repositories ~ALL  [skipped: "solo" is a personal account, which has no rulesets of its own to aim at repositories]
+
+  finished
+    branch_protection.main: (unset) -> admins included  [skipped: the ruleset "own" both govern "main"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced]
+    rulesets.own: (unset) -> branch: main; no deletion; bypass: team:core, OrganizationAdmin  [skipped: branch_protection both govern "main"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced]
+    access.users.eli: (unset) -> admin  [skipped: a personal repository grants collaborators write access and nothing else, so no other level can be asked for]
+    access.teams.core: (unset) -> write  [skipped: there are no teams on a personal repository, so "core" cannot be granted access]
+    properties.kind: (unset) -> tool  [skipped: custom properties are defined by an organisation, and a personal account has none to set]
+
+  tool
+    branch_protection.main: (unset) -> admins included  [skipped: the ruleset "own" both govern "main"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced]
+    rulesets.own: (unset) -> branch: main; no deletion; bypass: team:core, OrganizationAdmin  [skipped: branch_protection both govern "main"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced]
+    access.users.eli: (unset) -> admin  [skipped: a personal repository grants collaborators write access and nothing else, so no other level can be asked for]
+    access.teams.core: (unset) -> write  [skipped: there are no teams on a personal repository, so "core" cannot be granted access]
+    properties.kind: (unset) -> tool  [skipped: custom properties are defined by an organisation, and a personal account has none to set]
+
+Nothing was changed. This command only reports.
+--- stderr

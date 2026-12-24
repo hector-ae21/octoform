@@ -1,0 +1,15 @@
+{
+  "exit": 0,
+  "document": {
+    "schemaVersion": 1,
+    "command": "plan",
+    "data": {
+      "owner": "acme",
+      "changes": [],
+      "blocked": [],
+      "errors": [],
+      "scanned": 0
+    }
+  },
+  "stderr": ""
+}

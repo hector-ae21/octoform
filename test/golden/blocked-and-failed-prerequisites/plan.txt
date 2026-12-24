@@ -1,0 +1,27 @@
+exit 4
+--- stdout
+10 change(s) across 2 repositories:
+
+  (acme: the organisation itself)
+    organization.teams.parent: (unset) -> parent; closed
+    organization.teams.child: (unset) -> child; closed; under parent
+    organization.membership.child.dana: (unset) -> member
+    organization.roles.Auditor.teams.parent: (unset) -> Auditor
+
+  partial
+    features.wiki: true -> false
+    features.issues: false -> true
+    repo.topics: (none) -> kept
+
+  reviving
+    features.wiki: true -> false
+    repo.archived: true -> false
+    repo.description: (unset) -> Back
+
+1 not applied:
+
+  partial
+    merge.squash_message: (unset) -> BLANK  [skipped: GitHub rejects this unless merge.squash_title is declared alongside it]
+
+Nothing was changed. This command only reports.
+--- stderr

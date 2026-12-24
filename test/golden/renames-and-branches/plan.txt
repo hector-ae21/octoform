@@ -1,0 +1,20 @@
+exit 4
+--- stdout
+4 change(s) across 1 repositories:
+
+  old-name
+    features.wiki: true -> false
+    repo.name: old-name -> new-name  [warning: repositories are declared under repos.<name>, so the entry for "old-name" will stop matching once this is applied]
+    default_branch.name: master -> main  [warning: .github/workflows/ci.yml name "master" and will stop triggering until updated]
+    ensure_branches.develop: (unset) -> branch from main
+
+2 not applied:
+
+  steady
+    default_branch.name: legacy -> main  [skipped: current default branch "legacy" is not in rename_from (trunk)]
+
+  unnamed
+    repo.name: unnamed -> other  [skipped: a repository rename must declare repo.rename_from, so that a shared policy layer cannot rename every repository it covers]
+
+Nothing was changed. This command only reports.
+--- stderr

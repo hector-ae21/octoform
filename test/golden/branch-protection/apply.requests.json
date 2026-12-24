@@ -1,0 +1,32 @@
+{
+  "writes": [
+    "PUT /repos/acme/alpha/branches/main/protection {\"required_status_checks\":{\"strict\":true,\"contexts\":[\"build\",\"lint\"]},\"enforce_admins\":true,\"required_pull_request_reviews\":{\"dismiss_stale_reviews\":true,\"require_code_owner_reviews\":true,\"required_approving_review_count\":2,\"require_last_push_approval\":true,\"dismissal_restrictions\":{\"users\":[\"dana\"],\"teams\":[\"reviewers\"],\"apps\":[\"helper\"]},\"bypass_pull_request_allowances\":{\"users\":[\"dana\"],\"teams\":[],\"apps\":[]}},\"restrictions\":{\"users\":[],\"teams\":[\"reviewers\"],\"apps\":[]},\"required_linear_history\":true,\"allow_force_pushes\":false,\"allow_deletions\":false,\"block_creations\":true,\"required_conversation_resolution\":true,\"lock_branch\":false,\"allow_fork_syncing\":true}",
+    "POST /repos/acme/alpha/branches/main/protection/required_signatures",
+    "PUT /repos/acme/beta/branches/main/protection {\"required_status_checks\":{\"strict\":true,\"checks\":[{\"context\":\"build\",\"app_id\":15},{\"context\":\"lint\",\"app_id\":-1}]},\"enforce_admins\":true,\"required_pull_request_reviews\":{\"dismiss_stale_reviews\":true,\"require_code_owner_reviews\":true,\"required_approving_review_count\":2,\"require_last_push_approval\":true,\"dismissal_restrictions\":{\"users\":[\"dana\"],\"teams\":[\"reviewers\"],\"apps\":[\"helper\"]},\"bypass_pull_request_allowances\":{\"users\":[\"dana\"],\"teams\":[],\"apps\":[]}},\"restrictions\":{\"users\":[],\"teams\":[\"reviewers\"],\"apps\":[]},\"required_linear_history\":true,\"allow_force_pushes\":false,\"allow_deletions\":false,\"block_creations\":true,\"required_conversation_resolution\":true,\"lock_branch\":false,\"allow_fork_syncing\":true}",
+    "POST /repos/acme/beta/branches/main/protection/required_signatures"
+  ],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /repos/acme/alpha",
+    "GET /repos/acme/alpha/automated-security-fixes",
+    "GET /repos/acme/alpha/branches/ghost",
+    "GET /repos/acme/alpha/branches/ghost/protection",
+    "GET /repos/acme/alpha/branches/main/protection",
+    "GET /repos/acme/alpha/code-scanning/default-setup",
+    "GET /repos/acme/alpha/immutable-releases",
+    "GET /repos/acme/alpha/private-vulnerability-reporting",
+    "GET /repos/acme/alpha/vulnerability-alerts",
+    "GET /repos/acme/beta",
+    "GET /repos/acme/beta/automated-security-fixes",
+    "GET /repos/acme/beta/branches/ghost",
+    "GET /repos/acme/beta/branches/ghost/protection",
+    "GET /repos/acme/beta/branches/main/protection",
+    "GET /repos/acme/beta/code-scanning/default-setup",
+    "GET /repos/acme/beta/immutable-releases",
+    "GET /repos/acme/beta/private-vulnerability-reporting",
+    "GET /repos/acme/beta/vulnerability-alerts",
+    "GET /user",
+    "GET /user"
+  ]
+}

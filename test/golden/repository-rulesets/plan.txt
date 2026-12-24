@@ -1,0 +1,28 @@
+exit 4
+--- stdout
+8 change(s) across 2 repositories:
+
+  alpha
+    rulesets.everything: (unset) -> branch: main, ~DEFAULT_BRANCH; except main-old; evaluate; 2 approval(s); stale reviews dismissed; code owner review; last push approval; conversations resolved; merge methods: squash; checks: build, test; up-to-date branches; checks skipped on creation; deployments: staging; workflows: .github/workflows/gate.yml in acme/shared at main sha abc123, .github/workflows/scan.yml in 42; workflows skipped on creation; no force-push; no deletion; no creation; no update; fetch and merge allowed; linear history; signed commits; license compliance scanning; merge queue: check_response_timeout_minutes=60, grouping_strategy=ALLGREEN, max_entries_to_build=5, max_entries_to_merge=4, merge_method=SQUASH, min_entries_to_merge=1, min_entries_to_merge_wait_minutes=5; code scanning: Scanner (errors, high_or_higher); copilot review: review_draft_pull_requests=true, review_on_push=true; commit message starts_with "feat" (prefix); author email ends_with "@example.org"; committer email contains "example"; branch name not regex "^[a-z]+$"; bypass: user:dana (pull_request), team:reviewers (pull_request), app:helper (pull_request), RepositoryRole 5 (pull_request), OrganizationAdmin (pull_request), DeployKey (exempt)
+    rulesets.releases: (unset) -> tag: v*; no deletion; tag name starts_with "v"
+    rulesets.pushes: (unset) -> every push; restricted paths: secrets/**; restricted extensions: .pem; max file size: 10; max path length: 200
+    rulesets.kept: branch: main; except skip; disabled; 0 approval(s); checks: build; no force-push; bypass: team:reviewers; 1 unmanaged rule(s); 1 unmanaged parameter(s) -> branch: main; except skip; disabled; 1 approval(s); checks: build; no force-push; bypass: team:reviewers; 1 unmanaged rule(s); 1 unmanaged parameter(s)
+
+  shared
+    rulesets.everything: (unset) -> branch: main, ~DEFAULT_BRANCH; except main-old; evaluate; 2 approval(s); stale reviews dismissed; code owner review; last push approval; conversations resolved; merge methods: squash; checks: build, test; up-to-date branches; checks skipped on creation; deployments: staging; workflows: .github/workflows/gate.yml in acme/shared at main sha abc123, .github/workflows/scan.yml in 42; workflows skipped on creation; no force-push; no deletion; no creation; no update; fetch and merge allowed; linear history; signed commits; license compliance scanning; merge queue: check_response_timeout_minutes=60, grouping_strategy=ALLGREEN, max_entries_to_build=5, max_entries_to_merge=4, merge_method=SQUASH, min_entries_to_merge=1, min_entries_to_merge_wait_minutes=5; code scanning: Scanner (errors, high_or_higher); copilot review: review_draft_pull_requests=true, review_on_push=true; commit message starts_with "feat" (prefix); author email ends_with "@example.org"; committer email contains "example"; branch name not regex "^[a-z]+$"; bypass: user:dana (pull_request), team:reviewers (pull_request), app:helper (pull_request), RepositoryRole 5 (pull_request), OrganizationAdmin (pull_request), DeployKey (exempt)
+    rulesets.releases: (unset) -> tag: v*; no deletion; tag name starts_with "v"
+    rulesets.pushes: (unset) -> every push; restricted paths: secrets/**; restricted extensions: .pem; max file size: 10; max path length: 200
+    rulesets.kept: (unset) -> branch: main; 1 approval(s); checks: build
+
+4 not applied:
+
+  alpha
+    rulesets.unmatched-actor: (unset) -> branch: main; bypass: user:nobody-here, team:missing  [skipped: no user called "nobody-here"; no team called "missing"]
+    rulesets.aimless: (unset) -> aimless  [skipped: declare exactly one of target_branches, target_tags or target_pushes, so the refs it governs are not a guess]
+
+  shared
+    rulesets.unmatched-actor: (unset) -> branch: main; bypass: user:nobody-here, team:missing  [skipped: no user called "nobody-here"; no team called "missing"]
+    rulesets.aimless: (unset) -> aimless  [skipped: declare exactly one of target_branches, target_tags or target_pushes, so the refs it governs are not a guess]
+
+Nothing was changed. This command only reports.
+--- stderr

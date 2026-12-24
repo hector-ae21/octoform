@@ -345,7 +345,26 @@ function describeActor(actor: StoredActor, names: ReadonlyMap<string, string>): 
   const who =
     named ??
     (actor.actor_id === null ? actor.actor_type : `${actor.actor_type} ${String(actor.actor_id)}`);
-  return actor.bypass_mode === 'always' ? who : `${who} (${actor.bypass_mode})`;
+  return inMode(who, actor.bypass_mode);
+}
+
+/** An actor, followed by its bypass mode when that is not the default one. */
+function inMode(who: string, mode: BypassMode): string {
+  return mode === 'always' ? who : `${who} (${mode})`;
+}
+
+/**
+ * A declared bypass list in one line, naming every actor the way the policy
+ * does, whether or not the name resolved.
+ *
+ * @param policy - The declared ruleset.
+ */
+export function describeDeclaredBypass(policy: RulesetPolicy): string {
+  const actors = declaredActors(policy.bypass).map((actor) => {
+    const byId = actor.id === undefined ? actor.type : `${actor.type} ${String(actor.id)}`;
+    return inMode(actor.resolvable ? identityKey(actor.resolvable) : byId, actor.mode);
+  });
+  return actors.length === 0 ? 'nobody bypasses' : `bypass: ${actors.join(', ')}`;
 }
 
 /**

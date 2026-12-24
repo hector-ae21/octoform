@@ -1,0 +1,941 @@
+/**
+ * The configurations and starting states the golden files are recorded from.
+ * Every name in them is invented.
+ */
+
+import type { FakeOwner, FakeRepository, FakeState } from './fake-github.js';
+
+/** One configuration, the GitHub it meets, and what else to record about it. */
+export interface Scenario {
+  name: string;
+  config: string;
+  owners: Record<string, FakeOwner>;
+  /** Parts of the fake's state besides its owners. */
+  state?: Partial<Pick<FakeState, 'actor' | 'failures' | 'users' | 'apps'>>;
+  /** Files beside the configuration, by name. */
+  files?: Record<string, string>;
+  /** Commands besides `plan` and `apply`, run and recorded after them. */
+  commands?: string[][];
+}
+
+function repository(over: Partial<FakeRepository> = {}): FakeRepository {
+  return { properties: {}, rulesets: [], ...over, settings: { ...over.settings } };
+}
+
+function organization(
+  id: number,
+  repos: Record<string, FakeRepository>,
+  over: Partial<FakeOwner> = {},
+): FakeOwner {
+  return {
+    id,
+    kind: 'org',
+    settings: {},
+    repos,
+    properties: {},
+    rulesets: [],
+    teams: {},
+    roles: [],
+    ...over,
+  };
+}
+
+const team = (id: number, name: string, members: Record<string, string> = {}) => ({
+  id,
+  name,
+  members,
+});
+
+const drifted = {
+  has_issues: false,
+  has_wiki: true,
+  has_projects: true,
+  has_discussions: false,
+  allow_squash_merge: false,
+  allow_merge_commit: true,
+  allow_rebase_merge: true,
+  allow_auto_merge: false,
+  allow_update_branch: false,
+  delete_branch_on_merge: false,
+  squash_merge_commit_title: 'COMMIT_OR_PR_TITLE',
+  squash_merge_commit_message: 'COMMIT_MESSAGES',
+  merge_commit_title: 'MERGE_MESSAGE',
+  merge_commit_message: 'PR_TITLE',
+  description: 'Old words',
+  homepage: '',
+  topics: ['old'],
+  allow_forking: true,
+  web_commit_signoff_required: false,
+  visibility: 'public',
+  is_template: false,
+  security_and_analysis: {
+    secret_scanning: { status: 'disabled' },
+    secret_scanning_push_protection: { status: 'disabled' },
+  },
+};
+
+const repositorySettings: Scenario = {
+  name: 'repository-settings',
+  config: `version: 1
+owners:
+  acme:
+    defaults:
+      features: { issues: true, wiki: false, projects: false, discussions: true, sponsorships: true, pull_requests: false }
+      merge:
+        allow_squash: true
+        allow_merge_commit: false
+        allow_rebase: false
+        allow_auto_merge: true
+        allow_update_branch: true
+        delete_branch_on_merge: true
+        squash_title: PR_TITLE
+        squash_message: PR_BODY
+        merge_commit_title: PR_TITLE
+        merge_commit_message: PR_BODY
+      repo:
+        description: Governed
+        homepage: https://example.org
+        topics: [one, two]
+        allow_forking: false
+        web_commit_signoff_required: true
+        issue_creation: COLLABORATORS_ONLY
+        pull_request_creation: COLLABORATORS_ONLY
+        visibility: private
+        template: true
+      security:
+        vulnerability_alerts: true
+        automated_security_fixes: true
+        private_vulnerability_reporting: true
+        secret_scanning: true
+        secret_scanning_push_protection: true
+        code_scanning_default_setup: true
+        immutable_releases: true
+`,
+  owners: {
+    acme: organization(11, {
+      alpha: repository({ settings: drifted }),
+      beta: repository({
+        settings: { ...drifted, has_wiki: false, description: 'Governed' },
+        toggles: { 'vulnerability-alerts': true, 'immutable-releases': true },
+        codeScanning: true,
+      }),
+    }),
+  },
+};
+
+const renamesAndBranches: Scenario = {
+  name: 'renames-and-branches',
+  config: `version: 1
+owners:
+  acme:
+    repos:
+      old-name:
+        repo: { name: new-name, rename_from: [old-name] }
+        default_branch: { name: main, rename_from: [master] }
+        ensure_branches: [develop, release]
+        features: { wiki: false }
+      steady:
+        default_branch: { name: main, rename_from: [trunk] }
+      unnamed:
+        repo: { name: other }
+`,
+  owners: {
+    acme: organization(11, {
+      'old-name': repository({
+        settings: { default_branch: 'master', has_wiki: true },
+        branches: ['release'],
+        files: { '.github/workflows/ci.yml': 'on: { push: { branches: [master] } }\n' },
+      }),
+      steady: repository({ settings: { default_branch: 'legacy' } }),
+      unnamed: repository(),
+    }),
+  },
+};
+
+const archiving: Scenario = {
+  name: 'archiving',
+  config: `version: 1
+owners:
+  acme:
+    repos:
+      retiring:
+        repo: { archived: true, description: Last words }
+      reviving:
+        repo: { archived: false, description: Back again }
+`,
+  owners: {
+    acme: organization(11, {
+      retiring: repository({ settings: { description: 'Old' } }),
+      reviving: repository({ settings: { archived: true, description: 'Old' } }),
+      dormant: repository({ settings: { archived: true } }),
+    }),
+  },
+};
+
+const properties: Scenario = {
+  name: 'properties-and-types',
+  config: `version: 1
+owners:
+  acme:
+    classify:
+      property: kind
+      rules:
+        - when: { file_exists: package.json, json: { private: true }, visibility: public }
+          type: service
+        - when: { file_exists: docs.md }
+          type: docs
+    audit:
+      require_description: { visibility: public }
+      require_topics: { visibility: public }
+      max_topics: 1
+      require_type: true
+    organization:
+      properties:
+        kind: { value_type: single_select, allowed_values: [service, docs] }
+        tier:
+          value_type: single_select
+          description: How closely it is watched
+          required: true
+          default_value: bronze
+          allowed_values: [bronze, silver, gold]
+          values_editable_by: org_actors
+          require_explicit_values: true
+        notes: { value_type: string, description: Free text }
+        retired: { value_type: string, mode: absent }
+    defaults:
+      properties: { tier: gold }
+    types:
+      service:
+        features: { wiki: false }
+      docs:
+        features: { wiki: true }
+    repos:
+      alpha: { type: service }
+      gamma: { type: docs }
+`,
+  owners: {
+    acme: organization(
+      11,
+      {
+        alpha: repository({ settings: { has_wiki: true } }),
+        beta: repository({ files: { 'package.json': '{"private":true}' } }),
+        gamma: repository({
+          settings: { topics: ['a', 'b'], description: 'Docs' },
+          properties: { tier: 'gold', kind: 'docs' },
+        }),
+      },
+      {
+        properties: {
+          notes: { value_type: 'string', description: 'Old', regex: '^[a-z ]*$' },
+          retired: { value_type: 'string' },
+        },
+      },
+    ),
+  },
+  commands: [['audit'], ['classify'], ['classify', '--apply'], ['properties', 'sync']],
+};
+
+const repositoryRulesets: Scenario = {
+  name: 'repository-rulesets',
+  config: `version: 1
+owners:
+  acme:
+    defaults:
+      rulesets:
+        - name: everything
+          target_branches: [main, '~DEFAULT_BRANCH']
+          exclude: [main-old]
+          enforcement: evaluate
+          bypass:
+            - mode: pull_request
+              users: [dana]
+              teams: [reviewers]
+              apps: [helper]
+              roles: [5]
+              organization_admins: true
+            - mode: exempt
+              deploy_keys: true
+          require_pull_request: true
+          required_approvals: 2
+          dismiss_stale_reviews: true
+          require_code_owner_review: true
+          require_last_push_approval: true
+          require_thread_resolution: true
+          allowed_merge_methods: [squash]
+          required_checks: [build, test]
+          strict_required_checks: true
+          checks_not_enforced_on_create: true
+          required_deployments: [staging]
+          block_creation: true
+          block_update: true
+          allow_fetch_and_merge: true
+          block_deletion: true
+          block_force_push: true
+          require_linear_history: true
+          require_signatures: true
+          merge_queue:
+            merge_method: SQUASH
+            grouping_strategy: ALLGREEN
+            max_entries_to_build: 5
+            max_entries_to_merge: 4
+            min_entries_to_merge: 1
+            min_entries_to_merge_wait_minutes: 5
+            check_response_timeout_minutes: 60
+          required_code_scanning:
+            - { tool: Scanner, alerts_threshold: errors, security_alerts_threshold: high_or_higher }
+          require_license_compliance_scanning: true
+          copilot_code_review: { review_draft_pull_requests: true, review_on_push: true }
+          commit_message_pattern: { operator: starts_with, pattern: 'feat', negate: false, name: prefix }
+          commit_author_email_pattern: { operator: ends_with, pattern: '@example.org' }
+          committer_email_pattern: { operator: contains, pattern: example }
+          branch_name_pattern: { operator: regex, pattern: '^[a-z]+$', negate: true }
+          required_workflows:
+            - { path: .github/workflows/gate.yml, repository: acme/shared, ref: main, sha: abc123 }
+            - { path: .github/workflows/scan.yml, repository_id: 42 }
+          workflows_not_enforced_on_create: true
+        - name: releases
+          target_tags: ['v*']
+          tag_name_pattern: { operator: starts_with, pattern: v }
+          block_deletion: true
+        - name: pushes
+          target_pushes: true
+          restricted_file_paths: ['secrets/**']
+          restricted_file_extensions: ['.pem']
+          max_file_size: 10
+          max_file_path_length: 200
+        - name: kept
+          target_branches: [main]
+          required_approvals: 1
+          required_checks: [build]
+        - name: unmatched-actor
+          target_branches: [main]
+          bypass: [{ users: [nobody-here], teams: [missing] }]
+        - name: aimless
+          block_deletion: true
+`,
+  owners: {
+    acme: organization(
+      11,
+      {
+        alpha: repository({
+          rulesets: [
+            {
+              id: 7,
+              name: 'kept',
+              target: 'branch',
+              enforcement: 'disabled',
+              conditions: {
+                ref_name: { include: ['refs/heads/main'], exclude: ['refs/heads/skip'] },
+              },
+              bypass_actors: [{ actor_type: 'Team', actor_id: 110, bypass_mode: 'always' }],
+              rules: [
+                {
+                  type: 'pull_request',
+                  parameters: {
+                    required_approving_review_count: 0,
+                    required_reviewers: [{ minimum_approvals: 1 }],
+                  },
+                },
+                {
+                  type: 'required_status_checks',
+                  parameters: {
+                    required_status_checks: [{ context: 'build', integration_id: 15 }],
+                  },
+                },
+                { type: 'non_fast_forward' },
+                { type: 'something_new', parameters: { depth: 1 } },
+              ],
+            },
+          ],
+        }),
+        shared: repository({ settings: { id: 900 } }),
+      },
+      { teams: { reviewers: team(110, 'reviewers') } },
+    ),
+  },
+  state: { users: { 'nobody-else': 601, dana: 600 }, apps: { helper: 700 } },
+};
+repositoryRulesets.state = {
+  ...repositoryRulesets.state,
+  failures: { 'GET /users/nobody-here': 404 },
+};
+
+const organizationRulesets: Scenario = {
+  name: 'organization-rulesets',
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      rulesets:
+        - name: by-name
+          target_branches: [main]
+          repositories: { include: ['~ALL'], exclude: [sandbox], protected: true }
+          bypass: [{ teams: [reviewers], organization_admins: true }]
+          required_approvals: 1
+        - name: by-property
+          target_branches: [main]
+          enforcement: disabled
+          repositories:
+            properties: [{ name: tier, values: [gold, silver], source: custom }]
+            exclude_properties: [{ name: visibility, values: [public], source: system }]
+          block_force_push: true
+        - name: unchanged-selection
+          target_branches: [main]
+          repositories: { include: [alpha] }
+          block_deletion: true
+        - name: unaimed
+          target_branches: [main]
+          block_deletion: true
+`,
+  owners: {
+    acme: organization(
+      11,
+      {},
+      {
+        teams: { reviewers: team(110, 'reviewers') },
+        rulesets: [
+          {
+            id: 5,
+            name: 'unchanged-selection',
+            target: 'branch',
+            enforcement: 'active',
+            conditions: {
+              ref_name: { include: ['refs/heads/main'], exclude: [] },
+              repository_name: { include: ['beta'], exclude: [] },
+            },
+            rules: [{ type: 'deletion' }, { type: 'something_new' }],
+          },
+        ],
+      },
+    ),
+  },
+};
+
+const branchProtection: Scenario = {
+  name: 'branch-protection',
+  config: `version: 1
+owners:
+  acme:
+    defaults:
+      branch_protection:
+        - branch: main
+          required_checks: [build, lint]
+          strict_required_checks: true
+          enforce_admins: true
+          require_pull_request: true
+          required_approvals: 2
+          dismiss_stale_reviews: true
+          require_code_owner_review: true
+          require_last_push_approval: true
+          dismissal_restrictions: { users: [dana], teams: [reviewers], apps: [helper] }
+          bypass_pull_request_allowances: { users: [dana], teams: [], apps: [] }
+          restrict_pushes: { users: [], teams: [reviewers], apps: [] }
+          require_linear_history: true
+          allow_force_pushes: false
+          allow_deletions: false
+          block_creations: true
+          require_conversation_resolution: true
+          lock_branch: false
+          allow_fork_syncing: true
+          require_signatures: true
+        - branch: ghost
+          enforce_admins: true
+`,
+  owners: {
+    acme: organization(11, {
+      alpha: repository(),
+      beta: repository({
+        protection: {
+          main: {
+            required_status_checks: {
+              strict: false,
+              contexts: ['build'],
+              checks: [{ context: 'build', app_id: 15 }],
+            },
+            enforce_admins: { enabled: false },
+            required_signatures: { enabled: false },
+          },
+        },
+      }),
+    }),
+  },
+};
+
+const access: Scenario = {
+  name: 'access',
+  config: `version: 1
+owners:
+  acme:
+    defaults:
+      access:
+        users:
+          newcomer: write
+          guest: read
+          promoted: maintain
+          leaving: none
+          pending: admin
+          withdrawn: none
+          admin: read
+        teams:
+          builders: write
+          reviewers: admin
+          departing: none
+`,
+  owners: {
+    acme: organization(
+      11,
+      {
+        alpha: repository({
+          collaborators: { promoted: 'read', leaving: 'write', admin: 'admin' },
+          invitations: [
+            { id: 31, login: 'pending', permissions: 'read' },
+            { id: 32, login: 'withdrawn', permissions: 'write' },
+          ],
+          teams: { reviewers: 'push', departing: 'pull' },
+        }),
+      },
+      { outsiders: ['guest'] },
+    ),
+  },
+};
+
+const labelsAndMilestones: Scenario = {
+  name: 'labels-and-milestones',
+  config: `version: 1
+owners:
+  acme:
+    defaults:
+      labels:
+        - { name: bug, color: '#FF0000', description: Broken }
+        - { name: feature, color: '00ff00' }
+        - { name: chore, rename_from: [maintenance], mode: present }
+        - { name: obsolete, mode: absent }
+      milestones:
+        - { title: First, description: The first one, due: '2030-01-31', state: open }
+        - { title: Second, state: closed }
+        - { title: Renamed, rename_from: [Before] }
+        - { title: Dropped, mode: absent }
+`,
+  owners: {
+    acme: organization(11, {
+      alpha: repository({
+        labels: [
+          { name: 'bug', color: '000000', description: null },
+          { name: 'maintenance', color: 'cccccc', description: null },
+          { name: 'obsolete', color: 'cccccc', description: null, default: true },
+        ],
+        milestones: [
+          { number: 1, title: 'Second', state: 'open', description: null },
+          { number: 2, title: 'Before', state: 'open', description: null },
+          { number: 3, title: 'Dropped', state: 'closed', description: null },
+        ],
+      }),
+    }),
+  },
+};
+
+const environmentsAndFiles: Scenario = {
+  name: 'environments-and-files',
+  config: `version: 1
+owners:
+  acme:
+    defaults:
+      environments:
+        - { name: production, reviewers: [dana] }
+        - { name: staging }
+      files:
+        - { path: LICENSE, from: seed.txt, mode: create-if-missing, message: 'chore: add license' }
+        - { path: NOTICE, from: seed.txt, branch: main }
+`,
+  owners: {
+    acme: organization(11, {
+      alpha: repository({
+        files: { NOTICE: 'kept\n' },
+        environments: [
+          {
+            name: 'production',
+            protection_rules: [
+              { type: 'required_reviewers', prevent_self_review: true, reviewers: [] },
+              { type: 'wait_timer', wait_timer: 30 },
+            ],
+            deployment_branch_policy: {
+              protected_branches: true,
+              custom_branch_policies: false,
+            },
+          },
+        ],
+      }),
+    }),
+  },
+  files: { 'seed.txt': 'Seeded\n' },
+  state: { users: { dana: 600 } },
+};
+
+const missingSeedFile: Scenario = {
+  name: 'missing-seed-file',
+  config: `version: 1
+owners:
+  acme:
+    defaults:
+      features: { wiki: false }
+      files: [{ path: LICENSE, from: absent.txt }]
+`,
+  owners: {
+    acme: organization(11, { alpha: repository({ settings: { has_wiki: true } }) }),
+  },
+};
+
+const organizationSettings: Scenario = {
+  name: 'organization-settings',
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      profile:
+        name: Acme
+        description: Makes things
+        company: Acme
+        website: https://example.org
+        location: Somewhere
+        email: hello@example.org
+        twitter_username: acme
+      members:
+        base_permission: read
+        create_repositories: false
+        create_public_repositories: false
+        create_private_repositories: true
+        create_internal_repositories: false
+        fork_private_repositories: false
+        create_pages: false
+        create_public_pages: false
+        create_private_pages: true
+        web_commit_signoff_required: true
+        deploy_keys_enabled: false
+        organization_projects: false
+        repository_projects: false
+`,
+  owners: {
+    acme: organization(
+      11,
+      {},
+      {
+        settings: {
+          name: 'Old',
+          description: null,
+          company: '',
+          blog: '',
+          location: '',
+          email: '',
+          twitter_username: null,
+          default_repository_permission: 'write',
+          members_can_create_repositories: true,
+          members_can_create_public_repositories: true,
+          members_can_create_private_repositories: true,
+          members_can_create_internal_repositories: true,
+          members_can_fork_private_repositories: true,
+          members_can_create_pages: true,
+          members_can_create_public_pages: true,
+          members_can_create_private_pages: true,
+          web_commit_signoff_required: false,
+          deploy_keys_enabled_for_repositories: true,
+          has_organization_projects: true,
+          has_repository_projects: true,
+        },
+      },
+    ),
+  },
+};
+
+const teamsAndRoles: Scenario = {
+  name: 'teams-membership-and-roles',
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      teams:
+        platform:
+          description: Platform
+          privacy: closed
+          notifications: false
+          membership: { maintainers: [dana], members: [eli] }
+        platform-oncall:
+          parent: platform
+          privacy: closed
+          membership: { members: [dana] }
+        builders:
+          name: builders
+          rename_from: [makers]
+          membership: { members: [fay], maintainers: [admin], authoritative: true }
+        legacy: { mode: absent }
+        steady: { description: Steady, membership: { members: [gus] } }
+      roles:
+        Auditor: { teams: [platform], users: [eli] }
+        Operator: { users: [admin], teams: [builders], authoritative: true }
+        Unknown: { users: [dana] }
+`,
+  owners: {
+    acme: organization(
+      11,
+      {},
+      {
+        teams: {
+          makers: team(210, 'makers', { fay: 'maintainer', hal: 'member' }),
+          legacy: team(220, 'legacy'),
+          steady: { ...team(230, 'steady', { gus: 'member' }), description: 'Steady' },
+        },
+        roles: [
+          { id: 8, name: 'Auditor', users: [], teams: [] },
+          { id: 9, name: 'Operator', users: ['hal'], teams: ['steady'] },
+        ],
+      },
+    ),
+  },
+};
+
+const personalAccount: Scenario = {
+  name: 'personal-account',
+  config: `version: 1
+owners:
+  solo:
+    organization:
+      profile: { description: Mine }
+      properties: { kind: { value_type: string } }
+      rulesets: [{ name: all, target_branches: [main], repositories: { include: ['~ALL'] } }]
+      teams: { core: { description: Core } }
+      roles: { Auditor: { users: [dana] } }
+    defaults:
+      features: { wiki: false }
+      properties: { kind: tool }
+      access:
+        users: { dana: write, eli: admin }
+        teams: { core: write }
+      rulesets:
+        - name: own
+          target_branches: [main]
+          block_deletion: true
+          bypass: [{ teams: [core], organization_admins: true }]
+      labels: [{ name: bug, color: ff0000 }]
+      milestones: [{ title: First }]
+      merge: { delete_branch_on_merge: true }
+      security: { vulnerability_alerts: true }
+      repo: { description: Mine, topics: [tools] }
+      default_branch: { name: main, rename_from: [master] }
+      ensure_branches: [develop]
+      branch_protection: [{ branch: main, enforce_admins: true }]
+      environments: [{ name: production, reviewers: [solo] }]
+      files: [{ path: LICENSE, from: seed.txt }]
+    repos:
+      finished:
+        repo: { archived: true }
+`,
+  files: { 'seed.txt': 'Seeded\n' },
+  owners: {
+    solo: {
+      ...organization(77, {
+        tool: repository({ settings: { has_wiki: true, default_branch: 'master' } }),
+        finished: repository({ settings: { has_wiki: false } }),
+      }),
+      kind: 'user',
+    },
+  },
+  state: { actor: 'solo', users: { solo: 77 } },
+};
+
+const failures: Scenario = {
+  name: 'blocked-and-failed-prerequisites',
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      teams:
+        parent: { privacy: closed }
+        child: { parent: parent, privacy: closed, membership: { members: [dana] } }
+      roles:
+        Auditor: { teams: [parent] }
+    repos:
+      reviving:
+        repo: { archived: false, description: Back }
+        features: { wiki: false }
+      partial:
+        merge: { squash_message: BLANK }
+        features: { wiki: false, issues: true }
+        repo: { topics: [kept] }
+`,
+  owners: {
+    acme: organization(
+      11,
+      {
+        partial: repository({ settings: { has_wiki: true, has_issues: false } }),
+        reviving: repository({ settings: { archived: true, has_wiki: true } }),
+      },
+      { roles: [{ id: 8, name: 'Auditor', users: [], teams: [] }] },
+    ),
+  },
+  state: {
+    failures: {
+      'POST /orgs/acme/teams': 500,
+      'PATCH /repos/acme/reviving': 500,
+      'PUT /repos/acme/partial/topics': 422,
+    },
+  },
+};
+
+const unreadable: Scenario = {
+  name: 'unreadable-resources',
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      profile: { description: Governed }
+      properties: { kind: { value_type: string } }
+      teams: { core: { description: Core } }
+      roles: { Auditor: { users: [dana] } }
+      rulesets: [{ name: org, target_branches: [main], repositories: { include: ['~ALL'] } }]
+    defaults:
+      features: { wiki: false }
+      security: { vulnerability_alerts: true, secret_scanning: true, immutable_releases: true }
+      labels: [{ name: bug }]
+      milestones: [{ title: First }]
+      rulesets: [{ name: repo, target_branches: [main], block_deletion: true }]
+      environments: [{ name: production }]
+      access: { users: { dana: write }, teams: { core: write } }
+      properties: { kind: tool }
+      branch_protection: [{ branch: other, enforce_admins: true }]
+      ensure_branches: [develop]
+      files: [{ path: LICENSE, from: seed.txt }]
+`,
+  owners: {
+    acme: organization(11, {
+      alpha: repository({ settings: { has_wiki: true } }),
+      broken: repository(),
+    }),
+  },
+  files: { 'seed.txt': 'Seeded\n' },
+  state: {
+    failures: {
+      'GET /orgs/acme/properties/schema': 403,
+      'GET /orgs/acme/teams': 500,
+      'GET /orgs/acme/organization-roles': 500,
+      'GET /orgs/acme/rulesets': 500,
+      'GET /repos/acme/alpha/vulnerability-alerts': 500,
+      'GET /repos/acme/alpha/immutable-releases': 500,
+      'GET /repos/acme/alpha/labels': 500,
+      'GET /repos/acme/alpha/milestones': 500,
+      'GET /repos/acme/alpha/rulesets': 500,
+      'GET /repos/acme/alpha/environments': 500,
+      'GET /repos/acme/alpha/collaborators': 500,
+      'GET /repos/acme/alpha/teams': 500,
+      'GET /repos/acme/alpha/properties/values': 500,
+      'GET /repos/acme/alpha/branches/other/protection': 500,
+      'GET /repos/acme/alpha/branches/develop': 500,
+      'GET /repos/acme/alpha/contents/LICENSE': 500,
+      'GET /repos/acme/broken': 500,
+    },
+  },
+};
+
+const severalOwners: Scenario = {
+  name: 'several-owners',
+  config: `version: 1
+imports: [shared.yml]
+policies:
+  tidy:
+    features: { projects: false }
+defaults:
+  policies: [tidy]
+  features: { wiki: false }
+exclude: { repos: [sandbox] }
+owners:
+  acme:
+    types:
+      service: { merge: { delete_branch_on_merge: true } }
+    repos:
+      alpha: { type: service, features: { wiki: true } }
+      hands-off: { manage: false }
+  globex:
+    exclude: { repos: [private-notes] }
+    organization:
+      properties: { tier: { value_type: string } }
+    defaults:
+      properties: { tier: gold }
+`,
+  files: {
+    'shared.yml': `defaults:
+  features: { issues: true }
+`,
+  },
+  owners: {
+    acme: organization(11, {
+      alpha: repository({ settings: { has_wiki: false, has_issues: false, has_projects: true } }),
+      sandbox: repository({ settings: { has_wiki: true } }),
+      'hands-off': repository({ settings: { has_wiki: true } }),
+    }),
+    globex: organization(12, {
+      beta: repository({ settings: { has_wiki: true, has_issues: true, has_projects: false } }),
+      gamma: repository({ settings: { has_wiki: true, has_issues: true, has_projects: false } }),
+      'private-notes': repository({ settings: { has_wiki: true } }),
+    }),
+  },
+};
+
+const singleOwnerFile: Scenario = {
+  name: 'single-owner-file',
+  config: `version: 1
+owner: acme
+imports: [shared.yml]
+policies:
+  tidy: { features: { projects: false } }
+exclude: { repos: [sandbox] }
+organization:
+  profile: { description: Governed }
+classify:
+  property: kind
+  rules: [{ when: { file_exists: docs.md }, type: docs }]
+audit:
+  require_description: { visibility: public }
+defaults:
+  policies: [tidy]
+types:
+  docs: { features: { wiki: true } }
+repos:
+  alpha: { type: docs }
+`,
+  files: {
+    'shared.yml': `defaults:
+  features: { wiki: false }
+`,
+  },
+  owners: {
+    acme: organization(
+      11,
+      {
+        alpha: repository({ settings: { has_wiki: false, has_projects: true } }),
+        beta: repository({ settings: { has_wiki: true, has_projects: true } }),
+        sandbox: repository({ settings: { has_wiki: true } }),
+      },
+      { settings: { description: 'Old' } },
+    ),
+  },
+  commands: [['audit']],
+};
+
+export const SCENARIOS: readonly Scenario[] = [
+  repositorySettings,
+  renamesAndBranches,
+  archiving,
+  properties,
+  repositoryRulesets,
+  organizationRulesets,
+  branchProtection,
+  access,
+  labelsAndMilestones,
+  environmentsAndFiles,
+  missingSeedFile,
+  organizationSettings,
+  teamsAndRoles,
+  personalAccount,
+  failures,
+  unreadable,
+  severalOwners,
+  singleOwnerFile,
+];
