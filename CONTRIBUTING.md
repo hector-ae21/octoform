@@ -36,7 +36,7 @@ npm run reference-artifacts  # refreshes schema, CLI, capability and permission 
 npm run audit:github-api  # compares reviewed REST and GraphQL contracts with GitHub
 ```
 
-Node 20 or newer.
+Node 22 or newer.
 
 `npm run verify` is the canonical pre-PR command. It never rewrites tracked
 files: formatting and generated references run in check mode, test and build
@@ -45,7 +45,7 @@ temporary directory. The suite packs the real npm tarball, rejects development
 or private files, installs it without lifecycle scripts, imports its public
 entry point, loads a policy, produces a local plan, and executes CLI help.
 
-Pull requests run this contract on Node 20, 22, and 24. Dependency restoration
+Pull requests run this contract on Node 22, 24, and 26. Dependency restoration
 uses `npm ci --ignore-scripts`, and the npm cache is keyed by the committed
 lockfile. Every external GitHub Action is pinned to a complete commit SHA;
 updates must review and replace both the SHA and its adjacent release label.

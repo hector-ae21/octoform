@@ -2,10 +2,18 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { fixture } from './support/cli-harness.js';
 import type { CliRun, Fixture } from './support/cli-harness.js';
 import type { FakeOwner, FakeRepository } from './support/fake-github.js';
@@ -354,7 +362,7 @@ organization:
 });
 
 /** A copy of the published entry point over a build made up for one case. */
-function installed(cli: string | undefined, stale: boolean) {
+function installed(cli: string | undefined, stale: boolean, nodeVersion?: string) {
   const root = mkdtempSync(join(tmpdir(), 'octoform-bin-'));
   for (const folder of ['bin', 'src', 'dist']) mkdirSync(join(root, folder));
   copyFileSync('bin/octoform.js', join(root, 'bin', 'octoform.js'));
@@ -363,8 +371,33 @@ function installed(cli: string | undefined, stale: boolean) {
   if (cli !== undefined) writeFileSync(join(root, 'dist', 'cli.js'), cli);
   const when = new Date(Date.now() + (stale ? 60_000 : -60_000));
   utimesSync(join(root, 'src', 'cli.ts'), when, when);
-  return spawnSync(process.execPath, [join(root, 'bin', 'octoform.js')], { encoding: 'utf8' });
+  const flags: string[] = [];
+  if (nodeVersion !== undefined) {
+    writeFileSync(
+      join(root, 'pretend.mjs'),
+      `Object.defineProperty(process, 'versions', { value: { node: '${nodeVersion}' } });`,
+    );
+    flags.push('--import', pathToFileURL(join(root, 'pretend.mjs')).href);
+  }
+  return spawnSync(process.execPath, [...flags, join(root, 'bin', 'octoform.js')], {
+    encoding: 'utf8',
+  });
 }
+
+test('the entry point refuses a Node older than the package declares', () => {
+  const { engines } = JSON.parse(readFileSync('package.json', 'utf8')) as {
+    engines: { node: string };
+  };
+  const minimum = Number(/^>=(\d+)$/.exec(engines.node)?.[1]);
+  const cli = 'export async function main() { return 0; }';
+
+  const refused = installed(cli, false, `${minimum - 1}.99.0`);
+  assert.equal(refused.status, 2, refused.stderr);
+  assert.match(refused.stderr, new RegExp(`requires Node\\.js ${minimum} or newer`));
+
+  const accepted = installed(cli, false, `${minimum}.0.0`);
+  assert.equal(accepted.status, 0, accepted.stderr);
+});
 
 test('the published entry point never exits 1 on its own account', () => {
   const stale = installed('export async function main() { return 0; }', true);
