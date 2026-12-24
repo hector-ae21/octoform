@@ -24,6 +24,14 @@ string.
 
 ### Added
 
+- Every blocked change and every warning carries a stable code, `blockedCode`
+  and `warningCode`, beside its text, as do blocked outcomes. The lists are
+  exported as `BLOCKED_CODES` and `WARNING_CODES` and published as enums in
+  `reference/cli-output.schema.json`.
+- A change blocked, or warned, because something could not be read says why:
+  the status and GitHub's message, a rate limit, or that GitHub could not be
+  reached. A saved plan is not stale because that reason differs the second
+  time.
 - Every command that writes works with the token of a GitHub App installation,
   and with the one GitHub Actions provides, within their permissions. Such a
   token acts as the bot account of its app, such as `my-app[bot]`, and a saved
@@ -162,6 +170,8 @@ string.
 
 ### Fixed
 
+- A read GitHub answered with `408`, or with a `200` whose body was lost on the
+  way, is sent again like any other passing failure.
 - Text from GitHub, from the configuration, from arguments and from file names
   is escaped wherever it is printed, including GitHub error messages and the
   keys of changes, so it cannot act on the terminal or forge a line. The JSON

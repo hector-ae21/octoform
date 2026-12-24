@@ -9,6 +9,7 @@ import { readOrganizationRoles } from './read.js';
 import type {
   ExistingRole,
   ExistingTeam,
+  OnReadError,
   OrganizationPolicy,
   ResourceAdapter,
   RunningAccount,
@@ -44,6 +45,7 @@ async function readActorReach(
   declared: Declared,
   teams: Record<string, ExistingTeam> | undefined,
   account: RunningAccount,
+  onError: OnReadError,
 ): Promise<void> {
   const deletes = Object.values(declared.teams).some((team) => team && team.mode === 'absent');
   const exposed = Object.entries(declared.roles).flatMap(([name, holders]) => {
@@ -63,12 +65,12 @@ async function readActorReach(
     if (!includesName(role.indirect ?? [], actor)) continue;
     const actorTeams: Record<string, boolean> = {};
     for (const slug of role.teams ?? []) {
-      const member = await account.isMember(owner, slug);
+      const member = await account.isMember(owner, slug, onError);
       if (member !== undefined) actorTeams[slug] = member;
     }
     role.actorTeams = actorTeams;
     if (refusedForActor(role, actor, wanted, declared.teams, teams)) {
-      role.actorOwner = (await account.isOwner(owner)) === true;
+      role.actorOwner = (await account.isOwner(owner, onError)) === true;
     }
   }
 }
@@ -85,11 +87,25 @@ export const roles: ResourceAdapter<'organization', Declared, Observed, Payload>
 
   observe: {
     parts: ['roles', 'teams'],
-    async read({ octokit, owner, account, earlier }, declared) {
-      const found = await readOrganizationRoles(octokit, owner, Object.keys(declared.roles));
+    async read({ octokit, owner, account, earlier, failed }, declared) {
+      const found = await readOrganizationRoles(
+        octokit,
+        owner,
+        Object.keys(declared.roles),
+        (error, role) => {
+          if (role === undefined) failed?.('organization.roles.', error);
+          else {
+            failed?.(`organization.roles.${role}.`, error);
+            failed?.(`organization.roles.${role}`, error);
+          }
+        },
+      );
       if (found && account) {
         const teams = earlier?.teams as Record<string, ExistingTeam> | undefined;
-        await readActorReach(owner, found, declared, teams, account);
+        await readActorReach(owner, found, declared, teams, account, (error) => {
+          failed?.('organization.roles.', error);
+          failed?.('organization.teams.', error);
+        });
       }
       return { roles: found ?? UNREADABLE };
     },

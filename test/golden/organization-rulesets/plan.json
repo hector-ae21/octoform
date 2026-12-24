@@ -168,7 +168,8 @@
               "prerequisites": [],
               "from": null,
               "to": "branch: main; no deletion; repositories none",
-              "blocked": "declare repositories.include or repositories.properties, so which repositories it governs is not a guess"
+              "blocked": "declare repositories.include or repositories.properties, so which repositories it governs is not a guess",
+              "blockedCode": "declaration.invalid"
             }
           ],
           "errors": [],

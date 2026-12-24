@@ -3,6 +3,7 @@
 import type { Octokit } from '@octokit/rest';
 import { UNREADABLE } from '../config/sentinels.js';
 import { errorStatus } from '../transports/errors.js';
+import type { OnReadError } from '../types/index.js';
 
 /**
  * Endpoints that answer with a bare 204/404 rather than a body. `UNREADABLE`
@@ -15,6 +16,7 @@ export async function probe(
   owner: string,
   repo: string,
   extra: Record<string, string> = {},
+  onError?: OnReadError,
 ): Promise<boolean | typeof UNREADABLE> {
   try {
     await octokit.request(route, { owner, repo, ...extra });
@@ -22,6 +24,7 @@ export async function probe(
   } catch (error) {
     const status = errorStatus(error);
     if (status === 404) return false;
+    onError?.(error);
     return UNREADABLE;
   }
 }

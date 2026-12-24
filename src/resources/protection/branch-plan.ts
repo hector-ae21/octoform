@@ -2,6 +2,7 @@
 
 import { UNREADABLE } from '../../config/sentinels.js';
 import { describeProtection, mergedProtection, sameProtection } from './branch-model.js';
+import { blockedBy } from '../diagnostics.js';
 import type { BranchProtectionPolicy, ChangeProposal, RepoStructure } from '../../types/index.js';
 
 /**
@@ -24,7 +25,7 @@ export function planBranchProtection(
         key,
         from: UNREADABLE,
         to: describeProtection(declared),
-        blocked: 'could not read the current branch protection',
+        ...blockedBy('read.incomplete', 'could not read the current branch protection'),
       });
       continue;
     }
@@ -36,7 +37,10 @@ export function planBranchProtection(
         key,
         from: null,
         to: describeProtection(declared),
-        blocked: `there is no branch called "${declared.branch}" to protect`,
+        ...blockedBy(
+          'reference.not-found',
+          `there is no branch called "${declared.branch}" to protect`,
+        ),
       });
       continue;
     }

@@ -5,11 +5,21 @@
 
 import type { Octokit } from '@octokit/rest';
 import { UNREADABLE } from '../../config/sentinels.js';
-import { RateLimitError } from '../../transports/errors.js';
 import { graphqlRequest, valueOrUnreadable } from '../../transports/graphql.js';
+import { UNANSWERED, readFailure, shortened } from '../diagnostics.js';
 import { probe } from '../reads.js';
 import { CHANGED_BY_MUTATION } from './keys.js';
-import type { PolicySet, RepoDetail, RepoState, SettingValue } from '../../types/index.js';
+import type {
+  GraphqlFailure,
+  GraphqlFailureKind,
+  OnReadError,
+  PolicySet,
+  ReadFailure,
+  ReadFailures,
+  RepoDetail,
+  RepoState,
+  SettingValue,
+} from '../../types/index.js';
 
 /**
  * Endpoints that answer 200 with `{ enabled: boolean }` rather than encoding
@@ -22,12 +32,16 @@ async function enabledFlag(
   route: string,
   owner: string,
   repo: string,
+  onError: OnReadError,
 ): Promise<boolean | typeof UNREADABLE> {
   try {
     const { data } = await octokit.request(route, { owner, repo });
     const enabled = (data as { enabled?: boolean }).enabled;
-    return typeof enabled === 'boolean' ? enabled : UNREADABLE;
-  } catch {
+    if (typeof enabled === 'boolean') return enabled;
+    onError(UNANSWERED);
+    return UNREADABLE;
+  } catch (error) {
+    onError(error);
     return UNREADABLE;
   }
 }
@@ -75,7 +89,11 @@ async function readGraphqlSettings(
   octokit: Octokit,
   owner: string,
   repo: string,
-): Promise<{ nodeId?: string; settings: Record<string, SettingValue> }> {
+): Promise<{
+  nodeId?: string;
+  settings: Record<string, SettingValue>;
+  failures: ReadFailures;
+}> {
   const outcome = await graphqlRequest<GraphqlRepositorySettings>(
     octokit,
     REPOSITORY_SETTINGS_QUERY,
@@ -96,7 +114,32 @@ async function readGraphqlSettings(
   }
 
   const id = valueOrUnreadable(outcome, 'repository.id', (data) => data.repository?.id);
-  return { ...(typeof id === 'string' ? { nodeId: id } : {}), settings };
+  const failures: ReadFailures = {};
+  const [failure] = outcome.failures;
+  if (failure) {
+    const unread = [...GRAPHQL_ONLY_SETTINGS.map(([key]) => key), ...CHANGED_BY_MUTATION];
+    for (const key of unread) {
+      if (settings[key] === UNREADABLE || (settings[key] === undefined && typeof id !== 'string')) {
+        failures[key] = queryFailure(failure);
+      }
+    }
+  }
+  return { ...(typeof id === 'string' ? { nodeId: id } : {}), settings, failures };
+}
+
+const QUERY_FAILURES: Readonly<Record<GraphqlFailureKind, ReadFailure['code']>> = {
+  forbidden: 'read.forbidden',
+  'not-found': 'read.not-found',
+  'rate-limited': 'read.rate-limited',
+  unprocessable: 'read.failed',
+  unavailable: 'read.failed',
+};
+
+function queryFailure({ kind, message }: GraphqlFailure): ReadFailure {
+  return {
+    code: QUERY_FAILURES[kind],
+    reason: `GitHub did not answer the query (${shortened(message)})`,
+  };
 }
 
 /**
@@ -127,6 +170,7 @@ async function immutableReleasesState(
   octokit: Octokit,
   owner: string,
   repo: string,
+  onError: OnReadError,
 ): Promise<{ enabled: boolean | typeof UNREADABLE; enforcedByOwner: boolean }> {
   try {
     const { data } = await octokit.request('GET /repos/{owner}/{repo}/immutable-releases', {
@@ -134,11 +178,13 @@ async function immutableReleasesState(
       repo,
     });
     const answer = data as { enabled?: boolean; enforced_by_owner?: boolean };
+    if (typeof answer.enabled !== 'boolean') onError(UNANSWERED);
     return {
       enabled: typeof answer.enabled === 'boolean' ? answer.enabled : UNREADABLE,
       enforcedByOwner: answer.enforced_by_owner === true,
     };
-  } catch {
+  } catch (error) {
+    onError(error);
     return { enabled: UNREADABLE, enforcedByOwner: false };
   }
 }
@@ -147,7 +193,7 @@ async function codeScanningState(
   octokit: Octokit,
   owner: string,
   repo: string,
-  reasons: Record<string, string>,
+  onError: OnReadError,
 ): Promise<boolean | typeof UNREADABLE> {
   try {
     const { data } = await octokit.request(
@@ -155,11 +201,11 @@ async function codeScanningState(
       { owner, repo },
     );
     const state = (data as { state?: string }).state;
-    return state === undefined ? UNREADABLE : state === 'configured';
+    if (state !== undefined) return state === 'configured';
+    onError(UNANSWERED);
+    return UNREADABLE;
   } catch (error) {
-    if (error instanceof RateLimitError) {
-      reasons['security.code_scanning_default_setup'] = error.message;
-    }
+    onError(error);
     return UNREADABLE;
   }
 }
@@ -176,7 +222,7 @@ export async function readRepositorySettings(
   owner: string,
   base: RepoState,
   policy?: PolicySet,
-): Promise<Pick<RepoDetail, 'settings' | 'nodeId' | 'enforced' | 'unreadableReasons'>> {
+): Promise<Pick<RepoDetail, 'settings' | 'nodeId' | 'enforced' | 'readFailures'>> {
   const { data } = await octokit.repos.get({ owner, repo: base.name });
   const analysis = (
     data as { security_and_analysis?: Record<string, { status?: string } | undefined> }
@@ -218,18 +264,37 @@ export async function readRepositorySettings(
     'security.secret_scanning_push_protection': enabled('secret_scanning_push_protection'),
   };
 
-  const unreadableReasons: Record<string, string> = {};
+  const readFailures: ReadFailures = {};
+  const unread =
+    (key: string): OnReadError =>
+    (error) => {
+      readFailures[`security.${key}`] = error === UNANSWERED ? UNANSWERED : readFailure(error);
+    };
   const [alerts, codeScanning, autoFixes, privateReporting, immutableReleases] = await Promise.all([
-    probe(octokit, 'GET /repos/{owner}/{repo}/vulnerability-alerts', owner, base.name),
-    codeScanningState(octokit, owner, base.name, unreadableReasons),
-    enabledFlag(octokit, 'GET /repos/{owner}/{repo}/automated-security-fixes', owner, base.name),
+    probe(
+      octokit,
+      'GET /repos/{owner}/{repo}/vulnerability-alerts',
+      owner,
+      base.name,
+      {},
+      unread('vulnerability_alerts'),
+    ),
+    codeScanningState(octokit, owner, base.name, unread('code_scanning_default_setup')),
+    enabledFlag(
+      octokit,
+      'GET /repos/{owner}/{repo}/automated-security-fixes',
+      owner,
+      base.name,
+      unread('automated_security_fixes'),
+    ),
     enabledFlag(
       octokit,
       'GET /repos/{owner}/{repo}/private-vulnerability-reporting',
       owner,
       base.name,
+      unread('private_vulnerability_reporting'),
     ),
-    immutableReleasesState(octokit, owner, base.name),
+    immutableReleasesState(octokit, owner, base.name, unread('immutable_releases')),
   ]);
   settings['security.vulnerability_alerts'] = alerts;
   settings['security.code_scanning_default_setup'] = codeScanning;
@@ -246,13 +311,14 @@ export async function readRepositorySettings(
   const graphql =
     policy && needsGraphql(policy)
       ? await readGraphqlSettings(octokit, owner, base.name)
-      : { settings: {} };
+      : { settings: {}, failures: {} };
   Object.assign(settings, graphql.settings);
+  Object.assign(readFailures, graphql.failures);
 
   return {
     settings,
     ...(graphql.nodeId ? { nodeId: graphql.nodeId } : {}),
     ...(Object.keys(enforced).length > 0 ? { enforced } : {}),
-    ...(Object.keys(unreadableReasons).length > 0 ? { unreadableReasons } : {}),
+    ...(Object.keys(readFailures).length > 0 ? { readFailures } : {}),
   };
 }

@@ -63,6 +63,7 @@
                 "name": "maintenance"
               },
               "warning": "renaming \"maintenance\" keeps it on every issue it already marks",
+              "warningCode": "rename.preserved",
               "id": "acme/alpha#labels.chore",
               "owner": "acme",
               "operation": "update",
@@ -82,6 +83,7 @@
                 "name": "obsolete"
               },
               "warning": "deleting a label removes it from every issue and pull request that carries it, and this is one GitHub creates with a new repository",
+              "warningCode": "removal.contents",
               "id": "acme/alpha#labels.obsolete",
               "owner": "acme",
               "operation": "delete",
@@ -158,6 +160,7 @@
                 "number": 3
               },
               "warning": "deleting a milestone detaches it from every issue in it; closing it instead retires it and keeps the record",
+              "warningCode": "removal.contents",
               "id": "acme/alpha#milestones.Dropped",
               "owner": "acme",
               "operation": "delete",

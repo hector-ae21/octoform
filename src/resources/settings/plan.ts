@@ -4,7 +4,15 @@ import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { includesName, sameName } from '../../core/names.js';
 import { CHANGED_BY_MUTATION } from './keys.js';
-import type { ChangeProposal, PolicySet, RepoDetail } from '../../types/index.js';
+import { blockedBy, warnedBy, warnedIf } from '../diagnostics.js';
+import type {
+  Blocked,
+  ChangeProposal,
+  PolicySet,
+  ReadCode,
+  RepoDetail,
+  Warned,
+} from '../../types/index.js';
 
 /** Policy groups whose keys map one-to-one onto a repository setting. */
 const SCALAR_GROUPS = ['features', 'merge', 'security', 'repo'] as const;
@@ -20,30 +28,44 @@ const ADVANCED_SECURITY_KEYS: ReadonlySet<string> = new Set([
   'security.code_scanning_default_setup',
 ]);
 
+/** Read failures that say no more than that the feature is not there. */
+const EXPECTED_WITHOUT_ADVANCED_SECURITY: ReadonlySet<ReadCode> = new Set([
+  'read.forbidden',
+  'read.not-found',
+  'read.incomplete',
+]);
+
 /**
  * Explain an unreadable value from evidence already in hand instead of
- * guessing at a commercial plan. A known cause, such as a rate limit, is stated
- * as it is. Repository visibility is observed, so where
- * it settles the question the reason is stated outright; where it does not,
- * the report says only what it knows.
+ * guessing at a commercial plan. Repository visibility is observed, so where it
+ * settles the question the reason is stated outright, unless the read failed in
+ * a way visibility does not explain. Otherwise the report says only what it
+ * knows, and why the read failed is added to it.
  *
  * @param key - Fully qualified setting key, such as `security.secret_scanning`.
  * @param visibility - Observed repository visibility.
- * @param cause - Why the read failed, when that is known.
+ * @param cause - The kind of failure of the read, when a request failed.
  */
-function unreadableReason(
+function unreadableSetting(
   key: string,
   visibility: RepoDetail['visibility'],
-  cause: string | undefined,
-): string {
-  if (cause !== undefined) {
-    return `current value could not be read, so the change was not attempted: ${cause}`;
-  }
-  if (visibility !== 'public' && ADVANCED_SECURITY_KEYS.has(key)) {
+  cause: ReadCode | undefined,
+): Blocked {
+  if (
+    visibility !== 'public' &&
+    ADVANCED_SECURITY_KEYS.has(key) &&
+    (cause === undefined || EXPECTED_WITHOUT_ADVANCED_SECURITY.has(cause))
+  ) {
     const setting = key.slice(key.indexOf('.') + 1).replaceAll('_', ' ');
-    return `${setting} is not available on a ${visibility} repository without Advanced Security`;
+    return blockedBy(
+      'unsupported.plan',
+      `${setting} is not available on a ${visibility} repository without Advanced Security`,
+    );
   }
-  return 'current value could not be read, so the change was not attempted';
+  return blockedBy(
+    'read.incomplete',
+    'current value could not be read, so the change was not attempted',
+  );
 }
 
 /**
@@ -64,23 +86,32 @@ function consequenceOf(
   wanted: unknown,
   visibility: RepoDetail['visibility'],
   workflows: string[] | undefined,
-): string | undefined {
+): Warned | undefined {
   /**
    * GitHub reports `internal` as a visibility but will not accept it back, so
    * leaving it is a decision the configuration cannot reverse later.
    */
   if (key === 'repo.visibility' && visibility === 'internal') {
-    return `the repository is internal, and GitHub does not accept "internal" as a visibility to set, so changing this cannot be undone by changing the configuration back`;
+    return warnedBy(
+      'change.irreversible',
+      `the repository is internal, and GitHub does not accept "internal" as a visibility to set, so changing this cannot be undone by changing the configuration back`,
+    );
   }
 
   if (key !== 'security.code_scanning_default_setup' || wanted !== true) return undefined;
 
   if (workflows === undefined) {
-    return 'workflow files could not be read, so an advanced CodeQL workflow that this would disable is unknown';
+    return warnedBy(
+      'read.incomplete',
+      'workflow files could not be read, so an advanced CodeQL workflow that this would disable is unknown',
+    );
   }
   if (workflows.length === 0) return undefined;
 
-  return `${workflows.join(', ')} upload code scanning results, and GitHub refuses those uploads while the default setup is configured`;
+  return warnedBy(
+    'workflow.affected',
+    `${workflows.join(', ')} upload code scanning results, and GitHub refuses those uploads while the default setup is configured`,
+  );
 }
 
 /**
@@ -131,7 +162,7 @@ export function planScalars(
           key,
           from: current,
           to: wanted,
-          blocked: 'not a setting octoform knows about',
+          ...blockedBy('unsupported.setting', 'not a setting octoform knows about'),
         });
         continue;
       }
@@ -140,7 +171,7 @@ export function planScalars(
           key,
           from: current,
           to: wanted,
-          blocked: unreadableReason(key, repo.visibility, repo.unreadableReasons?.[key]),
+          ...unreadableSetting(key, repo.visibility, repo.readFailures?.[key]?.code),
         });
         continue;
       }
@@ -152,7 +183,7 @@ export function planScalars(
           key,
           from: current,
           to: wanted,
-          blocked: enforcement,
+          ...blockedBy('unsupported.enforced', enforcement),
         });
         continue;
       }
@@ -164,10 +195,10 @@ export function planScalars(
           to: wanted,
           ...(repo.nodeId
             ? { payload: { repositoryId: repo.nodeId } }
-            : {
-                blocked:
-                  "could not read the repository's GraphQL identity, which its mutation needs",
-              }),
+            : blockedBy(
+                'read.incomplete',
+                "could not read the repository's GraphQL identity, which its mutation needs",
+              )),
         });
         continue;
       }
@@ -180,7 +211,10 @@ export function planScalars(
             key,
             from: current,
             to: wanted,
-            blocked: `GitHub rejects this unless ${group}.${companion} is declared alongside it`,
+            ...blockedBy(
+              'declaration.missing',
+              `GitHub rejects this unless ${group}.${companion} is declared alongside it`,
+            ),
           });
           continue;
         }
@@ -193,11 +227,12 @@ export function planScalars(
         continue;
       }
 
+      const consequence = consequenceOf(key, wanted, repo.visibility, workflows);
       changes.push({
         key,
         from: current,
         to: wanted,
-        warning: consequenceOf(key, wanted, repo.visibility, workflows),
+        ...warnedIf(consequence),
       });
     }
   }
@@ -232,8 +267,10 @@ export function planRename(repo: RepoDetail, policy: PolicySet, changes: ChangeP
       key: 'repo.name',
       from: current,
       to: wanted,
-      blocked:
+      ...blockedBy(
+        'declaration.missing',
         'a repository rename must declare repo.rename_from, so that a shared policy layer cannot rename every repository it covers',
+      ),
     });
     return;
   }
@@ -242,7 +279,10 @@ export function planRename(repo: RepoDetail, policy: PolicySet, changes: ChangeP
       key: 'repo.name',
       from: current,
       to: wanted,
-      blocked: `current name "${current}" is not in rename_from (${renameFrom.join(', ')})`,
+      ...blockedBy(
+        'conflict.current-name',
+        `current name "${current}" is not in rename_from (${renameFrom.join(', ')})`,
+      ),
     });
     return;
   }
@@ -251,7 +291,10 @@ export function planRename(repo: RepoDetail, policy: PolicySet, changes: ChangeP
     key: 'repo.name',
     from: current,
     to: wanted,
-    warning: `repositories are declared under repos.<name>, so the entry for "${current}" will stop matching once this is applied`,
+    ...warnedBy(
+      'rename.configuration',
+      `repositories are declared under repos.<name>, so the entry for "${current}" will stop matching once this is applied`,
+    ),
   });
 }
 

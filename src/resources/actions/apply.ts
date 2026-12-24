@@ -51,12 +51,14 @@ export async function applyActions(
       await send(octokit, owner, repo, group);
       outcomes.push(...group.map(({ id }) => ({ id, outcome: 'applied' as const })));
     } catch (error) {
-      const refused = refusedByOwner(error);
-      const outcome = refused ? ('blocked' as const) : ('failed' as const);
-      const message = refused
-        ? `GitHub does not let this repository set it: ${describeError(error)}`
-        : describeError(error);
-      outcomes.push(...group.map(({ id }) => ({ id, outcome, error: message })));
+      const result = refusedByOwner(error)
+        ? {
+            outcome: 'blocked' as const,
+            error: `GitHub does not let this repository set it: ${describeError(error)}`,
+            blockedCode: 'unsupported.enforced' as const,
+          }
+        : { outcome: 'failed' as const, error: describeError(error) };
+      outcomes.push(...group.map(({ id }) => ({ id, ...result })));
     }
   }
   return outcomes;

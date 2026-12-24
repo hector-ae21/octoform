@@ -52,14 +52,18 @@ export const access: ResourceAdapter<'repository', AccessPolicy, Observed, Acces
 
   observe: {
     parts: ['collaborators', 'invitations', 'teamAccess', 'teamReach'],
-    async read({ octokit, owner, repo, account }, declared) {
+    async read({ octokit, owner, repo, account, failed }, declared) {
       const observed: Observation<Observed> = {};
+      const users = (error: unknown): void => failed?.('access.users.', error);
+      const reached = (error: unknown): void => failed?.('access.teams.', error);
       if (declared.users) {
-        observed.collaborators = (await listCollaborators(octokit, owner, repo.name)) ?? UNREADABLE;
-        observed.invitations = (await listInvitations(octokit, owner, repo.name)) ?? UNREADABLE;
+        observed.collaborators =
+          (await listCollaborators(octokit, owner, repo.name, users)) ?? UNREADABLE;
+        observed.invitations =
+          (await listInvitations(octokit, owner, repo.name, users)) ?? UNREADABLE;
       }
       if (declared.teams) {
-        const teams = await listRepositoryTeams(octokit, owner, repo.name);
+        const teams = await listRepositoryTeams(octokit, owner, repo.name, reached);
         observed.teamAccess = teams?.levels ?? UNREADABLE;
         const slugs = teams ? teamsCostingReach(declared.teams, teams.levels, teams.admins) : [];
         if (teams && slugs.length > 0 && (await account?.login()) !== undefined) {
@@ -71,6 +75,7 @@ export const access: ResourceAdapter<'repository', AccessPolicy, Observed, Acces
             teams.admins.filter((slug) => !slugs.includes(slug)),
             account as RunningAccount,
             observed.collaborators === UNREADABLE ? undefined : observed.collaborators,
+            reached,
           );
         }
       }

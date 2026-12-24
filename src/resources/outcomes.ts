@@ -13,7 +13,7 @@ const SEVERITY: Readonly<Record<AppliedChange['outcome'], number>> = {
 export async function attempt(
   change: Change,
   call: () => Promise<unknown>,
-): Promise<AppliedChange> {
+): Promise<AppliedChange & { outcome: 'applied' | 'failed' }> {
   try {
     await call();
     return { ...change, outcome: 'applied' };
@@ -40,10 +40,10 @@ export function describeError(error: unknown): string {
  */
 export function oneOutcomeEach(
   planned: readonly Change[],
-  reported: readonly ChangeOutcome[],
+  reported: ReadonlyArray<ChangeOutcome | AppliedChange>,
 ): AppliedChange[] {
   const changes = new Map(planned.map((change) => [change.id, change]));
-  const outcomes = new Map<string, ChangeOutcome>();
+  const outcomes = new Map<string, ChangeOutcome | AppliedChange>();
   for (const result of reported) {
     const held = outcomes.get(result.id);
     if (!changes.has(result.id) || (held && SEVERITY[held.outcome] >= SEVERITY[result.outcome])) {
@@ -59,9 +59,12 @@ export function oneOutcomeEach(
       error: 'no outcome was reported for this change, so it cannot be assumed to have happened',
     });
   }
-  return [...outcomes.values()].map(({ id, outcome, error }) => ({
-    ...(changes.get(id) as Change),
-    outcome,
-    ...(error === undefined ? {} : { error }),
+  return [...outcomes.values()].map((result) => ({
+    ...(changes.get(result.id) as Change),
+    outcome: result.outcome,
+    ...(result.error === undefined ? {} : { error: result.error }),
+    ...('blockedCode' in result && result.outcome === 'blocked'
+      ? { blockedCode: result.blockedCode }
+      : {}),
   }));
 }

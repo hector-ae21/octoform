@@ -15,7 +15,10 @@
  */
 
 import { UNREADABLE } from '../../config/sentinels.js';
+import { blockedBy } from '../diagnostics.js';
 import type {
+  Blocked,
+  BlockedCode,
   BypassActorType,
   BypassMode,
   OwnerKind,
@@ -209,14 +212,18 @@ export function bypassProblems(
   resolution: Resolution,
   ownerKind: OwnerKind,
   target: RulesetTarget,
-): string[] {
-  const problems: string[] = [];
+): Blocked[] {
+  const problems: Blocked[] = [];
+  const add = (code: BlockedCode, reason: string): void => {
+    problems.push(blockedBy(code, reason));
+  };
 
   for (const actor of declaredActors(policy.bypass)) {
     const name = actor.resolvable?.name;
 
     if (ownerKind === 'user' && (actor.type === 'Team' || actor.type === 'OrganizationAdmin')) {
-      problems.push(
+      add(
+        'unsupported.owner-kind',
         actor.type === 'Team'
           ? `there are no teams on a personal repository, so "${name}" cannot be granted a bypass`
           : 'there are no organization owners on a personal repository, so organization_admins cannot be granted a bypass',
@@ -225,12 +232,16 @@ export function bypassProblems(
     }
 
     if (actor.mode === 'pull_request' && actor.type === 'DeployKey') {
-      problems.push('a deploy key cannot bypass on pull requests, only always or exempt');
+      add(
+        'declaration.invalid',
+        'a deploy key cannot bypass on pull requests, only always or exempt',
+      );
       continue;
     }
 
     if (actor.mode === 'pull_request' && target !== 'branch') {
-      problems.push(
+      add(
+        'declaration.invalid',
         `a ${target} ruleset has no pull requests, so bypass mode pull_request cannot apply to it`,
       );
       continue;
@@ -238,9 +249,9 @@ export function bypassProblems(
 
     const id = actorId(actor, resolution);
     if (id === UNREADABLE) {
-      problems.push(`could not look up the ${actor.resolvable?.kind} "${name}"`);
+      add('read.incomplete', `could not look up the ${actor.resolvable?.kind} "${name}"`);
     } else if (id === null && actor.resolvable) {
-      problems.push(`no ${actor.resolvable.kind} called "${name}"`);
+      add('reference.not-found', `no ${actor.resolvable.kind} called "${name}"`);
     }
   }
 
@@ -258,16 +269,22 @@ export function workflowProblems(
   policy: RulesetPolicy,
   resolution: Resolution,
   repository: string,
-): string[] {
-  const problems: string[] = [];
+): Blocked[] {
+  const problems: Blocked[] = [];
 
   for (const workflow of policy.required_workflows ?? []) {
     const name = workflowRepository(workflow, repository);
     if (name === undefined) continue;
     const id = resolution.get(identityKey({ kind: 'repository', name }));
-    if (id === UNREADABLE) problems.push(`could not look up the repository "${name}"`);
-    else if (id === null || id === undefined) {
-      problems.push(`no repository called "${name}", which ${workflow.path} would come from`);
+    if (id === UNREADABLE) {
+      problems.push(blockedBy('read.incomplete', `could not look up the repository "${name}"`));
+    } else if (id === null || id === undefined) {
+      problems.push(
+        blockedBy(
+          'reference.not-found',
+          `no repository called "${name}", which ${workflow.path} would come from`,
+        ),
+      );
     }
   }
 

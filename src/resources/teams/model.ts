@@ -18,7 +18,15 @@
  * custom property definition, only the declared fields are sent.
  */
 
-import type { ExistingTeam, TeamMembership, TeamPolicy, TeamRole } from '../../types/index.js';
+import { blockedBy } from '../diagnostics.js';
+import type {
+  Blocked,
+  BlockedCode,
+  ExistingTeam,
+  TeamMembership,
+  TeamPolicy,
+  TeamRole,
+} from '../../types/index.js';
 import {
   entryNamed,
   findName,
@@ -134,11 +142,11 @@ export function sameTeam(current: ExistingTeam, slug: string, declared: TeamPoli
 export function teamProblems(
   declared: ReadonlyMap<string, TeamPolicy>,
   existing: Record<string, ExistingTeam> | undefined,
-): Map<string, string[]> {
-  const problems = new Map<string, string[]>();
+): Map<string, Blocked[]> {
+  const problems = new Map<string, Blocked[]>();
   const byName = new Map([...declared].map(([slug, team]) => [nameKey(slug), team]));
-  const add = (slug: string, reason: string): void => {
-    problems.set(slug, [...(problems.get(slug) ?? []), reason]);
+  const add = (slug: string, reason: string, code: BlockedCode = 'declaration.invalid'): void => {
+    problems.set(slug, [...(problems.get(slug) ?? []), blockedBy(code, reason)]);
   };
 
   const parents = new Set<string>();
@@ -153,7 +161,11 @@ export function teamProblems(
       const known =
         byName.has(nameKey(team.parent)) || entryNamed(existing, team.parent) !== undefined;
       if (!known) {
-        add(slug, `its parent "${team.parent}" is neither declared nor an existing team`);
+        add(
+          slug,
+          `its parent "${team.parent}" is neither declared nor an existing team`,
+          'reference.not-found',
+        );
       }
       if (byName.get(nameKey(team.parent))?.mode === 'absent') {
         add(
@@ -262,14 +274,18 @@ export function declaredMembership(membership: TeamMembership): Map<string, Team
  * @param membership - The declared membership.
  * @param actor - The login the run is authenticated as, when it is known.
  */
-export function membershipProblems(membership: TeamMembership, actor?: string): string[] {
-  const problems: string[] = [];
+export function membershipProblems(membership: TeamMembership, actor?: string): Blocked[] {
+  const problems: Blocked[] = [];
+  const add = (code: BlockedCode, reason: string): void => {
+    problems.push(blockedBy(code, reason));
+  };
   const both = (membership.maintainers ?? []).filter((login) =>
     includesName(membership.members ?? [], login),
   );
 
   for (const login of both) {
-    problems.push(
+    add(
+      'declaration.invalid',
       `"${login}" is declared as both a maintainer and a member, so the role is a guess`,
     );
   }
@@ -277,13 +293,15 @@ export function membershipProblems(membership: TeamMembership, actor?: string): 
   if (membership.authoritative) {
     const named = declaredMembership(membership);
     if (named.size === 0) {
-      problems.push(
+      add(
+        'declaration.invalid',
         'an authoritative membership that names nobody would empty the team, which is not something a blank section should say',
       );
     }
     const isPerson = actor !== undefined && !isBotLogin(actor);
     if (isPerson && named.size > 0 && !includesName(named.keys(), actor)) {
-      problems.push(
+      add(
+        'guard.lockout',
         `it would remove "${actor}", the account this run is authenticated as, which could be the last change that account can make to this team`,
       );
     }

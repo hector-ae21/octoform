@@ -33,12 +33,14 @@ export const environments: ResourceAdapter<
 
   observe: {
     parts: ['environments', 'environmentReferences'],
-    async read({ octokit, owner, repo }, declared) {
-      const existing = await listEnvironments(octokit, owner, repo.name);
+    async read({ octokit, owner, repo, failed }, declared) {
+      const existing = await listEnvironments(octokit, owner, repo.name, (error) =>
+        failed?.('environments.', error),
+      );
       const observed = {} as { [Part in keyof Observed]: Observed[Part] | typeof UNREADABLE };
       observed.environments = existing ?? UNREADABLE;
       if (!existing) return observed;
-      await readDetails(octokit, owner, repo.name, declared, existing);
+      await readDetails(octokit, owner, repo.name, declared, existing, failed);
       const references = await readReferences(octokit, owner, declared, existing);
       if (references) observed.environmentReferences = references;
       return observed;

@@ -40,7 +40,10 @@ export interface AppliedChange extends Change {
    * rather than the failed one.
    */
   outcome: 'applied' | 'failed' | 'blocked';
-  /** The failure, or the reason nothing was attempted. */
+  /**
+   * The failure, or the reason nothing was attempted. A `blocked` outcome
+   * carries a {@link Change.blockedCode} for it.
+   */
   error?: string;
 }
 

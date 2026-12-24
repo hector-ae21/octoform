@@ -4,7 +4,12 @@ import type { Octokit } from '@octokit/rest';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { canonicalLevel, readLevel } from './levels.js';
 import { entryNamed } from '../../core/names.js';
-import type { ExistingInvitation, RunningAccount, TeamReach } from '../../types/index.js';
+import type {
+  ExistingInvitation,
+  OnReadError,
+  RunningAccount,
+  TeamReach,
+} from '../../types/index.js';
 
 /**
  * Collaborators granted access on this repository itself, by login.
@@ -19,6 +24,7 @@ export async function listCollaborators(
   octokit: Octokit,
   owner: string,
   repo: string,
+  onError?: OnReadError,
 ): Promise<Record<string, string | typeof UNREADABLE> | undefined> {
   try {
     const pages = await octokit.paginate('GET /repos/{owner}/{repo}/collaborators', {
@@ -37,7 +43,8 @@ export async function listCollaborators(
         held[entry.login] = readLevel(entry.role_name, entry.permissions) ?? UNREADABLE;
     }
     return held;
-  } catch {
+  } catch (error) {
+    onError?.(error);
     return undefined;
   }
 }
@@ -56,6 +63,7 @@ export async function listInvitations(
   octokit: Octokit,
   owner: string,
   repo: string,
+  onError?: OnReadError,
 ): Promise<Record<string, ExistingInvitation> | undefined> {
   try {
     const pages = await octokit.paginate('GET /repos/{owner}/{repo}/invitations', {
@@ -75,7 +83,8 @@ export async function listInvitations(
       }
     }
     return pending;
-  } catch {
+  } catch (error) {
+    onError?.(error);
     return undefined;
   }
 }
@@ -100,19 +109,20 @@ export async function readTeamReach(
   staying: readonly string[],
   account: RunningAccount,
   direct?: Record<string, string | typeof UNREADABLE>,
+  onError?: OnReadError,
 ): Promise<Record<string, TeamReach>> {
   const actor = (await account.login()) as string;
   let held: Promise<TeamReach> | undefined;
   const otherwise = async (): Promise<TeamReach> => {
     let unread = false;
     for (const slug of staying) {
-      const member = await account.isMember(owner, slug);
+      const member = await account.isMember(owner, slug, onError);
       if (member === true) return 'spare';
       unread ||= member === undefined;
     }
-    const owns = await account.isOwner(owner);
+    const owns = await account.isOwner(owner, onError);
     if (owns === true) return 'spare';
-    const collaborators = direct ?? (await listCollaborators(octokit, owner, repo));
+    const collaborators = direct ?? (await listCollaborators(octokit, owner, repo, onError));
     const level = entryNamed(collaborators, actor)?.[1];
     if (level === 'admin') return 'spare';
     unread ||= owns === undefined || collaborators === undefined || level === UNREADABLE;
@@ -121,7 +131,7 @@ export async function readTeamReach(
 
   const reach: Record<string, TeamReach> = {};
   for (const slug of slugs) {
-    const member = await account.isMember(owner, slug);
+    const member = await account.isMember(owner, slug, onError);
     if (member === undefined) reach[slug] = 'unread';
     else if (!member) reach[slug] = 'spare';
     else reach[slug] = await (held ??= otherwise());
@@ -137,6 +147,7 @@ export async function listRepositoryTeams(
   octokit: Octokit,
   owner: string,
   repo: string,
+  onError?: OnReadError,
 ): Promise<{ levels: Record<string, string | typeof UNREADABLE>; admins: string[] } | undefined> {
   try {
     const pages = await octokit.paginate('GET /repos/{owner}/{repo}/teams', {
@@ -157,7 +168,8 @@ export async function listRepositoryTeams(
       if (level === 'admin' || entry.permissions?.admin === true) admins.push(entry.slug);
     }
     return { levels, admins };
-  } catch {
+  } catch (error) {
+    onError?.(error);
     return undefined;
   }
 }

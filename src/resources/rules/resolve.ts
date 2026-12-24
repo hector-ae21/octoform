@@ -4,7 +4,7 @@ import type { Octokit } from '@octokit/rest';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { errorStatus } from '../../transports/errors.js';
 import { identityKey } from './identity.js';
-import type { Resolution, Resolvable } from '../../types/index.js';
+import type { OnReadError, Resolution, Resolvable } from '../../types/index.js';
 
 /**
  * Look up every name a ruleset policy has to send as a number.
@@ -22,12 +22,15 @@ export async function resolveIdentities(
   octokit: Octokit,
   owner: string,
   names: readonly Resolvable[],
+  onError?: (error: unknown, resolvable: Resolvable) => void,
 ): Promise<Resolution> {
   const entries = await Promise.all(
-    names.map(
-      async (resolvable) =>
-        [identityKey(resolvable), await lookupIdentity(octokit, owner, resolvable)] as const,
-    ),
+    names.map(async (resolvable) => {
+      const found = await lookupIdentity(octokit, owner, resolvable, (error) =>
+        onError?.(error, resolvable),
+      );
+      return [identityKey(resolvable), found] as const;
+    }),
   );
   return new Map(entries);
 }
@@ -36,6 +39,7 @@ async function lookupIdentity(
   octokit: Octokit,
   owner: string,
   resolvable: Resolvable,
+  onError: OnReadError,
 ): Promise<number | null | typeof UNREADABLE> {
   const [route, parameters] = identityRequest(owner, resolvable);
   try {
@@ -43,7 +47,9 @@ async function lookupIdentity(
     const id = (data as { id?: unknown }).id;
     return typeof id === 'number' ? id : UNREADABLE;
   } catch (error) {
-    return errorStatus(error) === 404 ? null : UNREADABLE;
+    if (errorStatus(error) === 404) return null;
+    onError(error);
+    return UNREADABLE;
   }
 }
 

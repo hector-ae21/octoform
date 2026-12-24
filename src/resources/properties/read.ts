@@ -2,12 +2,14 @@
 
 import type { Octokit } from '@octokit/rest';
 import { errorStatus } from '../../transports/errors.js';
+import type { OnReadError } from '../../types/index.js';
 
 /** Custom property values set on one repository, by property name. */
 export async function readRepositoryProperties(
   octokit: Octokit,
   owner: string,
   repo: string,
+  onError?: OnReadError,
 ): Promise<Record<string, string | string[]> | undefined> {
   try {
     const { data } = await octokit.request('GET /repos/{owner}/{repo}/properties/values', {
@@ -25,7 +27,8 @@ export async function readRepositoryProperties(
       }
     }
     return values;
-  } catch {
+  } catch (error) {
+    onError?.(error);
     return undefined;
   }
 }

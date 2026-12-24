@@ -14,8 +14,10 @@
  * which getting the selection wrong reaches repositories nobody was looking at.
  */
 
+import { blockedBy } from '../diagnostics.js';
 import { targetOf } from '../rules/rulesets.js';
 import type {
+  Blocked,
   ExistingRuleset,
   OrganizationRulesetPolicy,
   RuleSettings,
@@ -89,8 +91,11 @@ export function sameRepositories(
  * asked for a request that cannot succeed, and the useful moment to say so is
  * while the plan is being read.
  */
-export function organizationRulesetProblems(policy: OrganizationRulesetPolicy): string[] {
-  const problems: string[] = [];
+export function organizationRulesetProblems(policy: OrganizationRulesetPolicy): Blocked[] {
+  const problems: Blocked[] = [];
+  const add = (reason: string): void => {
+    problems.push(blockedBy('declaration.invalid', reason));
+  };
   const selection = policy.repositories;
 
   const byName = selection?.include !== undefined || selection?.exclude !== undefined;
@@ -98,23 +103,23 @@ export function organizationRulesetProblems(policy: OrganizationRulesetPolicy): 
     selection?.properties !== undefined || selection?.exclude_properties !== undefined;
 
   if (!byName && !byProperty) {
-    problems.push(
+    add(
       'declare repositories.include or repositories.properties, so which repositories it governs is not a guess',
     );
   }
   if (byName && byProperty) {
-    problems.push(
+    add(
       'declare repositories by name or by property, not both: GitHub takes one repository condition beside the refs',
     );
   }
   if (byProperty && selection?.protected !== undefined) {
-    problems.push(
+    add(
       'repositories.protected is part of the name condition, so it cannot be asked for alongside property targeting',
     );
   }
 
   for (const { key, reason } of NOT_AT_ORGANIZATION_LEVEL) {
-    if (policy[key] !== undefined) problems.push(reason);
+    if (policy[key] !== undefined) add(reason);
   }
 
   for (const match of [
@@ -122,14 +127,12 @@ export function organizationRulesetProblems(policy: OrganizationRulesetPolicy): 
     ...(selection?.exclude_properties ?? []),
   ]) {
     if (match.values.length === 0) {
-      problems.push(
-        `the property "${match.name}" is targeted with no values, so it matches nothing`,
-      );
+      add(`the property "${match.name}" is targeted with no values, so it matches nothing`);
     }
   }
 
   for (const workflow of unnamedWorkflows(policy)) {
-    problems.push(
+    add(
       `the required workflow ${workflow.path} must name the repository it comes from: there is no current repository here for it to default to`,
     );
   }
@@ -177,10 +180,13 @@ export function describeRepositories(repositories: RulesetRepositories): string 
  * govern nothing. An organization's can legitimately name none: with no refs
  * to match it still selects repositories, which is what a push ruleset is.
  */
-export function targetProblems(policy: OrganizationRulesetPolicy): string[] {
+export function targetProblems(policy: OrganizationRulesetPolicy): Blocked[] {
   return targetOf(policy) === null
     ? [
-        'declare exactly one of target_branches, target_tags or target_pushes, so the refs it governs are not a guess',
+        blockedBy(
+          'declaration.invalid',
+          'declare exactly one of target_branches, target_tags or target_pushes, so the refs it governs are not a guess',
+        ),
       ]
     : [];
 }

@@ -92,7 +92,7 @@ test('a default outside the allowed values is a contradiction in the file itself
   });
 
   assert.equal(problems.length, 1);
-  assert.match(problems[0] ?? '', /not one of its allowed values/u);
+  assert.match(problems[0]?.blocked ?? '', /not one of its allowed values/u);
 });
 
 test('more allowed values than GitHub stores is refused before it is sent', () => {
@@ -101,7 +101,7 @@ test('more allowed values than GitHub stores is refused before it is sent', () =
     allowed_values: Array.from({ length: 201 }, (_unused, index) => `v${index}`),
   });
 
-  assert.match(problems[0] ?? '', /at most 200/u);
+  assert.match(problems[0]?.blocked ?? '', /at most 200/u);
 });
 
 test('a definition is described by what it will be, not by what was typed', () => {

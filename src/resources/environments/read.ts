@@ -4,6 +4,7 @@ import type { Octokit } from '@octokit/rest';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { findName, nameKey, sameName } from '../../core/names.js';
 import { errorStatus } from '../../transports/errors.js';
+import { readFailure } from '../diagnostics.js';
 import { paginateAll } from '../../transports/rest.js';
 import { readVariables } from '../variables.js';
 import {
@@ -23,6 +24,7 @@ import type {
   ExistingEnvironment,
   ExistingProtectionApp,
   NameLookup,
+  OnReadError,
 } from '../../types/index.js';
 
 interface RawReviewer {
@@ -45,6 +47,7 @@ export async function listEnvironments(
   octokit: Octokit,
   owner: string,
   repo: string,
+  onError?: OnReadError,
 ): Promise<ExistingEnvironment[] | undefined> {
   try {
     const list = (await paginateAll(octokit, `GET ${ENVIRONMENTS_PATH}`, {
@@ -56,7 +59,8 @@ export async function listEnvironments(
       ...storedReviewers(e),
       protection: environmentProtection(e),
     }));
-  } catch {
+  } catch (error) {
+    onError?.(error);
     return undefined;
   }
 }
@@ -135,29 +139,42 @@ export async function readDetails(
   repo: string,
   declarations: readonly EnvironmentPolicy[],
   existing: ExistingEnvironment[],
+  failed?: (claim: string, error: unknown) => void,
 ): Promise<void> {
   for (const declared of declarations) {
     if (declared.mode === 'absent') continue;
     const current = existing.find((e) => sameName(e.name, declared.name));
     if (!current) continue;
     const params = { owner, repo, environment_name: current.name };
+    const under =
+      (part: string): OnReadError =>
+      (error) =>
+        failed?.(`environments.${declared.name}.${part}.`, error);
 
     if (typeof declared.deploy_from === 'object' && declared.deploy_from !== null) {
-      current.patterns = await readPatterns(octokit, params);
+      current.patterns = await readPatterns(octokit, params, (error) => {
+        under('branches')(error);
+        under('tags')(error);
+      });
     }
     const apps = declared.protection_apps;
     if (apps) {
-      current.protection_apps = await readRules(octokit, params);
+      current.protection_apps = await readRules(octokit, params, under('protection_apps'));
       const enabled = current.protection_apps;
       if (
         enabled !== UNREADABLE &&
         apps.some((slug) => !enabled.some((app) => sameName(app.slug, slug)))
       ) {
-        current.available_apps = await readAvailableApps(octokit, params);
+        current.available_apps = await readAvailableApps(octokit, params, under('protection_apps'));
       }
     }
     if (declared.variables) {
-      current.variables = await readVariables(octokit, ENVIRONMENT_VARIABLES_PATH, params);
+      current.variables = await readVariables(
+        octokit,
+        ENVIRONMENT_VARIABLES_PATH,
+        params,
+        under('variables'),
+      );
     }
   }
 }
@@ -166,6 +183,7 @@ export async function readDetails(
 async function readPatterns(
   octokit: Octokit,
   params: Record<string, string>,
+  onError: OnReadError,
 ): Promise<ExistingDeploymentPattern[] | typeof UNREADABLE> {
   try {
     const list = (await paginateAll(octokit, `GET ${PATTERNS_PATH}`, params)) as Array<{
@@ -175,13 +193,16 @@ async function readPatterns(
     }>;
     return list.map(({ id, name, type }) => ({ id, name, type: type ?? 'branch' }));
   } catch (error) {
-    return errorStatus(error) === 404 ? [] : UNREADABLE;
+    if (errorStatus(error) === 404) return [];
+    onError(error);
+    return UNREADABLE;
   }
 }
 
 async function readRules(
   octokit: Octokit,
   params: Record<string, string>,
+  onError: OnReadError,
 ): Promise<ExistingProtectionApp[] | typeof UNREADABLE> {
   try {
     const route: string = `GET ${RULES_PATH}`;
@@ -193,7 +214,8 @@ async function readRules(
     ).custom_deployment_protection_rules;
     if (!rules || rules.some((rule) => !rule.app?.slug)) return UNREADABLE;
     return rules.map((rule) => ({ id: rule.id, slug: rule.app?.slug as string }));
-  } catch {
+  } catch (error) {
+    onError(error);
     return UNREADABLE;
   }
 }
@@ -202,11 +224,13 @@ async function readRules(
 export async function readAvailableApps(
   octokit: Octokit,
   params: Record<string, string>,
+  onError?: OnReadError,
 ): Promise<DeploymentApp[] | typeof UNREADABLE> {
   try {
     const list = (await paginateAll(octokit, `GET ${APPS_PATH}`, params)) as DeploymentApp[];
     return list.map(({ id, slug }) => ({ id, slug }));
-  } catch {
+  } catch (error) {
+    onError?.(error);
     return UNREADABLE;
   }
 }
@@ -235,7 +259,7 @@ export async function readReferences(
     try {
       found[nameKey(name)] = { id: await resolve() };
     } catch (error) {
-      found[nameKey(name)] = { problem: (error as Error).message };
+      found[nameKey(name)] = lookupProblem(error as Error);
     }
   };
 
@@ -263,6 +287,13 @@ export async function readReferences(
     }
   }
   return asked ? references : undefined;
+}
+
+/** A reviewer that does not exist and one that could not be read call for different things. */
+function lookupProblem(error: Error): NameLookup {
+  const code =
+    errorStatus(error.cause) === 404 ? 'reference.not-found' : readFailure(error.cause).code;
+  return { problem: error.message, code };
 }
 
 /** An App that could not be read for another reason than not existing is left out. */

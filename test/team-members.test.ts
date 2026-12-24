@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { planOrganization } from '../src/core/organization.js';
 import { declaredMembership, membershipProblems } from '../src/resources/teams/model.js';
-import type { Change, ExistingTeam, TeamMembership } from '../src/types/index.js';
+import type { Blocked, Change, ExistingTeam, TeamMembership } from '../src/types/index.js';
+
+const texts = (problems: readonly Blocked[] = []): string[] =>
+  problems.map((problem) => problem.blocked);
 
 const team = (members?: ExistingTeam['members']): ExistingTeam => ({
   id: 1,
@@ -40,13 +43,13 @@ test('the two lists become one answer per person', () => {
 test('a login in both lists is a contradiction, not a precedence question', () => {
   const problems = membershipProblems({ maintainers: ['ana'], members: ['ana'] });
 
-  assert.match(problems.join('; '), /both a maintainer and a member/u);
+  assert.match(texts(problems).join('; '), /both a maintainer and a member/u);
 });
 
 test('an authoritative block naming nobody is refused rather than emptying the team', () => {
   const problems = membershipProblems({ authoritative: true });
 
-  assert.match(problems.join('; '), /would empty the team/u);
+  assert.match(texts(problems).join('; '), /would empty the team/u);
   assert.deepEqual(membershipProblems({ authoritative: true, members: ['ana'] }, undefined), []);
 });
 
@@ -68,7 +71,7 @@ test('an additive block naming nobody asks for nothing', () => {
 test('an authoritative block that would remove the running account is refused', () => {
   const problems = membershipProblems({ members: ['ana'], authoritative: true }, 'octoform-bot');
 
-  assert.match(problems.join('; '), /the account this run is authenticated as/u);
+  assert.match(texts(problems).join('; '), /the account this run is authenticated as/u);
   assert.deepEqual(
     membershipProblems({ members: ['ana', 'octoform-bot'], authoritative: true }, 'octoform-bot'),
     [],

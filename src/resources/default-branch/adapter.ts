@@ -4,6 +4,7 @@ import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { attempt } from '../outcomes.js';
 import { workflowsNaming } from '../workflows.js';
+import { blockedBy, warnedBy, warnedIf } from '../diagnostics.js';
 import type { ChangeProposal, PolicySet, RepoDetail, ResourceAdapter } from '../../types/index.js';
 
 type Declared = NonNullable<PolicySet['default_branch']> & { name: string };
@@ -30,7 +31,10 @@ function planDefaultBranch(
       key: 'default_branch.name',
       from: null,
       to: wanted,
-      blocked: 'the repository has no default branch to rename, probably because it is empty',
+      ...blockedBy(
+        'conflict.state',
+        'the repository has no default branch to rename, probably because it is empty',
+      ),
     });
     return changes;
   }
@@ -41,23 +45,32 @@ function planDefaultBranch(
       key: 'default_branch.name',
       from: current,
       to: wanted,
-      blocked: `current default branch "${current}" is not in rename_from (${renameFrom.join(', ')})`,
+      ...blockedBy(
+        'conflict.current-name',
+        `current default branch "${current}" is not in rename_from (${renameFrom.join(', ')})`,
+      ),
     });
     return changes;
   }
 
   const warning =
     affected === undefined
-      ? 'workflow files could not be read, so any that name the old branch are unknown'
+      ? warnedBy(
+          'read.incomplete',
+          'workflow files could not be read, so any that name the old branch are unknown',
+        )
       : affected.length > 0
-        ? `${affected.join(', ')} name "${current}" and will stop triggering until updated`
+        ? warnedBy(
+            'workflow.affected',
+            `${affected.join(', ')} name "${current}" and will stop triggering until updated`,
+          )
         : undefined;
 
   changes.push({
     key: 'default_branch.name',
     from: current,
     to: wanted,
-    ...(warning ? { warning } : {}),
+    ...warnedIf(warning),
     payload: { from: current, to: wanted },
   });
   return changes;
@@ -84,11 +97,17 @@ export const defaultBranch: ResourceAdapter<'repository', Declared, Observed, Pa
 
   observe: {
     parts: ['workflowsNamingDefaultBranch'],
-    async read({ octokit, owner, repo }, declared) {
+    async read({ octokit, owner, repo, failed }, declared) {
       if (!declared.name || !repo.default_branch || declared.name === repo.default_branch) {
         return undefined;
       }
-      const naming = await workflowsNaming(octokit, owner, repo.name, repo.default_branch);
+      const naming = await workflowsNaming(
+        octokit,
+        owner,
+        repo.name,
+        repo.default_branch,
+        (error) => failed?.('default_branch.name', error),
+      );
       return { workflowsNamingDefaultBranch: naming ?? UNREADABLE };
     },
   },

@@ -17,6 +17,7 @@ import {
   targetProblems,
   unnamedWorkflows,
 } from './model.js';
+import { allOf, blockedBy } from '../diagnostics.js';
 import type { Draft } from '../drafts.js';
 import type { RuleContext } from '../rules/rulesets.js';
 import type { OrganizationPolicy, OrganizationState, OwnerKind } from '../../types/index.js';
@@ -46,7 +47,10 @@ export function planOrganizationRulesets(
     if (ownerKind === 'user') {
       draft(key, null, shown, {
         risk: 'sensitive',
-        blocked: `"${owner}" is a personal account, which has no rulesets of its own to aim at repositories`,
+        ...blockedBy(
+          'unsupported.owner-kind',
+          `"${owner}" is a personal account, which has no rulesets of its own to aim at repositories`,
+        ),
       });
       continue;
     }
@@ -57,7 +61,7 @@ export function planOrganizationRulesets(
      * enforces everything it was asked to and lets nobody past.
      */
     const target = targetOf(declared);
-    const problems = [
+    const refused = allOf([
       ...targetProblems(declared),
       ...organizationRulesetProblems(declared),
       ...(target === null
@@ -72,16 +76,16 @@ export function planOrganizationRulesets(
       ...(unnamedWorkflows(declared).length > 0
         ? []
         : workflowProblems(declared, context.resolution, context.repository)),
-    ];
-    if (problems.length > 0) {
-      draft(key, null, shown, { risk: 'sensitive', blocked: problems.join('; ') });
+    ]);
+    if (refused) {
+      draft(key, null, shown, { risk: 'sensitive', ...refused });
       continue;
     }
 
     if (existing === undefined) {
       draft(key, UNREADABLE, shown, {
         risk: 'sensitive',
-        blocked: 'could not read the existing organization rulesets',
+        ...blockedBy('read.incomplete', 'could not read the existing organization rulesets'),
       });
       continue;
     }

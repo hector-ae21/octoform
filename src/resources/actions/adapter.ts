@@ -13,7 +13,7 @@ import { planActions } from './plan.js';
 import { readVariables } from '../variables.js';
 import { readEndpoint } from './read.js';
 import type { ActionsPayload } from './apply.js';
-import type { ActionsPart } from './endpoints.js';
+import type { ActionsEndpoint, ActionsPart } from './endpoints.js';
 import type {
   ActionsPolicy,
   ExistingActionsPermissions,
@@ -52,8 +52,15 @@ export const actions: ResourceAdapter<'repository', ActionsPolicy, Observed, Act
 
   observe: {
     parts: [...ENDPOINTS.map((endpoint) => endpoint.part), 'actionsVariables'],
-    async read({ octokit, owner, repo }, declared) {
+    async read({ octokit, owner, repo, failed }, declared) {
       const held: Partial<Record<ActionsPart, unknown>> = {};
+      const unreadFor =
+        (...endpoints: ActionsEndpoint[]) =>
+        (error: unknown): void => {
+          for (const { fields } of endpoints) {
+            for (const path of Object.keys(fields)) failed?.(`actions.${path}`, error);
+          }
+        };
       const asked = ENDPOINTS.filter(
         (endpoint) =>
           endpoint !== SELECTED_ACTIONS &&
@@ -62,15 +69,23 @@ export const actions: ResourceAdapter<'repository', ActionsPolicy, Observed, Act
       );
       await Promise.all([
         ...asked.map(async (endpoint) => {
-          held[endpoint.part] = await readEndpoint(octokit, endpoint, owner, repo.name);
+          /** Selected actions are only read once the permissions are. */
+          const needing = endpoint === PERMISSIONS ? [endpoint, SELECTED_ACTIONS] : [endpoint];
+          held[endpoint.part] = await readEndpoint(
+            octokit,
+            endpoint,
+            owner,
+            repo.name,
+            unreadFor(...needing),
+          );
         }),
         ...(declaresVariables(declared)
           ? [
-              readVariables(octokit, VARIABLES_PATH, { owner, repo: repo.name }).then(
-                (variables) => {
-                  held.actionsVariables = variables;
-                },
-              ),
+              readVariables(octokit, VARIABLES_PATH, { owner, repo: repo.name }, (error) =>
+                failed?.('actions.variables.', error),
+              ).then((variables) => {
+                held.actionsVariables = variables;
+              }),
             ]
           : []),
       ]);
@@ -89,6 +104,7 @@ export const actions: ResourceAdapter<'repository', ActionsPolicy, Observed, Act
           SELECTED_ACTIONS,
           owner,
           repo.name,
+          unreadFor(SELECTED_ACTIONS),
         );
       }
       return Object.keys(held).length > 0 ? (held as Observation<Observed>) : undefined;

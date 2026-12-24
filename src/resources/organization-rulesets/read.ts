@@ -2,7 +2,7 @@
 
 import type { Octokit } from '@octokit/rest';
 import { readRuleset } from '../rules/rulesets.js';
-import type { ExistingRuleset } from '../../types/index.js';
+import type { ExistingRuleset, OnReadError } from '../../types/index.js';
 
 /**
  * Rulesets the organization aims at its repositories.
@@ -17,6 +17,7 @@ import type { ExistingRuleset } from '../../types/index.js';
 export async function readOrganizationRulesets(
   octokit: Octokit,
   org: string,
+  onError?: OnReadError,
 ): Promise<ExistingRuleset[] | undefined> {
   try {
     const summaries = (await octokit.paginate('GET /orgs/{org}/rulesets', {
@@ -33,7 +34,8 @@ export async function readOrganizationRulesets(
         return readRuleset(data as Parameters<typeof readRuleset>[0]);
       }),
     );
-  } catch {
+  } catch (error) {
+    onError?.(error);
     return undefined;
   }
 }

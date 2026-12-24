@@ -15,7 +15,12 @@ import {
   VARIABLES_PATH,
   VARIABLE_REPOSITORIES_PATH,
 } from './endpoints.js';
-import type { ChangeOutcome, PlannedChange, ResourceScopes } from '../../types/index.js';
+import type {
+  BlockedCode,
+  ChangeOutcome,
+  PlannedChange,
+  ResourceScopes,
+} from '../../types/index.js';
 
 /** Where a change to an organization's Actions configuration is written. */
 export type OrganizationActionsPayload =
@@ -59,12 +64,14 @@ export async function applyOrganizationActions(
       await send(octokit, owner, group);
       outcomes.push(...group.map(({ id }) => ({ id, outcome: 'applied' as const })));
     } catch (error) {
-      const refused = refusedByOwner(error);
-      const outcome = refused ? ('blocked' as const) : ('failed' as const);
-      const message = refused
-        ? `GitHub does not let this organization set it: ${describeError(error)}`
-        : describeError(error);
-      outcomes.push(...group.map(({ id }) => ({ id, outcome, error: message })));
+      const result = refusedByOwner(error)
+        ? {
+            outcome: 'blocked' as const,
+            error: `GitHub does not let this organization set it: ${describeError(error)}`,
+            blockedCode: refusalCode(error),
+          }
+        : { outcome: 'failed' as const, error: describeError(error) };
+      outcomes.push(...group.map(({ id }) => ({ id, ...result })));
     }
   }
   return outcomes;
@@ -76,6 +83,11 @@ function refusedByOwner(error: unknown): boolean {
   return (
     status === 409 || (status === 403 && /enterprise|plan\b|upgrade/i.test(errorMessage(error)))
   );
+}
+
+/** Whether a refusal is about what the plan includes rather than a fixed setting. */
+function refusalCode(error: unknown): BlockedCode {
+  return /plan\b|upgrade/i.test(errorMessage(error)) ? 'unsupported.plan' : 'unsupported.enforced';
 }
 
 async function send(octokit: Octokit, org: string, group: readonly ActionsChange[]): Promise<void> {

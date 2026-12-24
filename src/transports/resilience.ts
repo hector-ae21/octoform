@@ -21,8 +21,11 @@ const DEFAULTS: ResilienceOptions = {
   rateLimitRetries: 2,
 };
 
-/** Statuses of a server or network failure. A request that got no answer carries `500`. */
-const SERVER_FAILURES: ReadonlySet<number> = new Set([500, 502, 503, 504]);
+/**
+ * Statuses of a server or network failure, or of a request GitHub gave up on.
+ * A request that got no answer carries `500`.
+ */
+const SERVER_FAILURES: ReadonlySet<number> = new Set([408, 500, 502, 503, 504]);
 
 /** The wait GitHub documents for a rate limit that says nothing about when it ends. */
 const UNSTATED_WAIT_MS = 60_000;
@@ -78,6 +81,16 @@ export function applyResilience(
       let headers: ResponseHeaders;
       try {
         const response = await request(options);
+        if (
+          read &&
+          options.method !== 'HEAD' &&
+          failures < settings.failureRetries &&
+          isCutShort(response)
+        ) {
+          await settings.sleep(backoff(failures, settings));
+          failures += 1;
+          continue;
+        }
         if (!isGraphqlRateLimit(options.url, response.data)) return response;
         status = 429;
         headers = response.headers;
@@ -114,6 +127,26 @@ function isRead(options: { method: string; url: string; query?: unknown }): bool
   if (!options.url.endsWith('/graphql') || typeof options.query !== 'string') return false;
   const document = options.query.replace(/"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|#[^\n]*/g, ' ');
   return /^\s*(?:query\b|\{)/.test(document) && !/\b(?:mutation|subscription)\b/.test(document);
+}
+
+/**
+ * Whether an answer lost its body on the way: a `200` announcing JSON with
+ * nothing in it, which is what a connection dropped mid answer leaves.
+ */
+function isCutShort(response: {
+  status: number;
+  headers: ResponseHeaders;
+  data: unknown;
+}): boolean {
+  return (
+    response.status === 200 &&
+    response.data === '' &&
+    String(response.headers['content-type']).includes('json')
+  );
+}
+
+function backoff(failures: number, settings: ResilienceOptions): number {
+  return 1000 * 2 ** failures * (0.5 + settings.random() / 2);
 }
 
 function responseHeaders(error: unknown): ResponseHeaders {
@@ -188,7 +221,9 @@ function failureDelay(
   const status = errorStatus(error);
   if (status === undefined || !SERVER_FAILURES.has(status)) return undefined;
   if ((error as Error).name === 'AbortError') return undefined;
-  const backoff = 1000 * 2 ** failures * (0.5 + settings.random() / 2);
-  const delay = Math.max(backoff, retryAfter(responseHeaders(error), settings.now()) ?? 0);
+  const delay = Math.max(
+    backoff(failures, settings),
+    retryAfter(responseHeaders(error), settings.now()) ?? 0,
+  );
   return delay > settings.maxWaitMs ? undefined : delay;
 }

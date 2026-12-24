@@ -17,7 +17,7 @@ import type {
   WorkflowTokenPermission,
 } from './config.js';
 import type { Resolution, StoredActor } from './identity.js';
-import type { ErrorCode } from './output.js';
+import type { BlockedCode, ReadFailures, WarningCode } from './diagnostics.js';
 
 /**
  * Whether `owner` turned out to be an organization or a personal account.
@@ -153,7 +153,7 @@ export interface ExistingProtectionApp {
 }
 
 /** What a declared name resolved to, or why it did not. */
-export type NameLookup = { id: number } | { problem: string };
+export type NameLookup = { id: number } | { problem: string; code?: BlockedCode };
 
 /**
  * The declared reviewers and protection apps that no environment holds yet, by
@@ -385,6 +385,8 @@ export interface SeedFile {
  * settings nobody managed to read is the one thing worse than not writing it.
  */
 export interface OrganizationState {
+  /** Why a part could not be read, when a request said so. */
+  readFailures?: ReadFailures;
   /** What each Actions endpoint answered, by the name of the endpoint. */
   actionsEndpoints?: Record<string, Record<string, unknown>>;
   /** The repositories selected for Actions, by the policy path that lists them. */
@@ -473,6 +475,8 @@ export interface ExistingInvitation {
  * the two would make `plan` offer to create things it simply failed to look at.
  */
 export interface RepoStructure {
+  /** Why a part could not be read, when a request said so. */
+  readFailures?: ReadFailures;
   actionsPermissions?: ExistingActionsPermissions;
   /** Read only while `allowed_actions` is `selected`. */
   actionsSelected?: ExistingSelectedActions;
@@ -579,7 +583,7 @@ export interface RepoStructure {
 export interface RepoDetail extends RepoState {
   settings: Record<string, SettingValue>;
   /** Why a setting could not be read, by key, when the cause is known. */
-  unreadableReasons?: Record<string, string>;
+  readFailures?: ReadFailures;
   /**
    * GitHub's node identity for the repository, which its GraphQL mutations
    * address it by instead of by owner and name.
@@ -652,15 +656,15 @@ export interface Change {
   to: unknown;
   /** Set when the change cannot be applied; explains why, in plain words. */
   blocked?: string;
-  /** Reserved for the code of the reason it is blocked. */
-  blockedCode?: ErrorCode;
+  /** Present exactly when {@link Change.blocked} is. */
+  blockedCode?: BlockedCode;
   /**
    * Set when the change will be applied but has a consequence the operator
    * should know about first. Distinct from `blocked`: this one still happens.
    */
   warning?: string;
-  /** Reserved for the code of the warning. */
-  warningCode?: ErrorCode;
+  /** Present exactly when {@link Change.warning} is. */
+  warningCode?: WarningCode;
   /**
    * What `apply` needs to carry the change out, for the changes whose `to` is
    * a sentence meant for a human rather than a value an endpoint accepts. A

@@ -3,6 +3,7 @@
 import type { Octokit } from '@octokit/rest';
 import { errorStatus } from '../transports/errors.js';
 import { decodeContent } from './reads.js';
+import type { OnReadError } from '../types/index.js';
 
 /**
  * Workflow files that mention a branch name. Used to warn before a rename,
@@ -14,8 +15,10 @@ export async function workflowsNaming(
   owner: string,
   repo: string,
   branch: string,
+  onError?: OnReadError,
 ): Promise<string[] | undefined> {
-  return await workflowsMatching(octokit, owner, repo, new RegExp(`\\b${escapeRegExp(branch)}\\b`));
+  const pattern = new RegExp(`\\b${escapeRegExp(branch)}\\b`);
+  return await workflowsMatching(octokit, owner, repo, pattern, onError);
 }
 
 /**
@@ -36,6 +39,7 @@ export async function workflowsMatching(
   owner: string,
   repo: string,
   pattern: RegExp,
+  onError?: OnReadError,
 ): Promise<string[] | undefined> {
   try {
     const { data } = await octokit.request('GET /repos/{owner}/{repo}/contents/{path}', {
@@ -56,7 +60,8 @@ export async function workflowsMatching(
             path: file.path,
           });
           return pattern.test(decodeContent(res.data)) ? file.path : undefined;
-        } catch {
+        } catch (error) {
+          onError?.(error);
           unknown = true;
           return undefined;
         }
@@ -66,6 +71,7 @@ export async function workflowsMatching(
     return unknown && found.length === 0 ? undefined : found;
   } catch (error) {
     if (errorStatus(error) === 404) return [];
+    onError?.(error);
     return undefined;
   }
 }

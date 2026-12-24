@@ -38,7 +38,7 @@ function client(
     const reply = replies[Math.min(sent.length, replies.length - 1)] ?? {};
     sent.push(`${init?.method} ${new URL(String(input)).pathname}`);
     if (reply === OFFLINE) throw new TypeError('fetch failed');
-    return new Response(JSON.stringify(reply.data ?? {}), {
+    return new Response(reply.data === '' ? '' : JSON.stringify(reply.data ?? {}), {
       status: reply.status ?? 200,
       headers: { 'content-type': 'application/json', ...reply.headers },
     });
@@ -404,4 +404,22 @@ test('a client created by createClient repeats a refused write', async (context)
   });
   await write(createClient(TOKEN));
   assert.equal(calls, 2);
+});
+
+test('a read GitHub gave up on is sent again', async () => {
+  const { octokit, sent } = client([{ status: 408 }, { data: { login: 'ana' } }]);
+
+  assert.deepEqual((await read(octokit)).data, { login: 'ana' });
+  assert.equal(sent.length, 2);
+});
+
+test('a read whose answer lost its body is sent again, and a write is not', async () => {
+  const cut = { status: 200, data: '' };
+  const reading = client([cut, { data: { login: 'ana' } }]);
+  const writing = client([cut]);
+  await read(reading.octokit);
+  await write(writing.octokit);
+
+  assert.equal(reading.sent.length, 2);
+  assert.equal(writing.sent.length, 1);
 });

@@ -44,8 +44,10 @@ export const teams: ResourceAdapter<'organization', Declared, Observed, Payload>
 
   observe: {
     parts: ['teams', 'owners', 'roles'],
-    async read({ octokit, owner }, declared) {
-      const found = await readTeams(octokit, owner);
+    async read({ octokit, owner, failed }, declared) {
+      const found = await readTeams(octokit, owner, (error) =>
+        failed?.('organization.teams.', error),
+      );
       /**
        * Who is on a team is only read for the teams whose policy asks about it,
        * and only for the ones that already exist. It costs several requests
@@ -60,7 +62,10 @@ export const teams: ResourceAdapter<'organization', Declared, Observed, Payload>
           .map((name) => entryNamed(found, name)?.[1])
           .find((entry) => entry !== undefined);
         if (held === undefined) continue;
-        held.members = await readTeamMembers(octokit, owner, held.slug);
+        held.members = await readTeamMembers(octokit, owner, held.slug, (error) => {
+          failed?.(`organization.membership.${held.slug}.`, error);
+          failed?.(`organization.membership.${held.slug}`, error);
+        });
         const maintainers = Object.entries({
           ...held.members?.pending,
           ...held.members?.active,

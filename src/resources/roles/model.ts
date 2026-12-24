@@ -15,8 +15,9 @@
  * ids and these are not.
  */
 
-import type { ExistingRole, RoleHolders } from '../../types/index.js';
+import type { Blocked, ExistingRole, RoleHolders } from '../../types/index.js';
 import { entryNamed, includesName, isBotLogin } from '../../core/names.js';
+import { blockedBy } from '../diagnostics.js';
 
 /** A role as GitHub returns it, reduced to what octoform compares. */
 export function readRole(raw: {
@@ -53,15 +54,18 @@ export function holderProblems(
   holders: RoleHolders,
   actor?: string,
   heldBy: readonly string[] = [],
-): string[] {
-  const problems: string[] = [];
+): Blocked[] {
+  const problems: Blocked[] = [];
   const users = holders.users ?? [];
   const teams = holders.teams ?? [];
 
   if (holders.authoritative) {
     if (users.length === 0 && teams.length === 0) {
       problems.push(
-        'an authoritative role that names nobody would revoke it from everyone, which is not something a blank section should say',
+        blockedBy(
+          'declaration.invalid',
+          'an authoritative role that names nobody would revoke it from everyone, which is not something a blank section should say',
+        ),
       );
     }
     const revokesActor =
@@ -71,7 +75,10 @@ export function holderProblems(
       (users.length > 0 || (teams.length > 0 && includesName(heldBy, actor)));
     if (revokesActor) {
       problems.push(
-        `it would revoke the role from "${actor}", the account this run is authenticated as, which may be the permission it needs to grant it back`,
+        blockedBy(
+          'guard.lockout',
+          `it would revoke the role from "${actor}", the account this run is authenticated as, which may be the permission it needs to grant it back`,
+        ),
       );
     }
   }

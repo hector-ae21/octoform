@@ -13,7 +13,8 @@
  * cannot be written, because there would be nothing to carry forward.
  */
 
-import type { ExistingProperty, PropertyDefinition } from '../../types/index.js';
+import { blockedBy } from '../diagnostics.js';
+import type { Blocked, ExistingProperty, PropertyDefinition } from '../../types/index.js';
 
 /** How many values a select may offer, as GitHub documents the field. */
 export const MAX_ALLOWED_VALUES = 200;
@@ -152,11 +153,14 @@ export function describeDefinition(
  * do with it, and a list longer than the documented maximum is a request the
  * endpoint has already said it will not store.
  */
-export function definitionProblems(declared: PropertyDefinition): string[] {
-  const problems: string[] = [];
+export function definitionProblems(declared: PropertyDefinition): Blocked[] {
+  const problems: Blocked[] = [];
+  const add = (reason: string): void => {
+    problems.push(blockedBy('declaration.invalid', reason));
+  };
 
   if (declared.allowed_values && declared.allowed_values.length > MAX_ALLOWED_VALUES) {
-    problems.push(
+    add(
       `declares ${declared.allowed_values.length} allowed values, and a property stores at most ${MAX_ALLOWED_VALUES}`,
     );
   }
@@ -168,7 +172,7 @@ export function definitionProblems(declared: PropertyDefinition): string[] {
       (value) => value !== '' && !allowed.includes(value),
     );
     if (missing.length > 0) {
-      problems.push(`its default value ${missing.join(', ')} is not one of its allowed values`);
+      add(`its default value ${missing.join(', ')} is not one of its allowed values`);
     }
   }
 

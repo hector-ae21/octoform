@@ -2,6 +2,7 @@
 
 import type { Octokit } from '@octokit/rest';
 import { errorStatus } from '../../transports/errors.js';
+import { readFailure } from '../diagnostics.js';
 
 /** The id of the user with this login. */
 export async function resolveUser(octokit: Octokit, login: string): Promise<number> {
@@ -31,7 +32,7 @@ function unresolved(error: unknown, name: string, missing: string): Error {
   return new Error(
     status === 404
       ? `cannot resolve reviewer "${name}": ${missing}`
-      : `could not read reviewer "${name}"${status ? ` (status ${status})` : ''}`,
+      : `could not read reviewer "${name}": ${readFailure(error).reason}`,
     { cause: error },
   );
 }

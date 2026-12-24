@@ -2,7 +2,7 @@
 
 import type { Octokit } from '@octokit/rest';
 import { readDefinition } from './model.js';
-import type { ExistingProperty } from '../../types/index.js';
+import type { ExistingProperty, OnReadError } from '../../types/index.js';
 
 /**
  * Every custom property the organization defines, by name.
@@ -17,6 +17,7 @@ import type { ExistingProperty } from '../../types/index.js';
 export async function readPropertyDefinitions(
   octokit: Octokit,
   org: string,
+  onError?: OnReadError,
 ): Promise<Record<string, ExistingProperty> | undefined> {
   try {
     const pages = await octokit.paginate('GET /orgs/{org}/properties/schema', {
@@ -29,7 +30,8 @@ export async function readPropertyDefinitions(
       if (definition) definitions[definition.name] = definition;
     }
     return definitions;
-  } catch {
+  } catch (error) {
+    onError?.(error);
     return undefined;
   }
 }

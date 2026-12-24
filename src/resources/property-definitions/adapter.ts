@@ -30,8 +30,11 @@ export const propertyDefinitions: ResourceAdapter<'organization', Declared, Obse
 
   observe: {
     parts: ['properties'],
-    async read({ octokit, owner }) {
-      return { properties: (await readPropertyDefinitions(octokit, owner)) ?? UNREADABLE };
+    async read({ octokit, owner, failed }) {
+      const found = await readPropertyDefinitions(octokit, owner, (error) =>
+        failed?.('organization.properties.', error),
+      );
+      return { properties: found ?? UNREADABLE };
     },
   },
 

@@ -2,6 +2,7 @@
 
 import { UNREADABLE } from '../../config/sentinels.js';
 import { drafted } from '../drafts.js';
+import { blockedBy } from '../diagnostics.js';
 import { planVariables } from '../variables.js';
 import {
   ARTIFACT_RETENTION,
@@ -17,6 +18,7 @@ import type { ActionsPayload } from './apply.js';
 import type { ActionsEndpoint } from './endpoints.js';
 import type { Draft } from '../drafts.js';
 import type {
+  BlockedCode,
   ActionsPolicy,
   ChangeProposal,
   ExistingActionsPermissions,
@@ -68,11 +70,15 @@ function planEndpoint(
     if (wanted === undefined) continue;
     const key = `actions.${path}`;
     const risk = ROUTINE.has(path) ? 'normal' : 'sensitive';
-    const block = (from: unknown, blocked: string): void =>
-      draft(key, from, wanted, { blocked, risk, operation: 'update' });
+    const block = (from: unknown, code: BlockedCode, reason: string): void =>
+      draft(key, from, wanted, { ...blockedBy(code, reason), risk, operation: 'update' });
 
     if (endpoint.privateOnly && visibility === 'public') {
-      block(null, 'GitHub offers this to private and internal repositories only');
+      block(
+        null,
+        'unsupported.visibility',
+        'GitHub offers this to private and internal repositories only',
+      );
       continue;
     }
 
@@ -82,15 +88,23 @@ function planEndpoint(
     if (inPermissions && path !== 'enabled') {
       if (declared.enabled === false) continue;
       if (endpoint === SELECTED_ACTIONS && declared.allowed_actions !== 'selected') {
-        block(null, 'declare actions.allowed_actions: selected for this to apply');
+        block(
+          null,
+          'declaration.missing',
+          'declare actions.allowed_actions: selected for this to apply',
+        );
         continue;
       }
       if (permissions === undefined || permissions === UNREADABLE) {
-        block(UNREADABLE, 'could not read the Actions permissions');
+        block(UNREADABLE, 'read.incomplete', 'could not read the Actions permissions');
         continue;
       }
       if (!permissions.enabled && declared.enabled !== true) {
-        block(null, 'Actions is disabled on this repository; declare actions.enabled: true');
+        block(
+          null,
+          'declaration.missing',
+          'Actions is disabled on this repository; declare actions.enabled: true',
+        );
         continue;
       }
       unselected = endpoint === SELECTED_ACTIONS && permissions.allowed_actions !== 'selected';
@@ -99,7 +113,7 @@ function planEndpoint(
     const held = (unselected ? {} : observed[endpoint.part]) as
       Record<string, unknown> | typeof UNREADABLE | undefined;
     if (held === undefined || held === UNREADABLE) {
-      block(UNREADABLE, 'could not read the current value');
+      block(UNREADABLE, 'read.incomplete', 'could not read the current value');
       continue;
     }
 
@@ -107,7 +121,11 @@ function planEndpoint(
     if (same(current, wanted, UNORDERED.has(field))) continue;
 
     if (endpoint === ARTIFACT_RETENTION && Number(wanted) > Number(held.maximum_allowed_days)) {
-      block(current, `this repository allows at most ${String(held.maximum_allowed_days)} days`);
+      block(
+        current,
+        'unsupported.value',
+        `this repository allows at most ${String(held.maximum_allowed_days)} days`,
+      );
       continue;
     }
     if (
@@ -117,6 +135,7 @@ function planEndpoint(
     ) {
       block(
         current,
+        'declaration.missing',
         'the default subject is in use; declare actions.oidc_subject.use_default: false',
       );
       continue;

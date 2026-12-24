@@ -4,6 +4,7 @@ import type { Octokit } from '@octokit/rest';
 import type { UNREADABLE } from '../config/sentinels.js';
 import type { AppliedChange } from './apply.js';
 import type { OrganizationPolicy, PolicySet } from './config.js';
+import type { BlockedCode, BlockedState, OnReadError, WarnedState } from './diagnostics.js';
 import type { PlanOptions } from './plan.js';
 import type { Change, OwnerKind, RepoDetail, RepoState } from './repository.js';
 
@@ -15,9 +16,9 @@ export interface RunningAccount {
   /** Its login, nothing when the token has no user behind it. */
   login(): Promise<string | undefined>;
   /** Whether it owns an organization. */
-  isOwner(org: string): Promise<boolean | undefined>;
+  isOwner(org: string, onError?: OnReadError): Promise<boolean | undefined>;
   /** Whether it is an active member of a team, child teams included. */
-  isMember(org: string, slug: string): Promise<boolean | undefined>;
+  isMember(org: string, slug: string, onError?: OnReadError): Promise<boolean | undefined>;
 }
 
 /** What each scope hands to an adapter at every step. */
@@ -27,7 +28,14 @@ export interface ResourceScopes {
     /** The repository as observed, without what the adapter observes itself. */
     target: RepoDetail;
     options: PlanOptions;
-    read: { octokit: Octokit; owner: string; repo: RepoState; account?: RunningAccount };
+    read: {
+      octokit: Octokit;
+      owner: string;
+      repo: RepoState;
+      account?: RunningAccount;
+      /** Told why a read made for a key, or key prefix, failed. */
+      failed?: (claim: KeyClaim, failure: unknown) => void;
+    };
     write: {
       octokit: Octokit;
       owner: string;
@@ -47,6 +55,8 @@ export interface ResourceScopes {
       account?: RunningAccount;
       /** The parts the families before this one have read. */
       earlier?: Readonly<Record<string, unknown>>;
+      /** Told why a read made for a key, or key prefix, failed. */
+      failed?: (claim: KeyClaim, failure: unknown) => void;
     };
     write: { octokit: Octokit; owner: string };
   };
@@ -92,12 +102,25 @@ export interface ResourcePlanInput<S extends ResourceScope, Declared, Observed> 
  * A change as an adapter proposes it. The engine adds where it belongs, its
  * identity and its prerequisites.
  */
-export interface ChangeProposal<Payload = unknown> {
+export type ChangeProposal<Payload = unknown> = ProposalValues &
+  ProposalDetails<Payload> &
+  BlockedState &
+  WarnedState;
+
+/** Everything of a proposal but its key and values. */
+export type ProposalExtras<Payload = unknown> = ProposalDetails<Payload> &
+  BlockedState &
+  WarnedState;
+
+/** Which setting a proposal changes, and from what to what. */
+export interface ProposalValues {
   key: string;
   from: unknown;
   to: unknown;
-  blocked?: string;
-  warning?: string;
+}
+
+/** What a proposal says about how it is applied. */
+export interface ProposalDetails<Payload = unknown> {
   payload?: Payload;
   /** Defaults to `create` when `from` is absent and `update` otherwise. */
   operation?: Change['operation'];
@@ -111,7 +134,11 @@ export interface ChangeProposal<Payload = unknown> {
 export type PlannedChange<Payload> = Change & { payload?: Payload };
 
 /** What became of one change. */
-export type ChangeOutcome = Pick<AppliedChange, 'id' | 'outcome' | 'error'>;
+export type ChangeOutcome = Pick<AppliedChange, 'id'> &
+  (
+    | { outcome: 'applied' | 'failed'; error?: string }
+    | { outcome: 'blocked'; error: string; blockedCode: BlockedCode }
+  );
 
 /** One reason a change cannot be attempted before another. */
 export interface DependencyRule {

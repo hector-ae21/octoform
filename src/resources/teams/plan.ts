@@ -15,8 +15,11 @@ import {
   teamBody,
   teamProblems,
 } from './model.js';
+import { allOf, blockedBy, blockedIf, warnedBy, warnedIf } from '../diagnostics.js';
 import type { Draft } from '../drafts.js';
 import type {
+  Blocked,
+  Warned,
   ExistingRole,
   ExistingTeam,
   OrganizationPolicy,
@@ -40,16 +43,22 @@ function deletionProblem(
   existing: Record<string, ExistingTeam>,
   deleted: readonly string[],
   { actor, roles }: TeamContext,
-): string | undefined {
+): Blocked | undefined {
   if (actor === undefined) return undefined;
   const lost = [team, ...descendantTeams(existing, team)];
   for (const [name, role] of Object.entries(roles ?? {})) {
     const reach = roleReach(role, actor, lost, deleted);
     if (reach === 'needed') {
-      return `the account this run is authenticated as holds the organization role "${name}" only through teams, this one among them, so deleting it could be the last change that account can make`;
+      return blockedBy(
+        'guard.lockout',
+        `the account this run is authenticated as holds the organization role "${name}" only through teams, this one among them, so deleting it could be the last change that account can make`,
+      );
     }
     if (reach === 'unread') {
-      return `could not read whether the account this run is authenticated as depends on this team for the organization role "${name}", so it is not deleted`;
+      return blockedBy(
+        'read.incomplete',
+        `could not read whether the account this run is authenticated as depends on this team for the organization role "${name}", so it is not deleted`,
+      );
     }
   }
   return undefined;
@@ -60,12 +69,15 @@ function childWarning(
   team: string,
   existing: Record<string, ExistingTeam>,
   declared: ReadonlyMap<string, TeamPolicy>,
-): string | undefined {
+): Warned | undefined {
   const named = [...declared].flatMap(([slug, entry]) => [slug, ...(entry.rename_from ?? [])]);
   const children = descendantTeams(existing, team);
   return children.every((child) => includesName(named, child))
     ? undefined
-    : `GitHub deletes its child teams with it: ${children.join(', ')}`;
+    : warnedBy(
+        'removal.contents',
+        `GitHub deletes its child teams with it: ${children.join(', ')}`,
+      );
 }
 
 /**
@@ -104,26 +116,34 @@ export function planTeams(
 
     if (ownerKind === 'user') {
       draft(key, null, shown, {
-        blocked: `"${owner}" is a personal account, which has no teams`,
+        ...blockedBy(
+          'unsupported.owner-kind',
+          `"${owner}" is a personal account, which has no teams`,
+        ),
       });
       continue;
     }
 
-    const wrong = problems.get(slug);
-    if (wrong && wrong.length > 0) {
+    const wrong = allOf(problems.get(slug) ?? []);
+    if (wrong) {
       /** A team that may exist already is not a creation, whatever else is wrong. */
       const exists =
         existing === undefined ||
         matchByName(byName, nameKey(slug), team.rename_from?.map(nameKey)) !== undefined;
       draft(key, null, shown, {
-        blocked: wrong.join('; '),
+        ...wrong,
         ...(exists && ownerKind === 'org' ? { operation: 'update' as const } : {}),
       });
       continue;
     }
 
     if (existing === undefined) {
-      draft(key, UNREADABLE, shown, { blocked: 'could not read the organization teams' });
+      draft(
+        key,
+        UNREADABLE,
+        shown,
+        blockedBy('read.incomplete', 'could not read the organization teams'),
+      );
       continue;
     }
 
@@ -140,8 +160,8 @@ export function planTeams(
         operation: 'delete',
         risk: 'destructive',
         payload: { team: found.entry.slug, remove: true },
-        ...(blocked === undefined ? {} : { blocked }),
-        ...(warning === undefined ? {} : { warning }),
+        ...blockedIf(blocked),
+        ...warnedIf(warning),
       });
       continue;
     }
@@ -204,14 +224,13 @@ function planMembership(
   const key = (login: string): string => `organization.membership.${slug}.${login}`;
   const wanted = declaredMembership(declared);
 
-  const problems = membershipProblems(declared, actor);
-  if (problems.length > 0) {
-    const blocked = problems.join('; ');
+  const refused = allOf(membershipProblems(declared, actor));
+  if (refused) {
     if (wanted.size === 0) {
-      draft(`organization.membership.${slug}`, null, 'nobody', { blocked });
+      draft(`organization.membership.${slug}`, null, 'nobody', refused);
     }
     for (const [login, role] of wanted) {
-      draft(key(login), null, role, { blocked });
+      draft(key(login), null, role, refused);
     }
     return;
   }
@@ -223,16 +242,21 @@ function planMembership(
   const held = team?.members;
   if (team !== undefined && held === undefined) {
     for (const [login, role] of wanted) {
-      draft(key(login), UNREADABLE, role, {
-        blocked: `could not read who is on "${slug}"`,
-      });
+      draft(
+        key(login),
+        UNREADABLE,
+        role,
+        blockedBy('read.incomplete', `could not read who is on "${slug}"`),
+      );
     }
     return;
   }
 
   const unguarded = declared.authoritative === true && actor === undefined;
-  const unknownActor =
-    'the account this run is authenticated as is unknown, so nobody is removed from or demoted in an authoritative membership';
+  const unknownActor = blockedBy(
+    'guard.actor-unknown',
+    'the account this run is authenticated as is unknown, so nobody is removed from or demoted in an authoritative membership',
+  );
 
   for (const [name, role] of wanted) {
     const active = entryNamed(held?.active, name);
@@ -252,7 +276,10 @@ function planMembership(
       current === 'maintainer' &&
       role === 'member';
     const blocked = demotesActor
-      ? `it would demote "${actor}", the account this run is authenticated as, from maintainer, which could be the last change that account can make to this team`
+      ? blockedBy(
+          'guard.lockout',
+          `it would demote "${actor}", the account this run is authenticated as, from maintainer, which could be the last change that account can make to this team`,
+        )
       : unguarded && current === 'maintainer'
         ? unknownActor
         : undefined;
@@ -262,7 +289,7 @@ function planMembership(
       risk: role === 'maintainer' && current !== 'maintainer' ? 'sensitive' : 'normal',
       waitsFor: waitingForTeam,
       payload: { team: slug, login, role },
-      ...(blocked === undefined ? {} : { blocked }),
+      ...blockedIf(blocked),
     });
   }
 
@@ -280,7 +307,7 @@ function planMembership(
       risk: 'destructive',
       waitsFor: waitingForTeam,
       payload: { team: slug, login, remove: true },
-      ...(unguarded ? { blocked: unknownActor } : {}),
+      ...blockedIf(unguarded ? unknownActor : undefined),
     });
   }
 }
