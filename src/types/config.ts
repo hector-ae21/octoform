@@ -696,6 +696,98 @@ export interface FilePolicy {
   branch?: string;
 }
 
+/** A whole number of at least one. */
+export type PositiveInteger = number;
+
+/** Which actions and reusable workflows may run. */
+export type AllowedActions = 'all' | 'local_only' | 'selected';
+
+/** What the workflow token may do to the repository by default. */
+export type WorkflowTokenPermission = 'read' | 'write';
+
+/** Which other repositories may use the actions and workflows of a private one. */
+export type ActionsAccessLevel = 'none' | 'user' | 'organization';
+
+/** Whose pull requests from forks wait for approval before workflows run. */
+export type ForkApprovalPolicy =
+  'first_time_contributors_new_to_github' | 'first_time_contributors' | 'all_external_contributors';
+
+/** What `allowed_actions: selected` lets through. */
+export interface SelectedActionsPolicy {
+  /** Actions published by GitHub. */
+  github_owned?: Toggle;
+  /** Actions by creators GitHub has verified. */
+  verified?: Toggle;
+  /** Further actions and reusable workflows. The list is complete. */
+  patterns?: Managed<string[]>;
+}
+
+/** The defaults of the token handed to workflows. */
+export interface WorkflowPermissionsPolicy {
+  default?: Managed<WorkflowTokenPermission>;
+  /** Whether workflows may approve pull requests. */
+  can_approve_pull_requests?: Toggle;
+}
+
+/** What workflows of pull requests from forks of a private repository may do. */
+export interface PrivateForkPolicy {
+  run_workflows?: Toggle;
+  send_write_tokens?: Toggle;
+  send_secrets_and_variables?: Toggle;
+  require_approval?: Toggle;
+}
+
+/** How workflows of pull requests from forks are treated. */
+export interface ForkPullRequestsPolicy {
+  approval?: Managed<ForkApprovalPolicy>;
+  /** Private and internal repositories only. */
+  private?: PrivateForkPolicy;
+}
+
+/** Limits of the Actions cache. */
+export interface ActionsCachePolicy {
+  retention_days?: Managed<PositiveInteger>;
+  size_gb?: Managed<PositiveInteger>;
+}
+
+/** The subject claim of the OpenID Connect token issued to workflows. */
+export interface OidcSubjectPolicy {
+  use_default?: Toggle;
+  /** Claim keys in the order they make up the subject. Needs `use_default: false`. */
+  claims?: Managed<string[]>;
+  /** Whether the subject identifies the repository by immutable ids. */
+  immutable?: Toggle;
+}
+
+/** A variable written as a mapping. */
+export interface VariableSetting {
+  value?: string;
+  /** `absent` removes the variable. */
+  mode?: CollectionMode;
+}
+
+/** A variable's value, alone or in a mapping. Variables are not secrets. */
+export type VariableDeclaration = string | VariableSetting;
+
+/** Desired GitHub Actions configuration of a repository. */
+export interface ActionsPolicy {
+  enabled?: Toggle;
+  allowed_actions?: Managed<AllowedActions>;
+  /** Needs `allowed_actions: selected`. */
+  selected_actions?: SelectedActionsPolicy;
+  sha_pinning_required?: Toggle;
+  workflow_permissions?: WorkflowPermissionsPolicy;
+  /** Private and internal repositories only. */
+  access_level?: Managed<ActionsAccessLevel>;
+  fork_pull_requests?: ForkPullRequestsPolicy;
+  /** Days that artifacts and logs are kept. */
+  retention_days?: Managed<PositiveInteger>;
+  cache?: ActionsCachePolicy;
+  oidc_subject?: OidcSubjectPolicy;
+  /** Variables by name, which GitHub compares without case. */
+  variables?: Record<string, Managed<VariableDeclaration>>;
+}
+
 /** Everything that can be declared at any level of the precedence chain. */
 export interface PolicySet {
   /**
@@ -727,6 +819,7 @@ export interface PolicySet {
   /** Custom property values, by property name. Organizations only. */
   properties?: Record<string, Managed<PropertyValue>>;
   environments?: EnvironmentPolicy[];
+  actions?: ActionsPolicy;
   files?: FilePolicy[];
 }
 

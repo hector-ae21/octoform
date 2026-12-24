@@ -233,7 +233,11 @@ test('the status counts cover every operation', () => {
  * so a reached release can hold nothing else.
  */
 test('a reached release is targeted only by what shipped in it', () => {
-  for (const [release, count] of Object.entries(register.summary.byImplementedIn)) {
+  const reached = Object.entries(register.summary.byImplementedIn).filter(
+    ([release]) => release.localeCompare(version, 'en', { numeric: true }) <= 0,
+  );
+  assert.ok(reached.length > 0);
+  for (const [release, count] of reached) {
     assert.equal(register.summary.byTarget[release], count, release);
   }
 });

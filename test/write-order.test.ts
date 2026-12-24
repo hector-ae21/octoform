@@ -37,6 +37,20 @@ const changes = (archived: boolean): Change[] => [
   change('repo.description', 'words'),
   change('repo.name', 'renamed'),
   change('default_branch.name', 'main', { from: 'master', to: 'main' }),
+  change('actions.allowed_actions', 'selected', {
+    path: '/repos/{owner}/{repo}/actions/permissions',
+    field: 'allowed_actions',
+    keep: { enabled: true },
+  }),
+  change('actions.selected_actions.verified', true, {
+    path: '/repos/{owner}/{repo}/actions/permissions/selected-actions',
+    field: 'verified_allowed',
+    keep: {},
+  }),
+  change('actions.variables.REGION', 'eu', {
+    path: '/repos/{owner}/{repo}/actions/variables/{name}',
+    variable: 'REGION',
+  }),
   change('ensure_branches.develop', 'branch', { branch: 'develop', from: 'main' }),
   change('branch_protection.main', 'x', { protection: { branch: 'main' } }),
   change('rulesets.protect', 'x', { ruleset: { name: 'protect', target_branches: ['main'] } }),
@@ -79,6 +93,9 @@ const SENT = [
   'PUT /repos/{owner}/{repo}/vulnerability-alerts renamed',
   'PUT /repos/{owner}/{repo}/immutable-releases renamed',
   'PATCH /repos/{owner}/{repo}/code-scanning/default-setup renamed',
+  'PUT /repos/{owner}/{repo}/actions/permissions renamed',
+  'PUT /repos/{owner}/{repo}/actions/permissions/selected-actions renamed',
+  'PATCH /repos/{owner}/{repo}/actions/variables/{name} renamed',
   'POST /repos/{owner}/{repo}/branches/{branch}/rename renamed',
   'GET /repos/{owner}/{repo}/git/ref/{ref} renamed',
   'POST /repos/{owner}/{repo}/git/refs renamed',
@@ -108,6 +125,9 @@ const SETTINGS = [
 ];
 
 const REST = [
+  'actions.allowed_actions',
+  'actions.selected_actions.verified',
+  'actions.variables.REGION',
   'default_branch.name',
   'ensure_branches.develop',
   'access.users.dana',

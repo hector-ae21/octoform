@@ -111,7 +111,7 @@ function generateConfigurationSchema(docsLine) {
   }).createSchema('Config');
   return {
     $id: schemaUrl(docsLine, 'config.schema.json'),
-    ...generated,
+    ...constrainIntegers(generated),
   };
 }
 
@@ -128,7 +128,7 @@ function generatePlanArtifactSchema(docsLine) {
   }).createSchema('PlanArtifact');
   return {
     $id: schemaUrl(docsLine, 'plan-artifact.schema.json'),
-    ...generated,
+    ...constrainIntegers(generated),
   };
 }
 
@@ -145,8 +145,18 @@ function generateCliOutputSchema(docsLine) {
   }).createSchema('CliOutput');
   return {
     $id: schemaUrl(docsLine, 'cli-output.schema.json'),
-    ...generated,
+    ...constrainIntegers(generated),
   };
+}
+
+/**
+ * TypeScript has no integer type, so the named one the configuration uses is
+ * narrowed in every schema that holds it.
+ */
+function constrainIntegers(schema) {
+  const integer = schema.definitions?.PositiveInteger;
+  if (integer) Object.assign(integer, { type: 'integer', minimum: 1 });
+  return schema;
 }
 
 async function loadTypeScriptExport(path, name) {

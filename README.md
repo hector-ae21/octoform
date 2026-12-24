@@ -51,6 +51,7 @@ organization, and supports:
 | Access | Direct collaborators and team grants, with revocation stated rather than inferred |
 | Collections | Labels, milestones, and repository custom-property values |
 | Environments | Creation and required user reviewers |
+| Actions | Repository permissions and allowed actions, workflow token, access, fork pull requests, retention, cache limits, OIDC subject, and variables |
 | Files | Safe create-if-missing seeding without overwrite or deletion |
 | Organization | Profile, member policies, custom-property definitions, and organization rulesets targeted by repository name or property |
 | Teams | Creation, nesting, visibility, and who is on each one |
@@ -221,7 +222,8 @@ issued GitHub token is rejected when the file loads, naming the YAML path
 without echoing the value. Plans may still reveal private repository names and
 settings, so their logs and artifacts require the same confidentiality as the
 repositories they describe; a saved plan is written with owner-only
-permissions where the platform supports them.
+permissions where the platform supports them. An Actions variable is not a
+secret: its value is printed in plans.
 
 Pull-request workflows should remain read-only. Place write credentials behind
 a protected environment, explicit authorization, pinned dependencies, and a

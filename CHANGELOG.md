@@ -24,6 +24,10 @@ string.
 
 ### Added
 
+- The repository block `actions`: permissions, selected actions, workflow token
+  permissions, access level, fork pull request settings, artifact, log and cache
+  limits, the OIDC subject and variables. Only the keys written are managed.
+  Variable values are printed in plans.
 - `--format json` works with every command. A run writes exactly one document
   to standard output, also when it fails, and everything meant for people,
   questions included, goes to standard error. The document names

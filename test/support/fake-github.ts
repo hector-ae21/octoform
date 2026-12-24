@@ -54,6 +54,9 @@ export interface FakeRepository {
   /** Security features that are on, by endpoint name. */
   toggles?: Record<string, boolean>;
   codeScanning?: boolean;
+  /** Actions settings that are not GitHub's defaults, by path under `actions/`. */
+  actions?: Record<string, Record<string, unknown>>;
+  variables?: Array<{ name: string; value: string }>;
   /** The settings only GraphQL serves, by field name. */
   graphql?: Record<string, unknown>;
 }
@@ -665,6 +668,45 @@ function routes(state: FakeState): Array<[string, Handler]> {
         }),
     ],
     [
+      `(GET|PUT) ${repo}/actions/(permissions(?:/[a-z-]+)?|cache/(?:retention|storage)-limit|oidc/customization/sub)`,
+      ([method = '', o = '', r = '', path = ''], body) =>
+        withRepo(o, r, (held) => actionsSetting(held, method, path, body)),
+    ],
+    [
+      `GET ${repo}/actions/variables`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) => {
+          const variables = held.variables ?? [];
+          return ok({ total_count: variables.length, variables });
+        }),
+    ],
+    [
+      `POST ${repo}/actions/variables`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          const name = String(body.name).toUpperCase();
+          const list = (held.variables ??= []);
+          if (list.some((entry) => entry.name === name)) {
+            return { status: 409, data: { message: 'Already exists' } };
+          }
+          list.push({ name, value: String(body.value) });
+          return { status: 201, data: {} };
+        }),
+    ],
+    [
+      `(PATCH|DELETE) ${repo}/actions/variables/([^/]+)`,
+      ([method = '', o = '', r = '', name = ''], body) =>
+        withRepo(o, r, (held) => {
+          const list = held.variables ?? [];
+          const at = list.findIndex((entry) => entry.name === name.toUpperCase());
+          const found = list[at];
+          if (!found) return missing;
+          if (method === 'DELETE') list.splice(at, 1);
+          else found.value = String(body.value);
+          return empty;
+        }),
+    ],
+    [
       'POST /graphql',
       (_match, body) => {
         const { query, variables } = body as {
@@ -895,6 +937,69 @@ function routes(state: FakeState): Array<[string, Handler]> {
   ];
 }
 
+/** What GitHub answers for Actions settings nobody has changed, by path under `actions/`. */
+const ACTIONS_DEFAULTS: Readonly<Record<string, Record<string, unknown>>> = {
+  permissions: { enabled: true, allowed_actions: 'all', sha_pinning_required: false },
+  'permissions/selected-actions': {
+    github_owned_allowed: false,
+    verified_allowed: false,
+    patterns_allowed: [],
+  },
+  'permissions/workflow': {
+    default_workflow_permissions: 'read',
+    can_approve_pull_request_reviews: false,
+  },
+  'permissions/access': { access_level: 'none' },
+  'permissions/fork-pr-contributor-approval': { approval_policy: 'first_time_contributors' },
+  'permissions/fork-pr-workflows-private-repos': {
+    run_workflows_from_fork_pull_requests: false,
+    send_write_tokens_to_workflows: false,
+    send_secrets_and_variables: false,
+    require_approval_for_fork_pr_workflows: false,
+  },
+  'permissions/artifact-and-log-retention': { days: 90, maximum_allowed_days: 90 },
+  'cache/retention-limit': { max_cache_retention_days: 7 },
+  'cache/storage-limit': { max_cache_size_gb: 10 },
+  'oidc/customization/sub': { use_default: true },
+};
+
+/** One Actions setting: read, or replaced whole. */
+function actionsSetting(
+  repo: FakeRepository,
+  method: string,
+  path: string,
+  body: Record<string, unknown>,
+): Answer {
+  const read = (at: string): Record<string, unknown> => ({
+    ...ACTIONS_DEFAULTS[at],
+    ...repo.actions?.[at],
+  });
+  const privately = path === 'permissions/access' || path.endsWith('private-repos');
+  if (privately && repo.settings.private !== true && repo.settings.visibility !== 'private') {
+    return { status: 422, data: { message: 'Only private repositories have this setting' } };
+  }
+  if (
+    path === 'permissions/selected-actions' &&
+    read('permissions').allowed_actions !== 'selected'
+  ) {
+    return { status: 409, data: { message: 'Conflict' } };
+  }
+  if (method === 'GET') {
+    const held = read(path);
+    if (path === 'permissions' && held.enabled === false) delete held.allowed_actions;
+    return ok(held);
+  }
+  const kept =
+    path === 'permissions/artifact-and-log-retention'
+      ? { maximum_allowed_days: read(path).maximum_allowed_days }
+      : {};
+  if (Number(body.days ?? 0) > Number(kept.maximum_allowed_days ?? Infinity)) {
+    return { status: 422, data: { message: 'Validation Failed' } };
+  }
+  (repo.actions ??= {})[path] = { ...body, ...kept };
+  return path === 'oidc/customization/sub' ? { status: 201, data: {} } : empty;
+}
+
 /** The key of a record GitHub would treat as this name. */
 function keyOf(record: Record<string, unknown> | undefined, name: string): string | undefined {
   return Object.keys(record ?? {}).find((key) => key.toLowerCase() === name.toLowerCase());
@@ -907,17 +1012,20 @@ function named<T>(record: Record<string, T> | undefined, name: string): T | unde
 
 /** One page of a listing, with the `Link` header GitHub sends while more remain. */
 function paged(answer: Answer, url: URL): { data: unknown; link?: string } {
-  const data = answer.data as { environments?: unknown[] } | unknown[] | undefined;
-  const list = Array.isArray(data) ? data : data?.environments;
+  const data = answer.data as
+    { environments?: unknown[]; variables?: unknown[] } | unknown[] | undefined;
+  const field = !Array.isArray(data) && data?.variables ? 'variables' : 'environments';
+  const list = Array.isArray(data) ? data : data?.[field];
   if (answer.status !== 200 || !list) return { data };
 
-  const size = Math.min(Number(url.searchParams.get('per_page') ?? 30), 100);
+  const [usual, most] = field === 'variables' ? [10, 30] : [30, 100];
+  const size = Math.min(Number(url.searchParams.get('per_page') ?? usual), most);
   const page = Number(url.searchParams.get('page') ?? 1);
   const slice = list.slice((page - 1) * size, page * size);
   const next = new URL(url);
   next.searchParams.set('page', String(page + 1));
   return {
-    data: Array.isArray(data) ? slice : { ...data, environments: slice },
+    data: Array.isArray(data) ? slice : { ...data, [field]: slice },
     ...(page * size < list.length ? { link: `<${next.href}>; rel="next"` } : {}),
   };
 }

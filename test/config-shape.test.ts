@@ -8,6 +8,7 @@ import type { ObjectShape, ValueShape } from '../src/types/index.js';
 interface SchemaNode {
   $ref?: string;
   type?: string;
+  minimum?: number;
   enum?: unknown[];
   const?: unknown;
   properties?: Record<string, SchemaNode>;
@@ -95,6 +96,11 @@ function compareValue(node: SchemaNode, shape: ValueShape, path: string): void {
         shape.values === undefined ? undefined : [...shape.values].sort(),
         path,
       );
+      if (shape.type !== undefined) {
+        const published = [resolved.type].flat().filter((type) => type !== 'null');
+        assert.deepEqual(published, [shape.type], path);
+        assert.equal(resolved.minimum, shape.minimum, path);
+      }
       return;
     case 'any':
       assert.notEqual(resolved.type, 'array', path);

@@ -1,0 +1,50 @@
+exit 4
+--- stdout
+30 change(s) across 2 repositories:
+
+  alpha
+    actions.allowed_actions: all -> selected
+    actions.sha_pinning_required: false -> true
+    actions.selected_actions.github_owned: (unset) -> true
+    actions.selected_actions.verified: (unset) -> false
+    actions.selected_actions.patterns: (unset) -> acme/*
+    actions.workflow_permissions.default: write -> read
+    actions.access_level: none -> organization
+    actions.fork_pull_requests.approval: first_time_contributors -> all_external_contributors
+    actions.fork_pull_requests.private.run_workflows: false -> true
+    actions.fork_pull_requests.private.require_approval: false -> true
+    actions.retention_days: 90 -> 30
+    actions.cache.retention_days: 7 -> 14
+    actions.cache.size_gb: 10 -> 5
+    actions.oidc_subject.use_default: true -> false
+    actions.oidc_subject.claims: (unset) -> repo, context
+    actions.oidc_subject.immutable: (unset) -> true
+    actions.variables.NODE_VERSION: (unset) -> 24
+    actions.variables.REGION: us-east-1 -> eu-west-1
+    actions.variables.OLD_NAME: gone -> (unset)
+
+  beta
+    actions.sha_pinning_required: false -> true
+    actions.selected_actions.github_owned: false -> true
+    actions.selected_actions.patterns: other/* -> acme/*
+    actions.fork_pull_requests.approval: first_time_contributors -> all_external_contributors
+    actions.cache.retention_days: 7 -> 14
+    actions.cache.size_gb: 10 -> 5
+    actions.oidc_subject.use_default: true -> false
+    actions.oidc_subject.claims: (unset) -> repo, context
+    actions.oidc_subject.immutable: (unset) -> true
+    actions.variables.NODE_VERSION: (unset) -> 24
+    actions.variables.REGION: (unset) -> eu-west-1
+
+6 not applied:
+
+  beta
+    actions.access_level: (unset) -> organization  [skipped: GitHub offers this to private and internal repositories only]
+    actions.fork_pull_requests.private.run_workflows: (unset) -> true  [skipped: GitHub offers this to private and internal repositories only]
+    actions.fork_pull_requests.private.send_write_tokens: (unset) -> false  [skipped: GitHub offers this to private and internal repositories only]
+    actions.fork_pull_requests.private.send_secrets_and_variables: (unset) -> false  [skipped: GitHub offers this to private and internal repositories only]
+    actions.fork_pull_requests.private.require_approval: (unset) -> true  [skipped: GitHub offers this to private and internal repositories only]
+    actions.retention_days: 90 -> 400  [skipped: this repository allows at most 90 days]
+
+Nothing was changed. This command only reports.
+--- stderr

@@ -58,6 +58,10 @@ const STRUCTURE: RepoStructure = {
   milestones: {},
   propertyValues: {},
   environments: [],
+  actionsPermissions: { enabled: true, allowed_actions: 'all', sha_pinning_required: false },
+  actionsOidc: { use_default: true },
+  actionsCacheStorage: { max_cache_size_gb: 10 },
+  actionsVariables: [],
   files: { '.github/x.yml': true },
   resolved: new Map([['user:hector', 1]]),
 };
@@ -194,6 +198,22 @@ const EXERCISES: Readonly<Record<string, { policy: PolicySet; key: string }>> = 
   'deployment-environments': {
     policy: { environments: [{ name: 'prod' }] },
     key: 'environments.prod',
+  },
+  'repository-actions': {
+    policy: { actions: { sha_pinning_required: true } },
+    key: 'actions.sha_pinning_required',
+  },
+  'repository-actions-cache-storage': {
+    policy: { actions: { cache: { size_gb: 5 } } },
+    key: 'actions.cache.size_gb',
+  },
+  'repository-actions-oidc': {
+    policy: { actions: { oidc_subject: { immutable: true } } },
+    key: 'actions.oidc_subject.immutable',
+  },
+  'repository-actions-variables': {
+    policy: { actions: { variables: { REGION: 'eu' } } },
+    key: 'actions.variables.REGION',
   },
   'create-if-missing-files': {
     policy: { files: [{ path: 'new.yml', from: '/tmp/new.yml', mode: 'create-if-missing' }] },
