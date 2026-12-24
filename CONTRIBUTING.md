@@ -76,16 +76,19 @@ security query suite and refreshes the default-branch baseline on its weekly
 schedule. GitHub secret scanning and push protection remain enabled at
 repository level.
 
-`npm run audit:github-api` is the only network-dependent quality command and
-requires `GITHUB_TOKEN` for read-only GraphQL introspection. The scheduled
-workflow compares GitHub's current REST contract and GraphQL mutations with the
-reviewed immutable baseline. On drift it writes a report, fails, and opens or
-updates one issue in this repository, which it closes once the contracts match
-again. The complete report is attached to the run as the
-`github-api-drift-report` artifact, kept for 90 days. An issue body holds 65,536
-characters at most, so a longer report is cut there, and the issue says so and
-links the run. When the comparison itself cannot run it fails without touching
-the issue. It never updates the baseline or calls a mutation it compares.
+`npm run verify:generated` downloads GitHub's contract and permission data at the
+pinned commits, so it needs the network. `npm run audit:github-api` compares
+against what GitHub publishes today and also requires `GITHUB_TOKEN`, for
+read-only GraphQL introspection. The scheduled workflow runs it over GitHub's
+REST contract, GraphQL mutations and the permissions of the implemented routes,
+with the reviewed immutable baseline on the other side. On drift it writes a
+report, fails, and opens or updates one issue in this repository, which it
+closes once the contracts match again. The complete report is attached to the run
+as the `github-api-drift-report` artifact, kept for 90 days. An issue body holds
+65,536 characters at most, so a longer report is cut there, and the issue says so
+and links the run. When the comparison itself cannot run it fails without
+touching the issue. It never updates the baseline or calls a mutation it
+compares.
 
 ## Running the CLI locally
 
@@ -142,7 +145,14 @@ it in a temporary directory and fails when the committed copy is stale.
 The configuration schema is derived from `Config`, while terminal help and
 `reference/cli.json` share `src/cli-contract.ts`. The capability source
 classifies every implemented GitHub route and generates both capability and
-permission registers. `npm run reference-artifacts` refreshes these files and
+permission registers. The fine-grained permissions of each route come from
+GitHub's own data: `reference/github-permissions.json` is its reduction to the
+implemented routes, read from the `github/docs` commit and SHA-256 pinned under
+`permissionSource` in `reference/github-api-surface.config.json`, and used under
+CC-BY-4.0. After implementing a route or moving the pin, run
+`npm run permission-snapshot`. A route that states anything else, or that GitHub
+does not list and `unlistedRoutes` gives no reason for, fails the generator.
+`npm run reference-artifacts` refreshes these files and
 their `SHA256SUMS`; `npm test` rejects stale output, incomplete route coverage,
 absolute filesystem paths, and recognizable credential material.
 

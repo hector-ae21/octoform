@@ -128,7 +128,8 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-administration-read"
+        "repository-administration-read",
+        "repository-contents-read"
       ],
       "writePermissions": [
         "classic-repo",
@@ -202,14 +203,16 @@
       ],
       "writePermissions": [
         "classic-repo",
-        "repository-contents-write"
+        "repository-contents-write",
+        "repository-workflows-write"
       ],
       "limitations": [
         "Only create-if-missing is supported; existing files are never overwritten or deleted.",
         "Existing content is never fetched to compare against, since a difference octoform refuses to correct is not worth reporting on every run.",
         "A files[].from that resolves outside the directory of the file declaring it is refused when the configuration loads, as is one that cannot be read.",
         "The source is copied byte for byte, so a file that is not text survives.",
-        "Existence is probed on the branch the file would be created on, not on the default branch."
+        "Existence is probed on the branch the file would be created on, not on the default branch.",
+        "GitHub also lists Workflows write for this write, marked as an additional permission, without saying when it applies."
       ]
     },
     {
@@ -243,7 +246,7 @@
       ],
       "writePermissions": [
         "classic-repo",
-        "repository-administration-write"
+        "repository-contents-write"
       ],
       "limitations": [
         "Rename is guarded by rename_from and workflow references are reported but never rewritten."
@@ -274,7 +277,7 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-administration-read"
+        "repository-actions-read"
       ],
       "writePermissions": [
         "classic-repo",
@@ -313,10 +316,12 @@
       ],
       "writePermissions": [
         "classic-repo",
-        "repository-contents-write"
+        "repository-contents-write",
+        "repository-workflows-write"
       ],
       "limitations": [
-        "A missing branch is created from the current default branch; existing branches are never changed or deleted."
+        "A missing branch is created from the current default branch; existing branches are never changed or deleted.",
+        "GitHub also lists Workflows write for this write, marked as an additional permission, without saying when it applies."
       ]
     },
     {
@@ -644,11 +649,12 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-admin-org",
-        "organization-administration-read"
+        "organization-custom-roles-read",
+        "organization-members-read"
       ],
       "writePermissions": [
         "classic-admin-org",
-        "organization-administration-write"
+        "organization-members-write"
       ],
       "limitations": [
         "Blocked on a personal account, which has no organization roles.",
@@ -687,7 +693,7 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-admin-org",
-        "organization-administration-read"
+        "organization-administration-write"
       ],
       "writePermissions": [
         "classic-admin-org",
@@ -770,7 +776,8 @@
       "writeRoutes": [],
       "writeMutations": [],
       "readPermissions": [
-        "classic-repo"
+        "classic-repo",
+        "organization-administration-read"
       ],
       "writePermissions": [],
       "limitations": [
@@ -823,7 +830,7 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-administration-read"
+        "repository-metadata-read"
       ],
       "writePermissions": [
         "classic-repo",
@@ -1053,8 +1060,10 @@
       ],
       "writeMutations": [],
       "readPermissions": [
+        "account-private-repository-invitations-read",
         "classic-repo",
-        "repository-administration-read"
+        "repository-administration-read",
+        "repository-metadata-read"
       ],
       "writePermissions": [
         "classic-repo",
@@ -1066,7 +1075,8 @@
         "A pending invitation is amended rather than re-sent, and cannot be amended to a custom repository role.",
         "A personal repository grants collaborators write access only; any other level is blocked.",
         "The account octoform authenticates as cannot revoke its own admin access.",
-        "A login the policy does not name is never revoked; revoking is spelled none."
+        "A login the policy does not name is never revoked; revoking is spelled none.",
+        "For reading invitations, GitHub lists a Private repository invitations permission beside Administration read and flags additional permissions."
       ]
     },
     {
@@ -1276,16 +1286,19 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-issues-read"
+        "repository-issues-read",
+        "repository-pull-requests-read"
       ],
       "writePermissions": [
         "classic-repo",
-        "repository-issues-write"
+        "repository-issues-write",
+        "repository-pull-requests-write"
       ],
       "limitations": [
         "A label the policy does not name is left alone; removing one is spelled mode: absent.",
         "Deleting a label removes it from every issue and pull request that carries it, so it is reported as destructive.",
-        "rename_from renames an existing label rather than creating a second one, which is what keeps it on the issues it already marks."
+        "rename_from renames an existing label rather than creating a second one, which is what keeps it on the issues it already marks.",
+        "With a fine-grained token, either the Issues or the Pull requests permission is enough."
       ]
     },
     {
@@ -1349,16 +1362,19 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-issues-read"
+        "repository-issues-read",
+        "repository-pull-requests-read"
       ],
       "writePermissions": [
         "classic-repo",
-        "repository-issues-write"
+        "repository-issues-write",
+        "repository-pull-requests-write"
       ],
       "limitations": [
         "Closed milestones are read as well as open ones, since GitHub does not refuse a second milestone with the same title.",
         "A due date is compared as a calendar day; the time GitHub attaches to it is not something a policy states.",
-        "Deleting a milestone detaches it from every issue in it, so it is reported as destructive."
+        "Deleting a milestone detaches it from every issue in it, so it is reported as destructive.",
+        "With a fine-grained token, either the Issues or the Pull requests permission is enough."
       ]
     },
     {
@@ -1385,7 +1401,7 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-custom-properties-read"
+        "repository-metadata-read"
       ],
       "writePermissions": [
         "classic-repo",
@@ -1429,6 +1445,7 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
+        "organization-administration-write",
         "repository-administration-read"
       ],
       "writePermissions": [
@@ -1500,6 +1517,7 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
+        "organization-members-read",
         "repository-administration-read"
       ],
       "writePermissions": [
@@ -1539,7 +1557,8 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-administration-read"
+        "repository-administration-read",
+        "repository-metadata-read"
       ],
       "writePermissions": [
         "classic-repo",
@@ -1575,7 +1594,7 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-administration-read"
+        "repository-metadata-read"
       ],
       "writePermissions": [
         "classic-repo",
@@ -1658,17 +1677,21 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-administration-read"
+        "organization-members-read",
+        "repository-administration-read",
+        "repository-metadata-read"
       ],
       "writePermissions": [
         "classic-repo",
+        "organization-members-read",
         "repository-administration-write"
       ],
       "limitations": [
         "Blocked on a personal repository, which has no teams.",
         "A team the policy does not name keeps whatever access it has; revoking is spelled none.",
         "A team with admin access is not removed or lowered when the account the run is authenticated as is on it, is on no other team that keeps admin, does not own the organization and has no direct admin, or when that cannot be read.",
-        "A grant to a team the same run creates or renames waits for it."
+        "A grant to a team the same run creates or renames waits for it.",
+        "For granting and removing team access, GitHub lists Members read beside Administration write and flags additional permissions, without saying when each applies."
       ]
     },
     {

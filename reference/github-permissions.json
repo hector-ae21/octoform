@@ -1,0 +1,871 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "repository": "github/docs",
+    "apiVersion": "2026-03-10",
+    "commit": "4810584fb4e8cbac9a162cda0bdcad0b35de0dea",
+    "url": "https://raw.githubusercontent.com/github/docs/4810584fb4e8cbac9a162cda0bdcad0b35de0dea/src/github-apps/data/fpt-2026-03-10/fine-grained-pat-permissions.json",
+    "sha256": "f388e9a76489a68903445ba16c360a208a4f93688ddd1db7cb459d29c9cf78ca",
+    "license": "CC-BY-4.0",
+    "attribution": "Permission data from github/docs (https://github.com/github/docs), by GitHub, licensed CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/). Reduced to the routes octoform implements."
+  },
+  "routes": {
+    "DELETE /orgs/{org}/memberships/{username}": [
+      {
+        "permission": "members",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}": [
+      {
+        "permission": "members",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /orgs/{org}/organization-roles/users/{username}/{role_id}": [
+      {
+        "permission": "members",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /orgs/{org}/properties/schema/{custom_property_name}": [
+      {
+        "permission": "organization_custom_properties",
+        "access": "admin",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /orgs/{org}/teams/{team_slug}": [
+      {
+        "permission": "members",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /orgs/{org}/teams/{team_slug}/memberships/{username}": [
+      {
+        "permission": "members",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "members",
+        "access": "read",
+        "additionalPermissions": true
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/actions/variables/{name}": [
+      {
+        "permission": "actions_variables",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/automated-security-fixes": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/branches/{branch}/protection/required_signatures": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/collaborators/{username}": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/immutable-releases": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/invitations/{invitation_id}": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/labels/{name}": [
+      {
+        "permission": "issues",
+        "access": "write",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "pull_requests",
+        "access": "write",
+        "additionalPermissions": true
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/milestones/{milestone_number}": [
+      {
+        "permission": "issues",
+        "access": "write",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "pull_requests",
+        "access": "write",
+        "additionalPermissions": true
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/private-vulnerability-reporting": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/vulnerability-alerts": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/failed_invitations": [
+      {
+        "permission": "members",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/invitations": [
+      {
+        "permission": "members",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/members": [
+      {
+        "permission": "members",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/memberships/{username}": [
+      {
+        "permission": "members",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/organization-roles": [
+      {
+        "permission": "organization_custom_org_roles",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/organization-roles/{role_id}/teams": [
+      {
+        "permission": "members",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/organization-roles/{role_id}/users": [
+      {
+        "permission": "members",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/outside_collaborators": [
+      {
+        "permission": "members",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/properties/schema": [
+      {
+        "permission": "organization_custom_properties",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/properties/values": [
+      {
+        "permission": "organization_custom_properties",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/repos": [
+      {
+        "permission": "metadata",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/rulesets": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": true
+      }
+    ],
+    "GET /orgs/{org}/rulesets/{ruleset_id}": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": true
+      }
+    ],
+    "GET /orgs/{org}/teams": [
+      {
+        "permission": "members",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/teams/{team_slug}": [
+      {
+        "permission": "members",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/teams/{team_slug}/invitations": [
+      {
+        "permission": "members",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/teams/{team_slug}/members": [
+      {
+        "permission": "members",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/teams/{team_slug}/memberships/{username}": [
+      {
+        "permission": "members",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}": [
+      {
+        "permission": "metadata",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/cache/retention-limit": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/cache/storage-limit": [
+      {
+        "permission": "actions",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/oidc/customization/sub": [
+      {
+        "permission": "actions",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/permissions": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/permissions/access": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/permissions/selected-actions": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/permissions/workflow": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/variables": [
+      {
+        "permission": "actions_variables",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/automated-security-fixes": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/branches/{branch}": [
+      {
+        "permission": "contents",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/branches/{branch}/protection": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/code-scanning/default-setup": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/collaborators": [
+      {
+        "permission": "metadata",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/contents/{path}": [
+      {
+        "permission": "contents",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/environments": [
+      {
+        "permission": "actions",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/git/ref/{ref}": [
+      {
+        "permission": "contents",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/immutable-releases": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/invitations": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "private_repository_invitations",
+        "access": "read",
+        "additionalPermissions": true
+      }
+    ],
+    "GET /repos/{owner}/{repo}/labels": [
+      {
+        "permission": "issues",
+        "access": "read",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "pull_requests",
+        "access": "read",
+        "additionalPermissions": true
+      }
+    ],
+    "GET /repos/{owner}/{repo}/milestones": [
+      {
+        "permission": "issues",
+        "access": "read",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "pull_requests",
+        "access": "read",
+        "additionalPermissions": true
+      }
+    ],
+    "GET /repos/{owner}/{repo}/private-vulnerability-reporting": [
+      {
+        "permission": "metadata",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/properties/values": [
+      {
+        "permission": "metadata",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/teams": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/vulnerability-alerts": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /user/repos": [
+      {
+        "permission": "metadata",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /users/{username}/repos": [
+      {
+        "permission": "metadata",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /orgs/{org}": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /orgs/{org}/properties/values": [
+      {
+        "permission": "organization_custom_properties",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /orgs/{org}/teams/{team_slug}": [
+      {
+        "permission": "members",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /repos/{owner}/{repo}": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /repos/{owner}/{repo}/actions/variables/{name}": [
+      {
+        "permission": "actions_variables",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /repos/{owner}/{repo}/code-scanning/default-setup": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /repos/{owner}/{repo}/invitations/{invitation_id}": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /repos/{owner}/{repo}/labels/{name}": [
+      {
+        "permission": "issues",
+        "access": "write",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "pull_requests",
+        "access": "write",
+        "additionalPermissions": true
+      }
+    ],
+    "PATCH /repos/{owner}/{repo}/milestones/{milestone_number}": [
+      {
+        "permission": "issues",
+        "access": "write",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "pull_requests",
+        "access": "write",
+        "additionalPermissions": true
+      }
+    ],
+    "PATCH /repos/{owner}/{repo}/properties/values": [
+      {
+        "permission": "repository_custom_properties",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /orgs/{org}/invitations": [
+      {
+        "permission": "members",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /orgs/{org}/rulesets": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /orgs/{org}/teams": [
+      {
+        "permission": "members",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/actions/variables": [
+      {
+        "permission": "actions_variables",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/branches/{branch}/protection/required_signatures": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/branches/{branch}/rename": [
+      {
+        "permission": "contents",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/git/refs": [
+      {
+        "permission": "contents",
+        "access": "write",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "workflows",
+        "access": "write",
+        "additionalPermissions": true
+      }
+    ],
+    "POST /repos/{owner}/{repo}/labels": [
+      {
+        "permission": "issues",
+        "access": "write",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "pull_requests",
+        "access": "write",
+        "additionalPermissions": true
+      }
+    ],
+    "POST /repos/{owner}/{repo}/milestones": [
+      {
+        "permission": "issues",
+        "access": "write",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "pull_requests",
+        "access": "write",
+        "additionalPermissions": true
+      }
+    ],
+    "POST /repos/{owner}/{repo}/rulesets": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}": [
+      {
+        "permission": "members",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/organization-roles/users/{username}/{role_id}": [
+      {
+        "permission": "members",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/outside_collaborators/{username}": [
+      {
+        "permission": "members",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/properties/schema/{custom_property_name}": [
+      {
+        "permission": "organization_custom_properties",
+        "access": "admin",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/rulesets/{ruleset_id}": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/teams/{team_slug}/memberships/{username}": [
+      {
+        "permission": "members",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "members",
+        "access": "read",
+        "additionalPermissions": true
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/actions/cache/retention-limit": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/actions/cache/storage-limit": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/actions/oidc/customization/sub": [
+      {
+        "permission": "actions",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/actions/permissions": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/actions/permissions/access": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/actions/permissions/selected-actions": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/actions/permissions/workflow": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/automated-security-fixes": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/branches/{branch}/protection": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/collaborators/{username}": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/contents/{path}": [
+      {
+        "permission": "contents",
+        "access": "write",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "workflows",
+        "access": "write",
+        "additionalPermissions": true
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/environments/{environment_name}": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/immutable-releases": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/private-vulnerability-reporting": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/rulesets/{ruleset_id}": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/topics": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/vulnerability-alerts": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ]
+  },
+  "unlisted": [
+    "GET /apps/{app_slug}",
+    "GET /orgs/{org}",
+    "GET /repos/{owner}/{repo}/rulesets",
+    "GET /repos/{owner}/{repo}/rulesets/{ruleset_id}",
+    "GET /user",
+    "GET /users/{username}"
+  ]
+}

@@ -35,6 +35,7 @@
     {
       "id": "repository-metadata-read",
       "tokenType": "fine-grained",
+      "githubPermission": "metadata",
       "scope": "repository",
       "name": "Metadata",
       "access": "read",
@@ -43,6 +44,7 @@
     {
       "id": "repository-administration-read",
       "tokenType": "fine-grained",
+      "githubPermission": "administration",
       "scope": "repository",
       "name": "Administration",
       "access": "read",
@@ -51,6 +53,7 @@
     {
       "id": "repository-administration-write",
       "tokenType": "fine-grained",
+      "githubPermission": "administration",
       "scope": "repository",
       "name": "Administration",
       "access": "write",
@@ -59,6 +62,7 @@
     {
       "id": "repository-contents-read",
       "tokenType": "fine-grained",
+      "githubPermission": "contents",
       "scope": "repository",
       "name": "Contents",
       "access": "read",
@@ -67,6 +71,7 @@
     {
       "id": "repository-contents-write",
       "tokenType": "fine-grained",
+      "githubPermission": "contents",
       "scope": "repository",
       "name": "Contents",
       "access": "write",
@@ -75,6 +80,7 @@
     {
       "id": "repository-issues-read",
       "tokenType": "fine-grained",
+      "githubPermission": "issues",
       "scope": "repository",
       "name": "Issues",
       "access": "read",
@@ -83,22 +89,16 @@
     {
       "id": "repository-issues-write",
       "tokenType": "fine-grained",
+      "githubPermission": "issues",
       "scope": "repository",
       "name": "Issues",
       "access": "write",
       "description": "Creating, renaming and deleting labels and milestones."
     },
     {
-      "id": "repository-custom-properties-read",
-      "tokenType": "fine-grained",
-      "scope": "repository",
-      "name": "Custom properties",
-      "access": "read",
-      "description": "Reading the custom property values set on one repository."
-    },
-    {
       "id": "repository-custom-properties-write",
       "tokenType": "fine-grained",
+      "githubPermission": "repository_custom_properties",
       "scope": "repository",
       "name": "Custom properties",
       "access": "write",
@@ -107,6 +107,7 @@
     {
       "id": "repository-actions-read",
       "tokenType": "fine-grained",
+      "githubPermission": "actions",
       "scope": "repository",
       "name": "Actions",
       "access": "read",
@@ -115,6 +116,7 @@
     {
       "id": "repository-actions-write",
       "tokenType": "fine-grained",
+      "githubPermission": "actions",
       "scope": "repository",
       "name": "Actions",
       "access": "write",
@@ -123,6 +125,7 @@
     {
       "id": "repository-variables-read",
       "tokenType": "fine-grained",
+      "githubPermission": "actions_variables",
       "scope": "repository",
       "name": "Variables",
       "access": "read",
@@ -131,6 +134,7 @@
     {
       "id": "repository-variables-write",
       "tokenType": "fine-grained",
+      "githubPermission": "actions_variables",
       "scope": "repository",
       "name": "Variables",
       "access": "write",
@@ -139,6 +143,7 @@
     {
       "id": "organization-custom-properties-read",
       "tokenType": "fine-grained",
+      "githubPermission": "organization_custom_properties",
       "scope": "organization",
       "name": "Custom properties",
       "access": "read",
@@ -147,6 +152,7 @@
     {
       "id": "organization-custom-properties-write",
       "tokenType": "fine-grained",
+      "githubPermission": "organization_custom_properties",
       "scope": "organization",
       "name": "Custom properties",
       "access": "write",
@@ -155,6 +161,7 @@
     {
       "id": "organization-custom-properties-admin",
       "tokenType": "fine-grained",
+      "githubPermission": "organization_custom_properties",
       "scope": "organization",
       "name": "Custom properties",
       "access": "admin",
@@ -163,6 +170,7 @@
     {
       "id": "organization-administration-read",
       "tokenType": "fine-grained",
+      "githubPermission": "organization_administration",
       "scope": "organization",
       "name": "Administration",
       "access": "read",
@@ -171,6 +179,7 @@
     {
       "id": "organization-administration-write",
       "tokenType": "fine-grained",
+      "githubPermission": "organization_administration",
       "scope": "organization",
       "name": "Administration",
       "access": "write",
@@ -179,6 +188,7 @@
     {
       "id": "organization-members-read",
       "tokenType": "fine-grained",
+      "githubPermission": "members",
       "scope": "organization",
       "name": "Members",
       "access": "read",
@@ -187,95 +197,77 @@
     {
       "id": "organization-members-write",
       "tokenType": "fine-grained",
+      "githubPermission": "members",
       "scope": "organization",
       "name": "Members",
       "access": "write",
       "description": "Creating, updating and deleting the organization's teams."
+    },
+    {
+      "id": "repository-pull-requests-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "pull_requests",
+      "scope": "repository",
+      "name": "Pull requests",
+      "access": "read",
+      "description": "GitHub lists it for reading labels and milestones, where Issues read is enough too."
+    },
+    {
+      "id": "repository-pull-requests-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "pull_requests",
+      "scope": "repository",
+      "name": "Pull requests",
+      "access": "write",
+      "description": "GitHub lists it for writing labels and milestones, where Issues write is enough too."
+    },
+    {
+      "id": "repository-workflows-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "workflows",
+      "scope": "repository",
+      "name": "Workflows",
+      "access": "write",
+      "description": "GitHub lists it, marked as an additional permission, for writing a file and for creating a reference."
+    },
+    {
+      "id": "organization-custom-roles-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_custom_org_roles",
+      "scope": "organization",
+      "name": "Custom organization roles",
+      "access": "read",
+      "description": "Reading the organization roles of an organization."
+    },
+    {
+      "id": "account-private-repository-invitations-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "private_repository_invitations",
+      "scope": "account",
+      "name": "Private repository invitations",
+      "access": "read",
+      "description": "GitHub lists it, marked as an additional permission, for reading the invitations of a repository."
     }
   ],
   "routePermissions": {
-    "GET /orgs/{org}/rulesets": [
-      "classic-repo",
-      "classic-admin-org",
-      "organization-administration-write"
-    ],
-    "GET /orgs/{org}/members": [
-      "classic-read-org",
-      "organization-members-read"
-    ],
-    "POST /orgs/{org}/invitations": [
-      "classic-admin-org",
-      "organization-members-write"
-    ],
     "DELETE /orgs/{org}/memberships/{username}": [
       "classic-admin-org",
       "organization-members-write"
     ],
-    "GET /orgs/{org}/memberships/{username}": [
-      "classic-read-org",
-      "organization-members-read"
-    ],
-    "PUT /orgs/{org}/outside_collaborators/{username}": [
+    "DELETE /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}": [
       "classic-admin-org",
       "organization-members-write"
     ],
-    "GET /orgs/{org}/outside_collaborators": [
-      "classic-read-org",
-      "organization-members-read"
-    ],
-    "GET /orgs/{org}/invitations": [
-      "classic-read-org",
-      "organization-members-read"
-    ],
-    "GET /orgs/{org}/failed_invitations": [
-      "classic-read-org",
-      "organization-members-read"
-    ],
-    "GET /orgs/{org}/organization-roles": [
-      "classic-admin-org",
-      "organization-administration-read"
-    ],
-    "GET /orgs/{org}/organization-roles/{role_id}/users": [
-      "classic-admin-org",
-      "organization-administration-read"
-    ],
-    "GET /orgs/{org}/organization-roles/{role_id}/teams": [
-      "classic-admin-org",
-      "organization-administration-read"
-    ],
-    "PUT /orgs/{org}/organization-roles/users/{username}/{role_id}": [
-      "classic-admin-org",
-      "organization-administration-write"
-    ],
     "DELETE /orgs/{org}/organization-roles/users/{username}/{role_id}": [
       "classic-admin-org",
-      "organization-administration-write"
+      "organization-members-write"
     ],
-    "PUT /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}": [
+    "DELETE /orgs/{org}/properties/schema/{custom_property_name}": [
+      "classic-repo",
       "classic-admin-org",
-      "organization-administration-write"
+      "organization-custom-properties-admin"
     ],
-    "DELETE /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}": [
-      "classic-admin-org",
-      "organization-administration-write"
-    ],
-    "GET /orgs/{org}/teams": [
-      "classic-admin-org",
-      "organization-members-read"
-    ],
-    "GET /orgs/{org}/teams/{team_slug}/members": [
-      "classic-admin-org",
-      "organization-members-read"
-    ],
-    "GET /orgs/{org}/teams/{team_slug}/invitations": [
-      "classic-admin-org",
-      "organization-members-read"
-    ],
-    "GET /orgs/{org}/teams/{team_slug}/memberships/{username}": [
-      "classic-admin-org",
-      "organization-members-read"
-    ],
-    "PUT /orgs/{org}/teams/{team_slug}/memberships/{username}": [
+    "DELETE /orgs/{org}/teams/{team_slug}": [
       "classic-admin-org",
       "organization-members-write"
     ],
@@ -283,53 +275,515 @@
       "classic-admin-org",
       "organization-members-write"
     ],
-    "POST /orgs/{org}/teams": [
-      "classic-admin-org",
-      "organization-members-write"
+    "DELETE /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}": [
+      "classic-repo",
+      "organization-members-read",
+      "repository-administration-write"
     ],
-    "PATCH /orgs/{org}/teams/{team_slug}": [
-      "classic-admin-org",
-      "organization-members-write"
+    "DELETE /repos/{owner}/{repo}/actions/variables/{name}": [
+      "classic-repo",
+      "repository-variables-write"
     ],
-    "DELETE /orgs/{org}/teams/{team_slug}": [
-      "classic-admin-org",
-      "organization-members-write"
+    "DELETE /repos/{owner}/{repo}/automated-security-fixes": [
+      "classic-repo",
+      "repository-administration-write"
     ],
-    "GET /orgs/{org}/rulesets/{ruleset_id}": [
+    "DELETE /repos/{owner}/{repo}/branches/{branch}/protection/required_signatures": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/collaborators/{username}": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/immutable-releases": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/invitations/{invitation_id}": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/labels/{name}": [
+      "classic-repo",
+      "repository-issues-write",
+      "repository-pull-requests-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/milestones/{milestone_number}": [
+      "classic-repo",
+      "repository-issues-write",
+      "repository-pull-requests-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/private-vulnerability-reporting": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/vulnerability-alerts": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "GET /apps/{app_slug}": [
+      "classic-repo"
+    ],
+    "GET /orgs/{org}": [
       "classic-repo",
       "classic-admin-org",
-      "organization-administration-write"
+      "organization-administration-read"
     ],
-    "POST /orgs/{org}/rulesets": [
-      "classic-repo",
-      "classic-admin-org",
-      "organization-administration-write"
+    "GET /orgs/{org}/failed_invitations": [
+      "classic-read-org",
+      "organization-members-read"
     ],
-    "PUT /orgs/{org}/rulesets/{ruleset_id}": [
-      "classic-repo",
+    "GET /orgs/{org}/invitations": [
+      "classic-read-org",
+      "organization-members-read"
+    ],
+    "GET /orgs/{org}/members": [
+      "classic-read-org",
+      "organization-members-read"
+    ],
+    "GET /orgs/{org}/memberships/{username}": [
+      "classic-read-org",
+      "organization-members-read"
+    ],
+    "GET /orgs/{org}/organization-roles": [
       "classic-admin-org",
-      "organization-administration-write"
+      "organization-custom-roles-read"
+    ],
+    "GET /orgs/{org}/organization-roles/{role_id}/teams": [
+      "classic-admin-org",
+      "organization-members-read"
+    ],
+    "GET /orgs/{org}/organization-roles/{role_id}/users": [
+      "classic-admin-org",
+      "organization-members-read"
+    ],
+    "GET /orgs/{org}/outside_collaborators": [
+      "classic-read-org",
+      "organization-members-read"
     ],
     "GET /orgs/{org}/properties/schema": [
       "classic-repo",
       "classic-admin-org",
       "organization-custom-properties-read"
     ],
-    "PUT /orgs/{org}/properties/schema/{custom_property_name}": [
+    "GET /orgs/{org}/properties/values": [
       "classic-repo",
-      "classic-admin-org",
-      "organization-custom-properties-admin"
+      "organization-custom-properties-read"
     ],
-    "DELETE /orgs/{org}/properties/schema/{custom_property_name}": [
+    "GET /orgs/{org}/repos": [
+      "classic-repo",
+      "repository-metadata-read"
+    ],
+    "GET /orgs/{org}/rulesets": [
       "classic-repo",
       "classic-admin-org",
-      "organization-custom-properties-admin"
+      "organization-administration-write"
+    ],
+    "GET /orgs/{org}/rulesets/{ruleset_id}": [
+      "classic-repo",
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "GET /orgs/{org}/teams": [
+      "classic-admin-org",
+      "organization-members-read"
+    ],
+    "GET /orgs/{org}/teams/{team_slug}": [
+      "classic-repo",
+      "organization-members-read"
+    ],
+    "GET /orgs/{org}/teams/{team_slug}/invitations": [
+      "classic-admin-org",
+      "organization-members-read"
+    ],
+    "GET /orgs/{org}/teams/{team_slug}/members": [
+      "classic-admin-org",
+      "organization-members-read"
+    ],
+    "GET /orgs/{org}/teams/{team_slug}/memberships/{username}": [
+      "classic-admin-org",
+      "organization-members-read"
+    ],
+    "GET /repos/{owner}/{repo}": [
+      "classic-repo",
+      "repository-metadata-read"
+    ],
+    "GET /repos/{owner}/{repo}/actions/cache/retention-limit": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "GET /repos/{owner}/{repo}/actions/cache/storage-limit": [
+      "classic-repo",
+      "repository-actions-read"
+    ],
+    "GET /repos/{owner}/{repo}/actions/oidc/customization/sub": [
+      "classic-repo",
+      "repository-actions-read"
+    ],
+    "GET /repos/{owner}/{repo}/actions/permissions": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "GET /repos/{owner}/{repo}/actions/permissions/access": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "GET /repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "GET /repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "GET /repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "GET /repos/{owner}/{repo}/actions/permissions/selected-actions": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "GET /repos/{owner}/{repo}/actions/permissions/workflow": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "GET /repos/{owner}/{repo}/actions/variables": [
+      "classic-repo",
+      "repository-variables-read"
+    ],
+    "GET /repos/{owner}/{repo}/automated-security-fixes": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "GET /repos/{owner}/{repo}/branches/{branch}": [
+      "classic-repo",
+      "repository-contents-read"
+    ],
+    "GET /repos/{owner}/{repo}/branches/{branch}/protection": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "GET /repos/{owner}/{repo}/code-scanning/default-setup": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "GET /repos/{owner}/{repo}/collaborators": [
+      "classic-repo",
+      "repository-metadata-read"
+    ],
+    "GET /repos/{owner}/{repo}/contents/{path}": [
+      "classic-repo",
+      "repository-contents-read"
+    ],
+    "GET /repos/{owner}/{repo}/environments": [
+      "classic-repo",
+      "repository-actions-read"
+    ],
+    "GET /repos/{owner}/{repo}/git/ref/{ref}": [
+      "classic-repo",
+      "repository-contents-read"
+    ],
+    "GET /repos/{owner}/{repo}/immutable-releases": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "GET /repos/{owner}/{repo}/invitations": [
+      "classic-repo",
+      "repository-administration-read",
+      "account-private-repository-invitations-read"
+    ],
+    "GET /repos/{owner}/{repo}/labels": [
+      "classic-repo",
+      "repository-issues-read",
+      "repository-pull-requests-read"
+    ],
+    "GET /repos/{owner}/{repo}/milestones": [
+      "classic-repo",
+      "repository-issues-read",
+      "repository-pull-requests-read"
+    ],
+    "GET /repos/{owner}/{repo}/private-vulnerability-reporting": [
+      "classic-repo",
+      "repository-metadata-read"
+    ],
+    "GET /repos/{owner}/{repo}/properties/values": [
+      "classic-repo",
+      "repository-metadata-read"
+    ],
+    "GET /repos/{owner}/{repo}/rulesets": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "GET /repos/{owner}/{repo}/rulesets/{ruleset_id}": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "GET /repos/{owner}/{repo}/teams": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "GET /repos/{owner}/{repo}/vulnerability-alerts": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "GET /user": [
+      "classic-repo"
+    ],
+    "GET /user/repos": [
+      "classic-repo",
+      "repository-metadata-read"
+    ],
+    "GET /users/{username}": [
+      "classic-repo",
+      "classic-admin-org"
+    ],
+    "GET /users/{username}/repos": [
+      "classic-repo",
+      "repository-metadata-read"
+    ],
+    "PATCH /orgs/{org}": [
+      "classic-admin-org",
+      "organization-administration-write"
     ],
     "PATCH /orgs/{org}/properties/values": [
       "classic-repo",
       "classic-admin-org",
       "organization-custom-properties-write"
+    ],
+    "PATCH /orgs/{org}/teams/{team_slug}": [
+      "classic-admin-org",
+      "organization-members-write"
+    ],
+    "PATCH /repos/{owner}/{repo}": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PATCH /repos/{owner}/{repo}/actions/variables/{name}": [
+      "classic-repo",
+      "repository-variables-write"
+    ],
+    "PATCH /repos/{owner}/{repo}/code-scanning/default-setup": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PATCH /repos/{owner}/{repo}/invitations/{invitation_id}": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PATCH /repos/{owner}/{repo}/labels/{name}": [
+      "classic-repo",
+      "repository-issues-write",
+      "repository-pull-requests-write"
+    ],
+    "PATCH /repos/{owner}/{repo}/milestones/{milestone_number}": [
+      "classic-repo",
+      "repository-issues-write",
+      "repository-pull-requests-write"
+    ],
+    "PATCH /repos/{owner}/{repo}/properties/values": [
+      "classic-repo",
+      "repository-custom-properties-write"
+    ],
+    "POST /orgs/{org}/invitations": [
+      "classic-admin-org",
+      "organization-members-write"
+    ],
+    "POST /orgs/{org}/rulesets": [
+      "classic-repo",
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "POST /orgs/{org}/teams": [
+      "classic-admin-org",
+      "organization-members-write"
+    ],
+    "POST /repos/{owner}/{repo}/actions/variables": [
+      "classic-repo",
+      "repository-variables-write"
+    ],
+    "POST /repos/{owner}/{repo}/branches/{branch}/protection/required_signatures": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "POST /repos/{owner}/{repo}/branches/{branch}/rename": [
+      "classic-repo",
+      "repository-contents-write"
+    ],
+    "POST /repos/{owner}/{repo}/git/refs": [
+      "classic-repo",
+      "repository-contents-write",
+      "repository-workflows-write"
+    ],
+    "POST /repos/{owner}/{repo}/labels": [
+      "classic-repo",
+      "repository-issues-write",
+      "repository-pull-requests-write"
+    ],
+    "POST /repos/{owner}/{repo}/milestones": [
+      "classic-repo",
+      "repository-issues-write",
+      "repository-pull-requests-write"
+    ],
+    "POST /repos/{owner}/{repo}/rulesets": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}": [
+      "classic-admin-org",
+      "organization-members-write"
+    ],
+    "PUT /orgs/{org}/organization-roles/users/{username}/{role_id}": [
+      "classic-admin-org",
+      "organization-members-write"
+    ],
+    "PUT /orgs/{org}/outside_collaborators/{username}": [
+      "classic-admin-org",
+      "organization-members-write"
+    ],
+    "PUT /orgs/{org}/properties/schema/{custom_property_name}": [
+      "classic-repo",
+      "classic-admin-org",
+      "organization-custom-properties-admin"
+    ],
+    "PUT /orgs/{org}/rulesets/{ruleset_id}": [
+      "classic-repo",
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "PUT /orgs/{org}/teams/{team_slug}/memberships/{username}": [
+      "classic-admin-org",
+      "organization-members-write"
+    ],
+    "PUT /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}": [
+      "classic-repo",
+      "organization-members-read",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/actions/cache/retention-limit": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/actions/cache/storage-limit": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/actions/oidc/customization/sub": [
+      "classic-repo",
+      "repository-actions-write"
+    ],
+    "PUT /repos/{owner}/{repo}/actions/permissions": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/actions/permissions/access": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/actions/permissions/selected-actions": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/actions/permissions/workflow": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/automated-security-fixes": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/branches/{branch}/protection": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/collaborators/{username}": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/contents/{path}": [
+      "classic-repo",
+      "repository-contents-write",
+      "repository-workflows-write"
+    ],
+    "PUT /repos/{owner}/{repo}/environments/{environment_name}": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/immutable-releases": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/private-vulnerability-reporting": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/rulesets/{ruleset_id}": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/topics": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/vulnerability-alerts": [
+      "classic-repo",
+      "repository-administration-write"
     ]
+  },
+  "alternativeProfiles": {
+    "DELETE /repos/{owner}/{repo}/labels/{name}": [
+      "repository-issues-write",
+      "repository-pull-requests-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/milestones/{milestone_number}": [
+      "repository-issues-write",
+      "repository-pull-requests-write"
+    ],
+    "GET /repos/{owner}/{repo}/labels": [
+      "repository-issues-read",
+      "repository-pull-requests-read"
+    ],
+    "GET /repos/{owner}/{repo}/milestones": [
+      "repository-issues-read",
+      "repository-pull-requests-read"
+    ],
+    "PATCH /repos/{owner}/{repo}/labels/{name}": [
+      "repository-issues-write",
+      "repository-pull-requests-write"
+    ],
+    "PATCH /repos/{owner}/{repo}/milestones/{milestone_number}": [
+      "repository-issues-write",
+      "repository-pull-requests-write"
+    ],
+    "POST /repos/{owner}/{repo}/labels": [
+      "repository-issues-write",
+      "repository-pull-requests-write"
+    ],
+    "POST /repos/{owner}/{repo}/milestones": [
+      "repository-issues-write",
+      "repository-pull-requests-write"
+    ]
+  },
+  "unlistedRoutes": {
+    "GET /apps/{app_slug}": "GitHub's permission data does not list this route, so no fine-grained permission is stated.",
+    "GET /orgs/{org}": "GitHub's permission data does not list this route. Organization Administration read is stated by octoform, not by GitHub.",
+    "GET /repos/{owner}/{repo}/rulesets": "GitHub's permission data does not list this route. Repository Administration read is stated by octoform, not by GitHub.",
+    "GET /repos/{owner}/{repo}/rulesets/{ruleset_id}": "GitHub's permission data does not list this route. Repository Administration read is stated by octoform, not by GitHub.",
+    "GET /user": "GitHub's permission data does not list this route, so no fine-grained permission is stated.",
+    "GET /users/{username}": "GitHub's permission data does not list this route, so no fine-grained permission is stated."
   },
   "capabilities": [
     {
@@ -356,7 +810,7 @@
       "readRoutes": ["GET /orgs/{org}", "GET /users/{username}"],
       "writeRoutes": [],
       "writeMutations": [],
-      "readPermissions": ["classic-repo"],
+      "readPermissions": ["classic-repo", "organization-administration-read"],
       "writePermissions": [],
       "limitations": ["Owner kind is discovered from GitHub and is never declared in configuration."]
     },
@@ -511,7 +965,7 @@
       "readRoutes": ["GET /repos/{owner}/{repo}"],
       "writeRoutes": ["PATCH /repos/{owner}/{repo}"],
       "writeMutations": [],
-      "readPermissions": ["classic-repo", "repository-administration-read"],
+      "readPermissions": ["classic-repo", "repository-metadata-read"],
       "writePermissions": ["classic-repo", "repository-administration-write"],
       "limitations": ["An omitted security_and_analysis field is unreadable and blocks mutation instead of being treated as disabled."]
     },
@@ -553,7 +1007,7 @@
       "readRoutes": ["GET /repos/{owner}/{repo}/private-vulnerability-reporting"],
       "writeRoutes": ["PUT /repos/{owner}/{repo}/private-vulnerability-reporting", "DELETE /repos/{owner}/{repo}/private-vulnerability-reporting"],
       "writeMutations": [],
-      "readPermissions": ["classic-repo", "repository-administration-read"],
+      "readPermissions": ["classic-repo", "repository-metadata-read"],
       "writePermissions": ["classic-repo", "repository-administration-write"],
       "limitations": ["A forbidden or unavailable endpoint is reported as unreadable state."]
     },
@@ -601,7 +1055,7 @@
       "writeRoutes": ["POST /repos/{owner}/{repo}/branches/{branch}/rename"],
       "writeMutations": [],
       "readPermissions": ["classic-repo", "repository-metadata-read", "repository-contents-read"],
-      "writePermissions": ["classic-repo", "repository-administration-write"],
+      "writePermissions": ["classic-repo", "repository-contents-write"],
       "limitations": ["Rename is guarded by rename_from and workflow references are reported but never rewritten."]
     },
     {
@@ -615,8 +1069,15 @@
       "writeRoutes": ["POST /repos/{owner}/{repo}/git/refs"],
       "writeMutations": [],
       "readPermissions": ["classic-repo", "repository-contents-read"],
-      "writePermissions": ["classic-repo", "repository-contents-write"],
-      "limitations": ["A missing branch is created from the current default branch; existing branches are never changed or deleted."]
+      "writePermissions": [
+        "classic-repo",
+        "repository-contents-write",
+        "repository-workflows-write"
+      ],
+      "limitations": [
+        "A missing branch is created from the current default branch; existing branches are never changed or deleted.",
+        "GitHub also lists Workflows write for this write, marked as an additional permission, without saying when it applies."
+      ]
     },
     {
       "id": "branch-protection",
@@ -635,7 +1096,11 @@
         "DELETE /repos/{owner}/{repo}/branches/{branch}/protection/required_signatures"
       ],
       "writeMutations": [],
-      "readPermissions": ["classic-repo", "repository-administration-read"],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-read",
+        "repository-contents-read"
+      ],
       "writePermissions": ["classic-repo", "repository-administration-write"],
       "limitations": [
         "The update endpoint has no partial form and reads an omitted member as a removal, so the current protection is read and declared keys are folded over it.",
@@ -658,7 +1123,11 @@
       ],
       "writeRoutes": ["POST /repos/{owner}/{repo}/rulesets", "PUT /repos/{owner}/{repo}/rulesets/{ruleset_id}"],
       "writeMutations": [],
-      "readPermissions": ["classic-repo", "repository-administration-read"],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-read",
+        "organization-administration-write"
+      ],
       "writePermissions": ["classic-repo", "repository-administration-write"],
       "limitations": [
         "Private repositories require positive owner, repository, token, and API evidence; unknown remote rule types are not removed.",
@@ -789,8 +1258,12 @@
         "DELETE /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}"
       ],
       "writeMutations": [],
-      "readPermissions": ["classic-admin-org", "organization-administration-read"],
-      "writePermissions": ["classic-admin-org", "organization-administration-write"],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-members-read",
+        "organization-custom-roles-read"
+      ],
+      "writePermissions": ["classic-admin-org", "organization-members-write"],
       "limitations": [
         "Blocked on a personal account, which has no organization roles.",
         "Assignment only: GitHub's description has no endpoint that creates an organization role, so a name that matches none is refused rather than defined.",
@@ -846,7 +1319,7 @@
       "readRoutes": ["GET /orgs/{org}/rulesets", "GET /orgs/{org}/rulesets/{ruleset_id}"],
       "writeRoutes": ["POST /orgs/{org}/rulesets", "PUT /orgs/{org}/rulesets/{ruleset_id}"],
       "writeMutations": [],
-      "readPermissions": ["classic-admin-org", "organization-administration-read"],
+      "readPermissions": ["classic-admin-org", "organization-administration-write"],
       "writePermissions": ["classic-admin-org", "organization-administration-write"],
       "limitations": [
         "Blocked on a personal account, which has no rulesets of its own to aim at repositories.",
@@ -873,7 +1346,11 @@
       ],
       "writeRoutes": ["POST /repos/{owner}/{repo}/rulesets", "PUT /repos/{owner}/{repo}/rulesets/{ruleset_id}"],
       "writeMutations": [],
-      "readPermissions": ["classic-repo", "repository-administration-read"],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-read",
+        "organization-members-read"
+      ],
       "writePermissions": ["classic-repo", "repository-administration-write"],
       "limitations": [
         "Names are resolved while reading, so a name GitHub does not know blocks the ruleset in plan instead of failing during apply.",
@@ -892,7 +1369,11 @@
       "readRoutes": ["GET /repos/{owner}/{repo}/rulesets/{ruleset_id}", "GET /repos/{owner}/{repo}"],
       "writeRoutes": ["POST /repos/{owner}/{repo}/rulesets", "PUT /repos/{owner}/{repo}/rulesets/{ruleset_id}"],
       "writeMutations": [],
-      "readPermissions": ["classic-repo", "repository-administration-read"],
+      "readPermissions": [
+        "classic-repo",
+        "repository-metadata-read",
+        "repository-administration-read"
+      ],
       "writePermissions": ["classic-repo", "repository-administration-write"],
       "limitations": [
         "A workflow's repository is declared by name and resolved to the id GitHub stores; writing repository_id directly skips the lookup.",
@@ -976,7 +1457,12 @@
         "DELETE /repos/{owner}/{repo}/invitations/{invitation_id}"
       ],
       "writeMutations": [],
-      "readPermissions": ["classic-repo", "repository-administration-read"],
+      "readPermissions": [
+        "classic-repo",
+        "repository-metadata-read",
+        "repository-administration-read",
+        "account-private-repository-invitations-read"
+      ],
       "writePermissions": ["classic-repo", "repository-administration-write"],
       "limitations": [
         "Only direct collaborators are managed; access reaching the repository through a team or an organization base permission is left alone.",
@@ -984,7 +1470,8 @@
         "A pending invitation is amended rather than re-sent, and cannot be amended to a custom repository role.",
         "A personal repository grants collaborators write access only; any other level is blocked.",
         "The account octoform authenticates as cannot revoke its own admin access.",
-        "A login the policy does not name is never revoked; revoking is spelled none."
+        "A login the policy does not name is never revoked; revoking is spelled none.",
+        "For reading invitations, GitHub lists a Private repository invitations permission beside Administration read and flags additional permissions."
       ]
     },
     {
@@ -1005,13 +1492,23 @@
         "DELETE /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}"
       ],
       "writeMutations": [],
-      "readPermissions": ["classic-repo", "repository-administration-read"],
-      "writePermissions": ["classic-repo", "repository-administration-write"],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-read",
+        "repository-metadata-read",
+        "organization-members-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write",
+        "organization-members-read"
+      ],
       "limitations": [
         "Blocked on a personal repository, which has no teams.",
         "A team the policy does not name keeps whatever access it has; revoking is spelled none.",
         "A team with admin access is not removed or lowered when the account the run is authenticated as is on it, is on no other team that keeps admin, does not own the organization and has no direct admin, or when that cannot be read.",
-        "A grant to a team the same run creates or renames waits for it."
+        "A grant to a team the same run creates or renames waits for it.",
+        "For granting and removing team access, GitHub lists Members read beside Administration write and flags additional permissions, without saying when each applies."
       ]
     },
     {
@@ -1028,12 +1525,21 @@
         "DELETE /repos/{owner}/{repo}/labels/{name}"
       ],
       "writeMutations": [],
-      "readPermissions": ["classic-repo", "repository-issues-read"],
-      "writePermissions": ["classic-repo", "repository-issues-write"],
+      "readPermissions": [
+        "classic-repo",
+        "repository-issues-read",
+        "repository-pull-requests-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-issues-write",
+        "repository-pull-requests-write"
+      ],
       "limitations": [
         "A label the policy does not name is left alone; removing one is spelled mode: absent.",
         "Deleting a label removes it from every issue and pull request that carries it, so it is reported as destructive.",
-        "rename_from renames an existing label rather than creating a second one, which is what keeps it on the issues it already marks."
+        "rename_from renames an existing label rather than creating a second one, which is what keeps it on the issues it already marks.",
+        "With a fine-grained token, either the Issues or the Pull requests permission is enough."
       ]
     },
     {
@@ -1050,12 +1556,21 @@
         "DELETE /repos/{owner}/{repo}/milestones/{milestone_number}"
       ],
       "writeMutations": [],
-      "readPermissions": ["classic-repo", "repository-issues-read"],
-      "writePermissions": ["classic-repo", "repository-issues-write"],
+      "readPermissions": [
+        "classic-repo",
+        "repository-issues-read",
+        "repository-pull-requests-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-issues-write",
+        "repository-pull-requests-write"
+      ],
       "limitations": [
         "Closed milestones are read as well as open ones, since GitHub does not refuse a second milestone with the same title.",
         "A due date is compared as a calendar day; the time GitHub attaches to it is not something a policy states.",
-        "Deleting a milestone detaches it from every issue in it, so it is reported as destructive."
+        "Deleting a milestone detaches it from every issue in it, so it is reported as destructive.",
+        "With a fine-grained token, either the Issues or the Pull requests permission is enough."
       ]
     },
     {
@@ -1071,7 +1586,7 @@
         "PATCH /orgs/{org}/properties/values"
       ],
       "writeMutations": [],
-      "readPermissions": ["classic-repo", "repository-custom-properties-read"],
+      "readPermissions": ["classic-repo", "repository-metadata-read"],
       "writePermissions": [
         "classic-repo",
         "repository-custom-properties-write",
@@ -1096,7 +1611,7 @@
       "readRoutes": ["GET /repos/{owner}/{repo}/environments", "GET /users/{username}"],
       "writeRoutes": ["PUT /repos/{owner}/{repo}/environments/{environment_name}"],
       "writeMutations": [],
-      "readPermissions": ["classic-repo", "repository-administration-read"],
+      "readPermissions": ["classic-repo", "repository-actions-read"],
       "writePermissions": ["classic-repo", "repository-administration-write"],
       "limitations": ["Declared reviewers resolve to users only; an observed team reviewer blocks replacement."]
     },
@@ -1206,13 +1721,18 @@
       "writeRoutes": ["PUT /repos/{owner}/{repo}/contents/{path}"],
       "writeMutations": [],
       "readPermissions": ["classic-repo", "repository-contents-read"],
-      "writePermissions": ["classic-repo", "repository-contents-write"],
+      "writePermissions": [
+        "classic-repo",
+        "repository-contents-write",
+        "repository-workflows-write"
+      ],
       "limitations": [
         "Only create-if-missing is supported; existing files are never overwritten or deleted.",
         "Existing content is never fetched to compare against, since a difference octoform refuses to correct is not worth reporting on every run.",
         "A files[].from that resolves outside the directory of the file declaring it is refused when the configuration loads, as is one that cannot be read.",
         "The source is copied byte for byte, so a file that is not text survives.",
-        "Existence is probed on the branch the file would be created on, not on the default branch."
+        "Existence is probed on the branch the file would be created on, not on the default branch.",
+        "GitHub also lists Workflows write for this write, marked as an additional permission, without saying when it applies."
       ]
     },
     {

@@ -167,6 +167,16 @@ string.
   GitHub does. A label that differs only in case is renamed.
 - A `merge_queue` rule declared in part converges: the other parameters keep
   what GitHub holds, or take GitHub's defaults on a new rule.
+- `reference/permissions.json` and `reference/capabilities.json` state the
+  fine-grained permissions GitHub's own data lists for each route. A token built
+  from the previous data was refused on organization role assignment and its
+  reads, reading a team, reading collaborators, environments, private
+  vulnerability reporting and repository property values, and renaming a branch.
+  Reading a repository, a branch or a file, and writing property values, no
+  longer ask for more than GitHub does. For labels and milestones either Issues
+  or Pull requests is enough. Operations gain `additionalPermissions`,
+  `alternativeProfiles` and `unlistedReason`, and fine-grained profiles gain
+  `githubPermission`.
 
 ## [0.5.2] - 2026-12-24
 
