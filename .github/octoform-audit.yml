@@ -1,6 +1,7 @@
 owner: hector-ae21
 
 audit:
+  require_type: false
   require_description:
     visibility: public
   require_topics:
