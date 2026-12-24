@@ -4,6 +4,7 @@ import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { attempt } from '../outcomes.js';
 import { probe } from '../reads.js';
+import { blockedBy } from '../diagnostics.js';
 import type { ChangeProposal, ResourceAdapter } from '../../types/index.js';
 
 interface Declared {
@@ -50,7 +51,7 @@ export const ensureBranches: ResourceAdapter<'repository', Declared, Observed, P
 
   observe: {
     parts: ['branches'],
-    async read({ octokit, owner, repo }, declared) {
+    async read({ octokit, owner, repo, failed }, declared) {
       const entries = await Promise.all(
         declared.branches.map(async (branch) => {
           const exists = await probe(
@@ -59,6 +60,7 @@ export const ensureBranches: ResourceAdapter<'repository', Declared, Observed, P
             owner,
             repo.name,
             { branch },
+            (error) => failed?.('ensure_branches.', error),
           );
           return [branch, exists] as const;
         }),
@@ -89,7 +91,7 @@ export const ensureBranches: ResourceAdapter<'repository', Declared, Observed, P
           key,
           from: UNREADABLE,
           to: 'exists',
-          blocked: 'could not read the repository branches',
+          ...blockedBy('read.incomplete', 'could not read the repository branches'),
         });
         continue;
       }

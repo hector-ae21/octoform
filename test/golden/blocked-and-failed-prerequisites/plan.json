@@ -162,6 +162,7 @@
               "from": null,
               "to": "BLANK",
               "blocked": "GitHub rejects this unless merge.squash_title is declared alongside it",
+              "blockedCode": "declaration.missing",
               "id": "acme/partial#merge.squash_message",
               "owner": "acme",
               "operation": "create",

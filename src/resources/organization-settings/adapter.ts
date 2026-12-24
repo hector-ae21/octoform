@@ -9,6 +9,7 @@ import { drafted } from '../drafts.js';
 import { describeError } from '../outcomes.js';
 import { ORGANIZATION_FIELDS, declaredOrganization } from './fields.js';
 import { getOrganizationDetail } from './read.js';
+import { blockedBy } from '../diagnostics.js';
 import type { OrganizationPolicy, ResourceAdapter, SettingValue } from '../../types/index.js';
 
 interface Observed {
@@ -55,8 +56,11 @@ export const organizationSettings: ResourceAdapter<
 
   observe: {
     parts: ['settings'],
-    async read({ octokit, owner }) {
-      return { settings: (await getOrganizationDetail(octokit, owner)) ?? UNREADABLE };
+    async read({ octokit, owner, failed }) {
+      const settings = await getOrganizationDetail(octokit, owner, (error) => {
+        for (const claim of organizationSettings.keys) failed?.(claim, error);
+      });
+      return { settings: settings ?? UNREADABLE };
     },
   },
 
@@ -69,7 +73,10 @@ export const organizationSettings: ResourceAdapter<
         if (options.ownerKind === 'user') {
           draft(key, null, wanted, {
             risk,
-            blocked: `"${owner}" is a personal account, which has none of the organization settings`,
+            ...blockedBy(
+              'unsupported.owner-kind',
+              `"${owner}" is a personal account, which has none of the organization settings`,
+            ),
           });
           continue;
         }
@@ -78,14 +85,17 @@ export const organizationSettings: ResourceAdapter<
         if (held === undefined) {
           draft(key, UNREADABLE, wanted, {
             risk,
-            blocked: 'could not read the current organization settings',
+            ...blockedBy('read.incomplete', 'could not read the current organization settings'),
           });
           continue;
         }
         if (held === UNREADABLE) {
           draft(key, held, wanted, {
             risk,
-            blocked: 'current value could not be read, so the change was not attempted',
+            ...blockedBy(
+              'read.incomplete',
+              'current value could not be read, so the change was not attempted',
+            ),
           });
           continue;
         }

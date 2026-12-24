@@ -4,7 +4,7 @@
  */
 
 import { UNREADABLE } from '../../config/sentinels.js';
-import { namesToResolve } from '../rules/identity.js';
+import { identityKey, namesToResolve } from '../rules/identity.js';
 import { attempt } from '../outcomes.js';
 import { sendBranchProtection, sendRuleset } from './apply.js';
 import { planBranchProtection } from './branch-plan.js';
@@ -64,12 +64,27 @@ export const protection: ResourceAdapter<'repository', Declared, Observed, Paylo
 
   observe: {
     parts: ['rulesets', 'resolved', 'branchProtection'],
-    async read({ octokit, owner, repo }, declared) {
+    async read({ octokit, owner, repo, failed }, declared) {
       const observed: Observation<Observed> = {};
       if (declared.rulesets) {
-        observed.rulesets = (await listRulesets(octokit, owner, repo.name)) ?? UNREADABLE;
-        const names = namesToResolve(declared, `${owner}/${repo.name}`);
-        if (names.length > 0) observed.resolved = await resolveIdentities(octokit, owner, names);
+        const rulesets = await listRulesets(octokit, owner, repo.name, (error) =>
+          failed?.('rulesets.', error),
+        );
+        observed.rulesets = rulesets ?? UNREADABLE;
+        const repository = `${owner}/${repo.name}`;
+        const names = namesToResolve(declared, repository);
+        const unresolved = new Map<string, unknown>();
+        if (names.length > 0) {
+          observed.resolved = await resolveIdentities(octokit, owner, names, (error, resolvable) =>
+            unresolved.set(identityKey(resolvable), error),
+          );
+        }
+        for (const ruleset of declared.rulesets) {
+          for (const resolvable of namesToResolve({ rulesets: [ruleset] }, repository)) {
+            const key = identityKey(resolvable);
+            if (unresolved.has(key)) failed?.(`rulesets.${ruleset.name}`, unresolved.get(key));
+          }
+        }
       }
       if (declared.branch_protection) {
         const entries = await Promise.all(
@@ -77,7 +92,9 @@ export const protection: ResourceAdapter<'repository', Declared, Observed, Paylo
             async (wanted) =>
               [
                 wanted.branch,
-                await readBranchProtection(octokit, owner, repo.name, wanted.branch),
+                await readBranchProtection(octokit, owner, repo.name, wanted.branch, (error) =>
+                  failed?.('branch_protection.', error),
+                ),
               ] as const,
           ),
         );

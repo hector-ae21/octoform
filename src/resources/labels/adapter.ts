@@ -5,6 +5,7 @@ import { matchByName } from '../../core/collections.js';
 import { nameKey } from '../../core/names.js';
 import { attempt } from '../outcomes.js';
 import { describeLabel, labelBody, readLabel, sameLabel } from './model.js';
+import { blockedBy, warnedBy, warnedIf } from '../diagnostics.js';
 import type {
   ChangeProposal,
   ExistingLabel,
@@ -42,7 +43,7 @@ export const labels: ResourceAdapter<'repository', LabelPolicy[], Observed, Payl
 
   observe: {
     parts: ['labels'],
-    async read({ octokit, owner, repo }) {
+    async read({ octokit, owner, repo, failed }) {
       try {
         const pages = await octokit.paginate('GET /repos/{owner}/{repo}/labels', {
           owner,
@@ -55,7 +56,8 @@ export const labels: ResourceAdapter<'repository', LabelPolicy[], Observed, Payl
           if (label) found[label.name] = label;
         }
         return { labels: found };
-      } catch {
+      } catch (error) {
+        failed?.('labels.', error);
         return { labels: UNREADABLE };
       }
     },
@@ -73,7 +75,7 @@ export const labels: ResourceAdapter<'repository', LabelPolicy[], Observed, Payl
           key,
           from: UNREADABLE,
           to: describeLabel(wanted),
-          blocked: 'could not read the existing labels',
+          ...blockedBy('read.incomplete', 'could not read the existing labels'),
         });
         continue;
       }
@@ -92,7 +94,10 @@ export const labels: ResourceAdapter<'repository', LabelPolicy[], Observed, Payl
           from: describeLabel(found.entry),
           to: null,
           payload: { label: wanted, name: found.entry.name },
-          warning: `deleting a label removes it from every issue and pull request that carries it${found.entry.default ? ', and this is one GitHub creates with a new repository' : ''}`,
+          ...warnedBy(
+            'removal.contents',
+            `deleting a label removes it from every issue and pull request that carries it${found.entry.default ? ', and this is one GitHub creates with a new repository' : ''}`,
+          ),
           operation: 'delete',
           risk: 'destructive',
         });
@@ -106,16 +111,19 @@ export const labels: ResourceAdapter<'repository', LabelPolicy[], Observed, Payl
 
       if (found.renamedFrom === undefined && sameLabel(found.entry, wanted)) continue;
 
+      const renamed =
+        found.renamedFrom === undefined
+          ? undefined
+          : warnedBy(
+              'rename.preserved',
+              `renaming "${found.entry.name}" keeps it on every issue it already marks`,
+            );
       changes.push({
         key,
         from: describeLabel(found.entry),
         to: describeLabel(wanted),
         payload: { label: wanted, name: found.entry.name },
-        ...(found.renamedFrom === undefined
-          ? {}
-          : {
-              warning: `renaming "${found.entry.name}" keeps it on every issue it already marks`,
-            }),
+        ...warnedIf(renamed),
       });
     }
 

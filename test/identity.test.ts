@@ -12,7 +12,10 @@ import {
   workflowProblems,
 } from '../src/resources/rules/identity.js';
 import { readRuleset, rulesetBody, sameRuleset } from '../src/resources/rules/rulesets.js';
-import type { Resolution, RulesetPolicy, StoredActor } from '../src/types/index.js';
+import type { Blocked, Resolution, RulesetPolicy, StoredActor } from '../src/types/index.js';
+
+const texts = (problems: readonly Blocked[] = []): string[] =>
+  problems.map((problem) => problem.blocked);
 
 const resolution: Resolution = new Map<string, number | null | typeof UNREADABLE>([
   ['user:hector', 11],
@@ -150,7 +153,10 @@ test('a name nobody can find and a lookup that failed block for different reason
     'branch',
   );
 
-  assert.deepEqual(problems, ['could not look up the user "hector"', 'no team called "ghosts"']);
+  assert.deepEqual(texts(problems), [
+    'could not look up the user "hector"',
+    'no team called "ghosts"',
+  ]);
 });
 
 test('a personal repository has no teams and no organisation owners to grant', () => {
@@ -162,8 +168,8 @@ test('a personal repository has no teams and no organisation owners to grant', (
   );
 
   assert.equal(problems.length, 2);
-  assert.match(String(problems[0]), /no teams on a personal repository/u);
-  assert.match(String(problems[1]), /no organization owners/u);
+  assert.match(String(problems[0]?.blocked), /no teams on a personal repository/u);
+  assert.match(String(problems[1]?.blocked), /no organization owners/u);
 });
 
 test('pull_request bypass is refused where GitHub does not accept it', () => {
@@ -174,7 +180,7 @@ test('pull_request bypass is refused where GitHub does not accept it', () => {
         resolution,
         'org',
         'branch',
-      )[0],
+      )[0]?.blocked,
     ),
     /deploy key cannot bypass on pull requests/u,
   );
@@ -185,7 +191,7 @@ test('pull_request bypass is refused where GitHub does not accept it', () => {
         resolution,
         'org',
         'tag',
-      )[0],
+      )[0]?.blocked,
     ),
     /tag ruleset has no pull requests/u,
   );

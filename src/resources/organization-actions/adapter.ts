@@ -2,6 +2,7 @@
 
 import { UNREADABLE } from '../../config/sentinels.js';
 import { isManaged } from '../../config/resolve.js';
+import { blockedBy } from '../diagnostics.js';
 import { applyOrganizationActions } from './apply.js';
 import { planOrganizationActions } from './plan.js';
 import { readOrganizationActions } from './read.js';
@@ -74,8 +75,9 @@ export const organizationActions: ResourceAdapter<
       'actionsVariables',
       'actionsRepositoryIds',
     ],
-    async read({ octokit, owner }, { actions }) {
-      return (await readOrganizationActions(octokit, owner, actions)) as Observation<Observed>;
+    async read({ octokit, owner, failed }, { actions }) {
+      const state = await readOrganizationActions(octokit, owner, actions, failed);
+      return state as Observation<Observed>;
     },
   },
 
@@ -91,7 +93,10 @@ export const organizationActions: ResourceAdapter<
       const { payload: _, waitsFor: __, ...rest } = change;
       return {
         ...rest,
-        blocked: `"${owner}" is a personal account, which has no organization Actions settings`,
+        ...blockedBy(
+          'unsupported.owner-kind',
+          `"${owner}" is a personal account, which has no organization Actions settings`,
+        ),
       };
     });
   },

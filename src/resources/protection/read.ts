@@ -7,7 +7,7 @@ import { readRuleset } from '../rules/rulesets.js';
 import { errorMessage, errorStatus } from '../../transports/errors.js';
 import { paginateAll } from '../../transports/rest.js';
 import { probe } from '../reads.js';
-import type { ExistingBranchProtection, ExistingRuleset } from '../../types/index.js';
+import type { ExistingBranchProtection, ExistingRuleset, OnReadError } from '../../types/index.js';
 
 /**
  * Classic protection on one branch.
@@ -24,6 +24,7 @@ export async function readBranchProtection(
   owner: string,
   repo: string,
   branch: string,
+  onError?: OnReadError,
 ): Promise<ExistingBranchProtection | null | typeof UNREADABLE | undefined> {
   try {
     const { data } = await octokit.request(
@@ -32,13 +33,22 @@ export async function readBranchProtection(
     );
     return readProtection(data as Parameters<typeof readProtection>[0]);
   } catch (error) {
-    if (errorStatus(error) !== 404) return UNREADABLE;
+    if (errorStatus(error) !== 404) {
+      onError?.(error);
+      return UNREADABLE;
+    }
     if (/^branch not protected$/i.test(errorMessage(error).trim())) return null;
-    return (await probe(octokit, 'GET /repos/{owner}/{repo}/branches/{branch}', owner, repo, {
-      branch,
-    })) === false
-      ? undefined
-      : UNREADABLE;
+    const exists = await probe(
+      octokit,
+      'GET /repos/{owner}/{repo}/branches/{branch}',
+      owner,
+      repo,
+      { branch },
+      onError,
+    );
+    if (exists === false) return undefined;
+    onError?.(error);
+    return UNREADABLE;
   }
 }
 
@@ -54,6 +64,7 @@ export async function listRulesets(
   octokit: Octokit,
   owner: string,
   repo: string,
+  onError?: OnReadError,
 ): Promise<ExistingRuleset[] | undefined> {
   try {
     const summaries = (await paginateAll(octokit, 'GET /repos/{owner}/{repo}/rulesets', {
@@ -72,7 +83,8 @@ export async function listRulesets(
       }),
     );
     return full;
-  } catch {
+  } catch (error) {
+    onError?.(error);
     return undefined;
   }
 }

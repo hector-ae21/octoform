@@ -257,7 +257,7 @@ async function movedSince(
     for (const planned of owner.changes) {
       if (planned.repo !== undefined && unread.has(planned.repo)) continue;
       const found = current.get(planned.id);
-      if (found && structuralDigest(toPlainChange(found)) === structuralDigest(planned)) continue;
+      if (found && changeDigest(toPlainChange(found)) === changeDigest(planned)) continue;
       moved.push(
         `${external(placeOf(planned))}  ${external(planned.key)}: ` +
           difference(planned, found, refused.get(planned.id)),
@@ -266,6 +266,19 @@ async function movedSince(
   }
 
   return moved;
+}
+
+/**
+ * What identifies a change between a saved plan and a later one. Why something
+ * could not be checked is left out, so a failure of another kind the second
+ * time does not make a plan stale.
+ */
+function changeDigest(change: Change): string {
+  return structuralDigest(
+    change.warningCode?.startsWith('read.')
+      ? { ...change, warning: 'not checked', warningCode: 'read.incomplete' }
+      : change,
+  );
 }
 
 function difference(planned: Change, found?: Change, refused?: Change): string {

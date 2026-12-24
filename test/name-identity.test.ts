@@ -64,7 +64,12 @@ test('the guards recognise the account they run as in any case', () => {
   assert.match(removalProblems('Ana', ['ana'], 'bob').join(), /only owner/);
   assert.match(removalProblems('Ana', [], 'ana').join(), /authenticated as/);
   assert.deepEqual(membershipProblems({ authoritative: true, members: ['Ana'] }, 'ana'), []);
-  assert.match(membershipProblems({ members: ['Ana'], maintainers: ['ana'] }).join(), /both/);
+  assert.match(
+    membershipProblems({ members: ['Ana'], maintainers: ['ana'] })
+      .map((problem) => problem.blocked)
+      .join(),
+    /both/,
+  );
   assert.deepEqual(holderProblems({ authoritative: true, users: ['Ana'] }, 'ana'), []);
 });
 

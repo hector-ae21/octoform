@@ -87,7 +87,7 @@ export {
   EXIT_SUCCESS,
   EXIT_USAGE_ERROR,
 } from './cli-exit-codes.js';
-export { ERROR_CODES } from './cli-contract.js';
+export { BLOCKED_CODES, ERROR_CODES, WARNING_CODES } from './cli-contract.js';
 
 export type {
   Actor,
@@ -215,6 +215,12 @@ export type {
   CliOutput,
   DocumentHeader,
   ErrorCode,
+  BlockedCode,
+  WarningCode,
+  ReadCode,
+  ReadFailure,
+  ReadFailures,
+  OnReadError,
   FailureDocument,
   InspectCapabilitiesDocument,
   InspectConfigDocument,

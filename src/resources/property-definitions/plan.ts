@@ -9,6 +9,7 @@ import {
   describeDefinition,
   sameDefinition,
 } from './model.js';
+import { allOf, blockedBy } from '../diagnostics.js';
 import type { Draft } from '../drafts.js';
 import type {
   ExistingProperty,
@@ -42,15 +43,20 @@ export function planDefinitions(
 
     if (ownerKind === 'user') {
       draft(key, null, describeDefinition(wanted), {
-        blocked: 'custom properties are an organization feature, and a personal account has none',
+        ...blockedBy(
+          'unsupported.owner-kind',
+          'custom properties are an organization feature, and a personal account has none',
+        ),
       });
       continue;
     }
 
     if (existing === undefined) {
       draft(key, UNREADABLE, describeDefinition(wanted), {
-        blocked:
+        ...blockedBy(
+          'read.incomplete',
           'could not read the current custom property definitions, and writing one replaces every field of it',
+        ),
       });
       continue;
     }
@@ -67,22 +73,23 @@ export function planDefinitions(
       continue;
     }
 
-    const problems = definitionProblems(wanted);
-    if (problems.length > 0) {
+    const refused = allOf(definitionProblems(wanted));
+    if (refused) {
       draft(
         key,
         current === undefined ? null : describeDefinition(current),
         describeDefinition(wanted),
-        {
-          blocked: problems.join('; '),
-        },
+        refused,
       );
       continue;
     }
 
     if (current?.source_type === 'enterprise') {
       draft(key, describeDefinition(current), describeDefinition(wanted), {
-        blocked: 'defined by the enterprise, so the organization cannot change it',
+        ...blockedBy(
+          'unsupported.enforced',
+          'defined by the enterprise, so the organization cannot change it',
+        ),
       });
       continue;
     }

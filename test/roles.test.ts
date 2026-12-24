@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { planOrganization } from '../src/core/organization.js';
 import { describeHolders, holderProblems, readRole } from '../src/resources/roles/model.js';
-import type { ExistingRole, OrganizationPolicy, RoleHolders } from '../src/types/index.js';
+import type { Blocked, ExistingRole, OrganizationPolicy, RoleHolders } from '../src/types/index.js';
+
+const texts = (problems: readonly Blocked[] = []): string[] =>
+  problems.map((problem) => problem.blocked);
 
 const securityManager: ExistingRole = {
   ...(readRole({ id: 8, name: 'Security manager', source: 'Predefined' }) as ExistingRole),
@@ -48,13 +51,13 @@ test('an unrecognised source is treated as the organisation’s own', () => {
 test('an authoritative role naming nobody is refused rather than revoked from all', () => {
   const problems = holderProblems({ authoritative: true });
 
-  assert.match(problems.join('; '), /revoke it from everyone/u);
+  assert.match(texts(problems).join('; '), /revoke it from everyone/u);
 });
 
 test('an authoritative role that would revoke the running account is refused', () => {
   const problems = holderProblems({ users: ['ana'], authoritative: true }, 'octoform-bot');
 
-  assert.match(problems.join('; '), /the account this run is authenticated as/u);
+  assert.match(texts(problems).join('; '), /the account this run is authenticated as/u);
   assert.deepEqual(holderProblems({ users: ['ana'], authoritative: true }, 'ana'), []);
 });
 

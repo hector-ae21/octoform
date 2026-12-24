@@ -2,7 +2,7 @@
 
 import type { Octokit } from '@octokit/rest';
 import { readTeam } from './model.js';
-import type { ExistingTeam, TeamMembers, TeamRole } from '../../types/index.js';
+import type { ExistingTeam, OnReadError, TeamMembers, TeamRole } from '../../types/index.js';
 
 /**
  * Every team the token can see, by slug.
@@ -16,6 +16,7 @@ import type { ExistingTeam, TeamMembers, TeamRole } from '../../types/index.js';
 export async function readTeams(
   octokit: Octokit,
   org: string,
+  onError?: OnReadError,
 ): Promise<Record<string, ExistingTeam> | undefined> {
   try {
     const pages = await octokit.paginate('GET /orgs/{org}/teams', { org, per_page: 100 });
@@ -25,7 +26,8 @@ export async function readTeams(
       if (team) teams[team.slug] = team;
     }
     return teams;
-  } catch {
+  } catch (error) {
+    onError?.(error);
     return undefined;
   }
 }
@@ -61,6 +63,7 @@ export async function readTeamMembers(
   octokit: Octokit,
   org: string,
   slug: string,
+  onError?: OnReadError,
 ): Promise<TeamMembers | undefined> {
   try {
     const active: Record<string, TeamRole> = {};
@@ -96,7 +99,8 @@ export async function readTeamMembers(
     }
 
     return { active, pending };
-  } catch {
+  } catch (error) {
+    onError?.(error);
     return undefined;
   }
 }

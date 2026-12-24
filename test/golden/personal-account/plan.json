@@ -379,7 +379,8 @@
               "prerequisites": [],
               "from": null,
               "to": "Mine",
-              "blocked": "\"solo\" is a personal account, which has none of the organization settings"
+              "blocked": "\"solo\" is a personal account, which has none of the organization settings",
+              "blockedCode": "unsupported.owner-kind"
             },
             {
               "id": "solo#organization.properties.kind",
@@ -390,7 +391,8 @@
               "prerequisites": [],
               "from": null,
               "to": "string",
-              "blocked": "custom properties are an organization feature, and a personal account has none"
+              "blocked": "custom properties are an organization feature, and a personal account has none",
+              "blockedCode": "unsupported.owner-kind"
             },
             {
               "id": "solo#organization.teams.core",
@@ -401,7 +403,8 @@
               "prerequisites": [],
               "from": null,
               "to": "core; Core",
-              "blocked": "\"solo\" is a personal account, which has no teams"
+              "blocked": "\"solo\" is a personal account, which has no teams",
+              "blockedCode": "unsupported.owner-kind"
             },
             {
               "id": "solo#organization.roles.Auditor.users.dana",
@@ -412,7 +415,8 @@
               "prerequisites": [],
               "from": null,
               "to": "Auditor",
-              "blocked": "\"solo\" is a personal account, which has no organization roles"
+              "blocked": "\"solo\" is a personal account, which has no organization roles",
+              "blockedCode": "unsupported.owner-kind"
             },
             {
               "id": "solo#organization.rulesets.all",
@@ -423,7 +427,8 @@
               "prerequisites": [],
               "from": null,
               "to": "branch: main; repositories ~ALL",
-              "blocked": "\"solo\" is a personal account, which has no rulesets of its own to aim at repositories"
+              "blocked": "\"solo\" is a personal account, which has no rulesets of its own to aim at repositories",
+              "blockedCode": "unsupported.owner-kind"
             },
             {
               "repo": "finished",
@@ -431,6 +436,7 @@
               "from": null,
               "to": "admin",
               "blocked": "a personal repository grants collaborators write access and nothing else, so no other level can be asked for",
+              "blockedCode": "unsupported.owner-kind",
               "id": "solo/finished#access.users.eli",
               "owner": "solo",
               "operation": "attach",
@@ -443,6 +449,7 @@
               "from": null,
               "to": "write",
               "blocked": "there are no teams on a personal repository, so \"core\" cannot be granted access",
+              "blockedCode": "unsupported.owner-kind",
               "id": "solo/finished#access.teams.core",
               "owner": "solo",
               "operation": "attach",
@@ -457,6 +464,7 @@
               "from": null,
               "to": "tool",
               "blocked": "custom properties are defined by an organization, and a personal account has none to set",
+              "blockedCode": "unsupported.owner-kind",
               "id": "solo/finished#properties.kind",
               "owner": "solo",
               "operation": "create",
@@ -478,6 +486,7 @@
                 "existing": null
               },
               "blocked": "the ruleset \"own\" both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+              "blockedCode": "declaration.invalid",
               "id": "solo/finished#branch_protection.main",
               "owner": "solo",
               "operation": "create",
@@ -490,6 +499,7 @@
               "from": null,
               "to": "branch: main; no deletion; bypass: team:core, OrganizationAdmin",
               "blocked": "branch_protection both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+              "blockedCode": "declaration.invalid",
               "id": "solo/finished#rulesets.own",
               "owner": "solo",
               "operation": "create",
@@ -502,6 +512,7 @@
               "from": null,
               "to": "admin",
               "blocked": "a personal repository grants collaborators write access and nothing else, so no other level can be asked for",
+              "blockedCode": "unsupported.owner-kind",
               "id": "solo/tool#access.users.eli",
               "owner": "solo",
               "operation": "attach",
@@ -514,6 +525,7 @@
               "from": null,
               "to": "write",
               "blocked": "there are no teams on a personal repository, so \"core\" cannot be granted access",
+              "blockedCode": "unsupported.owner-kind",
               "id": "solo/tool#access.teams.core",
               "owner": "solo",
               "operation": "attach",
@@ -528,6 +540,7 @@
               "from": null,
               "to": "tool",
               "blocked": "custom properties are defined by an organization, and a personal account has none to set",
+              "blockedCode": "unsupported.owner-kind",
               "id": "solo/tool#properties.kind",
               "owner": "solo",
               "operation": "create",
@@ -542,6 +555,7 @@
               "from": null,
               "to": "admins included",
               "blocked": "the ruleset \"own\" both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+              "blockedCode": "declaration.invalid",
               "id": "solo/tool#branch_protection.main",
               "owner": "solo",
               "operation": "create",
@@ -554,6 +568,7 @@
               "from": null,
               "to": "branch: main; no deletion; bypass: team:core, OrganizationAdmin",
               "blocked": "branch_protection both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+              "blockedCode": "declaration.invalid",
               "id": "solo/tool#rulesets.own",
               "owner": "solo",
               "operation": "create",

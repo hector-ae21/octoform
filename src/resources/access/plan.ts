@@ -4,8 +4,10 @@ import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { REVOKED, canonicalLevel, isBuiltIn, sameLevel } from './levels.js';
 import { entryNamed, sameName } from '../../core/names.js';
+import { blockedBy } from '../diagnostics.js';
 import type {
   AccessPolicy,
+  Blocked,
   ChangeProposal,
   PlanOptions,
   RepoStructure,
@@ -31,7 +33,7 @@ export function planCollaborators(
         key,
         from: UNREADABLE,
         to: wanted,
-        blocked: 'could not read who already has access',
+        ...blockedBy('read.incomplete', 'could not read who already has access'),
       });
       continue;
     }
@@ -44,7 +46,7 @@ export function planCollaborators(
         key,
         from: UNREADABLE,
         to: wanted,
-        blocked: `could not read the level "${login}" holds`,
+        ...blockedBy('read.incomplete', `could not read the level "${login}" holds`),
       });
       continue;
     }
@@ -59,8 +61,10 @@ export function planCollaborators(
         key,
         from: held ?? null,
         to: wanted,
-        blocked:
+        ...blockedBy(
+          'unsupported.owner-kind',
           'a personal repository grants collaborators write access and nothing else, so no other level can be asked for',
+        ),
       });
       continue;
     }
@@ -68,12 +72,18 @@ export function planCollaborators(
     if (held === 'admin' && !sameLevel(held, wanted)) {
       const blocked =
         options.actor === undefined
-          ? 'the account this run is authenticated as is unknown, so nobody has admin access removed or lowered'
+          ? blockedBy(
+              'guard.actor-unknown',
+              'the account this run is authenticated as is unknown, so nobody has admin access removed or lowered',
+            )
           : sameName(options.actor, login)
-            ? 'this is the account octoform is authenticated as, and removing or lowering its own admin access would lock the run out of the repository'
+            ? blockedBy(
+                'guard.lockout',
+                'this is the account octoform is authenticated as, and removing or lowering its own admin access would lock the run out of the repository',
+              )
             : undefined;
       if (blocked !== undefined) {
-        changes.push({ key, from: held, to: wanted, blocked });
+        changes.push({ key, from: held, to: wanted, ...blocked });
         continue;
       }
     }
@@ -113,8 +123,10 @@ export function planCollaborators(
           key,
           from: `invited as ${invited.level}`,
           to: wanted,
-          blocked:
+          ...blockedBy(
+            'conflict.state',
             'an invitation can only be amended to one of the built-in levels, so this one has to be answered or withdrawn before a custom role can be granted',
+          ),
         });
         continue;
       }
@@ -157,14 +169,26 @@ export function teamsCostingReach(
 }
 
 /** Why a team is left as it is, when the running account may depend on it. */
-function reachProblem(actor: string | undefined, reach: TeamReach | undefined): string | undefined {
+function reachProblem(
+  actor: string | undefined,
+  reach: TeamReach | undefined,
+): Blocked | undefined {
   if (actor === undefined) {
-    return 'the account this run is authenticated as is unknown, so no team has admin access removed or lowered';
+    return blockedBy(
+      'guard.actor-unknown',
+      'the account this run is authenticated as is unknown, so no team has admin access removed or lowered',
+    );
   }
   if (reach === 'spare') return undefined;
   return reach === 'needed'
-    ? 'the account octoform is authenticated as is a member of this team, is not an organization owner and has no other admin access, so removing or lowering the team could lock the run out of the repository'
-    : 'could not read whether the account octoform is authenticated as depends on this team for admin access, so it is neither removed nor lowered';
+    ? blockedBy(
+        'guard.lockout',
+        'the account octoform is authenticated as is a member of this team, is not an organization owner and has no other admin access, so removing or lowering the team could lock the run out of the repository',
+      )
+    : blockedBy(
+        'read.incomplete',
+        'could not read whether the account octoform is authenticated as depends on this team for admin access, so it is neither removed nor lowered',
+      );
 }
 
 export function planTeamAccess(
@@ -185,7 +209,10 @@ export function planTeamAccess(
         key,
         from: null,
         to: wanted,
-        blocked: `there are no teams on a personal repository, so "${slug}" cannot be granted access`,
+        ...blockedBy(
+          'unsupported.owner-kind',
+          `there are no teams on a personal repository, so "${slug}" cannot be granted access`,
+        ),
       });
       continue;
     }
@@ -195,7 +222,7 @@ export function planTeamAccess(
         key,
         from: UNREADABLE,
         to: wanted,
-        blocked: 'could not read which teams have access',
+        ...blockedBy('read.incomplete', 'could not read which teams have access'),
       });
       continue;
     }
@@ -206,7 +233,7 @@ export function planTeamAccess(
         key,
         from: UNREADABLE,
         to: wanted,
-        blocked: `could not read the level the team "${slug}" holds`,
+        ...blockedBy('read.incomplete', `could not read the level the team "${slug}" holds`),
       });
       continue;
     }
@@ -224,7 +251,7 @@ export function planTeamAccess(
     changes.push(
       blocked === undefined
         ? { ...change, payload: { slug, level: wanted } }
-        : { ...change, blocked },
+        : { ...change, ...blocked },
     );
   }
 }

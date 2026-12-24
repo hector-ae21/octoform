@@ -254,6 +254,7 @@
               "from": "old",
               "to": null,
               "warning": "its secrets and variables are deleted with it",
+              "warningCode": "removal.contents",
               "payload": {
                 "environment": {
                   "name": "old",

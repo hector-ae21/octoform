@@ -29,6 +29,7 @@ export async function readOrganizationRoles(
   octokit: Octokit,
   org: string,
   wanted: readonly string[],
+  onError?: (error: unknown, role?: string) => void,
 ): Promise<Record<string, ExistingRole> | undefined> {
   let roles: Record<string, ExistingRole>;
   try {
@@ -40,7 +41,8 @@ export async function readOrganizationRoles(
       const role = readRole(raw);
       if (role) roles[role.name] = role;
     }
-  } catch {
+  } catch (error) {
+    onError?.(error);
     return undefined;
   }
 
@@ -61,8 +63,9 @@ export async function readOrganizationRoles(
       role.users = users.filter(isHeld).flatMap((entry) => entry.login || []);
       role.teams = teams.filter(isHeld).flatMap((entry) => entry.slug || []);
       role.indirect = users.filter((entry) => !isHeld(entry)).flatMap((entry) => entry.login || []);
-    } catch {
+    } catch (error) {
       /** Left absent rather than empty, so nobody is granted a role they hold. */
+      onError?.(error, name);
     }
   }
 

@@ -349,7 +349,8 @@ for (const adapter of adapters) {
     test('blocks, and removes nothing, when the state cannot be read', async () => {
       const { held, calls } = await observed(adapter, example.policy, {}, example.target);
       assert.ok(example.unreadableTarget !== undefined || calls > 0);
-      assert.deepEqual(held, {});
+      const { readFailures: _, ...parts } = held as { readFailures?: unknown };
+      assert.deepEqual(parts, {});
 
       const changes = planned(adapter, example.policy, held, {
         ...example.target,

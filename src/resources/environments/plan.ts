@@ -2,11 +2,13 @@
 
 import { UNREADABLE } from '../../config/sentinels.js';
 import { nameKey, sameName } from '../../core/names.js';
+import { allOf, blockedBy, warnedBy } from '../diagnostics.js';
 import { drafted } from '../drafts.js';
 import { planVariables } from '../variables.js';
 import type { EnvironmentPayload } from './apply.js';
 import type { Draft } from '../drafts.js';
 import type {
+  Blocked,
   ChangeProposal,
   EnvironmentPolicy,
   EnvironmentProtection,
@@ -29,12 +31,19 @@ interface Parent {
   blocked: boolean;
 }
 
-const UNREADABLE_LISTING = 'could not read the existing environments';
-const UNREADABLE_PROTECTION =
-  'could not read the protection this environment has, which updating it would have to keep';
-const UNREADABLE_REVIEWERS =
-  'could not read the reviewers this environment has, which updating it would have to keep';
-const BLOCKED_PARENT = 'waits for the environment, which is blocked';
+const UNREADABLE_LISTING = blockedBy('read.incomplete', 'could not read the existing environments');
+const UNREADABLE_PROTECTION = blockedBy(
+  'read.incomplete',
+  'could not read the protection this environment has, which updating it would have to keep',
+);
+const UNREADABLE_REVIEWERS = blockedBy(
+  'read.incomplete',
+  'could not read the reviewers this environment has, which updating it would have to keep',
+);
+const BLOCKED_PARENT = blockedBy(
+  'dependency.blocked',
+  'waits for the environment, which is blocked',
+);
 
 /**
  * Environments are created when missing and corrected in the keys the policy
@@ -70,7 +79,7 @@ function planRemoval(
   const key = `environments.${declared.name}`;
   if (existing === undefined) {
     draft(key, UNREADABLE, null, {
-      blocked: UNREADABLE_LISTING,
+      ...UNREADABLE_LISTING,
       operation: 'update',
       risk: 'destructive',
     });
@@ -80,7 +89,7 @@ function planRemoval(
   draft<EnvironmentPayload>(key, current.name, null, {
     operation: 'delete',
     risk: 'destructive',
-    warning: 'its secrets and variables are deleted with it',
+    ...warnedBy('removal.contents', 'its secrets and variables are deleted with it'),
     payload: { environment: { ...declared, name: current.name } },
   });
 }
@@ -94,8 +103,8 @@ function planEnvironment(
   draft: Draft,
 ): Parent {
   const key = `environments.${declared.name}`;
-  const block = (from: unknown, to: unknown, blocked: string): Parent => {
-    draft(key, from, to, { blocked, risk: 'sensitive' });
+  const block = (from: unknown, to: unknown, refused: Blocked): Parent => {
+    draft(key, from, to, { ...refused, risk: 'sensitive' });
     return { key, planned: true, blocked: true };
   };
   const settings = declaredSettings(declared);
@@ -105,9 +114,9 @@ function planEnvironment(
   }
 
   if (!current) {
-    const reasons = reviewerProblems(declared, [], [], context);
+    const refused = allOf(reviewerProblems(declared, [], [], context));
     const to = describeDeclared(declared);
-    if (reasons.length > 0) return block(null, to, reasons.join('; '));
+    if (refused) return block(null, to, refused);
     const payload = withIds(declared, {}, context.references);
     draft<EnvironmentPayload>(key, null, to, { risk: 'sensitive', payload });
     return { key, planned: true, blocked: false };
@@ -149,10 +158,14 @@ function planEnvironment(
   const reasons = reviewerProblems(declared, users, teams, context);
   if (wantedUsers.length + wantedTeams.length > 6) {
     reasons.push(
-      'more than six reviewers with the ones it keeps; write both reviewers and team_reviewers',
+      blockedBy(
+        'unsupported.value',
+        'more than six reviewers with the ones it keeps; write both reviewers and team_reviewers',
+      ),
     );
   }
-  if (reasons.length > 0) return block(from, to, reasons.join('; '));
+  const refused = allOf(reasons);
+  if (refused) return block(from, to, refused);
 
   const emptied =
     (users.length > 0 && wantedUsers.length === 0) ||
@@ -228,25 +241,30 @@ function reviewerProblems(
   users: readonly string[],
   teams: readonly string[],
   { ownerKind, references }: Context,
-): string[] {
-  const unresolved = (
+): Blocked[] {
+  const missing = (
     names: readonly string[] | undefined,
     stored: readonly string[],
     found: Record<string, NameLookup> | undefined,
-  ): string[] =>
+  ): Blocked[] =>
     (names ?? []).flatMap((name) => {
       if (stored.some((held) => sameName(held, name))) return [];
       const resolution = found?.[nameKey(name)];
-      return resolution && 'problem' in resolution ? [resolution.problem] : [];
+      return resolution && 'problem' in resolution ? [unresolved(resolution)] : [];
     });
 
   if (ownerKind === 'user' && declared.team_reviewers?.length) {
-    return ['team reviewers need an organization'];
+    return [blockedBy('unsupported.owner-kind', 'team reviewers need an organization')];
   }
   return [
-    ...unresolved(declared.reviewers, users, references?.users),
-    ...unresolved(declared.team_reviewers, teams, references?.teams),
+    ...missing(declared.reviewers, users, references?.users),
+    ...missing(declared.team_reviewers, teams, references?.teams),
   ];
+}
+
+/** The refusal of a name whose lookup came back with a problem. */
+function unresolved({ problem, code }: Extract<NameLookup, { problem: string }>): Blocked {
+  return blockedBy(code ?? 'reference.not-found', problem);
 }
 
 /** The payload of an environment change, with the reviewer ids already known. */
@@ -278,7 +296,8 @@ function under(parent: Parent, held: boolean, draft: Draft): Draft {
   return (key, from, to, extra) => {
     if (parent.blocked && held) {
       const { payload: _, ...rest } = extra ?? {};
-      draft(key, from, to, { ...rest, blocked: rest.blocked ?? BLOCKED_PARENT });
+      /** A change that is blocked already keeps its own reason. */
+      draft(key, from, to, { ...BLOCKED_PARENT, ...rest });
       return;
     }
     draft(key, from, to, {
@@ -317,12 +336,12 @@ function planPatterns(
 
   const held = current ? current.patterns : [];
   if (existing === undefined || held === undefined || held === UNREADABLE) {
-    const blocked =
+    const refused =
       existing === undefined
         ? UNREADABLE_LISTING
-        : 'could not read the existing deployment patterns';
+        : blockedBy('read.incomplete', 'could not read the existing deployment patterns');
     for (const pattern of wanted) {
-      change(keyOf(pattern), UNREADABLE, pattern.name, { blocked, risk: 'sensitive' });
+      change(keyOf(pattern), UNREADABLE, pattern.name, { ...refused, risk: 'sensitive' });
     }
     return;
   }
@@ -365,10 +384,12 @@ function planApps(
   const keyOf = (slug: string): string => `environments.${declared.name}.protection_apps.${slug}`;
   const held = current ? current.protection_apps : [];
   if (existing === undefined || held === undefined || held === UNREADABLE) {
-    const blocked =
-      existing === undefined ? UNREADABLE_LISTING : 'could not read the existing protection apps';
+    const refused =
+      existing === undefined
+        ? UNREADABLE_LISTING
+        : blockedBy('read.incomplete', 'could not read the existing protection apps');
     for (const slug of wanted) {
-      change(keyOf(slug), UNREADABLE, slug, { blocked, risk: 'sensitive' });
+      change(keyOf(slug), UNREADABLE, slug, { ...refused, risk: 'sensitive' });
     }
     return;
   }
@@ -377,25 +398,33 @@ function planApps(
   for (const slug of wanted) {
     if (held.some((app) => sameName(app.slug, slug))) continue;
     let id: number | undefined;
-    let blocked: string | undefined;
+    let blocked: Blocked | undefined;
     if (current) {
       const available = current.available_apps;
       if (available === undefined || available === UNREADABLE) {
-        blocked = 'could not read the Apps that can guard this environment';
+        blocked = blockedBy(
+          'read.incomplete',
+          'could not read the Apps that can guard this environment',
+        );
       } else {
         id = available.find((app) => sameName(app.slug, slug))?.id;
-        if (id === undefined) blocked = `no App by the slug "${slug}" can guard this environment`;
+        if (id === undefined) {
+          blocked = blockedBy(
+            'reference.not-found',
+            `no App by the slug "${slug}" can guard this environment`,
+          );
+        }
       }
     } else {
       const resolution = references?.apps[nameKey(slug)];
-      if (resolution && 'problem' in resolution) blocked = resolution.problem;
+      if (resolution && 'problem' in resolution) blocked = unresolved(resolution);
       else id = resolution?.id;
     }
     change<EnvironmentPayload>(keyOf(slug), null, slug, {
       risk: 'sensitive',
-      ...(blocked === undefined
-        ? { payload: { on: environment, app: { slug, ...(id === undefined ? {} : { id }) } } }
-        : { blocked }),
+      ...(blocked ?? {
+        payload: { on: environment, app: { slug, ...(id === undefined ? {} : { id }) } },
+      }),
     });
   }
   for (const app of held) {

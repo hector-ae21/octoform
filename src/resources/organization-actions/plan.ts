@@ -5,12 +5,15 @@ import { UNREADABLE } from '../../config/sentinels.js';
 import { findName, includesName, nameKey, sameName } from '../../core/names.js';
 import { external } from '../../report/format.js';
 import { declaredAt, storedFields } from '../actions/endpoints.js';
+import { allOf, blockedBy } from '../diagnostics.js';
 import { drafted } from '../drafts.js';
 import { ENDPOINTS, PERMISSIONS, RETENTION, SELECTED_ACTIONS, SELECTIONS } from './endpoints.js';
 import type { OrganizationActionsPayload } from './apply.js';
 import type { OrganizationEndpoint } from './endpoints.js';
 import type { Draft } from '../drafts.js';
 import type {
+  Blocked,
+  BlockedCode,
   ExistingOrganizationVariable,
   ExistingRepositoryRef,
   ExistingRunnerGroup,
@@ -57,14 +60,14 @@ function planEndpoint(
     if (wanted === undefined) continue;
     const key = `${KEY}${path}`;
     const risk = endpoint === RETENTION ? 'normal' : 'sensitive';
-    const block = (from: unknown, blocked: string): void =>
-      draft(key, from, wanted, { blocked, risk, operation: 'update' });
+    const block = (from: unknown, code: BlockedCode, reason: string): void =>
+      draft(key, from, wanted, { ...blockedBy(code, reason), risk, operation: 'update' });
 
     let unselected = false;
     if (NEEDS_ACTIONS.test(path)) {
       if (declared.enabled_repositories === 'none') continue;
       if (!permissions) {
-        block(UNREADABLE, 'could not read the Actions permissions');
+        block(UNREADABLE, 'read.incomplete', 'could not read the Actions permissions');
         continue;
       }
       if (
@@ -73,6 +76,7 @@ function planEndpoint(
       ) {
         block(
           null,
+          'declaration.missing',
           'Actions is disabled for every repository; declare actions.enabled_repositories',
         );
         continue;
@@ -82,14 +86,18 @@ function planEndpoint(
 
     const held = unselected ? {} : observed.actionsEndpoints?.[endpoint.part];
     if (!held) {
-      block(UNREADABLE, 'could not read the current value');
+      block(UNREADABLE, 'read.incomplete', 'could not read the current value');
       continue;
     }
     const current = held[field] ?? null;
     if (same(current, wanted, UNORDERED.has(field))) continue;
 
     if (endpoint === RETENTION && Number(wanted) > Number(held.maximum_allowed_days)) {
-      block(current, `this organization allows at most ${String(held.maximum_allowed_days)} days`);
+      block(
+        current,
+        'unsupported.value',
+        `this organization allows at most ${String(held.maximum_allowed_days)} days`,
+      );
       continue;
     }
     draft<OrganizationActionsPayload>(key, current, wanted, {
@@ -109,16 +117,19 @@ function planEndpoint(
 function resolved(
   names: readonly string[],
   observed: Held,
-): { ids: number[] } | { blocked: string } {
+): { ids: number[] } | { refused: Blocked } {
   const ids: number[] = [];
-  const problems: string[] = [];
+  const problems: Blocked[] = [];
   for (const name of names) {
     const found = observed.actionsRepositoryIds?.[nameKey(name)];
-    if (!found) problems.push(`could not read repository "${external(name)}"`);
-    else if ('problem' in found) problems.push(found.problem);
-    else ids.push(found.id);
+    if (!found) {
+      problems.push(blockedBy('read.incomplete', `could not read repository "${external(name)}"`));
+    } else if ('problem' in found) {
+      problems.push(blockedBy(found.code ?? 'reference.not-found', found.problem));
+    } else ids.push(found.id);
   }
-  return problems.length > 0 ? { blocked: problems.join('; ') } : { ids };
+  const refused = allOf(problems);
+  return refused ? { refused } : { ids };
 }
 
 const namesOf = (repositories: readonly ExistingRepositoryRef[]): string[] =>
@@ -137,24 +148,25 @@ function planRepositories(
   observed: Held,
   payload: (ids: number[]) => OrganizationActionsPayload,
   draft: Draft,
-  extra: { blocked?: string; waitsFor?: string[] } = {},
+  extra: { refused?: Blocked; waitsFor?: string[] } = {},
 ): void {
   const risk = 'sensitive' as const;
   const shown = [...names];
-  if (extra.blocked !== undefined || stored === UNREADABLE) {
+  if (extra.refused !== undefined || stored === UNREADABLE) {
     draft(key, UNREADABLE, shown, {
       risk,
       operation: 'update',
-      blocked: extra.blocked ?? 'could not read the selected repositories',
+      ...(extra.refused ??
+        blockedBy('read.incomplete', 'could not read the selected repositories')),
     });
     return;
   }
   const found = resolved(names, observed);
-  if ('blocked' in found) {
+  if ('refused' in found) {
     draft(key, stored ? namesOf(stored) : null, shown, {
       risk,
       operation: 'update',
-      blocked: found.blocked,
+      ...found.refused,
     });
     return;
   }
@@ -215,7 +227,7 @@ function planOidcProperties(
     for (const name of wanted) {
       draft(keyOf(name), UNREADABLE, name, {
         risk: 'sensitive',
-        blocked: 'could not read the custom properties in the token',
+        ...blockedBy('read.incomplete', 'could not read the custom properties in the token'),
       });
     }
     return;
@@ -271,7 +283,7 @@ function planRunnerGroups(declared: OrganizationActionsPolicy, observed: Held, d
         {
           risk: 'sensitive',
           operation: 'update',
-          blocked: 'could not read the runner groups',
+          ...blockedBy('read.incomplete', 'could not read the runner groups'),
         },
       );
       continue;
@@ -288,15 +300,18 @@ function planRunnerGroups(declared: OrganizationActionsPolicy, observed: Held, d
 }
 
 function planGroupRemoval(key: string, current: ExistingRunnerGroup, draft: Draft): void {
-  const reason = current.default
-    ? 'the default runner group cannot be removed'
+  const refused = current.default
+    ? blockedBy('conflict.state', 'the default runner group cannot be removed')
     : current.inherited
-      ? 'a runner group inherited from an enterprise cannot be removed'
+      ? blockedBy(
+          'unsupported.enforced',
+          'a runner group inherited from an enterprise cannot be removed',
+        )
       : undefined;
   draft<OrganizationActionsPayload>(key, current.name, null, {
     operation: 'delete',
     risk: 'destructive',
-    ...(reason ? { blocked: reason } : { payload: { kind: 'group', id: current.id } }),
+    ...(refused ?? { payload: { kind: 'group', id: current.id } }),
   });
 }
 
@@ -316,29 +331,30 @@ function planGroupCreation(
     ...(workflows ? { workflows } : {}),
   });
   const found = repositories ? resolved(repositories, observed) : undefined;
-  const blocked =
+  const refused =
     repositories && wanted.visibility !== 'selected'
-      ? 'declare visibility: selected for a new group to take a list of repositories'
-      : found && 'blocked' in found
-        ? found.blocked
+      ? blockedBy(
+          'declaration.missing',
+          'declare visibility: selected for a new group to take a list of repositories',
+        )
+      : found && 'refused' in found
+        ? found.refused
         : undefined;
   draft<OrganizationActionsPayload>(key, null, shown, {
     risk: 'sensitive',
-    ...(blocked !== undefined
-      ? { blocked }
-      : {
-          payload: {
-            kind: 'group',
-            body: {
-              name,
-              ...fields,
-              ...(found && 'ids' in found ? { selected_repository_ids: found.ids } : {}),
-              ...(workflows?.length
-                ? { restricted_to_workflows: true, selected_workflows: workflows }
-                : {}),
-            },
-          },
-        }),
+    ...(refused ?? {
+      payload: {
+        kind: 'group',
+        body: {
+          name,
+          ...fields,
+          ...(found && 'ids' in found ? { selected_repository_ids: found.ids } : {}),
+          ...(workflows?.length
+            ? { restricted_to_workflows: true, selected_workflows: workflows }
+            : {}),
+        },
+      },
+    }),
   });
 }
 
@@ -366,7 +382,10 @@ function planGroupUpdate(
     draft(`${key}.workflows`, restricted, workflows, {
       risk: 'sensitive',
       operation: 'update',
-      blocked: 'the workflow restriction of this runner group is read-only',
+      ...blockedBy(
+        'unsupported.enforced',
+        'the workflow restriction of this runner group is read-only',
+      ),
     });
   } else if (rewrites) {
     before.workflows = restricted;
@@ -424,7 +443,12 @@ function planGroupUpdate(
       ? changed
         ? { waitsFor: [key] }
         : {}
-      : { blocked: 'declare visibility: selected for the group to take a list of repositories' },
+      : {
+          refused: blockedBy(
+            'declaration.missing',
+            'declare visibility: selected for the group to take a list of repositories',
+          ),
+        },
   );
 }
 
@@ -438,7 +462,7 @@ function planVariables(declared: OrganizationActionsPolicy, observed: Held, draf
     if (!variables) {
       draft(key, UNREADABLE, wanted.mode === 'absent' ? null : (wanted.value ?? 'present'), {
         operation: 'update',
-        blocked: 'could not read the existing variables',
+        ...blockedBy('read.incomplete', 'could not read the existing variables'),
       });
       continue;
     }
@@ -471,13 +495,16 @@ function planVariableCreation(
   const { value, visibility, repositories } = wanted;
   const found = repositories ? resolved(repositories, observed) : undefined;
   const shown = describeVariable(value, visibility);
-  const blocked =
+  const refused =
     value === undefined
-      ? 'declare a value: GitHub needs one for a new variable'
+      ? blockedBy('declaration.missing', 'declare a value: GitHub needs one for a new variable')
       : visibility === undefined
-        ? 'declare visibility: GitHub needs one for a new variable'
-        : found && 'blocked' in found
-          ? found.blocked
+        ? blockedBy(
+            'declaration.missing',
+            'declare visibility: GitHub needs one for a new variable',
+          )
+        : found && 'refused' in found
+          ? found.refused
           : undefined;
   draft<OrganizationActionsPayload>(
     key,
@@ -485,19 +512,17 @@ function planVariableCreation(
     repositories ? `${shown}; repositories: ${repositories.join(', ') || 'none'}` : shown,
     {
       risk: 'sensitive',
-      ...(blocked !== undefined
-        ? { blocked }
-        : {
-            payload: {
-              kind: 'variable',
-              name,
-              body: {
-                value,
-                visibility,
-                ...(found && 'ids' in found ? { selected_repository_ids: found.ids } : {}),
-              },
-            },
-          }),
+      ...(refused ?? {
+        payload: {
+          kind: 'variable',
+          name,
+          body: {
+            value,
+            visibility,
+            ...(found && 'ids' in found ? { selected_repository_ids: found.ids } : {}),
+          },
+        },
+      }),
     },
   );
 }
@@ -531,8 +556,8 @@ function planVariableUpdate(
       {
         risk: newVisibility ? 'sensitive' : 'normal',
         operation: 'update',
-        ...(found && 'blocked' in found
-          ? { blocked: found.blocked }
+        ...(found && 'refused' in found
+          ? found.refused
           : {
               payload: {
                 kind: 'variable',
@@ -558,7 +583,12 @@ function planVariableUpdate(
     draft,
     (visibility ?? current.visibility) === 'selected'
       ? {}
-      : { blocked: 'declare visibility: selected for the variable to take a list of repositories' },
+      : {
+          refused: blockedBy(
+            'declaration.missing',
+            'declare visibility: selected for the variable to take a list of repositories',
+          ),
+        },
   );
 }
 

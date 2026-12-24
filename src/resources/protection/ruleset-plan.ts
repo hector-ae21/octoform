@@ -9,14 +9,22 @@ import {
   sameRuleset,
   targetOf,
 } from '../rules/rulesets.js';
+import { allOf, blockedBy } from '../diagnostics.js';
 import type { RuleContext } from '../rules/rulesets.js';
 import type {
+  BlockedCode,
   ChangeProposal,
   PlanOptions,
   RepoDetail,
   RepoStructure,
   RulesetPolicy,
 } from '../../types/index.js';
+
+/** An unknown capability with nothing to probe is the repository's state, not a failed read. */
+function capabilityCode({ status, source }: PlanOptions['rulesetCapability']): BlockedCode {
+  if (status !== 'unknown') return 'unsupported.plan';
+  return source === 'resource-state' ? 'conflict.state' : 'read.failed';
+}
 
 export function planRulesets(
   declarations: readonly RulesetPolicy[],
@@ -32,7 +40,10 @@ export function planRulesets(
         key: `rulesets.${ruleset.name}`,
         from: null,
         to: describeRuleset(ruleset),
-        blocked: `rulesets cannot be managed on this private repository: ${options.rulesetCapability.reason}`,
+        ...blockedBy(
+          capabilityCode(options.rulesetCapability),
+          `rulesets cannot be managed on this private repository: ${options.rulesetCapability.reason}`,
+        ),
       });
     }
     return;
@@ -58,8 +69,10 @@ export function planRulesets(
         key,
         from: null,
         to: declared.name,
-        blocked:
+        ...blockedBy(
+          'declaration.invalid',
           'declare exactly one of target_branches, target_tags or target_pushes, so the refs it governs are not a guess',
+        ),
       });
       continue;
     }
@@ -70,16 +83,16 @@ export function planRulesets(
      * everything it was asked to and lets nobody past — the opposite of the
      * exception somebody was trying to grant.
      */
-    const problems = [
+    const refused = allOf([
       ...bypassProblems(declared, context.resolution, options.ownerKind, target.target),
       ...workflowProblems(declared, context.resolution, context.repository),
-    ];
-    if (problems.length > 0) {
+    ]);
+    if (refused) {
       changes.push({
         key,
         from: null,
         to: describeRuleset(declared, context),
-        blocked: problems.join('; '),
+        ...refused,
       });
       continue;
     }
@@ -89,7 +102,7 @@ export function planRulesets(
         key,
         from: UNREADABLE,
         to: describeRuleset(declared, context),
-        blocked: 'could not read the existing rulesets',
+        ...blockedBy('read.incomplete', 'could not read the existing rulesets'),
       });
       continue;
     }

@@ -7,6 +7,7 @@ import { external } from '../../report/format.js';
 import { errorStatus } from '../../transports/errors.js';
 import { paginateAll } from '../../transports/rest.js';
 import { declaredAt, declaresAny } from '../actions/endpoints.js';
+import { readFailure } from '../diagnostics.js';
 import { readVariables } from '../variables.js';
 import {
   ENDPOINTS,
@@ -26,39 +27,49 @@ import type {
   ExistingRepositoryRef,
   ExistingRunnerGroup,
   NameLookup,
+  OnReadError,
   OrganizationActionsPolicy,
   OrganizationState,
 } from '../../types/index.js';
+
+type Failed = (claim: string, error: unknown) => void;
+
+const KEY = 'organization.actions.';
 
 /** Read what the policy declares. A member that could not be read is left out. */
 export async function readOrganizationActions(
   octokit: Octokit,
   org: string,
   declared: OrganizationActionsPolicy,
+  failed?: Failed,
 ): Promise<OrganizationState> {
   const state: OrganizationState = {};
-  const endpoints = await readEndpoints(octokit, org, declared);
+  const endpoints = await readEndpoints(octokit, org, declared, failed);
   if (Object.keys(endpoints).length > 0) state.actionsEndpoints = endpoints;
 
   const repositories: Record<string, ExistingRepositoryRef[]> = {};
   for (const selection of SELECTIONS) {
     if (!declaredAt(declared, selection.path)) continue;
     if (endpoints[selection.endpoint]?.enabled_repositories !== 'selected') continue;
-    const list = await readRepositories(octokit, selection.route, { org });
+    const list = await readRepositories(octokit, selection.route, { org }, (error) =>
+      failed?.(`${KEY}${selection.path}`, error),
+    );
     if (list !== UNREADABLE) repositories[selection.path] = list;
   }
   if (Object.keys(repositories).length > 0) state.actionsRepositories = repositories;
 
   if (declared.oidc_subject?.properties) {
-    const properties = await readOidcProperties(octokit, org);
+    const properties = await readOidcProperties(octokit, org, (error) =>
+      failed?.(`${KEY}oidc_subject.properties.`, error),
+    );
     if (properties !== UNREADABLE) state.actionsOidcProperties = properties;
   }
   if (Object.values(declared.runner_groups ?? {}).some(Boolean)) {
-    const groups = await readRunnerGroups(octokit, org, declared);
+    const groups = await readRunnerGroups(octokit, org, declared, failed);
     if (groups !== UNREADABLE) state.actionsRunnerGroups = groups;
   }
   if (Object.values(declared.variables ?? {}).some((entry) => entry !== null)) {
-    const variables = await readOrganizationVariables(octokit, org, declared);
+    const variables = await readOrganizationVariables(octokit, org, declared, failed);
     if (variables !== UNREADABLE) state.actionsVariables = variables;
   }
 
@@ -71,6 +82,7 @@ async function readEndpoints(
   octokit: Octokit,
   org: string,
   declared: OrganizationActionsPolicy,
+  failed: Failed | undefined,
 ): Promise<Record<string, Record<string, unknown>>> {
   const held: Record<string, Record<string, unknown>> = {};
   const read = async (endpoint: OrganizationEndpoint): Promise<void> => {
@@ -81,8 +93,8 @@ async function readEndpoints(
       if (endpoint.answers.every((field) => answer[field] !== undefined)) {
         held[endpoint.part] = answer;
       }
-    } catch {
-      return;
+    } catch (error) {
+      for (const path of pathsNeeding(endpoint)) failed?.(`${KEY}${path}`, error);
     }
   };
 
@@ -112,15 +124,29 @@ async function readEndpoints(
   return held;
 }
 
+/** The policy paths that cannot be planned without the answer of an endpoint. */
+function pathsNeeding(endpoint: OrganizationEndpoint): string[] {
+  /** Selected actions are only read once the permissions are. */
+  const endpoints = endpoint === PERMISSIONS ? [endpoint, SELECTED_ACTIONS] : [endpoint];
+  return [
+    ...endpoints.flatMap(({ fields }) => Object.keys(fields)),
+    ...SELECTIONS.filter((selection) => selection.endpoint === endpoint.part).map(
+      (selection) => selection.path,
+    ),
+  ];
+}
+
 async function readRepositories(
   octokit: Octokit,
   path: string,
   params: Record<string, string | number>,
+  onError: OnReadError,
 ): Promise<ExistingRepositoryRef[] | typeof UNREADABLE> {
   try {
     const list = (await paginateAll(octokit, `GET ${path}`, params)) as ExistingRepositoryRef[];
     return list.map(({ id, name }) => ({ id, name }));
-  } catch {
+  } catch (error) {
+    onError(error);
     return UNREADABLE;
   }
 }
@@ -128,6 +154,7 @@ async function readRepositories(
 async function readOidcProperties(
   octokit: Octokit,
   org: string,
+  onError: OnReadError,
 ): Promise<ExistingOidcProperty[] | typeof UNREADABLE> {
   try {
     const route: string = `GET ${OIDC_PROPERTIES_PATH}`;
@@ -138,7 +165,8 @@ async function readOidcProperties(
         inherited: entry.inclusion_source === 'enterprise',
       }),
     );
-  } catch {
+  } catch (error) {
+    onError(error);
     return UNREADABLE;
   }
 }
@@ -147,13 +175,15 @@ async function readRunnerGroups(
   octokit: Octokit,
   org: string,
   declared: OrganizationActionsPolicy,
+  failed: Failed | undefined,
 ): Promise<ExistingRunnerGroup[] | typeof UNREADABLE> {
   let listed: Array<Partial<ExistingRunnerGroup> & { id: number; name: string }>;
   try {
     listed = (await paginateAll(octokit, `GET ${RUNNER_GROUPS_PATH}`, {
       org,
     })) as typeof listed;
-  } catch {
+  } catch (error) {
+    failed?.(`${KEY}runner_groups.`, error);
     return UNREADABLE;
   }
   const groups: ExistingRunnerGroup[] = [];
@@ -174,10 +204,12 @@ async function readRunnerGroups(
     };
     const name = findName(Object.keys(declared.runner_groups ?? {}), group.name);
     if (name && declared.runner_groups?.[name]?.repositories && group.visibility === 'selected') {
-      group.repositories = await readRepositories(octokit, GROUP_REPOSITORIES_PATH, {
-        org,
-        runner_group_id: group.id,
-      });
+      group.repositories = await readRepositories(
+        octokit,
+        GROUP_REPOSITORIES_PATH,
+        { org, runner_group_id: group.id },
+        (error) => failed?.(`${KEY}runner_groups.${name}.repositories`, error),
+      );
     }
     groups.push(group);
   }
@@ -188,8 +220,11 @@ async function readOrganizationVariables(
   octokit: Octokit,
   org: string,
   declared: OrganizationActionsPolicy,
+  failed: Failed | undefined,
 ): Promise<ExistingOrganizationVariable[] | typeof UNREADABLE> {
-  const listed = await readVariables(octokit, VARIABLES_PATH, { org });
+  const listed = await readVariables(octokit, VARIABLES_PATH, { org }, (error) =>
+    failed?.(`${KEY}variables.`, error),
+  );
   if (listed === UNREADABLE) return UNREADABLE;
   const variables = listed as ExistingOrganizationVariable[];
   for (const variable of variables) {
@@ -197,10 +232,12 @@ async function readOrganizationVariables(
     const wanted = name ? declared.variables?.[name] : undefined;
     if (typeof wanted !== 'object' || !wanted?.repositories) continue;
     if (variable.visibility !== 'selected') continue;
-    variable.repositories = await readRepositories(octokit, VARIABLE_REPOSITORIES_PATH, {
-      org,
-      name: variable.name,
-    });
+    variable.repositories = await readRepositories(
+      octokit,
+      VARIABLE_REPOSITORIES_PATH,
+      { org, name: variable.name },
+      (error) => failed?.(`${KEY}variables.${name}.repositories`, error),
+    );
   }
   return variables;
 }
@@ -246,11 +283,17 @@ async function lookUpRepositories(
         });
         found[nameKey(name)] = { id: (data as { id: number }).id };
       } catch (error) {
+        if (errorStatus(error) === 404) {
+          found[nameKey(name)] = {
+            problem: `there is no repository "${external(name)}" in ${external(org)}`,
+            code: 'reference.not-found',
+          };
+          return;
+        }
+        const { code, reason } = readFailure(error);
         found[nameKey(name)] = {
-          problem:
-            errorStatus(error) === 404
-              ? `there is no repository "${external(name)}" in ${external(org)}`
-              : `could not read repository "${external(name)}"`,
+          problem: `could not read repository "${external(name)}": ${reason}`,
+          code,
         };
       }
     }),

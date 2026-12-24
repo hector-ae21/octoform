@@ -3,7 +3,7 @@
 import { UNREADABLE } from '../../config/sentinels.js';
 import { drafted } from '../drafts.js';
 import { attempt } from '../outcomes.js';
-import { namesToResolve, restoreContext } from '../rules/identity.js';
+import { identityKey, namesToResolve, restoreContext } from '../rules/identity.js';
 import { resolveIdentities } from '../rules/resolve.js';
 import { rulesetBody } from '../rules/rulesets.js';
 import { repositoryConditions } from './model.js';
@@ -53,19 +53,31 @@ export const organizationRulesets: ResourceAdapter<
 
   observe: {
     parts: ['rulesets', 'resolved'],
-    async read({ octokit, owner }, declared) {
-      const found = await readOrganizationRulesets(octokit, owner);
+    async read({ octokit, owner, failed }, declared) {
+      const found = await readOrganizationRulesets(octokit, owner, (error) =>
+        failed?.('organization.rulesets.', error),
+      );
       /**
        * The names a ruleset has to send as numbers are looked up once for the
        * whole organization, so a team named by three rulesets costs one request
        * and a name nobody can find becomes a blocked line rather than an
        * exception raised part way through applying.
        */
+      const unresolved = new Map<string, unknown>();
       const resolved = await resolveIdentities(
         octokit,
         owner,
         namesToResolve({ rulesets: declared }, ''),
+        (error, resolvable) => unresolved.set(identityKey(resolvable), error),
       );
+      for (const ruleset of declared) {
+        for (const resolvable of namesToResolve({ rulesets: [ruleset] }, '')) {
+          const key = identityKey(resolvable);
+          if (unresolved.has(key)) {
+            failed?.(`organization.rulesets.${ruleset.name}`, unresolved.get(key));
+          }
+        }
+      }
       return { rulesets: found ?? UNREADABLE, resolved };
     },
   },

@@ -3,7 +3,7 @@
 import type { Octokit } from '@octokit/rest';
 import { nameKey } from '../core/names.js';
 import { errorStatus } from '../transports/errors.js';
-import type { RunningAccount } from '../types/index.js';
+import type { OnReadError, RunningAccount } from '../types/index.js';
 
 /**
  * The account a run is authenticated as. Its role in an organization and its
@@ -17,14 +17,16 @@ export function runningAccount(
   login: () => Promise<string | undefined>,
 ): RunningAccount {
   const asked = new Map<string, Promise<boolean | undefined>>();
+  const failures = new Map<string, unknown>();
   let resolved: Promise<string | undefined> | undefined;
   const who = (): Promise<string | undefined> => (resolved ??= login());
 
   /** A membership GitHub answers about, or nothing when it cannot be read. */
-  const membership = (
+  const membership = async (
     route: string,
     params: Record<string, string>,
     holds: (data: { role?: string; state?: string }) => boolean,
+    onError?: OnReadError,
   ): Promise<boolean | undefined> => {
     const key = nameKey([route, ...Object.values(params)].join(' '));
     let answer = asked.get(key);
@@ -36,27 +38,33 @@ export function runningAccount(
           const { data } = await octokit.request(route, { ...params, username });
           return holds(data as { role?: string; state?: string });
         } catch (error) {
-          return errorStatus(error) === 404 ? false : undefined;
+          if (errorStatus(error) === 404) return false;
+          failures.set(key, error);
+          return undefined;
         }
       })();
       asked.set(key, answer);
     }
-    return answer;
+    const held = await answer;
+    if (failures.has(key)) onError?.(failures.get(key));
+    return held;
   };
 
   return {
     login: who,
-    isOwner: (org) =>
+    isOwner: (org, onError) =>
       membership(
         'GET /orgs/{org}/memberships/{username}',
         { org },
         ({ role, state }) => role === 'admin' && state === 'active',
+        onError,
       ),
-    isMember: (org, slug) =>
+    isMember: (org, slug, onError) =>
       membership(
         'GET /orgs/{org}/teams/{team_slug}/memberships/{username}',
         { org, team_slug: slug },
         ({ state }) => state === 'active',
+        onError,
       ),
   };
 }

@@ -5,6 +5,7 @@ import { UNREADABLE } from '../../config/sentinels.js';
 import { describePropertyValue, isCleared, samePropertyValue } from './comparison.js';
 import { readRepositoryProperties } from './read.js';
 import { applyPropertyValues } from './values.js';
+import { blockedBy } from '../diagnostics.js';
 import type {
   ChangeProposal,
   PlanOptions,
@@ -46,8 +47,10 @@ function planProperties(
         key,
         from: null,
         to: describePropertyValue(wanted),
-        blocked:
+        ...blockedBy(
+          'unsupported.owner-kind',
           'custom properties are defined by an organization, and a personal account has none to set',
+        ),
       });
       continue;
     }
@@ -57,7 +60,7 @@ function planProperties(
         key,
         from: UNREADABLE,
         to: describePropertyValue(wanted),
-        blocked: 'could not read the current custom property values',
+        ...blockedBy('read.incomplete', 'could not read the current custom property values'),
       });
       continue;
     }
@@ -92,8 +95,10 @@ export const properties: ResourceAdapter<'repository', Declared, Observed, Paylo
 
   observe: {
     parts: ['propertyValues'],
-    async read({ octokit, owner, repo }) {
-      const values = await readRepositoryProperties(octokit, owner, repo.name);
+    async read({ octokit, owner, repo, failed }) {
+      const values = await readRepositoryProperties(octokit, owner, repo.name, (error) =>
+        failed?.('properties.', error),
+      );
       return { propertyValues: values ?? UNREADABLE };
     },
   },

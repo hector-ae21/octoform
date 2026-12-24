@@ -3,7 +3,7 @@
 import type { Octokit } from '@octokit/rest';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { ORGANIZATION_FIELDS } from './fields.js';
-import type { SettingValue } from '../../types/index.js';
+import type { OnReadError, SettingValue } from '../../types/index.js';
 
 /**
  * The organization's own settings, keyed the way a change names them.
@@ -16,12 +16,14 @@ import type { SettingValue } from '../../types/index.js';
 export async function getOrganizationDetail(
   octokit: Octokit,
   owner: string,
+  onError?: OnReadError,
 ): Promise<Record<string, SettingValue> | undefined> {
   let data: Record<string, unknown>;
   try {
     const response = await octokit.request('GET /orgs/{org}', { org: owner });
     data = response.data as unknown as Record<string, unknown>;
-  } catch {
+  } catch (error) {
+    onError?.(error);
     return undefined;
   }
 

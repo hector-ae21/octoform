@@ -57,6 +57,7 @@ const widgets: ResourceAdapter<'repository', string[], { widgets: string[] }, { 
         from: UNREADABLE,
         to: name,
         blocked: 'could not read the widgets',
+        blockedCode: 'read.incomplete' as const,
       }));
     }
     return declared

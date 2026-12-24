@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { attempt } from '../outcomes.js';
 import { probe } from '../reads.js';
+import { blockedBy } from '../diagnostics.js';
 import type { ChangeProposal, FilePolicy, ResourceAdapter, SeedFile } from '../../types/index.js';
 
 interface Observed {
@@ -63,7 +64,7 @@ export const files: ResourceAdapter<'repository', FilePolicy[], Observed, Payloa
 
   observe: {
     parts: ['files', 'seedFiles'],
-    async read({ octokit, owner, repo }, declared) {
+    async read({ octokit, owner, repo, failed }, declared) {
       const entries = await Promise.all(
         declared.map(async (file) => {
           /**
@@ -77,6 +78,7 @@ export const files: ResourceAdapter<'repository', FilePolicy[], Observed, Payloa
             owner,
             repo.name,
             { path: file.path, ...(file.branch === undefined ? {} : { ref: file.branch }) },
+            (error) => failed?.('files.', error),
           );
           return [file.path, exists] as const;
         }),
@@ -107,7 +109,7 @@ export const files: ResourceAdapter<'repository', FilePolicy[], Observed, Payloa
           key,
           from: UNREADABLE,
           to: declared.from,
-          blocked: 'could not check whether the file is already there',
+          ...blockedBy('read.incomplete', 'could not check whether the file is already there'),
         });
         continue;
       }
@@ -119,7 +121,7 @@ export const files: ResourceAdapter<'repository', FilePolicy[], Observed, Payloa
           key,
           from: null,
           to: `seed from ${declared.from}`,
-          blocked: `cannot read local file ${declared.from}`,
+          ...blockedBy('reference.not-found', `cannot read local file ${declared.from}`),
         });
         continue;
       }

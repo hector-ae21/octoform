@@ -230,6 +230,7 @@ test('a setting the observation never returned blocks instead of being invented'
       from: undefined,
       to: true,
       blocked: 'not a setting octoform knows about',
+      blockedCode: 'unsupported.setting',
     },
   ]);
 });

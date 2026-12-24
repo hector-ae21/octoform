@@ -21,7 +21,8 @@
               "prerequisites": [],
               "from": null,
               "to": "Unknown",
-              "blocked": "no organization role called \"Unknown\", and there is no endpoint that creates one, so this is a name rather than a definition"
+              "blocked": "no organization role called \"Unknown\", and there is no endpoint that creates one, so this is a name rather than a definition",
+              "blockedCode": "reference.not-found"
             }
           ],
           "errors": [],

@@ -1,5 +1,6 @@
 /** One branch governed by classic protection and by a ruleset at once. */
 
+import { blockedBy } from '../diagnostics.js';
 import { coversBranch, targetOf } from '../rules/rulesets.js';
 import type { BranchProtectionPolicy, ChangeProposal, RulesetPolicy } from '../../types/index.js';
 
@@ -47,8 +48,13 @@ export function refuseOverlappingProtection(
 function block(changes: ChangeProposal[], key: string, reason: string): void {
   const planned = changes.find((change) => change.key === key);
   if (planned) {
-    planned.blocked = reason;
+    Object.assign(planned, blockedBy('declaration.invalid', reason));
     return;
   }
-  changes.push({ key, from: null, to: 'left as it is', blocked: reason });
+  changes.push({
+    key,
+    from: null,
+    to: 'left as it is',
+    ...blockedBy('declaration.invalid', reason),
+  });
 }

@@ -3,9 +3,11 @@
 import { isManaged } from '../../config/resolve.js';
 import { entryNamed, findName, includesName, uniqueNames } from '../../core/names.js';
 import { holderProblems, roleReach } from './model.js';
+import { allOf, blockedBy, blockedIf } from '../diagnostics.js';
 import { deletedTeams } from '../teams/model.js';
 import type { Draft } from '../drafts.js';
 import type {
+  Blocked,
   ExistingRole,
   ExistingTeam,
   OrganizationPolicy,
@@ -52,15 +54,24 @@ function revocationProblem(
   actor: string | undefined,
   team: string | undefined,
   gone: readonly string[],
-): string | undefined {
+): Blocked | undefined {
   if (actor === undefined) {
-    return 'the account this run is authenticated as is unknown, so an authoritative role is not revoked from anybody';
+    return blockedBy(
+      'guard.actor-unknown',
+      'the account this run is authenticated as is unknown, so an authoritative role is not revoked from anybody',
+    );
   }
   const reach = team === undefined ? undefined : roleReach(role, actor, [team], gone);
   if (reach === undefined) return undefined;
   return reach === 'needed'
-    ? 'the account this run is authenticated as holds the role only through teams, this one among them, and nothing that stays gives it, so it may be the permission it needs to grant it back'
-    : 'could not read whether the account this run is authenticated as depends on this team for the role, so it is not revoked';
+    ? blockedBy(
+        'guard.lockout',
+        'the account this run is authenticated as holds the role only through teams, this one among them, and nothing that stays gives it, so it may be the permission it needs to grant it back',
+      )
+    : blockedBy(
+        'read.incomplete',
+        'could not read whether the account this run is authenticated as depends on this team for the role, so it is not revoked',
+      );
 }
 
 /**
@@ -94,40 +105,48 @@ export function planRoles(
       ...uniqueNames(wanted.teams ?? []).map((slug): ['teams', string] => ['teams', slug]),
     ];
 
-    const refuse = (reason: string): void => {
+    const refuse = (refused: Blocked): void => {
       if (named.length === 0 && wanted.authoritative) {
-        draft(`organization.roles.${role}`, null, 'nobody', { risk: 'sensitive', blocked: reason });
+        draft(`organization.roles.${role}`, null, 'nobody', { risk: 'sensitive', ...refused });
       }
       for (const [kind, name] of named) {
-        draft(key(kind, name), null, role, { risk: 'sensitive', blocked: reason });
+        draft(key(kind, name), null, role, { risk: 'sensitive', ...refused });
       }
     };
 
     if (ownerKind === 'user') {
-      refuse(`"${owner}" is a personal account, which has no organization roles`);
+      refuse(
+        blockedBy(
+          'unsupported.owner-kind',
+          `"${owner}" is a personal account, which has no organization roles`,
+        ),
+      );
       continue;
     }
 
     const current = entryNamed(observed?.roles, role)?.[1];
-    const problems = holderProblems(wanted, actor, current?.users);
-    if (problems.length > 0) {
-      refuse(problems.join('; '));
+    const problems = allOf(holderProblems(wanted, actor, current?.users));
+    if (problems) {
+      refuse(problems);
       continue;
     }
 
     if (observed?.roles === undefined) {
-      refuse('could not read the organization roles');
+      refuse(blockedBy('read.incomplete', 'could not read the organization roles'));
       continue;
     }
 
     if (current === undefined) {
       refuse(
-        `no organization role called "${role}", and there is no endpoint that creates one, so this is a name rather than a definition`,
+        blockedBy(
+          'reference.not-found',
+          `no organization role called "${role}", and there is no endpoint that creates one, so this is a name rather than a definition`,
+        ),
       );
       continue;
     }
     if (current.users === undefined || current.teams === undefined) {
-      refuse(`could not read who holds "${role}"`);
+      refuse(blockedBy('read.incomplete', `could not read who holds "${role}"`));
       continue;
     }
 
@@ -166,7 +185,7 @@ export function planRoles(
           operation: 'detach',
           risk: 'sensitive',
           payload: { role: current.id, kind, name, remove: true },
-          ...(blocked === undefined ? {} : { blocked }),
+          ...blockedIf(blocked),
         });
       }
     }

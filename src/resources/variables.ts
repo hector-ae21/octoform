@@ -4,11 +4,13 @@ import type { Octokit } from '@octokit/rest';
 import { UNREADABLE } from '../config/sentinels.js';
 import { sameName } from '../core/names.js';
 import { paginateAll } from '../transports/rest.js';
+import { blockedBy } from './diagnostics.js';
 import type { Draft } from './drafts.js';
 import type {
   Change,
   ExistingVariable,
   Managed,
+  OnReadError,
   VariableDeclaration,
   VariableSetting,
 } from '../types/index.js';
@@ -23,6 +25,7 @@ export async function readVariables(
   octokit: Octokit,
   route: string,
   params: Record<string, string>,
+  onError?: OnReadError,
 ): Promise<ExistingVariable[] | typeof UNREADABLE> {
   try {
     const listed = (await paginateAll(octokit, `GET ${route}`, {
@@ -34,7 +37,8 @@ export async function readVariables(
       value,
       ...(visibility === undefined ? {} : { visibility }),
     }));
-  } catch {
+  } catch (error) {
+    onError?.(error);
     return UNREADABLE;
   }
 }
@@ -65,7 +69,7 @@ export function planVariables<Payload>(
 
     if (observed === undefined || observed === UNREADABLE) {
       draft(key, UNREADABLE, to, {
-        blocked: 'could not read the existing variables',
+        ...blockedBy('read.incomplete', 'could not read the existing variables'),
         operation: 'update',
       });
       continue;

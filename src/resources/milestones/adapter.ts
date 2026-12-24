@@ -4,6 +4,7 @@ import { UNREADABLE } from '../../config/sentinels.js';
 import { matchByName } from '../../core/collections.js';
 import { attempt } from '../outcomes.js';
 import { describeMilestone, milestoneBody, readMilestone, sameMilestone } from './model.js';
+import { blockedBy, warnedBy } from '../diagnostics.js';
 import type {
   ChangeProposal,
   ExistingMilestone,
@@ -41,7 +42,7 @@ export const milestones: ResourceAdapter<'repository', MilestonePolicy[], Observ
 
   observe: {
     parts: ['milestones'],
-    async read({ octokit, owner, repo }) {
+    async read({ octokit, owner, repo, failed }) {
       try {
         const pages = await octokit.paginate('GET /repos/{owner}/{repo}/milestones', {
           owner,
@@ -55,7 +56,8 @@ export const milestones: ResourceAdapter<'repository', MilestonePolicy[], Observ
           if (milestone) found[milestone.title] = milestone;
         }
         return { milestones: found };
-      } catch {
+      } catch (error) {
+        failed?.('milestones.', error);
         return { milestones: UNREADABLE };
       }
     },
@@ -73,7 +75,7 @@ export const milestones: ResourceAdapter<'repository', MilestonePolicy[], Observ
           key,
           from: UNREADABLE,
           to: describeMilestone(wanted),
-          blocked: 'could not read the existing milestones',
+          ...blockedBy('read.incomplete', 'could not read the existing milestones'),
         });
         continue;
       }
@@ -91,8 +93,10 @@ export const milestones: ResourceAdapter<'repository', MilestonePolicy[], Observ
           from: describeMilestone(found.entry),
           to: null,
           payload: { milestone: wanted, number: found.entry.number },
-          warning:
+          ...warnedBy(
+            'removal.contents',
             'deleting a milestone detaches it from every issue in it; closing it instead retires it and keeps the record',
+          ),
           operation: 'delete',
           risk: 'destructive',
         });

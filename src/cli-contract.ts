@@ -55,6 +55,50 @@ export const ERROR_CODES = {
   'audit.too-many-topics': 'A repository has more topics than the limit.',
 } as const;
 
+/**
+ * Every code a blocked change can carry, with its meaning. A code is never
+ * reused with another meaning.
+ */
+export const BLOCKED_CODES = {
+  'read.forbidden': 'GitHub refused to let the token read what the change needs.',
+  'read.not-found': 'GitHub answered that what had to be read does not exist, or is not visible.',
+  'read.rate-limited': 'A GitHub rate limit stopped the read the change needs.',
+  'read.failed': 'The read failed: GitHub answered with an error or could not be reached.',
+  'read.incomplete': 'GitHub answered without something the change needs, and reported no error.',
+  'unsupported.owner-kind': 'A personal account does not have what the change needs.',
+  'unsupported.plan': 'The plan of the account does not offer it on this repository.',
+  'unsupported.visibility': 'GitHub does not offer it at the visibility of the repository.',
+  'unsupported.setting': 'octoform does not know the setting.',
+  'unsupported.value': 'The value is beyond what GitHub accepts here.',
+  'unsupported.enforced': 'An organization or enterprise fixes it, so it cannot be changed here.',
+  'declaration.missing': 'The configuration has to declare something else alongside it.',
+  'declaration.invalid': 'What the configuration declares contradicts itself or cannot be kept.',
+  'guard.lockout': 'It could take access away from the account the run is authenticated as.',
+  'guard.actor-unknown': 'The account the run is authenticated as is unknown.',
+  'reference.not-found': 'A declared name matches nothing that exists or can be seen.',
+  'dependency.blocked': 'It waits for a change that is blocked.',
+  'dependency.failed': 'A change it depends on was not applied.',
+  'conflict.current-name': 'The current name is not one the configuration renames from.',
+  'conflict.state': 'What GitHub holds makes the change impossible as it stands.',
+} as const;
+
+/**
+ * Every code a warning on a change can carry, with its meaning. A code is never
+ * reused with another meaning.
+ */
+export const WARNING_CODES = {
+  'read.forbidden': 'GitHub refused to let the token check what the change affects.',
+  'read.not-found': 'What had to be checked does not exist, or is not visible.',
+  'read.rate-limited': 'A GitHub rate limit stopped the check of what the change affects.',
+  'read.failed': 'The check of what the change affects failed.',
+  'read.incomplete': 'What the change affects could not be fully checked.',
+  'removal.contents': 'Something else is deleted or detached along with it.',
+  'rename.configuration': 'The configuration names the old name and has to be edited.',
+  'rename.preserved': 'The rename keeps what the old name is attached to.',
+  'workflow.affected': 'Workflows of the repository stop working as they did.',
+  'change.irreversible': 'Changing the configuration back does not undo it.',
+} as const;
+
 /** Canonical metadata used by help output and generated CLI reference data. */
 export const CLI_CONTRACT: CliContract = {
   schemaVersion: 1,

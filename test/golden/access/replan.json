@@ -18,6 +18,7 @@
               "from": "admin",
               "to": "read",
               "blocked": "this is the account octoform is authenticated as, and removing or lowering its own admin access would lock the run out of the repository",
+              "blockedCode": "guard.lockout",
               "id": "acme/alpha#access.users.admin",
               "owner": "acme",
               "operation": "attach",

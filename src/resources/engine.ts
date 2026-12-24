@@ -13,6 +13,7 @@ import {
 import { groupByRepo } from '../report/format.js';
 import { claims } from './registry.js';
 import { describeError, oneOutcomeEach } from './outcomes.js';
+import { blockedBy, readFailure } from './diagnostics.js';
 import type {
   AppliedChange,
   ApplyRun,
@@ -21,6 +22,8 @@ import type {
   ChangeProposal,
   DependencyRule,
   PlanSubject,
+  ReadFailure,
+  ReadFailures,
   RegisteredAdapter,
   ResourceRegistry,
   ResourceScope,
@@ -31,7 +34,8 @@ import type {
  * Read what the policy declares, one family at a time in registry order.
  *
  * A family the policy is silent about is not asked, and a part that could not
- * be read is absent from the result.
+ * be read is absent from the result, with why in `readFailures` when a request
+ * said so.
  *
  * @returns The parts read, or nothing when nobody was asked.
  */
@@ -42,14 +46,56 @@ export async function observeResources<S extends ResourceScope>(
   context: ResourceScopes[S]['read'],
 ): Promise<Record<string, unknown> | undefined> {
   const parts: Record<string, unknown> = {};
+  const failures: ReadFailures = {};
+  /** The first failure of a claim stands. */
+  const failed = (claim: string, failure: unknown): void => {
+    failures[claim] ??= isReadFailure(failure) ? failure : readFailure(failure);
+  };
   let asked = false;
   for (const adapter of registry.scopes[scope]) {
-    const read = await adapter.prepare(policy)?.observe({ ...context, earlier: parts });
+    const read = await adapter.prepare(policy)?.observe({ ...context, earlier: parts, failed });
     if (read === undefined) continue;
     Object.assign(parts, read);
     asked = true;
   }
+  if (Object.keys(failures).length > 0) parts.readFailures = failures;
   return asked ? parts : undefined;
+}
+
+function isReadFailure(value: unknown): value is ReadFailure {
+  const { code, reason } = (value ?? {}) as { code?: unknown; reason?: unknown };
+  return typeof reason === 'string' && typeof code === 'string' && code.startsWith('read.');
+}
+
+/**
+ * The proposal with why the read it needed failed: the text ends with the
+ * reason and the code says what kind of failure it was. Only a `read.incomplete`
+ * one is completed, and the most specific claim of its key answers.
+ */
+function explained(proposal: ChangeProposal, failures: ReadFailures): ChangeProposal {
+  const [claim] = Object.keys(failures)
+    .filter((candidate) => claims([candidate], proposal.key))
+    .sort((a, b) => b.length - a.length);
+  const failure = claim === undefined ? undefined : failures[claim];
+  if (failure === undefined) return proposal;
+  const { code, reason } = failure;
+  return {
+    ...proposal,
+    ...(proposal.blockedCode === 'read.incomplete'
+      ? { blocked: `${proposal.blocked}: ${reason}`, blockedCode: code }
+      : {}),
+    ...(proposal.warningCode === 'read.incomplete'
+      ? { warning: `${proposal.warning}: ${reason}`, warningCode: code }
+      : {}),
+  } as ChangeProposal;
+}
+
+/** What the reads of one target failed with, its own settings last. */
+function failuresOf(...holders: unknown[]): ReadFailures {
+  return Object.assign(
+    {},
+    ...holders.map((holder) => (holder as { readFailures?: ReadFailures }).readFailures),
+  ) as ReadFailures;
 }
 
 /**
@@ -64,6 +110,7 @@ export function planResources<S extends ResourceScope>(
   subject: PlanSubject<S>,
 ): Change[] {
   const { owner, repo } = subject;
+  const failures = failuresOf(subject.held, subject.target);
   const proposals = registry.scopes[scope].flatMap(
     (adapter): Array<ChangeProposal & { repo?: string }> => {
       const prepared = adapter.prepare(subject.policy);
@@ -73,9 +120,9 @@ export function planResources<S extends ResourceScope>(
       if (foreign !== undefined) {
         throw new Error(`"${adapter.id}" planned "${foreign.key}", which is not one of its keys`);
       }
-      return proposed.map((proposal) => ({
+      return proposed.map((proposal): ChangeProposal & { repo?: string } => ({
         ...(repo === undefined ? {} : { repo }),
-        ...proposal,
+        ...explained(proposal, failures),
       }));
     },
   );
@@ -136,7 +183,10 @@ function refusedWith(change: Change, waited: readonly Change[]): Change {
     (other) => other.blocked !== undefined && other.operation === 'create',
   );
   if (refused === undefined) return change;
-  return { ...change, blocked: `it waits for ${refused.key}, which is blocked` };
+  return {
+    ...change,
+    ...blockedBy('dependency.blocked', `it waits for ${refused.key}, which is blocked`),
+  };
 }
 
 /** {@link refusedWith} over the changes of one organization, each after what it waits for. */
@@ -185,7 +235,7 @@ export async function applyResources<S extends ResourceScope>(
   const stopped = (change: Change): boolean => {
     const reason = blockedByPrerequisite(change, failed, rules);
     if (reason === undefined) return false;
-    record({ ...change, outcome: 'blocked', error: reason });
+    record({ ...change, outcome: 'blocked', error: reason, blockedCode: 'dependency.failed' });
     return true;
   };
   const run: ApplyRun = {
@@ -399,7 +449,14 @@ export async function applyOwner(
   const stopped: AppliedChange[] = [];
   const ready = shared.filter((change) => {
     const reason = blockedByPrerequisite(change, failed, registry.requires);
-    if (reason !== undefined) stopped.push({ ...change, outcome: 'blocked', error: reason });
+    if (reason !== undefined) {
+      stopped.push({
+        ...change,
+        outcome: 'blocked',
+        error: reason,
+        blockedCode: 'dependency.failed',
+      });
+    }
     return reason === undefined;
   });
   const sharedResults = await applyAcrossRepositories(registry, context, ready);

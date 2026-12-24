@@ -28,6 +28,7 @@
               "from": "old-name",
               "to": "new-name",
               "warning": "repositories are declared under repos.<name>, so the entry for \"old-name\" will stop matching once this is applied",
+              "warningCode": "rename.configuration",
               "id": "acme/old-name#repo.name",
               "owner": "acme",
               "operation": "update",
@@ -40,6 +41,7 @@
               "from": "master",
               "to": "main",
               "warning": ".github/workflows/ci.yml name \"master\" and will stop triggering until updated",
+              "warningCode": "workflow.affected",
               "payload": {
                 "from": "master",
                 "to": "main"
@@ -75,6 +77,7 @@
               "from": "legacy",
               "to": "main",
               "blocked": "current default branch \"legacy\" is not in rename_from (trunk)",
+              "blockedCode": "conflict.current-name",
               "id": "acme/steady#default_branch.name",
               "owner": "acme",
               "operation": "update",
@@ -87,6 +90,7 @@
               "from": "unnamed",
               "to": "other",
               "blocked": "a repository rename must declare repo.rename_from, so that a shared policy layer cannot rename every repository it covers",
+              "blockedCode": "declaration.missing",
               "id": "acme/unnamed#repo.name",
               "owner": "acme",
               "operation": "update",

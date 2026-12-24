@@ -46,11 +46,11 @@ export async function applyPropertyValues(
   octokit: Octokit,
   owner: string,
   planned: Change[],
-): Promise<AppliedChange[]> {
+): Promise<Array<AppliedChange & { outcome: 'applied' | 'failed' }>> {
   const changes = planned.filter((change) => change.key.startsWith('properties.'));
   if (changes.length === 0) return [];
 
-  const results: AppliedChange[] = [];
+  const results: Array<AppliedChange & { outcome: 'applied' | 'failed' }> = [];
   for (const batch of batchPropertyValues(changes)) {
     const single = batch.repositories.length === 1 ? batch.repositories[0] : undefined;
     try {

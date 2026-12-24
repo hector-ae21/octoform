@@ -32,13 +32,14 @@ export const settings: ResourceAdapter<'repository', Declared, Observed, Setting
 
   observe: {
     parts: ['workflowsUploadingCodeScanning'],
-    async read({ octokit, owner, repo }, declared) {
+    async read({ octokit, owner, repo, failed }, declared) {
       if (declared.security?.code_scanning_default_setup !== true) return undefined;
       const uploading = await workflowsMatching(
         octokit,
         owner,
         repo.name,
         /github\/codeql-action\/(analyze|upload-sarif)/,
+        (error) => failed?.('security.code_scanning_default_setup', error),
       );
       return { workflowsUploadingCodeScanning: uploading ?? UNREADABLE };
     },

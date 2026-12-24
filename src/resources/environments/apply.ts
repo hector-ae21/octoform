@@ -63,7 +63,12 @@ export async function applyEnvironments(
     });
     outcomes.push(
       unavailable
-        ? { id: change.id, outcome: 'blocked', error: describeError(unavailable) }
+        ? {
+            id: change.id,
+            outcome: 'blocked',
+            error: describeError(unavailable),
+            blockedCode: 'reference.not-found',
+          }
         : outcome,
     );
   }
