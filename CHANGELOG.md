@@ -68,6 +68,9 @@ owner. To let it through, add `--allow-destructive`:
   its restrictions, files, `ensure_branches`, team members and role holders.
   Some of these files loaded before and planned the same change twice, or a
   change that never went away. Two layers naming the same entry remain valid.
+- A plan lists the changes of a repository in the order they are applied:
+  environments, access, labels, milestones and properties now come before
+  branch protection and rulesets. The changes themselves are the same.
 - The GitHub API register tells planned work from work nobody promised. An
   operation is `planned` only with a release still to come, `not-planned` with
   no target and a reason otherwise, or `excluded`. It used to report reads,

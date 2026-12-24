@@ -14,8 +14,16 @@ const PURE_PLANNING_DIRECTORIES = [
   'src/core',
   'src/config',
   'src/resources',
+  'src/resources/access',
+  'src/resources/default-branch',
+  'src/resources/ensure-branches',
+  'src/resources/environments',
+  'src/resources/files',
   'src/resources/labels',
   'src/resources/milestones',
+  'src/resources/properties',
+  'src/resources/protection',
+  'src/resources/settings',
 ];
 const FORBIDDEN_IMPORT = /from\s+['"](\.\.\/)*github\/client(\.js)?['"]/;
 

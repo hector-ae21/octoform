@@ -35,6 +35,8 @@ An adapter states:
 | `observe` | What GitHub holds now, asking only when something is declared |
 | `plan` | Which changes close the difference. Pure: no request, no clock |
 | `apply` | How its changes are sent, with one outcome for each |
+| `sequence` | Optional. The order it writes its changes in, when the plan's is not it |
+| `applyAcrossRepositories` | Optional. How changes of several repositories share a request |
 | `after` | Which families have to finish first |
 | `requires` | Which of its changes cannot be attempted when another one failed |
 
@@ -55,6 +57,14 @@ far as `after` requires, so the same plan always sends the same requests in the
 same order. A cycle or an unknown name in `after` is refused when the registry
 is built.
 
+There is one order, and it is the write order: a plan lists the changes in the
+order they will be applied.
+
+A family may have an owner-wide step, for changes of several repositories that
+can share a request. It runs before any repository and takes only changes that
+wait for nothing in their repository and that nothing there waits for. The
+engine guarantees one outcome for each, as everywhere else.
+
 Types that the library already exports, `RepoDetail`, `OrganizationState` and
 `Change` among them, stay as they are. What an adapter observes is its part of
 those objects.
@@ -65,14 +75,17 @@ those objects.
   tests proves it, and fails if anything else has to change.
 - One conformance suite runs against every registered adapter, so a new one
   cannot be merged without it.
-- The migration changes no behavior. The recorded plans and requests in
-  `test/golden` stay the same, byte for byte, and a family moves without any
-  other change to it.
+- The migration changes no behavior, with one exception: the order a plan lists
+  changes in follows the write order. Otherwise the recorded plans and requests
+  in `test/golden` stay the same, and a family moves without any other change
+  to it.
 - Redaction is not part of the contract yet. No family carries a secret today;
   it is added before the first one that does.
 - Some families share one request: most repository settings travel in a single
   `PATCH`. They are one adapter that owns several groups of keys, because
   splitting them would cost requests and lose the shared outcome.
+- Classic branch protection and repository rulesets are one adapter, since one
+  branch must not be governed by both and the refusal reads both.
 
 ## Alternatives considered
 

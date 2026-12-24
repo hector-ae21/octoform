@@ -183,45 +183,6 @@ export function definitionProblems(declared: PropertyDefinition): string[] {
   return problems;
 }
 
-/**
- * Split repository changes into the property values that can travel together
- * and everything that has to stay in its repository's own sequence.
- *
- * A value change joins the shared request only when nothing in its repository
- * waits for it and it waits for nothing. That sounds like a technicality and
- * is the whole safety argument: the dependency graph makes a repository being
- * unarchived a prerequisite of everything else it plans, and makes archiving
- * wait for all of them. A value lifted out of that sequence would be sent to a
- * repository that is still archived, or would let a repository be archived
- * over a value that failed.
- *
- * @param planned - Every change that belongs to a repository.
- */
-export function separateValues(planned: Change[]): { shared: Change[]; sequential: Change[] } {
-  const shared: Change[] = [];
-  const sequential: Change[] = [];
-
-  const byRepository = new Map<string, Change[]>();
-  for (const change of planned) {
-    const list = byRepository.get(change.repo ?? '') ?? [];
-    list.push(change);
-    byRepository.set(change.repo ?? '', list);
-  }
-
-  for (const group of byRepository.values()) {
-    const waitedFor = new Set(group.flatMap((change) => change.prerequisites));
-    for (const change of group) {
-      const free =
-        change.key.startsWith('properties.') &&
-        change.prerequisites.length === 0 &&
-        !waitedFor.has(change.id);
-      (free ? shared : sequential).push(change);
-    }
-  }
-
-  return { shared, sequential };
-}
-
 /** One organisation-wide write: the repositories it covers and why. */
 export interface ValueBatch {
   repositories: string[];

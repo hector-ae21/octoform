@@ -1,15 +1,29 @@
 /** Every resource family, in the order they are read, planned and applied. */
 
+import { access } from './access/adapter.js';
+import { defaultBranch } from './default-branch/adapter.js';
+import { ensureBranches } from './ensure-branches/adapter.js';
+import { environments } from './environments/adapter.js';
+import { files } from './files/adapter.js';
 import { labels } from './labels/adapter.js';
 import { milestones } from './milestones/adapter.js';
+import { properties } from './properties/adapter.js';
+import { protection } from './protection/adapter.js';
 import { createRegistry, registered } from './registry.js';
+import { settings } from './settings/adapter.js';
 
 export const RESOURCES = createRegistry({
   repository: [
-    { segment: 'earlier' },
+    registered(settings),
+    registered(defaultBranch),
+    registered(ensureBranches),
+    registered(access),
     registered(labels),
     registered(milestones),
-    { segment: 'later' },
+    registered(properties),
+    registered(environments),
+    registered(protection),
+    registered(files),
   ],
   organization: [],
 });

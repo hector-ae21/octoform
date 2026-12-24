@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  MUTATION_FIELDS,
   applyOrganizationChanges,
   applyPropertyValues,
   applyRepoChanges,
 } from '../src/github/apply.js';
-import { CHANGED_BY_MUTATION } from '../src/core/plan.js';
+import { CHANGED_BY_MUTATION } from '../src/resources/settings/keys.js';
+import { MUTATION_FIELDS } from '../src/resources/settings/apply.js';
 import type { Change } from '../src/types/index.js';
 
 /**

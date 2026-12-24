@@ -1,0 +1,60 @@
+/**
+ * The settings of a repository that its update endpoint takes, together with
+ * the ones GitHub serves from endpoints of their own.
+ */
+
+import { UNREADABLE } from '../../config/sentinels.js';
+import { workflowsMatching } from '../workflows.js';
+import { applySettings, writeOrder } from './apply.js';
+import { planRename, planScalars } from './plan.js';
+import type { SettingsPayload } from './apply.js';
+import type { ChangeProposal, PolicySet, ResourceAdapter, Risk } from '../../types/index.js';
+
+type Declared = Pick<PolicySet, 'features' | 'merge' | 'security' | 'repo'>;
+
+interface Observed {
+  workflowsUploadingCodeScanning?: string[];
+}
+
+const SENSITIVE = new Set(['repo.visibility', 'repo.archived', 'repo.name']);
+
+export const settings: ResourceAdapter<'repository', Declared, Observed, SettingsPayload> = {
+  id: 'settings',
+  scope: 'repository',
+  keys: ['features.', 'merge.', 'security.', 'repo.'],
+  after: [],
+  requires: [],
+
+  declared({ features, merge, security, repo }) {
+    if (!features && !merge && !security && !repo) return undefined;
+    return { features, merge, security, repo };
+  },
+
+  observe: {
+    parts: ['workflowsUploadingCodeScanning'],
+    async read({ octokit, owner, repo }, declared) {
+      if (declared.security?.code_scanning_default_setup !== true) return undefined;
+      const uploading = await workflowsMatching(
+        octokit,
+        owner,
+        repo.name,
+        /github\/codeql-action\/(analyze|upload-sarif)/,
+      );
+      return { workflowsUploadingCodeScanning: uploading ?? UNREADABLE };
+    },
+  },
+
+  plan({ declared, observed, target }) {
+    const workflows = observed.workflowsUploadingCodeScanning;
+    const changes: ChangeProposal[] = [];
+    planScalars(target, declared, workflows === UNREADABLE ? undefined : workflows, changes);
+    planRename(target, declared, changes);
+    return (changes as Array<ChangeProposal<SettingsPayload>>).map((change) => {
+      const risk: Risk = SENSITIVE.has(change.key) ? 'sensitive' : 'normal';
+      return { ...change, risk };
+    });
+  },
+
+  sequence: writeOrder,
+  apply: applySettings,
+};

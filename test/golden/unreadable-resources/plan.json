@@ -116,28 +116,6 @@
         },
         {
           "repo": "alpha",
-          "key": "branch_protection.other",
-          "to": "admins included",
-          "blocked": "could not read the current branch protection",
-          "id": "acme/alpha#branch_protection.other",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "rulesets.repo",
-          "to": "branch: main; no deletion",
-          "blocked": "could not read the existing rulesets",
-          "id": "acme/alpha#rulesets.repo",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
           "key": "access.users.dana",
           "to": "write",
           "blocked": "could not read who already has access",
@@ -197,6 +175,28 @@
           "to": "no required reviewers",
           "blocked": "could not read the existing environments",
           "id": "acme/alpha#environments.production",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "alpha",
+          "key": "branch_protection.other",
+          "to": "admins included",
+          "blocked": "could not read the current branch protection",
+          "id": "acme/alpha#branch_protection.other",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "alpha",
+          "key": "rulesets.repo",
+          "to": "branch: main; no deletion",
+          "blocked": "could not read the existing rulesets",
+          "id": "acme/alpha#rulesets.repo",
           "owner": "acme",
           "operation": "update",
           "risk": "sensitive",

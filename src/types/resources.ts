@@ -53,13 +53,18 @@ export type Observation<Observed> = {
 export interface ResourceObservation<S extends ResourceScope, Declared, Observed> {
   parts: ReadonlyArray<keyof Observed & string>;
   /** Called only when the policy declares something. */
-  read(context: ResourceScopes[S]['read'], declared: Declared): Promise<Observation<Observed>>;
+  read(
+    context: ResourceScopes[S]['read'],
+    declared: Declared,
+  ): Promise<Observation<Observed> | undefined>;
 }
 
 /** Everything a plan is computed from. */
 export interface ResourcePlanInput<S extends ResourceScope, Declared, Observed> {
   declared: Declared;
   observed: Observation<Observed>;
+  /** The account the changes belong to. */
+  owner: string;
   target: ResourceScopes[S]['target'];
   options: ResourceScopes[S]['options'];
 }
@@ -120,6 +125,18 @@ export interface ResourceAdapter<
     context: ResourceScopes[S]['write'],
     changes: ReadonlyArray<PlannedChange<Payload>>,
   ): Promise<ChangeOutcome[]>;
+  /** The order the family writes its changes in, when the plan's is not it. */
+  sequence?(changes: ReadonlyArray<PlannedChange<Payload>>): Array<PlannedChange<Payload>>;
+  /**
+   * Send the changes of several repositories of one owner where they can share
+   * a request, answering with one outcome for each. Runs before any repository
+   * is applied, and is handed only changes that wait for nothing in their
+   * repository and are waited for by nothing.
+   */
+  applyAcrossRepositories?(
+    context: ResourceScopes['organization']['write'],
+    changes: ReadonlyArray<PlannedChange<Payload>>,
+  ): Promise<ChangeOutcome[]>;
   /** Ids of the families that have to finish first. */
   after: readonly string[];
   /** Which of its changes cannot be attempted when another one failed. */
@@ -136,14 +153,23 @@ export interface RegisteredAdapter<S extends ResourceScope> {
   /** Nothing when the policy is silent. */
   prepare(policy: ResourceScopes[S]['policy']): PreparedResource<S> | undefined;
   apply(context: ResourceScopes[S]['write'], changes: readonly Change[]): Promise<ChangeOutcome[]>;
+  sequence?(changes: readonly Change[]): Change[];
+  applyAcrossRepositories?(
+    context: ResourceScopes['organization']['write'],
+    changes: readonly Change[],
+  ): Promise<ChangeOutcome[]>;
 }
 
 /** An adapter bound to what one policy declares for it. */
 export interface PreparedResource<S extends ResourceScope> {
-  /** The readable parts only: an unreadable one is absent. */
-  observe(context: ResourceScopes[S]['read']): Promise<Record<string, unknown>>;
+  /**
+   * The parts that were read: an unreadable one is absent. Nothing when the
+   * declaration left nothing to ask.
+   */
+  observe(context: ResourceScopes[S]['read']): Promise<Record<string, unknown> | undefined>;
   plan(
     held: object,
+    owner: string,
     target: ResourceScopes[S]['target'],
     options: ResourceScopes[S]['options'],
   ): ChangeProposal[];

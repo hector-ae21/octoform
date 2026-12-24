@@ -1,0 +1,113 @@
+/** The custom property values of a repository. */
+
+import { isManaged } from '../../config/resolve.js';
+import { UNREADABLE } from '../../config/sentinels.js';
+import { describePropertyValue, isCleared, samePropertyValue } from '../../core/collections.js';
+import { readRepositoryProperties } from './read.js';
+import { applyPropertyValues } from './values.js';
+import type {
+  ChangeProposal,
+  PlanOptions,
+  PolicySet,
+  PropertyValue,
+  ResourceAdapter,
+} from '../../types/index.js';
+
+type Declared = NonNullable<PolicySet['properties']>;
+
+interface Observed {
+  propertyValues: Record<string, string | string[]>;
+}
+
+interface Payload {
+  property: string;
+  value: PropertyValue | null;
+}
+
+/**
+ * Custom property values, which exist only on an organisation's repositories.
+ *
+ * A value that drives anything else — octoform's own repository types, an
+ * organisation ruleset that targets by property — changes what governs the
+ * repository, which is why these are not filed as plain metadata.
+ */
+function planProperties(
+  declared: NonNullable<PolicySet['properties']>,
+  existing: Record<string, string | string[]> | undefined,
+  options: PlanOptions,
+): Array<ChangeProposal<Payload>> {
+  const changes: Array<ChangeProposal<Payload>> = [];
+  for (const [name, wanted] of Object.entries(declared)) {
+    if (!isManaged(wanted)) continue;
+    const key = `properties.${name}`;
+
+    if (options.ownerKind === 'user') {
+      changes.push({
+        key,
+        from: null,
+        to: describePropertyValue(wanted),
+        blocked:
+          'custom properties are defined by an organisation, and a personal account has none to set',
+      });
+      continue;
+    }
+
+    if (existing === undefined) {
+      changes.push({
+        key,
+        from: UNREADABLE,
+        to: describePropertyValue(wanted),
+        blocked: 'could not read the current custom property values',
+      });
+      continue;
+    }
+
+    const current = existing[name];
+    if (samePropertyValue(current, wanted)) continue;
+
+    changes.push({
+      key,
+      from: describePropertyValue(current),
+      to: describePropertyValue(isCleared(wanted) ? undefined : wanted),
+      payload: { property: name, value: isCleared(wanted) ? null : wanted },
+    });
+  }
+  return changes;
+}
+
+export const properties: ResourceAdapter<'repository', Declared, Observed, Payload> = {
+  id: 'properties',
+  scope: 'repository',
+  keys: ['properties.'],
+  after: [],
+  requires: [],
+
+  declared: (policy) => policy.properties || undefined,
+
+  observe: {
+    parts: ['propertyValues'],
+    async read({ octokit, owner, repo }) {
+      const values = await readRepositoryProperties(octokit, owner, repo.name);
+      return { propertyValues: values ?? UNREADABLE };
+    },
+  },
+
+  plan({ declared, observed, options }) {
+    const existing = observed.propertyValues;
+    return planProperties(declared, existing === UNREADABLE ? undefined : existing, options).map(
+      (change) => ({ ...change, risk: 'sensitive' as const }),
+    );
+  },
+
+  apply({ octokit, owner, repo }, changes) {
+    return applyPropertyValues(
+      octokit,
+      owner,
+      changes.map((change) => ({ ...change, repo })),
+    );
+  },
+
+  applyAcrossRepositories({ octokit, owner }, changes) {
+    return applyPropertyValues(octokit, owner, [...changes]);
+  },
+};

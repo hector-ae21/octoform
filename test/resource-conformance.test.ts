@@ -4,12 +4,15 @@
  */
 
 import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, test } from 'node:test';
+import { UNREADABLE } from '../src/config/sentinels.js';
 import { toPlainChange } from '../src/config/plan-artifact.js';
 import { observeResources, planResources } from '../src/resources/engine.js';
 import { RESOURCES } from '../src/resources/index.js';
 import { claims, createRegistry, isAdapter } from '../src/resources/registry.js';
-import type { Change, PolicySet, RegisteredAdapter } from '../src/types/index.js';
+import type { Change, PolicySet, RegisteredAdapter, RepoDetail } from '../src/types/index.js';
 import { fixture } from './support/cli-harness.js';
 import type { FakeRepository } from './support/fake-github.js';
 import { OPTIONS, REPOSITORY, frozen, stubClient } from './support/resource-stubs.js';
@@ -19,9 +22,33 @@ interface Case {
   policy: PolicySet;
   /** What the repository holds before the policy is applied. */
   repository: Partial<FakeRepository>;
-  /** The same, as the listings the family asks for answer it. */
-  listings: Record<string, unknown[]>;
+  /** The same, as the reads the family makes answer it. */
+  listings: Record<string, unknown>;
+  /** What the repository is observed to be, where the family plans from that. */
+  target?: Partial<RepoDetail>;
+  /** How many requests the writes take, when it is not one for each change. */
+  requests?: number;
+  /**
+   * What an unreadable state looks like, for a family that plans from the
+   * observed repository instead of from parts of its own.
+   */
+  unreadableTarget?: Partial<RepoDetail>;
+  /** Local files the configuration copies from, by name. */
+  localFiles?: string[];
+  /** The family warns about what it could not read instead of blocking. */
+  warnsWhenUnreadable?: boolean;
 }
+
+const SETTINGS = {
+  'features.issues': false,
+  'features.wiki': true,
+  'repo.description': null,
+  'repo.topics': [],
+  'security.vulnerability_alerts': false,
+};
+
+const collaborators = [{ login: 'eli', role_name: 'write' }];
+const teams = [{ slug: 'core', permission: 'pull' }];
 
 const labels = [
   { name: 'bug', color: '000000', description: null },
@@ -36,6 +63,45 @@ const milestones = [
 ];
 
 const CASES: Record<string, Case> = {
+  settings: {
+    policy: {
+      features: { issues: true, wiki: false },
+      repo: { description: 'Tool', topics: ['cli'] },
+      security: { vulnerability_alerts: true },
+    },
+    repository: { settings: { has_issues: false, has_wiki: true } },
+    listings: {},
+    target: { settings: SETTINGS },
+    requests: 3,
+    unreadableTarget: {
+      settings: Object.fromEntries(Object.keys(SETTINGS).map((key) => [key, UNREADABLE])),
+    },
+  },
+  default_branch: {
+    policy: { default_branch: { name: 'main', rename_from: ['master'] } },
+    repository: { settings: { default_branch: 'master' } },
+    listings: { 'GET /repos/{owner}/{repo}/contents/{path}': null },
+    target: { default_branch: 'master' },
+    warnsWhenUnreadable: true,
+  },
+  ensure_branches: {
+    policy: { ensure_branches: ['develop'] },
+    repository: {},
+    listings: {
+      'GET /repos/{owner}/{repo}/branches/{branch}': null,
+      'GET /repos/{owner}/{repo}/git/ref/{ref}': { object: { sha: 'abc' } },
+    },
+    requests: 2,
+  },
+  access: {
+    policy: { access: { users: { dana: 'write', eli: 'none' }, teams: { core: 'write' } } },
+    repository: { collaborators: { eli: 'write' }, teams: { core: 'read' } },
+    listings: {
+      'GET /repos/{owner}/{repo}/collaborators': collaborators,
+      'GET /repos/{owner}/{repo}/invitations': [],
+      'GET /repos/{owner}/{repo}/teams': teams,
+    },
+  },
   labels: {
     policy: {
       labels: [
@@ -60,6 +126,39 @@ const CASES: Record<string, Case> = {
     repository: { milestones },
     listings: { 'GET /repos/{owner}/{repo}/milestones': milestones },
   },
+  properties: {
+    policy: { properties: { tier: 'gold' } },
+    repository: {},
+    listings: { 'GET /repos/{owner}/{repo}/properties/values': [] },
+  },
+  environments: {
+    policy: { environments: [{ name: 'production' }] },
+    repository: {},
+    listings: { 'GET /repos/{owner}/{repo}/environments': [] },
+  },
+  protection: {
+    policy: {
+      branch_protection: [{ branch: 'release', enforce_admins: true }],
+      rulesets: [{ name: 'main', target_branches: ['main'], block_deletion: true }],
+    },
+    repository: { branches: ['release'] },
+    listings: {
+      'GET /repos/{owner}/{repo}/branches/{branch}/protection': Object.assign(
+        new Error('Branch not protected'),
+        { status: 404 },
+      ),
+      'GET /repos/{owner}/{repo}/branches/{branch}': { name: 'release' },
+      'GET /repos/{owner}/{repo}/rulesets': [],
+    },
+  },
+  files: {
+    policy: {
+      files: [{ path: 'LICENSE', from: 'package.json', mode: 'create-if-missing' }],
+    },
+    repository: {},
+    listings: { 'GET /repos/{owner}/{repo}/contents/{path}': null },
+    localFiles: ['package.json'],
+  },
 };
 
 const adapters = RESOURCES.scopes.repository.filter(isAdapter);
@@ -79,13 +178,14 @@ const alone = (adapter: RegisteredAdapter<'repository'>) =>
 async function observed(
   adapter: RegisteredAdapter<'repository'>,
   policy: PolicySet,
-  listings: Record<string, unknown[]>,
+  listings: Record<string, unknown>,
+  target: Partial<RepoDetail> = {},
 ): Promise<{ held: object; calls: number }> {
   const client = stubClient(listings);
   const parts = await observeResources(alone(adapter), 'repository', policy, {
     octokit: client.octokit,
     owner: 'acme',
-    repo: REPOSITORY,
+    repo: { ...REPOSITORY, ...target },
   });
   return { held: parts ?? {}, calls: client.calls.length };
 }
@@ -94,12 +194,13 @@ const planned = (
   adapter: RegisteredAdapter<'repository'>,
   policy: PolicySet,
   held: object,
+  target: Partial<RepoDetail> = {},
 ): Change[] =>
   planResources(alone(adapter), 'repository', {
     owner: 'acme',
     repo: REPOSITORY.name,
     policy,
-    target: REPOSITORY,
+    target: { ...REPOSITORY, ...target },
     held,
     options: OPTIONS,
   });
@@ -123,20 +224,20 @@ for (const adapter of adapters) {
     });
 
     test('plans from its input alone, without changing it', async () => {
-      const { held } = await observed(adapter, example.policy, example.listings);
+      const { held } = await observed(adapter, example.policy, example.listings, example.target);
       const policy = frozen(structuredClone(example.policy));
       const state = frozen(structuredClone(held));
 
-      const first = planned(adapter, policy, state);
+      const first = planned(adapter, policy, state, example.target);
 
       assert.ok(first.length > 0, 'the example has to differ from what is there');
-      assert.deepEqual(planned(adapter, policy, state), first);
+      assert.deepEqual(planned(adapter, policy, state, example.target), first);
     });
 
     test('plans only its own keys, with payloads a saved plan can carry', async () => {
-      const { held } = await observed(adapter, example.policy, example.listings);
+      const { held } = await observed(adapter, example.policy, example.listings, example.target);
 
-      for (const change of planned(adapter, example.policy, held)) {
+      for (const change of planned(adapter, example.policy, held, example.target)) {
         assert.ok(claims(adapter.keys, change.key), change.key);
         assert.deepEqual(
           JSON.parse(JSON.stringify(toPlainChange(change))).payload,
@@ -148,11 +249,11 @@ for (const adapter of adapters) {
 
     for (const failing of [false, true]) {
       test(`answers once for each change when writes ${failing ? 'fail' : 'succeed'}`, async () => {
-        const { held } = await observed(adapter, example.policy, example.listings);
-        const changes = planned(adapter, example.policy, held).map(
+        const { held } = await observed(adapter, example.policy, example.listings, example.target);
+        const changes = planned(adapter, example.policy, held, example.target).map(
           (change) => JSON.parse(JSON.stringify(toPlainChange(change))) as Change,
         );
-        const client = stubClient({}, failing);
+        const client = stubClient(example.listings, failing);
 
         const outcomes = await adapter.apply(
           { octokit: client.octokit, owner: 'acme', repo: 'thing', renamed: () => {} },
@@ -166,21 +267,32 @@ for (const adapter of adapters) {
         for (const outcome of outcomes) {
           assert.equal(outcome.outcome, failing ? 'failed' : 'applied', outcome.error);
         }
-        assert.equal(client.calls.length, changes.length);
+        const expected = failing ? undefined : example.requests;
+        if (expected !== undefined) assert.equal(client.calls.length, expected);
+        else if (example.requests === undefined) {
+          assert.equal(client.calls.length, changes.length);
+        }
       });
     }
 
     test('blocks, and removes nothing, when the state cannot be read', async () => {
-      const { held, calls } = await observed(adapter, example.policy, {});
-      assert.ok(calls > 0);
+      const { held, calls } = await observed(adapter, example.policy, {}, example.target);
+      assert.ok(example.unreadableTarget !== undefined || calls > 0);
       assert.deepEqual(held, {});
 
-      const changes = planned(adapter, example.policy, held);
+      const changes = planned(adapter, example.policy, held, {
+        ...example.target,
+        ...example.unreadableTarget,
+      });
 
       assert.ok(changes.length > 0);
       for (const change of changes) {
-        assert.ok(change.blocked, change.key);
         assert.notEqual(change.operation, 'delete', change.key);
+        if (example.warnsWhenUnreadable) {
+          assert.ok(change.warning, change.key);
+          continue;
+        }
+        assert.ok(change.blocked, change.key);
         assert.equal(change.payload, undefined, change.key);
       }
     });
@@ -209,6 +321,9 @@ for (const adapter of adapters) {
         },
       );
 
+      for (const name of example.localFiles ?? []) {
+        writeFileSync(join(github.dir, name), '{}\n', 'utf8');
+      }
       const applied = await github.run(['apply', '--yes', '--allow-destructive']);
       assert.equal(applied.status, 0, applied.stdout + applied.stderr);
       assert.ok(applied.writes.length > 0);

@@ -1,0 +1,258 @@
+/**
+ * The settings of a repository, flattened into the same dotted keys the
+ * configuration uses.
+ */
+
+import type { Octokit } from '@octokit/rest';
+import { UNREADABLE } from '../../config/sentinels.js';
+import { RateLimitError } from '../../transports/errors.js';
+import { graphqlRequest, valueOrUnreadable } from '../../transports/graphql.js';
+import { probe } from '../reads.js';
+import { CHANGED_BY_MUTATION } from './keys.js';
+import type { PolicySet, RepoDetail, RepoState, SettingValue } from '../../types/index.js';
+
+/**
+ * Endpoints that answer 200 with `{ enabled: boolean }` rather than encoding
+ * the answer in the status code. A 404 from one of these is not "disabled" —
+ * it means the endpoint was not reachable for this repository at all, which is
+ * exactly the case `UNREADABLE` exists for.
+ */
+async function enabledFlag(
+  octokit: Octokit,
+  route: string,
+  owner: string,
+  repo: string,
+): Promise<boolean | typeof UNREADABLE> {
+  try {
+    const { data } = await octokit.request(route, { owner, repo });
+    const enabled = (data as { enabled?: boolean }).enabled;
+    return typeof enabled === 'boolean' ? enabled : UNREADABLE;
+  } catch {
+    return UNREADABLE;
+  }
+}
+
+/**
+ * Settings GitHub exposes on its GraphQL API and nowhere else, with the field
+ * each one is read from.
+ *
+ * `features.discussions` is deliberately absent: the REST repository response
+ * already carries it, and reading it here as well would make a failed GraphQL
+ * request turn a value that was in hand into an unreadable one. Only its
+ * *write* needs GraphQL, which is what {@link RepoDetail.nodeId} is for.
+ */
+const GRAPHQL_ONLY_SETTINGS: ReadonlyArray<readonly [string, string]> = [
+  ['features.sponsorships', 'hasSponsorshipsEnabled'],
+  ['features.pull_requests', 'hasPullRequestsEnabled'],
+  ['repo.issue_creation', 'issueCreationPolicy'],
+  ['repo.pull_request_creation', 'pullRequestCreationPolicy'],
+];
+
+const REPOSITORY_SETTINGS_QUERY = `
+  query RepositorySettings($owner: String!, $name: String!) {
+    repository(owner: $owner, name: $name) {
+      id
+      ${GRAPHQL_ONLY_SETTINGS.map(([, field]) => field).join('\n      ')}
+    }
+  }
+`;
+
+interface GraphqlRepositorySettings {
+  repository: ({ id: string } & Record<string, unknown>) | null;
+}
+
+/**
+ * The settings only GraphQL knows about, plus the node identity its mutation
+ * needs, in one request.
+ *
+ * Asked for only when a policy manages one of them, because most repositories
+ * declare none and the request costs the same either way. Every field narrows
+ * to `UNREADABLE` on failure, exactly as a REST read does, so the planner
+ * blocks it for the same reason and reports it the same way — which is the
+ * whole point of the normalized transport.
+ */
+async function readGraphqlSettings(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+): Promise<{ nodeId?: string; settings: Record<string, SettingValue> }> {
+  const outcome = await graphqlRequest<GraphqlRepositorySettings>(
+    octokit,
+    REPOSITORY_SETTINGS_QUERY,
+    { owner, name: repo },
+  );
+
+  const settings: Record<string, SettingValue> = {};
+  for (const [key, field] of GRAPHQL_ONLY_SETTINGS) {
+    const value = valueOrUnreadable(
+      outcome,
+      `repository.${field}`,
+      (data) => data.repository?.[field],
+    );
+    settings[key] =
+      value === UNREADABLE || typeof value === 'boolean' || typeof value === 'string'
+        ? (value as SettingValue)
+        : UNREADABLE;
+  }
+
+  const id = valueOrUnreadable(outcome, 'repository.id', (data) => data.repository?.id);
+  return { ...(typeof id === 'string' ? { nodeId: id } : {}), settings };
+}
+
+/**
+ * Whether a policy manages anything that has to be changed through GraphQL,
+ * and therefore needs the repository's node identity read alongside it.
+ */
+function needsGraphql(policy: PolicySet): boolean {
+  return [...CHANGED_BY_MUTATION].some((key) => {
+    const [group = '', name = ''] = key.split('.');
+    const declared = (policy as unknown as Record<string, Record<string, unknown> | undefined>)[
+      group
+    ];
+    return declared?.[name] !== undefined && declared?.[name] !== null;
+  });
+}
+
+/**
+ * Whether published releases are immutable, and whether the owner is the one
+ * deciding that.
+ *
+ * The same response answers both, so the enforcement half is free: an owner
+ * that enforces immutable releases leaves the repository able to read the
+ * setting but not to turn it off. Reporting that as a blocked change is only
+ * possible because it is read here rather than discovered from a rejected
+ * request.
+ */
+async function immutableReleasesState(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+): Promise<{ enabled: boolean | typeof UNREADABLE; enforcedByOwner: boolean }> {
+  try {
+    const { data } = await octokit.request('GET /repos/{owner}/{repo}/immutable-releases', {
+      owner,
+      repo,
+    });
+    const answer = data as { enabled?: boolean; enforced_by_owner?: boolean };
+    return {
+      enabled: typeof answer.enabled === 'boolean' ? answer.enabled : UNREADABLE,
+      enforcedByOwner: answer.enforced_by_owner === true,
+    };
+  } catch {
+    return { enabled: UNREADABLE, enforcedByOwner: false };
+  }
+}
+
+async function codeScanningState(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  reasons: Record<string, string>,
+): Promise<boolean | typeof UNREADABLE> {
+  try {
+    const { data } = await octokit.request(
+      'GET /repos/{owner}/{repo}/code-scanning/default-setup',
+      { owner, repo },
+    );
+    const state = (data as { state?: string }).state;
+    return state === undefined ? UNREADABLE : state === 'configured';
+  } catch (error) {
+    if (error instanceof RateLimitError) {
+      reasons['security.code_scanning_default_setup'] = error.message;
+    }
+    return UNREADABLE;
+  }
+}
+
+/**
+ * The settings of one repository, with the identity its mutation is addressed
+ * to, what the owner enforces and why a value could not be read.
+ *
+ * @param policy - The declared policy, which decides whether the settings only
+ *   GraphQL knows about are asked for.
+ */
+export async function readRepositorySettings(
+  octokit: Octokit,
+  owner: string,
+  base: RepoState,
+  policy?: PolicySet,
+): Promise<Pick<RepoDetail, 'settings' | 'nodeId' | 'enforced' | 'unreadableReasons'>> {
+  const { data } = await octokit.repos.get({ owner, repo: base.name });
+  const analysis = (
+    data as { security_and_analysis?: Record<string, { status?: string } | undefined> }
+  ).security_and_analysis;
+  const enabled = (key: string): boolean | typeof UNREADABLE => {
+    const status = analysis?.[key]?.status;
+    return status === undefined ? UNREADABLE : status === 'enabled';
+  };
+
+  const settings: RepoDetail['settings'] = {
+    'features.issues': data.has_issues ?? null,
+    'features.wiki': data.has_wiki ?? null,
+    'features.projects': data.has_projects ?? null,
+    'features.discussions': (data as { has_discussions?: boolean }).has_discussions ?? null,
+
+    'merge.allow_squash': data.allow_squash_merge ?? null,
+    'merge.allow_merge_commit': data.allow_merge_commit ?? null,
+    'merge.allow_rebase': data.allow_rebase_merge ?? null,
+    'merge.allow_auto_merge': data.allow_auto_merge ?? null,
+    'merge.allow_update_branch': data.allow_update_branch ?? null,
+    'merge.delete_branch_on_merge': data.delete_branch_on_merge ?? null,
+    'merge.squash_title': data.squash_merge_commit_title ?? null,
+    'merge.squash_message': data.squash_merge_commit_message ?? null,
+    'merge.merge_commit_title': data.merge_commit_title ?? null,
+    'merge.merge_commit_message': data.merge_commit_message ?? null,
+
+    'repo.description': data.description ?? null,
+    'repo.homepage': data.homepage ?? null,
+    'repo.topics': data.topics ?? [],
+    'repo.name': data.name,
+    'repo.visibility': data.visibility ?? (data.private ? 'private' : 'public'),
+    'repo.archived': data.archived ?? null,
+    'repo.template': (data as { is_template?: boolean }).is_template ?? null,
+    'repo.allow_forking': data.allow_forking ?? null,
+    'repo.web_commit_signoff_required':
+      (data as { web_commit_signoff_required?: boolean }).web_commit_signoff_required ?? null,
+
+    'security.secret_scanning': enabled('secret_scanning'),
+    'security.secret_scanning_push_protection': enabled('secret_scanning_push_protection'),
+  };
+
+  const unreadableReasons: Record<string, string> = {};
+  const [alerts, codeScanning, autoFixes, privateReporting, immutableReleases] = await Promise.all([
+    probe(octokit, 'GET /repos/{owner}/{repo}/vulnerability-alerts', owner, base.name),
+    codeScanningState(octokit, owner, base.name, unreadableReasons),
+    enabledFlag(octokit, 'GET /repos/{owner}/{repo}/automated-security-fixes', owner, base.name),
+    enabledFlag(
+      octokit,
+      'GET /repos/{owner}/{repo}/private-vulnerability-reporting',
+      owner,
+      base.name,
+    ),
+    immutableReleasesState(octokit, owner, base.name),
+  ]);
+  settings['security.vulnerability_alerts'] = alerts;
+  settings['security.code_scanning_default_setup'] = codeScanning;
+  settings['security.automated_security_fixes'] = autoFixes;
+  settings['security.private_vulnerability_reporting'] = privateReporting;
+  settings['security.immutable_releases'] = immutableReleases.enabled;
+
+  const enforced: Record<string, string> = {};
+  if (immutableReleases.enforcedByOwner) {
+    enforced['security.immutable_releases'] =
+      `${owner} enforces immutable releases across its repositories`;
+  }
+
+  const graphql =
+    policy && needsGraphql(policy)
+      ? await readGraphqlSettings(octokit, owner, base.name)
+      : { settings: {} };
+  Object.assign(settings, graphql.settings);
+
+  return {
+    settings,
+    ...(graphql.nodeId ? { nodeId: graphql.nodeId } : {}),
+    ...(Object.keys(enforced).length > 0 ? { enforced } : {}),
+    ...(Object.keys(unreadableReasons).length > 0 ? { unreadableReasons } : {}),
+  };
+}

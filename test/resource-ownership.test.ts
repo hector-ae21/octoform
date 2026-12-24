@@ -12,21 +12,7 @@ import { claims, isAdapter, overlaps } from '../src/resources/registry.js';
 import type { KeyClaim } from '../src/types/index.js';
 
 /** Keys that no adapter owns yet. Remove an entry with the family it names. */
-const NOT_MIGRATED: readonly KeyClaim[] = [
-  'access.',
-  'branch_protection.',
-  'default_branch.',
-  'ensure_branches.',
-  'environments.',
-  'features.',
-  'files.',
-  'merge.',
-  'organization.',
-  'properties.',
-  'repo.',
-  'rulesets.',
-  'security.',
-];
+const NOT_MIGRATED: readonly KeyClaim[] = ['organization.'];
 
 const OWNED: readonly KeyClaim[] = [
   ...RESOURCES.scopes.repository.filter(isAdapter),

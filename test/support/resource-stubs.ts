@@ -11,21 +11,33 @@ export interface StubClient {
 }
 
 /**
- * A client answering listings from a table. A listing the table does not hold
- * is refused, and so is every write when `failing` is set.
+ * A client answering reads from a table. A listing or `GET` the table does not
+ * hold is refused, one it holds as `null` is not found, one it holds as an
+ * error is answered with that error, and every write is refused when `failing` is set.
  */
-export function stubClient(listings: Record<string, unknown[]> = {}, failing = false): StubClient {
+export function stubClient(listings: Record<string, unknown> = {}, failing = false): StubClient {
   const calls: StubClient['calls'] = [];
   const answer = <T>(route: string, params: Record<string, unknown>, data: T | undefined): T => {
     calls.push({ route, params });
     if (data === undefined) throw Object.assign(new Error('refused'), { status: 403 });
+    if (data instanceof Error) throw data;
+    if (data === null) throw Object.assign(new Error('Not Found'), { status: 404 });
     return data;
   };
   const octokit = {
     paginate: async (route: string, params: Record<string, unknown>) =>
       answer(route, params, listings[route]),
-    request: async (route: string, params: Record<string, unknown>) =>
-      answer(route, params, failing ? undefined : { data: {} }),
+    request: async (route: string, params: Record<string, unknown>) => {
+      if (!route.startsWith('GET ')) {
+        return answer(route, params, failing ? undefined : { data: {} });
+      }
+      const held = failing ? undefined : listings[route];
+      return answer(
+        route,
+        params,
+        held === undefined || held === null || held instanceof Error ? held : { data: held },
+      );
+    },
   } as unknown as Octokit;
   return { octokit, calls };
 }
