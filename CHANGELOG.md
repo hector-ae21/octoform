@@ -58,8 +58,16 @@ owner. To let it through, add `--allow-destructive`:
   `--fail-fast` were silently ignored there.
 - A question that gets no answer says that an unattended run needs `--yes`.
 - Printed messages use American spelling in most places.
-- `@octokit/rest` is updated to version 22. The REST API version sent is the
-  same, `2022-11-28`.
+- `@octokit/rest` is updated to version 22.
+- REST requests ask for GitHub API version `2026-03-10`. Earlier releases
+  declared `2022-11-28` but never sent it, so GitHub applied that version by
+  default. `REST_API_VERSION` changes with it.
+- A list that names one entry twice is refused when the configuration loads,
+  naming the entry and its path. This covers labels, milestones, environments
+  and their reviewers, rulesets and their bypass actors, branch protection and
+  its restrictions, files, `ensure_branches`, team members and role holders.
+  Some of these files loaded before and planned the same change twice, or a
+  change that never went away. Two layers naming the same entry remain valid.
 - The GitHub API register tells planned work from work nobody promised. An
   operation is `planned` only with a release still to come, `not-planned` with
   no target and a reason otherwise, or `excluded`. It used to report reads,
