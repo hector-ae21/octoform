@@ -9,6 +9,14 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+### Changed
+
+- The GitHub API register tells planned work from work nobody promised. An
+  operation is `planned` only with a release still to come, `not-planned` with
+  no target and a reason otherwise, or `excluded`. It used to report reads,
+  events and releases already published as planned. `schemaVersion` is now `2`
+  and the summary counts operations by status.
+
 ## [0.5.1] - 2026-12-24
 
 A corrective release. Everything `0.5.0` announced for organizations now takes
