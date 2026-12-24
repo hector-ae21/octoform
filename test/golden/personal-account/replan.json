@@ -64,37 +64,6 @@
         },
         {
           "repo": "tool",
-          "key": "branch_protection.main",
-          "from": null,
-          "to": "admins included",
-          "payload": {
-            "protection": {
-              "branch": "main",
-              "enforce_admins": true
-            },
-            "existing": null
-          },
-          "blocked": "the ruleset \"own\" both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
-          "id": "solo/tool#branch_protection.main",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "rulesets.own",
-          "from": null,
-          "to": "branch: main; no deletion; bypass: team:core, OrganizationAdmin",
-          "blocked": "branch_protection both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
-          "id": "solo/tool#rulesets.own",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
           "key": "access.users.eli",
           "from": null,
           "to": "admin",
@@ -124,6 +93,37 @@
           "to": "tool",
           "blocked": "custom properties are defined by an organisation, and a personal account has none to set",
           "id": "solo/tool#properties.kind",
+          "owner": "solo",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "tool",
+          "key": "branch_protection.main",
+          "from": null,
+          "to": "admins included",
+          "payload": {
+            "protection": {
+              "branch": "main",
+              "enforce_admins": true
+            },
+            "existing": null
+          },
+          "blocked": "the ruleset \"own\" both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+          "id": "solo/tool#branch_protection.main",
+          "owner": "solo",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "tool",
+          "key": "rulesets.own",
+          "from": null,
+          "to": "branch: main; no deletion; bypass: team:core, OrganizationAdmin",
+          "blocked": "branch_protection both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+          "id": "solo/tool#rulesets.own",
           "owner": "solo",
           "operation": "create",
           "risk": "sensitive",

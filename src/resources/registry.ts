@@ -5,6 +5,7 @@
 
 import { UNREADABLE } from '../config/sentinels.js';
 import type {
+  Change,
   KeyClaim,
   Observation,
   PlannedChange,
@@ -28,6 +29,8 @@ import type {
 export function registered<S extends ResourceScope, Declared, Observed extends object, Payload>(
   adapter: ResourceAdapter<S, Declared, Observed, Payload>,
 ): RegisteredAdapter<S> {
+  const sealed = (changes: readonly Change[]): ReadonlyArray<PlannedChange<Payload>> =>
+    changes as ReadonlyArray<PlannedChange<Payload>>;
   return {
     id: adapter.id,
     scope: adapter.scope,
@@ -40,23 +43,33 @@ export function registered<S extends ResourceScope, Declared, Observed extends o
       return {
         async observe(context) {
           const observed = await adapter.observe.read(context, declared);
+          if (observed === undefined) return undefined;
           return Object.fromEntries(
-            adapter.observe.parts.flatMap((part) =>
-              observed[part] === UNREADABLE ? [] : [[part, observed[part]]],
-            ),
+            adapter.observe.parts.flatMap((part) => {
+              const value = observed[part];
+              return value === UNREADABLE || value === undefined ? [] : [[part, value]];
+            }),
           );
         },
-        plan(held, target, options) {
+        plan(held, owner, target, options) {
           const members = held as Record<string, unknown>;
           const observed = Object.fromEntries(
             adapter.observe.parts.map((part) => [part, members[part] ?? UNREADABLE]),
           ) as Observation<Observed>;
-          return adapter.plan({ declared, observed, target, options });
+          return adapter.plan({ declared, observed, owner, target, options });
         },
       };
     },
-    apply: (context, changes) =>
-      adapter.apply(context, changes as ReadonlyArray<PlannedChange<Payload>>),
+    apply: (context, changes) => adapter.apply(context, sealed(changes)),
+    ...(adapter.sequence
+      ? { sequence: (changes) => adapter.sequence?.(sealed(changes)) ?? [...changes] }
+      : {}),
+    ...(adapter.applyAcrossRepositories
+      ? {
+          applyAcrossRepositories: async (context, changes) =>
+            (await adapter.applyAcrossRepositories?.(context, sealed(changes))) ?? [],
+        }
+      : {}),
   };
 }
 

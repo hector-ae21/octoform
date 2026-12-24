@@ -20,34 +20,13 @@
  * existing. Nothing depends on another account.
  */
 
+import { RESOURCES } from '../resources/index.js';
 import type { Change, DependencyRule } from '../types/index.js';
 
 export type { DependencyRule } from '../types/index.js';
 
-/**
- * Every edge octoform can currently draw.
- *
- * All three point at the default-branch rename for the same reason: each one
- * names a branch, and until the rename happens the name they were planned
- * against does not exist yet.
- */
-export const DEPENDENCY_RULES: readonly DependencyRule[] = [
-  {
-    dependent: 'rulesets.',
-    requires: 'default_branch.name',
-    because: 'it targets branches by name and the default branch was not renamed',
-  },
-  {
-    dependent: 'ensure_branches.',
-    requires: 'default_branch.name',
-    because: 'it branches from the default branch, which was not renamed',
-  },
-  {
-    dependent: 'files.',
-    requires: 'default_branch.name',
-    because: 'it writes to the default branch, which was not renamed',
-  },
-];
+/** Every edge between keys, as the resource families state them. */
+export const DEPENDENCY_RULES: readonly DependencyRule[] = RESOURCES.requires;
 
 /** The change that archives or unarchives a repository, planned by this run. */
 const ARCHIVE_KEY = 'repo.archived';

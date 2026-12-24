@@ -3,7 +3,13 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { UNREADABLE } from '../src/config/sentinels.js';
-import { applyResources, observeResources, planResources } from '../src/resources/engine.js';
+import {
+  applyAcrossRepositories,
+  applyResources,
+  observeResources,
+  planResources,
+  separateShared,
+} from '../src/resources/engine.js';
 import { createRegistry, isAdapter, registered } from '../src/resources/registry.js';
 import type {
   Change,
@@ -288,4 +294,89 @@ describe('reading and planning', () => {
     assert.deepEqual(child?.prerequisites, ['acme/thing#a.parent']);
     assert.equal('waitsFor' in (child ?? {}), false);
   });
+});
+
+describe('what a family may state besides', () => {
+  const inRepository = (repo: string, key: string, prerequisites: string[] = []): Change => ({
+    ...change(key),
+    id: `acme/${repo}#${key}`,
+    repo,
+    prerequisites,
+  });
+  const context = () => ({ octokit: stubClient().octokit, owner: 'acme' });
+
+  test('its write order decides how its changes are handed over', async () => {
+    const handed: string[] = [];
+    const adapter = family('a', {
+      sequence: (changes) => [...changes].reverse(),
+      apply: async (_context, changes) => {
+        handed.push(...changes.map((held) => held.key));
+        return changes.map((held) => ({ id: held.id, outcome: 'applied' }));
+      },
+    });
+
+    await apply([adapter], [change('a.one'), change('a.two')]);
+
+    assert.deepEqual(handed, ['a.two', 'a.one']);
+  });
+
+  test('nothing to ask leaves no observed state behind', async () => {
+    const adapter = family('a', {
+      observe: { parts: ['seen'], read: async () => undefined },
+    });
+
+    const parts = await observeResources(
+      registry(adapter),
+      'repository',
+      {},
+      { ...context(), repo: REPOSITORY },
+    );
+
+    assert.equal(parts, undefined);
+  });
+
+  test('only a family with an owner-wide step shares, and only what nothing waits on', () => {
+    const shared = family('a', { applyAcrossRepositories: async () => [] });
+    const changes = [
+      inRepository('one', 'a.free'),
+      inRepository('one', 'b.own'),
+      inRepository('two', 'a.waiting', ['acme/two#b.own']),
+      inRepository('two', 'b.own'),
+      inRepository('three', 'a.awaited'),
+      inRepository('three', 'b.after', ['acme/three#a.awaited']),
+    ];
+
+    const split = separateShared(registry(shared, family('b')), changes);
+
+    assert.deepEqual(
+      split.shared.map((held) => held.id),
+      ['acme/one#a.free'],
+    );
+    assert.equal(split.sequential.length, 5);
+  });
+
+  for (const [when, step] of [
+    ['answers for none', async () => []],
+    [
+      'throws',
+      async () => {
+        throw new Error('no');
+      },
+    ],
+  ] as const) {
+    test(`an owner-wide step that ${when} still leaves one outcome for each`, async () => {
+      const changes = [inRepository('one', 'a.x'), inRepository('two', 'a.x')];
+
+      const results = await applyAcrossRepositories(
+        registry(family('a', { applyAcrossRepositories: step })),
+        context(),
+        changes,
+      );
+
+      assert.deepEqual(
+        results.map((result) => [result.id, result.outcome]),
+        changes.map((held) => [held.id, 'failed']),
+      );
+    });
+  }
 });

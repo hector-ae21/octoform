@@ -8,9 +8,10 @@ import {
   describeDefinition,
   readDefinition,
   sameDefinition,
-  separateValues,
 } from '../src/core/properties.js';
 import { planOrganization } from '../src/core/organization.js';
+import { separateShared } from '../src/resources/engine.js';
+import { RESOURCES } from '../src/resources/index.js';
 import type { Change, ExistingProperty, PropertyDefinition } from '../src/types/index.js';
 
 const tier = readDefinition({
@@ -266,7 +267,7 @@ test('a value waiting on something in its repository stays in that repository', 
   };
   const free = valueChange('b', 'tier', 'gold');
 
-  const { shared, sequential } = separateValues([waiting, free]);
+  const { shared, sequential } = separateShared(RESOURCES, [waiting, free]);
 
   assert.deepEqual(
     shared.map((change) => change.repo),
@@ -292,7 +293,7 @@ test('a value something else waits for stays where the waiting happens', () => {
     to: true,
   };
 
-  const { shared, sequential } = separateValues([value, archive]);
+  const { shared, sequential } = separateShared(RESOURCES, [value, archive]);
 
   assert.deepEqual(shared, []);
   assert.equal(sequential.length, 2);

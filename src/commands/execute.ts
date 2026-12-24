@@ -1,11 +1,8 @@
 import type { Octokit } from '@octokit/rest';
 import { EXIT_BLOCKED, EXIT_FAILED, EXIT_SUCCESS } from '../cli-exit-codes.js';
-import {
-  applyOrganizationChanges,
-  applyPropertyValues,
-  applyRepoChanges,
-} from '../github/apply.js';
-import { separateValues } from '../core/properties.js';
+import { applyOrganizationChanges, applyRepoChanges } from '../github/apply.js';
+import { applyAcrossRepositories, separateShared } from '../resources/engine.js';
+import { RESOURCES } from '../resources/index.js';
 import { oneOutcomeEach } from '../resources/outcomes.js';
 import { DEFAULT_CONCURRENCY, mapWithConcurrency } from '../core/concurrency.js';
 import { groupByRepo, printable } from '../report/format.js';
@@ -16,9 +13,10 @@ import type { AppliedChange, Change } from '../types/index.js';
  *
  * The organisation goes first: its base permission is a floor under every
  * repository, so lowering it before the per-repository grants run means the
- * run never briefly grants more than the policy asks for. Property values that
- * can share a request go next, because a value decides which organisation
- * rules govern a repository, and the repositories follow.
+ * run never briefly grants more than the policy asks for. Changes several
+ * repositories can share a request for go next, as property values do, because
+ * a value decides which organisation rules govern a repository, and the
+ * repositories follow.
  *
  * Never rejects on a failed request: every planned change id ends with exactly
  * one outcome, `failed` when its stage raised or reported nothing for it.
@@ -39,12 +37,11 @@ export async function executeChanges(
     applyOrganizationChanges(octokit, owner, organization),
   );
 
-  const { shared, sequential } = separateValues(
+  const { shared, sequential } = separateShared(
+    RESOURCES,
     changes.filter((change) => change.repo !== undefined),
   );
-  const valueResults = await attemptStage(shared, () =>
-    applyPropertyValues(octokit, owner, shared),
-  );
+  const sharedResults = await applyAcrossRepositories(RESOURCES, { octokit, owner }, shared);
 
   const repositoryResults = await mapWithConcurrency(
     groupByRepo(sequential),
@@ -54,7 +51,7 @@ export async function executeChanges(
 
   return oneOutcomeEach(changes, [
     ...organizationResults,
-    ...valueResults,
+    ...sharedResults,
     ...repositoryResults.flat(),
   ]);
 }

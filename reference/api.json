@@ -5444,161 +5444,6 @@
 			]
 		},
 		{
-			"id": 302,
-			"name": "applyPropertyValues",
-			"variant": "declaration",
-			"kind": 64,
-			"flags": {},
-			"signatures": [
-				{
-					"id": 303,
-					"name": "applyPropertyValues",
-					"variant": "signature",
-					"kind": 4096,
-					"flags": {},
-					"comment": {
-						"summary": [
-							{
-								"kind": "text",
-								"text": "Set custom property values, spending as few requests as the endpoints allow.\n\nA group of repositories asking for the same values goes through the\norganisation's endpoint, which takes thirty at a time. A single repository\ngoes through its own, which needs only that repository's permission — there\nis nothing to save by reaching for the wider one when the request count is\nthe same either way.\n\nA shared request has a shared outcome. GitHub does not say which repository\nit refused, so every repository in a failed batch is reported failed with\nthe same message rather than octoform inventing an attribution."
-							}
-						]
-					},
-					"parameters": [
-						{
-							"id": 304,
-							"name": "octokit",
-							"variant": "param",
-							"kind": 32768,
-							"flags": {},
-							"type": {
-								"type": "intersection",
-								"types": [
-									{
-										"type": "reference",
-										"target": {
-											"packageName": "@octokit/core",
-											"packagePath": "dist-types/index.d.ts",
-											"qualifiedName": "Octokit"
-										},
-										"name": "Octokit",
-										"package": "@octokit/core"
-									},
-									{
-										"type": "reference",
-										"target": {
-											"packageName": "@octokit/plugin-rest-endpoint-methods",
-											"packagePath": "dist-types/generated/method-types.d.ts",
-											"qualifiedName": "RestEndpointMethods"
-										},
-										"name": "RestEndpointMethods",
-										"package": "@octokit/plugin-rest-endpoint-methods"
-									},
-									{
-										"type": "reference",
-										"target": {
-											"packageName": "@octokit/plugin-rest-endpoint-methods",
-											"packagePath": "dist-types/types.d.ts",
-											"qualifiedName": "Api"
-										},
-										"name": "Api",
-										"package": "@octokit/plugin-rest-endpoint-methods"
-									},
-									{
-										"type": "reflection",
-										"declaration": {
-											"id": 305,
-											"name": "__type",
-											"variant": "declaration",
-											"kind": 65536,
-											"flags": {},
-											"children": [
-												{
-													"id": 306,
-													"name": "paginate",
-													"variant": "declaration",
-													"kind": 1024,
-													"flags": {
-														"isExternal": true
-													},
-													"type": {
-														"type": "reference",
-														"target": {
-															"packageName": "@octokit/plugin-paginate-rest",
-															"packagePath": "dist-types/types.d.ts",
-															"qualifiedName": "PaginateInterface"
-														},
-														"name": "PaginateInterface",
-														"package": "@octokit/plugin-paginate-rest"
-													}
-												}
-											],
-											"groups": [
-												{
-													"title": "Properties",
-													"children": [
-														306
-													]
-												}
-											]
-										}
-									}
-								]
-							}
-						},
-						{
-							"id": 307,
-							"name": "owner",
-							"variant": "param",
-							"kind": 32768,
-							"flags": {},
-							"type": {
-								"type": "intrinsic",
-								"name": "string"
-							}
-						},
-						{
-							"id": 308,
-							"name": "planned",
-							"variant": "param",
-							"kind": 32768,
-							"flags": {},
-							"type": {
-								"type": "array",
-								"elementType": {
-									"type": "reference",
-									"target": 558,
-									"name": "Change",
-									"package": "@hector21/octoform"
-								}
-							}
-						}
-					],
-					"type": {
-						"type": "reference",
-						"target": {
-							"packageName": "typescript",
-							"packagePath": "lib/lib.es5.d.ts",
-							"qualifiedName": "Promise"
-						},
-						"typeArguments": [
-							{
-								"type": "array",
-								"elementType": {
-									"type": "reference",
-									"target": 460,
-									"name": "AppliedChange",
-									"package": "@hector21/octoform"
-								}
-							}
-						],
-						"name": "Promise",
-						"package": "typescript"
-					}
-				}
-			]
-		},
-		{
 			"id": 270,
 			"name": "capability",
 			"variant": "declaration",
@@ -8370,223 +8215,6 @@
 			]
 		},
 		{
-			"id": 186,
-			"name": "setPropertyValues",
-			"variant": "declaration",
-			"kind": 64,
-			"flags": {},
-			"signatures": [
-				{
-					"id": 187,
-					"name": "setPropertyValues",
-					"variant": "signature",
-					"kind": 4096,
-					"flags": {},
-					"comment": {
-						"summary": [
-							{
-								"kind": "text",
-								"text": "Set the same property values on a group of repositories in one request.\n\nThe organisation endpoint takes up to thirty repositories at a time, which\nis what makes a run over a whole type cost one request rather than one per\nrepository. It also needs organisation permission, where the repository's\nown endpoint needs only the repository's — so the caller decides which is\nworth using, and only spends the larger permission when it buys something."
-							}
-						]
-					},
-					"parameters": [
-						{
-							"id": 188,
-							"name": "octokit",
-							"variant": "param",
-							"kind": 32768,
-							"flags": {},
-							"type": {
-								"type": "intersection",
-								"types": [
-									{
-										"type": "reference",
-										"target": {
-											"packageName": "@octokit/core",
-											"packagePath": "dist-types/index.d.ts",
-											"qualifiedName": "Octokit"
-										},
-										"name": "Octokit",
-										"package": "@octokit/core"
-									},
-									{
-										"type": "reference",
-										"target": {
-											"packageName": "@octokit/plugin-rest-endpoint-methods",
-											"packagePath": "dist-types/generated/method-types.d.ts",
-											"qualifiedName": "RestEndpointMethods"
-										},
-										"name": "RestEndpointMethods",
-										"package": "@octokit/plugin-rest-endpoint-methods"
-									},
-									{
-										"type": "reference",
-										"target": {
-											"packageName": "@octokit/plugin-rest-endpoint-methods",
-											"packagePath": "dist-types/types.d.ts",
-											"qualifiedName": "Api"
-										},
-										"name": "Api",
-										"package": "@octokit/plugin-rest-endpoint-methods"
-									},
-									{
-										"type": "reflection",
-										"declaration": {
-											"id": 189,
-											"name": "__type",
-											"variant": "declaration",
-											"kind": 65536,
-											"flags": {},
-											"children": [
-												{
-													"id": 190,
-													"name": "paginate",
-													"variant": "declaration",
-													"kind": 1024,
-													"flags": {
-														"isExternal": true
-													},
-													"type": {
-														"type": "reference",
-														"target": {
-															"packageName": "@octokit/plugin-paginate-rest",
-															"packagePath": "dist-types/types.d.ts",
-															"qualifiedName": "PaginateInterface"
-														},
-														"name": "PaginateInterface",
-														"package": "@octokit/plugin-paginate-rest"
-													}
-												}
-											],
-											"groups": [
-												{
-													"title": "Properties",
-													"children": [
-														190
-													]
-												}
-											]
-										}
-									}
-								]
-							}
-						},
-						{
-							"id": 191,
-							"name": "org",
-							"variant": "param",
-							"kind": 32768,
-							"flags": {},
-							"type": {
-								"type": "intrinsic",
-								"name": "string"
-							}
-						},
-						{
-							"id": 192,
-							"name": "repos",
-							"variant": "param",
-							"kind": 32768,
-							"flags": {},
-							"type": {
-								"type": "array",
-								"elementType": {
-									"type": "intrinsic",
-									"name": "string"
-								}
-							}
-						},
-						{
-							"id": 193,
-							"name": "properties",
-							"variant": "param",
-							"kind": 32768,
-							"flags": {},
-							"type": {
-								"type": "array",
-								"elementType": {
-									"type": "reflection",
-									"declaration": {
-										"id": 194,
-										"name": "__type",
-										"variant": "declaration",
-										"kind": 65536,
-										"flags": {},
-										"children": [
-											{
-												"id": 195,
-												"name": "property_name",
-												"variant": "declaration",
-												"kind": 1024,
-												"flags": {},
-												"type": {
-													"type": "intrinsic",
-													"name": "string"
-												}
-											},
-											{
-												"id": 196,
-												"name": "value",
-												"variant": "declaration",
-												"kind": 1024,
-												"flags": {},
-												"type": {
-													"type": "union",
-													"types": [
-														{
-															"type": "intrinsic",
-															"name": "string"
-														},
-														{
-															"type": "array",
-															"elementType": {
-																"type": "intrinsic",
-																"name": "string"
-															}
-														},
-														{
-															"type": "literal",
-															"value": null
-														}
-													]
-												}
-											}
-										],
-										"groups": [
-											{
-												"title": "Properties",
-												"children": [
-													195,
-													196
-												]
-											}
-										]
-									}
-								}
-							}
-						}
-					],
-					"type": {
-						"type": "reference",
-						"target": {
-							"packageName": "typescript",
-							"packagePath": "lib/lib.es5.d.ts",
-							"qualifiedName": "Promise"
-						},
-						"typeArguments": [
-							{
-								"type": "intrinsic",
-								"name": "void"
-							}
-						],
-						"name": "Promise",
-						"package": "typescript"
-					}
-				}
-			]
-		},
-		{
 			"id": 197,
 			"name": "detectLimits",
 			"variant": "declaration",
@@ -9079,6 +8707,378 @@
 								}
 							]
 						}
+					}
+				}
+			]
+		},
+		{
+			"id": 186,
+			"name": "setPropertyValues",
+			"variant": "declaration",
+			"kind": 64,
+			"flags": {},
+			"signatures": [
+				{
+					"id": 187,
+					"name": "setPropertyValues",
+					"variant": "signature",
+					"kind": 4096,
+					"flags": {},
+					"comment": {
+						"summary": [
+							{
+								"kind": "text",
+								"text": "Set the same property values on a group of repositories in one request.\n\nThe organisation endpoint takes up to thirty repositories at a time, which\nis what makes a run over a whole type cost one request rather than one per\nrepository. It also needs organisation permission, where the repository's\nown endpoint needs only the repository's — so the caller decides which is\nworth using, and only spends the larger permission when it buys something."
+							}
+						]
+					},
+					"parameters": [
+						{
+							"id": 188,
+							"name": "octokit",
+							"variant": "param",
+							"kind": 32768,
+							"flags": {},
+							"type": {
+								"type": "intersection",
+								"types": [
+									{
+										"type": "reference",
+										"target": {
+											"packageName": "@octokit/core",
+											"packagePath": "dist-types/index.d.ts",
+											"qualifiedName": "Octokit"
+										},
+										"name": "Octokit",
+										"package": "@octokit/core"
+									},
+									{
+										"type": "reference",
+										"target": {
+											"packageName": "@octokit/plugin-rest-endpoint-methods",
+											"packagePath": "dist-types/generated/method-types.d.ts",
+											"qualifiedName": "RestEndpointMethods"
+										},
+										"name": "RestEndpointMethods",
+										"package": "@octokit/plugin-rest-endpoint-methods"
+									},
+									{
+										"type": "reference",
+										"target": {
+											"packageName": "@octokit/plugin-rest-endpoint-methods",
+											"packagePath": "dist-types/types.d.ts",
+											"qualifiedName": "Api"
+										},
+										"name": "Api",
+										"package": "@octokit/plugin-rest-endpoint-methods"
+									},
+									{
+										"type": "reflection",
+										"declaration": {
+											"id": 189,
+											"name": "__type",
+											"variant": "declaration",
+											"kind": 65536,
+											"flags": {},
+											"children": [
+												{
+													"id": 190,
+													"name": "paginate",
+													"variant": "declaration",
+													"kind": 1024,
+													"flags": {
+														"isExternal": true
+													},
+													"type": {
+														"type": "reference",
+														"target": {
+															"packageName": "@octokit/plugin-paginate-rest",
+															"packagePath": "dist-types/types.d.ts",
+															"qualifiedName": "PaginateInterface"
+														},
+														"name": "PaginateInterface",
+														"package": "@octokit/plugin-paginate-rest"
+													}
+												}
+											],
+											"groups": [
+												{
+													"title": "Properties",
+													"children": [
+														190
+													]
+												}
+											]
+										}
+									}
+								]
+							}
+						},
+						{
+							"id": 191,
+							"name": "org",
+							"variant": "param",
+							"kind": 32768,
+							"flags": {},
+							"type": {
+								"type": "intrinsic",
+								"name": "string"
+							}
+						},
+						{
+							"id": 192,
+							"name": "repos",
+							"variant": "param",
+							"kind": 32768,
+							"flags": {},
+							"type": {
+								"type": "array",
+								"elementType": {
+									"type": "intrinsic",
+									"name": "string"
+								}
+							}
+						},
+						{
+							"id": 193,
+							"name": "properties",
+							"variant": "param",
+							"kind": 32768,
+							"flags": {},
+							"type": {
+								"type": "array",
+								"elementType": {
+									"type": "reflection",
+									"declaration": {
+										"id": 194,
+										"name": "__type",
+										"variant": "declaration",
+										"kind": 65536,
+										"flags": {},
+										"children": [
+											{
+												"id": 195,
+												"name": "property_name",
+												"variant": "declaration",
+												"kind": 1024,
+												"flags": {},
+												"type": {
+													"type": "intrinsic",
+													"name": "string"
+												}
+											},
+											{
+												"id": 196,
+												"name": "value",
+												"variant": "declaration",
+												"kind": 1024,
+												"flags": {},
+												"type": {
+													"type": "union",
+													"types": [
+														{
+															"type": "intrinsic",
+															"name": "string"
+														},
+														{
+															"type": "array",
+															"elementType": {
+																"type": "intrinsic",
+																"name": "string"
+															}
+														},
+														{
+															"type": "literal",
+															"value": null
+														}
+													]
+												}
+											}
+										],
+										"groups": [
+											{
+												"title": "Properties",
+												"children": [
+													195,
+													196
+												]
+											}
+										]
+									}
+								}
+							}
+						}
+					],
+					"type": {
+						"type": "reference",
+						"target": {
+							"packageName": "typescript",
+							"packagePath": "lib/lib.es5.d.ts",
+							"qualifiedName": "Promise"
+						},
+						"typeArguments": [
+							{
+								"type": "intrinsic",
+								"name": "void"
+							}
+						],
+						"name": "Promise",
+						"package": "typescript"
+					}
+				}
+			]
+		},
+		{
+			"id": 302,
+			"name": "applyPropertyValues",
+			"variant": "declaration",
+			"kind": 64,
+			"flags": {},
+			"signatures": [
+				{
+					"id": 303,
+					"name": "applyPropertyValues",
+					"variant": "signature",
+					"kind": 4096,
+					"flags": {},
+					"comment": {
+						"summary": [
+							{
+								"kind": "text",
+								"text": "Set custom property values, spending as few requests as the endpoints allow.\n\nA group of repositories asking for the same values goes through the\norganisation's endpoint, which takes thirty at a time. A single repository\ngoes through its own, which needs only that repository's permission — there\nis nothing to save by reaching for the wider one when the request count is\nthe same either way.\n\nA shared request has a shared outcome. GitHub does not say which repository\nit refused, so every repository in a failed batch is reported failed with\nthe same message rather than octoform inventing an attribution."
+							}
+						]
+					},
+					"parameters": [
+						{
+							"id": 304,
+							"name": "octokit",
+							"variant": "param",
+							"kind": 32768,
+							"flags": {},
+							"type": {
+								"type": "intersection",
+								"types": [
+									{
+										"type": "reference",
+										"target": {
+											"packageName": "@octokit/core",
+											"packagePath": "dist-types/index.d.ts",
+											"qualifiedName": "Octokit"
+										},
+										"name": "Octokit",
+										"package": "@octokit/core"
+									},
+									{
+										"type": "reference",
+										"target": {
+											"packageName": "@octokit/plugin-rest-endpoint-methods",
+											"packagePath": "dist-types/generated/method-types.d.ts",
+											"qualifiedName": "RestEndpointMethods"
+										},
+										"name": "RestEndpointMethods",
+										"package": "@octokit/plugin-rest-endpoint-methods"
+									},
+									{
+										"type": "reference",
+										"target": {
+											"packageName": "@octokit/plugin-rest-endpoint-methods",
+											"packagePath": "dist-types/types.d.ts",
+											"qualifiedName": "Api"
+										},
+										"name": "Api",
+										"package": "@octokit/plugin-rest-endpoint-methods"
+									},
+									{
+										"type": "reflection",
+										"declaration": {
+											"id": 305,
+											"name": "__type",
+											"variant": "declaration",
+											"kind": 65536,
+											"flags": {},
+											"children": [
+												{
+													"id": 306,
+													"name": "paginate",
+													"variant": "declaration",
+													"kind": 1024,
+													"flags": {
+														"isExternal": true
+													},
+													"type": {
+														"type": "reference",
+														"target": {
+															"packageName": "@octokit/plugin-paginate-rest",
+															"packagePath": "dist-types/types.d.ts",
+															"qualifiedName": "PaginateInterface"
+														},
+														"name": "PaginateInterface",
+														"package": "@octokit/plugin-paginate-rest"
+													}
+												}
+											],
+											"groups": [
+												{
+													"title": "Properties",
+													"children": [
+														306
+													]
+												}
+											]
+										}
+									}
+								]
+							}
+						},
+						{
+							"id": 307,
+							"name": "owner",
+							"variant": "param",
+							"kind": 32768,
+							"flags": {},
+							"type": {
+								"type": "intrinsic",
+								"name": "string"
+							}
+						},
+						{
+							"id": 308,
+							"name": "planned",
+							"variant": "param",
+							"kind": 32768,
+							"flags": {},
+							"type": {
+								"type": "array",
+								"elementType": {
+									"type": "reference",
+									"target": 558,
+									"name": "Change",
+									"package": "@hector21/octoform"
+								}
+							}
+						}
+					],
+					"type": {
+						"type": "reference",
+						"target": {
+							"packageName": "typescript",
+							"packagePath": "lib/lib.es5.d.ts",
+							"qualifiedName": "Promise"
+						},
+						"typeArguments": [
+							{
+								"type": "array",
+								"elementType": {
+									"type": "reference",
+									"target": 460,
+									"name": "AppliedChange",
+									"package": "@hector21/octoform"
+								}
+							}
+						],
+						"name": "Promise",
+						"package": "typescript"
 					}
 				}
 			]
@@ -28953,7 +28953,6 @@
 				275,
 				309,
 				295,
-				302,
 				270,
 				210,
 				204,
@@ -28972,12 +28971,13 @@
 				172,
 				126,
 				179,
-				186,
 				197,
 				229,
 				317,
 				323,
 				320,
+				186,
+				302,
 				235,
 				240,
 				246
@@ -29918,17 +29918,17 @@
 		},
 		"186": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/github/client.ts",
+			"packagePath": "src/resources/properties/values.ts",
 			"qualifiedName": "setPropertyValues"
 		},
 		"187": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/github/client.ts",
+			"packagePath": "src/resources/properties/values.ts",
 			"qualifiedName": "setPropertyValues"
 		},
 		"188": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/github/client.ts",
+			"packagePath": "src/resources/properties/values.ts",
 			"qualifiedName": "octokit"
 		},
 		"189": {
@@ -29943,32 +29943,32 @@
 		},
 		"191": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/github/client.ts",
+			"packagePath": "src/resources/properties/values.ts",
 			"qualifiedName": "org"
 		},
 		"192": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/github/client.ts",
+			"packagePath": "src/resources/properties/values.ts",
 			"qualifiedName": "repos"
 		},
 		"193": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/github/client.ts",
+			"packagePath": "src/resources/properties/values.ts",
 			"qualifiedName": "properties"
 		},
 		"194": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/github/client.ts",
+			"packagePath": "src/resources/properties/values.ts",
 			"qualifiedName": "__type"
 		},
 		"195": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/github/client.ts",
+			"packagePath": "src/resources/properties/values.ts",
 			"qualifiedName": "__type.property_name"
 		},
 		"196": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/github/client.ts",
+			"packagePath": "src/resources/properties/values.ts",
 			"qualifiedName": "__type.value"
 		},
 		"197": {
@@ -30498,17 +30498,17 @@
 		},
 		"302": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/github/apply.ts",
+			"packagePath": "src/resources/properties/values.ts",
 			"qualifiedName": "applyPropertyValues"
 		},
 		"303": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/github/apply.ts",
+			"packagePath": "src/resources/properties/values.ts",
 			"qualifiedName": "applyPropertyValues"
 		},
 		"304": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/github/apply.ts",
+			"packagePath": "src/resources/properties/values.ts",
 			"qualifiedName": "octokit"
 		},
 		"305": {
@@ -30523,12 +30523,12 @@
 		},
 		"307": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/github/apply.ts",
+			"packagePath": "src/resources/properties/values.ts",
 			"qualifiedName": "owner"
 		},
 		"308": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/github/apply.ts",
+			"packagePath": "src/resources/properties/values.ts",
 			"qualifiedName": "planned"
 		},
 		"309": {

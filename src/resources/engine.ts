@@ -4,7 +4,6 @@
  */
 
 import {
-  DEPENDENCY_RULES,
   blockedByPrerequisite,
   orderByDependency,
   withPrerequisites,
@@ -61,7 +60,9 @@ export async function observeResources<S extends ResourceScope>(
     }
     const prepared = entry.prepare(policy);
     if (prepared === undefined) continue;
-    Object.assign(parts, await prepared.observe(context));
+    const read = await prepared.observe(context);
+    if (read === undefined) continue;
+    Object.assign(parts, read);
     asked = true;
   }
   return asked ? parts : undefined;
@@ -85,7 +86,7 @@ export function planResources<S extends ResourceScope>(
       if (!isAdapter(entry)) return segmentOf(segments, entry)();
       const prepared = entry.prepare(subject.policy);
       if (prepared === undefined) return [];
-      const proposed = prepared.plan(subject.held, subject.target, subject.options);
+      const proposed = prepared.plan(subject.held, owner, subject.target, subject.options);
       const foreign = proposed.find((proposal) => !claims(entry.keys, proposal.key));
       if (foreign !== undefined) {
         throw new Error(`"${entry.id}" planned "${foreign.key}", which is not one of its keys`);
@@ -121,7 +122,7 @@ export function planResources<S extends ResourceScope>(
   });
 
   const planned = new Set(changes.map((change) => change.id));
-  return withPrerequisites(changes, [...DEPENDENCY_RULES, ...registry.requires]).map((change) => {
+  return withPrerequisites(changes, registry.requires).map((change) => {
     const own = (waits.get(change.id) ?? []).filter((id) => planned.has(id));
     return own.length === 0
       ? change
@@ -152,7 +153,7 @@ export async function applyResources<S extends ResourceScope>(
   segments: ApplySegments = {},
 ): Promise<AppliedChange[]> {
   const changes = orderByDependency(planned);
-  const rules = [...DEPENDENCY_RULES, ...registry.requires];
+  const rules = registry.requires;
   const ids = new Set(changes.map((change) => change.id));
   const settled = new Set<string>();
   const failed = new Set<string>();
@@ -234,7 +235,8 @@ export async function applyResources<S extends ResourceScope>(
       await segmentOf(segments, entry)(run);
       continue;
     }
-    const own = changes.filter((change) => claims(entry.keys, change.key));
+    const claimed = changes.filter((change) => claims(entry.keys, change.key));
+    const own = entry.sequence?.(claimed) ?? claimed;
     const held = await handle(entry, own, false);
     if (held.length > 0) waiting.push([entry, held]);
   }
@@ -252,4 +254,73 @@ export async function applyResources<S extends ResourceScope>(
   }
 
   return results;
+}
+
+/**
+ * Split the changes of several repositories into those that can share a request
+ * with other repositories and those that stay in their repository's own run.
+ *
+ * A change is shared only when its family has an owner-wide step, it waits for
+ * nothing and nothing in its repository waits for it: lifting any other out of
+ * its repository would let it be sent to a repository that is still archived,
+ * or let a repository be archived over a change that failed.
+ */
+export function separateShared(
+  registry: ResourceRegistry,
+  planned: readonly Change[],
+): { shared: Change[]; sequential: Change[] } {
+  const sharing = sharingAdapters(registry);
+  const byRepository = new Map<string, Change[]>();
+  for (const change of planned) {
+    const list = byRepository.get(change.repo ?? '') ?? [];
+    list.push(change);
+    byRepository.set(change.repo ?? '', list);
+  }
+
+  const shared: Change[] = [];
+  const sequential: Change[] = [];
+  for (const group of byRepository.values()) {
+    const waitedFor = new Set(group.flatMap((change) => change.prerequisites));
+    for (const change of group) {
+      const free =
+        sharing.some((adapter) => claims(adapter.keys, change.key)) &&
+        change.prerequisites.length === 0 &&
+        !waitedFor.has(change.id);
+      (free ? shared : sequential).push(change);
+    }
+  }
+  return { shared, sequential };
+}
+
+/**
+ * Send the shared changes through the owner-wide step of their families, with
+ * one outcome for each whatever a family does.
+ */
+export async function applyAcrossRepositories(
+  registry: ResourceRegistry,
+  context: ResourceScopes['organization']['write'],
+  shared: readonly Change[],
+): Promise<AppliedChange[]> {
+  const results: AppliedChange[] = [];
+  for (const adapter of sharingAdapters(registry)) {
+    const own = shared.filter((change) => claims(adapter.keys, change.key));
+    if (own.length === 0) continue;
+    try {
+      const reported = (await adapter.applyAcrossRepositories?.(context, own)) ?? [];
+      results.push(...oneOutcomeEach(own, reported));
+    } catch (error) {
+      const message = describeError(error);
+      results.push(
+        ...own.map((change) => ({ ...change, outcome: 'failed' as const, error: message })),
+      );
+    }
+  }
+  return results;
+}
+
+function sharingAdapters(registry: ResourceRegistry): Array<RegisteredAdapter<'repository'>> {
+  return registry.scopes.repository.filter(
+    (entry): entry is RegisteredAdapter<'repository'> =>
+      isAdapter(entry) && entry.applyAcrossRepositories !== undefined,
+  );
 }
