@@ -109,6 +109,7 @@ function sampleObject(shape: ObjectShape, tag: string, references: boolean): Map
     const { advanced_security: _, ...rest } = sampled;
     return { ...rest, secret_scanning_delegated_bypass: true };
   }
+  if (shape.name === 'SecurityConfigurationPolicy') return { ...sampled, mode: 'present' };
   if (shape.name === 'PagesPolicy') {
     /** A source loads only beside the build that publishes it. */
     return { ...sampled, build: 'branch', mode: 'present' };
@@ -289,6 +290,9 @@ function nest(path: string[], value: unknown): Mapping {
       ...(key === 'repositories' &&
       ['actions', 'self_hosted_runners'].includes(path[index - 1] ?? '')
         ? { enabled_repositories: 'selected' }
+        : {}),
+      ...(key === 'repositories' && path[index - 1] === 'immutable_releases'
+        ? { enforced_repositories: 'selected' }
         : {}),
     }),
     value,

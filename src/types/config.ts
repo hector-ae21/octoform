@@ -1139,6 +1139,71 @@ export interface OrganizationDependabotPolicy {
   secrets?: Record<string, Managed<OrganizationSecretDeclaration>>;
 }
 
+/** A setting of a security configuration, as GitHub spells it. */
+export type SecurityConfigurationValue = 'enabled' | 'disabled' | 'not_set';
+
+/** The settings of a security configuration, by GitHub's own names. */
+export interface SecurityConfigurationSettings {
+  advanced_security?: 'enabled' | 'disabled' | 'code_security' | 'secret_protection';
+  dependency_graph?: SecurityConfigurationValue;
+  dependency_graph_autosubmit_action?: SecurityConfigurationValue;
+  dependabot_alerts?: SecurityConfigurationValue;
+  dependabot_reachability?: SecurityConfigurationValue;
+  dependabot_security_updates?: SecurityConfigurationValue;
+  dependabot_delegated_alert_dismissal?: SecurityConfigurationValue;
+  code_security?: SecurityConfigurationValue;
+  code_scanning_default_setup?: SecurityConfigurationValue;
+  code_scanning_delegated_alert_dismissal?: SecurityConfigurationValue;
+  secret_protection?: SecurityConfigurationValue;
+  secret_scanning?: SecurityConfigurationValue;
+  secret_scanning_push_protection?: SecurityConfigurationValue;
+  secret_scanning_delegated_bypass?: SecurityConfigurationValue;
+  secret_scanning_validity_checks?: SecurityConfigurationValue;
+  secret_scanning_non_provider_patterns?: SecurityConfigurationValue;
+  secret_scanning_generic_secrets?: SecurityConfigurationValue;
+  secret_scanning_generic_secrets_push_protection?: SecurityConfigurationValue;
+  secret_scanning_delegated_alert_dismissal?: SecurityConfigurationValue;
+  secret_scanning_extended_metadata?: SecurityConfigurationValue;
+  private_vulnerability_reporting?: SecurityConfigurationValue;
+  dependency_graph_autosubmit_action_options?: { labeled_runners?: boolean };
+  code_scanning_options?: { allow_advanced?: boolean };
+  code_scanning_default_setup_options?: {
+    runner_type?: 'standard' | 'labeled' | 'not_set';
+    runner_label?: string;
+  };
+}
+
+/** A code security configuration of an organization, matched by its name. */
+export interface SecurityConfigurationPolicy {
+  name: string;
+  /** Former names of the same configuration. */
+  rename_from?: string[];
+  description?: string;
+  settings?: SecurityConfigurationSettings;
+  enforcement?: 'enforced' | 'unenforced';
+  /** Which new repositories get it. `none` clears it. */
+  default_for?: 'all' | 'none' | 'public' | 'private_and_internal';
+  /** The complete list of repositories attached to it. */
+  repositories?: string[];
+  /** `absent` removes it, and takes no other key but `name`. */
+  mode?: CollectionMode;
+}
+
+/** The repositories whose releases the organization makes immutable. */
+export interface ImmutableReleasesPolicy {
+  enforced_repositories?: 'all' | 'none' | 'selected';
+  /** The complete list, which needs `enforced_repositories: selected`. */
+  repositories?: string[];
+}
+
+/** The security settings an organization holds for itself. */
+export interface OrganizationSecurityPolicy {
+  configurations?: SecurityConfigurationPolicy[];
+  immutable_releases?: ImmutableReleasesPolicy;
+  /** Whether push protection blocks each pattern, by GitHub's token type. */
+  push_protection_patterns?: Record<string, 'enabled' | 'disabled' | 'not-set'>;
+}
+
 /**
  * Desired state for the organization itself, rather than for its repositories.
  *
@@ -1148,6 +1213,7 @@ export interface OrganizationDependabotPolicy {
  * a setting whose own API says to stop using it.
  */
 export interface OrganizationPolicy {
+  security?: OrganizationSecurityPolicy;
   actions?: OrganizationActionsPolicy;
   dependabot?: OrganizationDependabotPolicy;
   webhooks?: WebhookPolicy[];

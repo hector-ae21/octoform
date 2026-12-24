@@ -234,6 +234,7 @@
         "deploy-key.replaced",
         "pages.may-be-public",
         "pages.no-certificate",
+        "security-configuration.moves",
         "webhook.plain-http",
         "webhook.unverified-tls"
       ],

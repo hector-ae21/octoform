@@ -1,0 +1,26 @@
+exit 4
+--- stdout
+12 change(s) across 0 repositories:
+
+  (acme: the organization itself)
+    organization.security.configurations.Baseline.name: Old baseline -> Baseline
+    organization.security.configurations.Baseline.dependency_graph: disabled -> enabled
+    organization.security.configurations.Baseline.enforcement: unenforced -> enforced
+    organization.security.configurations.Baseline.default_for: none -> public
+    organization.security.configurations.Baseline.repositories: (none) -> alpha
+    organization.security.configurations.Created: (unset) -> GitHub defaults
+    organization.security.configurations.Created.default_for: none -> private_and_internal
+    organization.security.configurations.Created.repositories: (unset) -> beta  [warning: 1 repository moves from another configuration, which replaces what it had]
+    organization.security.configurations.Old: Old -> (unset)
+    organization.security.immutable_releases.enforced_repositories: none -> selected
+    organization.security.immutable_releases.repositories: (unset) -> alpha
+    organization.security.push_protection_patterns.github_token: not-set -> enabled
+
+2 not applied:
+
+  (acme: the organization itself)
+    organization.security.configurations.Baseline.code_security: (unreadable) -> enabled  [skipped: GitHub does not answer with code_security]
+    organization.security.configurations.Baseline.secret_protection: (unreadable) -> enabled  [skipped: GitHub does not answer with secret_protection]
+
+Nothing was changed. This command only reports.
+--- stderr

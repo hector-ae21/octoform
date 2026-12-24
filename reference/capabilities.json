@@ -787,6 +787,43 @@
       ]
     },
     {
+      "id": "organization-immutable-releases",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.security.immutable_releases"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/settings/immutable-releases",
+        "GET /orgs/{org}/settings/immutable-releases/repositories",
+        "GET /repos/{owner}/{repo}"
+      ],
+      "writeRoutes": [
+        "PUT /orgs/{org}/settings/immutable-releases",
+        "PUT /orgs/{org}/settings/immutable-releases/repositories"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-read",
+        "repository-metadata-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "The list of repositories is complete and needs enforced_repositories: selected."
+      ]
+    },
+    {
       "id": "organization-member-inventory",
       "area": "discovery",
       "support": "organization-only",
@@ -974,6 +1011,40 @@
       ]
     },
     {
+      "id": "organization-push-protection-patterns",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.security.push_protection_patterns"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/secret-scanning/pattern-configurations"
+      ],
+      "writeRoutes": [
+        "PATCH /orgs/{org}/secret-scanning/pattern-configurations"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "A pattern the policy does not name is left alone.",
+        "A write names the version read just before it, and is reported as blocked when the settings changed meanwhile."
+      ]
+    },
+    {
       "id": "organization-role-assignment",
       "area": "access",
       "support": "supported",
@@ -1101,6 +1172,54 @@
         "Not every plan has custom runner groups; a refusal is reported as blocked.",
         "Runners and their registration are not managed.",
         "A declared repository name that now leads to a renamed or transferred repository blocks the change."
+      ]
+    },
+    {
+      "id": "organization-security-configurations",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.security.configurations"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/code-security/configurations",
+        "GET /orgs/{org}/code-security/configurations/defaults",
+        "GET /orgs/{org}/code-security/configurations/{configuration_id}/repositories",
+        "GET /repos/{owner}/{repo}"
+      ],
+      "writeRoutes": [
+        "DELETE /orgs/{org}/code-security/configurations/detach",
+        "DELETE /orgs/{org}/code-security/configurations/{configuration_id}",
+        "PATCH /orgs/{org}/code-security/configurations/{configuration_id}",
+        "POST /orgs/{org}/code-security/configurations",
+        "POST /orgs/{org}/code-security/configurations/{configuration_id}/attach",
+        "PUT /orgs/{org}/code-security/configurations/{configuration_id}/defaults"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-read",
+        "repository-metadata-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "When the licenses for a paid product are missing, GitHub enables only the free features of a configuration.",
+        "Reviewers are named by id in the options of delegated bypass, so those options cannot be declared.",
+        "GitHub does not list code_security or secret_protection when it answers a configuration, so changing them on an existing one is reported as blocked.",
+        "GitHub attaches repositories in the background, and a run does not wait for it.",
+        "Removing a configuration or detaching a repository leaves the repository with its settings.",
+        "GitHub's recommended configuration takes only a default and repositories; one of the enterprise takes nothing.",
+        "A configuration the policy does not name is left alone; removing one is spelled mode: absent."
       ]
     },
     {

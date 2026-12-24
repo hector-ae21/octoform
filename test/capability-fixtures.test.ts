@@ -276,7 +276,8 @@ const NOT_PLANNED_PER_REPOSITORY: ReadonlySet<string> = new Set([
    * Planned against the owner rather than a repository, so there is no
    * repository to plan them on. Their own cases live in organization.test.ts,
    * properties.definitions.test.ts, organization-rulesets.test.ts and
-   * organization-actions.test.ts, organization-secrets.test.ts, dependabot.test.ts and webhooks.test.ts.
+   * organization-actions.test.ts, organization-secrets.test.ts, dependabot.test.ts, webhooks.test.ts
+   * and organization-security.test.ts.
    */
   'organization-actions',
   'organization-runner-groups',
@@ -285,6 +286,9 @@ const NOT_PLANNED_PER_REPOSITORY: ReadonlySet<string> = new Set([
   'organization-dependabot-secrets',
   'organization-dependabot-repository-access',
   'organization-webhooks',
+  'organization-security-configurations',
+  'organization-immutable-releases',
+  'organization-push-protection-patterns',
   'organization-profile',
   'organization-member-policies',
   'organization-property-definitions',

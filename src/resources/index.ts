@@ -14,6 +14,7 @@ import { milestones } from './milestones/adapter.js';
 import { pages } from './pages/adapter.js';
 import { organizationActions } from './organization-actions/adapter.js';
 import { organizationDependabot } from './organization-dependabot/adapter.js';
+import { organizationSecurity } from './organization-security/adapter.js';
 import { organizationRulesets } from './organization-rulesets/adapter.js';
 import { organizationSettings } from './organization-settings/adapter.js';
 import { propertyDefinitions } from './property-definitions/adapter.js';
@@ -50,6 +51,7 @@ export const RESOURCES = createRegistry({
     registered(organizationActions),
     registered(organizationDependabot),
     registered(organizationWebhooks),
+    registered(organizationSecurity),
     registered(teams),
     registered(roles),
     registered(organizationRulesets),

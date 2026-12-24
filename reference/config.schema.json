@@ -109,6 +109,9 @@
     "OrganizationPolicy": {
       "type": "object",
       "properties": {
+        "security": {
+          "$ref": "#/definitions/OrganizationSecurityPolicy"
+        },
         "actions": {
           "$ref": "#/definitions/OrganizationActionsPolicy"
         },
@@ -158,6 +161,238 @@
       },
       "additionalProperties": false,
       "description": "Desired state for the organization itself, rather than for its repositories.\n\nThe security defaults for new repositories are absent on purpose: GitHub documents every one of them as closing down on this endpoint, in favor of code security configurations, and a governance tool has no business writing a setting whose own API says to stop using it."
+    },
+    "OrganizationSecurityPolicy": {
+      "type": "object",
+      "properties": {
+        "configurations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SecurityConfigurationPolicy"
+          }
+        },
+        "immutable_releases": {
+          "$ref": "#/definitions/ImmutableReleasesPolicy"
+        },
+        "push_protection_patterns": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "enabled",
+              "disabled",
+              "not-set"
+            ]
+          },
+          "description": "Whether push protection blocks each pattern, by GitHub's token type."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The security settings an organization holds for itself."
+    },
+    "SecurityConfigurationPolicy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "rename_from": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Former names of the same configuration."
+        },
+        "description": {
+          "type": "string"
+        },
+        "settings": {
+          "$ref": "#/definitions/SecurityConfigurationSettings"
+        },
+        "enforcement": {
+          "type": "string",
+          "enum": [
+            "enforced",
+            "unenforced"
+          ]
+        },
+        "default_for": {
+          "type": "string",
+          "enum": [
+            "all",
+            "none",
+            "public",
+            "private_and_internal"
+          ],
+          "description": "Which new repositories get it. `none` clears it."
+        },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The complete list of repositories attached to it."
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes it, and takes no other key but `name`."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "description": "A code security configuration of an organization, matched by its name."
+    },
+    "SecurityConfigurationSettings": {
+      "type": "object",
+      "properties": {
+        "advanced_security": {
+          "type": "string",
+          "enum": [
+            "enabled",
+            "disabled",
+            "code_security",
+            "secret_protection"
+          ]
+        },
+        "dependency_graph": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependency_graph_autosubmit_action": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependabot_alerts": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependabot_reachability": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependabot_security_updates": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependabot_delegated_alert_dismissal": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "code_security": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "code_scanning_default_setup": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "code_scanning_delegated_alert_dismissal": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_protection": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_push_protection": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_delegated_bypass": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_validity_checks": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_non_provider_patterns": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_generic_secrets": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_generic_secrets_push_protection": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_delegated_alert_dismissal": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_extended_metadata": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "private_vulnerability_reporting": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependency_graph_autosubmit_action_options": {
+          "type": "object",
+          "properties": {
+            "labeled_runners": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "code_scanning_options": {
+          "type": "object",
+          "properties": {
+            "allow_advanced": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "code_scanning_default_setup_options": {
+          "type": "object",
+          "properties": {
+            "runner_type": {
+              "type": "string",
+              "enum": [
+                "standard",
+                "labeled",
+                "not_set"
+              ]
+            },
+            "runner_label": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "description": "The settings of a security configuration, by GitHub's own names."
+    },
+    "SecurityConfigurationValue": {
+      "type": "string",
+      "enum": [
+        "enabled",
+        "disabled",
+        "not_set"
+      ],
+      "description": "A setting of a security configuration, as GitHub spells it."
+    },
+    "CollectionMode": {
+      "type": "string",
+      "enum": [
+        "present",
+        "absent"
+      ],
+      "description": "Whether an entry of a collection should exist at all.\n\n`absent` is how a collection entry is removed, because leaving it out of the file means \"not managed\" everywhere else and cannot mean \"delete\" here without making an incomplete file dangerous."
+    },
+    "ImmutableReleasesPolicy": {
+      "type": "object",
+      "properties": {
+        "enforced_repositories": {
+          "type": "string",
+          "enum": [
+            "all",
+            "none",
+            "selected"
+          ]
+        },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The complete list, which needs `enforced_repositories: selected`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The repositories whose releases the organization makes immutable."
     },
     "OrganizationActionsPolicy": {
       "type": "object",
@@ -555,14 +790,6 @@
         "selected"
       ],
       "description": "Which repositories of an organization can use a runner group or a variable."
-    },
-    "CollectionMode": {
-      "type": "string",
-      "enum": [
-        "present",
-        "absent"
-      ],
-      "description": "Whether an entry of a collection should exist at all.\n\n`absent` is how a collection entry is removed, because leaving it out of the file means \"not managed\" everywhere else and cannot mean \"delete\" here without making an incomplete file dangerous."
     },
     "Managed<OrganizationVariableDeclaration>": {
       "anyOf": [

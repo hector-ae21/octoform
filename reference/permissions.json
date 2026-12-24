@@ -45,13 +45,16 @@
         "organization-custom-properties",
         "organization-dependabot-repository-access",
         "organization-dependabot-secrets",
+        "organization-immutable-releases",
         "organization-member-policies",
         "organization-membership-commands",
         "organization-profile",
         "organization-property-definitions",
+        "organization-push-protection-patterns",
         "organization-role-assignment",
         "organization-rulesets",
         "organization-runner-groups",
+        "organization-security-configurations",
         "organization-teams",
         "secret-scanning-settings",
         "team-membership"
@@ -143,12 +146,15 @@
       "scope": "organization",
       "name": "Administration",
       "access": "read",
-      "description": "Reading the organization's own profile and member policies, and what Dependabot may read.",
+      "description": "Reading the organization's own profile, member policies and security settings, and what Dependabot may read.",
       "capabilityIds": [
         "organization-actions",
         "organization-dependabot-repository-access",
+        "organization-immutable-releases",
         "organization-member-policies",
         "organization-profile",
+        "organization-push-protection-patterns",
+        "organization-security-configurations",
         "owner-kind"
       ]
     },
@@ -159,13 +165,16 @@
       "scope": "organization",
       "name": "Administration",
       "access": "write",
-      "description": "Organization ruleset capability discovery, and writing the organization's own profile, member policies and what Dependabot may read.",
+      "description": "Organization ruleset capability discovery, and writing the organization's own profile, member policies, security settings and what Dependabot may read.",
       "capabilityIds": [
         "organization-actions",
         "organization-dependabot-repository-access",
+        "organization-immutable-releases",
         "organization-member-policies",
         "organization-profile",
+        "organization-push-protection-patterns",
         "organization-rulesets",
+        "organization-security-configurations",
         "repository-rulesets"
       ]
     },
@@ -597,6 +606,8 @@
         "default-branch-rename",
         "merge-settings",
         "organization-actions",
+        "organization-immutable-releases",
+        "organization-security-configurations",
         "private-vulnerability-reporting",
         "repository-collaborators",
         "repository-discussions",
@@ -790,6 +801,28 @@
       "permissionProfiles": [
         "classic-admin-org",
         "organization-variables-write"
+      ]
+    },
+    {
+      "route": "DELETE /orgs/{org}/code-security/configurations/detach",
+      "access": "write",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "DELETE /orgs/{org}/code-security/configurations/{configuration_id}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
       ]
     },
     {
@@ -1376,6 +1409,39 @@
       ]
     },
     {
+      "route": "GET /orgs/{org}/code-security/configurations",
+      "access": "read",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/code-security/configurations/defaults",
+      "access": "read",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/code-security/configurations/{configuration_id}/repositories",
+      "access": "read",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
       "route": "GET /orgs/{org}/dependabot/repository-access",
       "access": "read",
       "capabilityIds": [
@@ -1586,6 +1652,39 @@
       "additionalPermissions": true
     },
     {
+      "route": "GET /orgs/{org}/secret-scanning/pattern-configurations",
+      "access": "read",
+      "capabilityIds": [
+        "organization-push-protection-patterns"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/settings/immutable-releases",
+      "access": "read",
+      "capabilityIds": [
+        "organization-immutable-releases"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/settings/immutable-releases/repositories",
+      "access": "read",
+      "capabilityIds": [
+        "organization-immutable-releases"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
       "route": "GET /orgs/{org}/teams",
       "access": "read",
       "capabilityIds": [
@@ -1654,6 +1753,8 @@
         "default-branch-rename",
         "merge-settings",
         "organization-actions",
+        "organization-immutable-releases",
+        "organization-security-configurations",
         "repository-discussions",
         "repository-features",
         "repository-guarded-changes",
@@ -2247,6 +2348,17 @@
       ]
     },
     {
+      "route": "PATCH /orgs/{org}/code-security/configurations/{configuration_id}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
       "route": "PATCH /orgs/{org}/dependabot/repository-access",
       "access": "write",
       "capabilityIds": [
@@ -2290,6 +2402,17 @@
         "classic-admin-org",
         "classic-repo",
         "organization-custom-properties-write"
+      ]
+    },
+    {
+      "route": "PATCH /orgs/{org}/secret-scanning/pattern-configurations",
+      "access": "write",
+      "capabilityIds": [
+        "organization-push-protection-patterns"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
       ]
     },
     {
@@ -2461,6 +2584,28 @@
       "permissionProfiles": [
         "classic-admin-org",
         "organization-variables-write"
+      ]
+    },
+    {
+      "route": "POST /orgs/{org}/code-security/configurations",
+      "access": "write",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "POST /orgs/{org}/code-security/configurations/{configuration_id}/attach",
+      "access": "write",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
       ]
     },
     {
@@ -2835,6 +2980,17 @@
       ]
     },
     {
+      "route": "PUT /orgs/{org}/code-security/configurations/{configuration_id}/defaults",
+      "access": "write",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
       "route": "PUT /orgs/{org}/dependabot/repository-access/default-level",
       "access": "write",
       "capabilityIds": [
@@ -2924,6 +3080,29 @@
         "classic-repo",
         "organization-administration-write"
       ]
+    },
+    {
+      "route": "PUT /orgs/{org}/settings/immutable-releases",
+      "access": "write",
+      "capabilityIds": [
+        "organization-immutable-releases"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/settings/immutable-releases/repositories",
+      "access": "write",
+      "capabilityIds": [
+        "organization-immutable-releases"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "additionalPermissions": true
     },
     {
       "route": "PUT /orgs/{org}/teams/{team_slug}/memberships/{username}",

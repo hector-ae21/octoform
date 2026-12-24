@@ -3,10 +3,15 @@
  * which no single layer shows.
  */
 
-import { entryNamed } from '../core/names.js';
+import { entryNamed, nameKey } from '../core/names.js';
 import { mergeByShape } from './merge.js';
 import { POLICY_SET } from './shape.js';
-import type { OrganizationActionsPolicy, OwnerScope, PolicySet } from '../types/index.js';
+import type {
+  OrganizationActionsPolicy,
+  OrganizationSecurityPolicy,
+  OwnerScope,
+  PolicySet,
+} from '../types/index.js';
 
 /**
  * Check the combinations of layers a repository of one owner can resolve to.
@@ -26,6 +31,8 @@ export function contradictionProblem(scope: OwnerScope, prefix: string): string 
   const { repositories, secrets } = scope.organization?.dependabot ?? {};
   const dependabot = accessProblem([], [['secrets', secrets]], repositories ?? []);
   if (dependabot) return `"${prefix}organization.dependabot" has ${dependabot}`;
+  const security = organizationSecurityProblem(scope.organization?.security);
+  if (security) return `"${prefix}organization.security" has ${security}`;
   const combine = (...layers: Array<PolicySet | undefined>): PolicySet =>
     layers.reduce<PolicySet>((held, layer) => mergeByShape(POLICY_SET, held, layer), {});
   const types = Object.keys(scope.types ?? {});
@@ -48,6 +55,44 @@ export function contradictionProblem(scope: OwnerScope, prefix: string): string 
     }
   }
   return undefined;
+}
+
+/** The kinds of new repository each value of `default_for` takes. */
+const DEFAULT_KINDS: Readonly<Record<string, readonly string[]>> = {
+  all: ['public', 'private_and_internal'],
+  public: ['public'],
+  private_and_internal: ['private_and_internal'],
+};
+
+function organizationSecurityProblem(
+  security: OrganizationSecurityPolicy | undefined,
+): string | undefined {
+  if (!security) return undefined;
+  const claimed = new Set<string>();
+  const attached = new Set<string>();
+  for (const configuration of security.configurations ?? []) {
+    if (configuration.mode === 'absent') continue;
+    for (const kind of DEFAULT_KINDS[configuration.default_for ?? ''] ?? []) {
+      if (claimed.has(kind)) {
+        return (
+          `two configurations with "default_for" covering ${kind} repositories. ` +
+          'Only one can be the default for them.'
+        );
+      }
+      claimed.add(kind);
+    }
+    for (const name of new Set((configuration.repositories ?? []).map(nameKey))) {
+      if (attached.has(name)) {
+        return `the repository "${name}" in two configurations. A repository has only one.`;
+      }
+      attached.add(name);
+    }
+  }
+  const { enforced_repositories: enforced, repositories } = security.immutable_releases ?? {};
+  return repositories && enforced !== 'selected'
+    ? '"immutable_releases.repositories" without "enforced_repositories: selected". ' +
+        'Declare it, or set "repositories" to null.'
+    : undefined;
 }
 
 function organizationActionsProblem(

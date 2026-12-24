@@ -38,6 +38,10 @@ a zero major means. Security fixes are always a patch bump. See
   code scanning default setup (`code_scanning`), the `code_security`,
   `advanced_security` and further secret scanning toggles, and the reviewers of
   the push protection bypass.
+- The security settings of an organization (`organization.security`): code
+  security configurations with their settings, defaults and attached
+  repositories, the immutable releases policy, and the push protection setting of
+  secret patterns.
 
 ## [0.6.0] - 2026-12-25
 

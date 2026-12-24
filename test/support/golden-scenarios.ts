@@ -1407,6 +1407,114 @@ owners:
   },
 };
 
+const organizationSecurity: Scenario = {
+  name: 'organization-security',
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      security:
+        configurations:
+          - name: Baseline
+            rename_from: [Old baseline]
+            description: Applied to every repository
+            settings:
+              advanced_security: enabled
+              dependency_graph: enabled
+              dependency_graph_autosubmit_action: enabled
+              dependency_graph_autosubmit_action_options: { labeled_runners: true }
+              dependabot_alerts: enabled
+              dependabot_reachability: not_set
+              dependabot_security_updates: disabled
+              dependabot_delegated_alert_dismissal: disabled
+              code_security: enabled
+              code_scanning_default_setup: enabled
+              code_scanning_default_setup_options: { runner_type: labeled, runner_label: analysis }
+              code_scanning_options: { allow_advanced: false }
+              code_scanning_delegated_alert_dismissal: disabled
+              secret_protection: enabled
+              secret_scanning: enabled
+              secret_scanning_push_protection: enabled
+              secret_scanning_delegated_bypass: disabled
+              secret_scanning_validity_checks: enabled
+              secret_scanning_non_provider_patterns: enabled
+              secret_scanning_generic_secrets: not_set
+              secret_scanning_generic_secrets_push_protection: not_set
+              secret_scanning_delegated_alert_dismissal: disabled
+              secret_scanning_extended_metadata: enabled
+              private_vulnerability_reporting: enabled
+            enforcement: enforced
+            default_for: public
+            repositories: [alpha]
+          - name: Created
+            default_for: private_and_internal
+            repositories: [beta]
+          - name: Old
+            mode: absent
+        immutable_releases:
+          enforced_repositories: selected
+          repositories: [alpha]
+        push_protection_patterns:
+          github_token: enabled
+`,
+  owners: {
+    acme: organization(
+      11,
+      { alpha: repository(), beta: repository() },
+      {
+        securityConfigurations: [
+          {
+            id: 1,
+            name: 'Old baseline',
+            target_type: 'organization',
+            held: {
+              description: 'Applied to every repository',
+              enforcement: 'unenforced',
+              advanced_security: 'enabled',
+              dependency_graph: 'disabled',
+              dependency_graph_autosubmit_action: 'enabled',
+              dependency_graph_autosubmit_action_options: { labeled_runners: true },
+              dependabot_alerts: 'enabled',
+              dependabot_reachability: 'not_set',
+              dependabot_security_updates: 'disabled',
+              dependabot_delegated_alert_dismissal: 'disabled',
+              code_scanning_default_setup: 'enabled',
+              code_scanning_default_setup_options: {
+                runner_type: 'labeled',
+                runner_label: 'analysis',
+              },
+              code_scanning_options: { allow_advanced: false },
+              code_scanning_delegated_alert_dismissal: 'disabled',
+              secret_scanning: 'enabled',
+              secret_scanning_push_protection: 'enabled',
+              secret_scanning_delegated_bypass: 'disabled',
+              secret_scanning_validity_checks: 'enabled',
+              secret_scanning_non_provider_patterns: 'enabled',
+              secret_scanning_generic_secrets: 'not_set',
+              secret_scanning_generic_secrets_push_protection: 'not_set',
+              secret_scanning_delegated_alert_dismissal: 'disabled',
+              secret_scanning_extended_metadata: 'enabled',
+              private_vulnerability_reporting: 'enabled',
+            },
+          },
+          {
+            id: 2,
+            name: 'Old',
+            target_type: 'organization',
+            held: {},
+            attached: { beta: 'attached' },
+          },
+        ],
+        patterns: {
+          pattern_config_version: 'v1',
+          provider_pattern_overrides: [{ token_type: 'github_token', setting: 'not-set' }],
+          custom_pattern_overrides: [],
+        },
+      },
+    ),
+  },
+};
+
 export const SCENARIOS: readonly Scenario[] = [
   repositorySettings,
   renamesAndBranches,
@@ -1434,4 +1542,5 @@ export const SCENARIOS: readonly Scenario[] = [
   autolinksAndDeployKeys,
   pages,
   codeSecurity,
+  organizationSecurity,
 ];

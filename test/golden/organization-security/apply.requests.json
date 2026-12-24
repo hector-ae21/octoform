@@ -1,0 +1,43 @@
+{
+  "writes": [
+    "POST /orgs/acme/code-security/configurations {\"name\":\"Created\"}",
+    "PATCH /orgs/acme/code-security/configurations/1 {\"name\":\"Baseline\",\"dependency_graph\":\"enabled\",\"enforcement\":\"enforced\"}",
+    "PUT /orgs/acme/code-security/configurations/1/defaults {\"default_for_new_repos\":\"public\"}",
+    "POST /orgs/acme/code-security/configurations/1/attach {\"scope\":\"selected\",\"selected_repository_ids\":[11000]}",
+    "PUT /orgs/acme/code-security/configurations/100/defaults {\"default_for_new_repos\":\"private_and_internal\"}",
+    "POST /orgs/acme/code-security/configurations/100/attach {\"scope\":\"selected\",\"selected_repository_ids\":[11001]}",
+    "DELETE /orgs/acme/code-security/configurations/2",
+    "PUT /orgs/acme/settings/immutable-releases {\"enforced_repositories\":\"selected\"}",
+    "PUT /orgs/acme/settings/immutable-releases/repositories {\"selected_repository_ids\":[11000]}",
+    "PATCH /orgs/acme/secret-scanning/pattern-configurations {\"pattern_config_version\":\"v1\",\"provider_pattern_settings\":[{\"token_type\":\"github_token\",\"push_protection_setting\":\"enabled\"}]}"
+  ],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme",
+    "GET /orgs/acme/code-security/configurations/1/repositories?per_page=100",
+    "GET /orgs/acme/code-security/configurations/2/repositories?per_page=100",
+    "GET /orgs/acme/code-security/configurations/defaults",
+    "GET /orgs/acme/code-security/configurations?per_page=100",
+    "GET /orgs/acme/code-security/configurations?per_page=100",
+    "GET /orgs/acme/code-security/configurations?per_page=100",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /orgs/acme/secret-scanning/pattern-configurations",
+    "GET /orgs/acme/secret-scanning/pattern-configurations",
+    "GET /orgs/acme/settings/immutable-releases",
+    "GET /repos/acme/alpha",
+    "GET /repos/acme/alpha",
+    "GET /repos/acme/alpha/automated-security-fixes",
+    "GET /repos/acme/alpha/code-scanning/default-setup",
+    "GET /repos/acme/alpha/immutable-releases",
+    "GET /repos/acme/alpha/private-vulnerability-reporting",
+    "GET /repos/acme/alpha/vulnerability-alerts",
+    "GET /repos/acme/beta",
+    "GET /repos/acme/beta/automated-security-fixes",
+    "GET /repos/acme/beta/code-scanning/default-setup",
+    "GET /repos/acme/beta/immutable-releases",
+    "GET /repos/acme/beta/private-vulnerability-reporting",
+    "GET /repos/acme/beta/vulnerability-alerts",
+    "GET /user",
+    "GET /user"
+  ]
+}
