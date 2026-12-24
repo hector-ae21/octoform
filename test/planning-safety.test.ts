@@ -164,6 +164,58 @@ describe('a role the running account holds through teams', { concurrency: true }
   });
 });
 
+describe('a team with access through an organization role', { concurrency: true }, () => {
+  const through = (teams: Record<string, string>, base: string): Partial<FakeOwner> => ({
+    teams: {
+      ops: team(1, 'ops', { [ACTOR]: 'member' }),
+      core: team(2, 'core', { [ACTOR]: 'member' }),
+    },
+    repos: { tool: repository({ teams }) },
+    roles: [{ id: 9, name: 'everywhere', users: [], teams: ['ops'], base_role: base }],
+  });
+  const granting = (teams: Record<string, string>): { defaults: object } => ({
+    defaults: { access: { teams } },
+  });
+  const key = 'access.teams.ops';
+  const apply = ['apply', '--yes', '--allow-destructive', '--concurrency', '1'];
+
+  test('has its grant revoked once, and the role is then left alone', async () => {
+    const target = configured(through({ ops: 'maintain' }, 'read'), granting({ ops: 'none' }));
+    assert.deepEqual(keys((await plan(target)).changes), [key]);
+
+    const applied = await target.run(apply);
+    assert.equal(applied.status, 0, applied.stdout + applied.stderr);
+    assert.equal(applied.writes.length, 1);
+
+    const again = await plan(target);
+    assert.deepEqual(again.changes, []);
+    assert.match(reasonFor(again, key), /has read access through an organization role/u);
+    assert.deepEqual((await target.run(apply)).writes, []);
+  });
+
+  for (const [level, changes, blocked] of [
+    ['write', [], []],
+    ['triage', [], [key]],
+    ['maintain', [key], []],
+  ] as const) {
+    test(`is compared with ${level} when the role gives write`, async () => {
+      const result = await plan(configured(through({}, 'write'), granting({ ops: level })));
+
+      assert.deepEqual(keys(result.changes), changes);
+      assert.deepEqual(keys(result.blocked), blocked);
+    });
+  }
+
+  test('counts as keeping admin, and is not guarded as a loss', async () => {
+    const result = await plan(
+      configured(through({ core: 'admin' }, 'admin'), granting({ ops: 'none', core: 'none' })),
+    );
+
+    assert.deepEqual(keys(result.changes), ['access.teams.core']);
+    assert.match(reasonFor(result, key), /has admin access through an organization role/u);
+  });
+});
+
 describe('a team that gives the running account a repository', { concurrency: true }, () => {
   const owner = (
     over: Partial<FakeOwner> = {},

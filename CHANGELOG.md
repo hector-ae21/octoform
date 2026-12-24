@@ -196,6 +196,9 @@ string.
   blocked while the branch does not exist.
 - Environments, labels and organization roles are matched without case, as
   GitHub does. A label that differs only in case is renamed.
+- A team that has access through an organization role or the enterprise is no
+  longer planned for removal or lowering on every run; the change is blocked
+  with the reason.
 - A `merge_queue` rule declared in part converges: the other parameters keep
   what GitHub holds, or take GitHub's defaults on a new rule.
 - `reference/permissions.json` and `reference/capabilities.json` state the

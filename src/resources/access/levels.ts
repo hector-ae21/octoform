@@ -115,3 +115,13 @@ export function sameLevel(current: string | undefined, declared: AccessLevel): b
   if (current === undefined) return declared === REVOKED;
   return canonicalLevel(current) === canonicalLevel(declared);
 }
+
+/**
+ * Whether the declared level takes something from the one held: a revocation,
+ * or a built-in level below a built-in one. Custom roles have no known order.
+ */
+export function lowersLevel(current: string, declared: AccessLevel): boolean {
+  if (declared === REVOKED) return true;
+  const wanted = BUILT_IN_LEVELS.indexOf(canonicalLevel(declared));
+  return wanted >= 0 && wanted < BUILT_IN_LEVELS.indexOf(canonicalLevel(current));
+}

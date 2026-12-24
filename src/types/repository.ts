@@ -520,6 +520,12 @@ export interface RepoStructure {
   /** Teams granted access to this repository, with the level each one holds. */
   teamAccess?: Record<string, string | typeof UNREADABLE>;
   /**
+   * For each team whose level in {@link RepoStructure.teamAccess} does not come
+   * from a grant on this repository, where it comes from, by slug. Such a level
+   * cannot be removed or lowered here.
+   */
+  inheritedTeamAccess?: Record<string, 'organization' | 'enterprise'>;
+  /**
    * What the running account would lose with each team, by slug, for the teams
    * a policy removes or lowers from admin.
    */

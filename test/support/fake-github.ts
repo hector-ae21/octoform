@@ -115,7 +115,14 @@ export interface FakeOwner {
   properties: Record<string, Record<string, unknown>>;
   rulesets: Array<Record<string, unknown>>;
   teams: Record<string, FakeTeam>;
-  roles: Array<{ id: number; name: string; users: string[]; teams: string[] }>;
+  roles: Array<{
+    id: number;
+    name: string;
+    users: string[];
+    teams: string[];
+    /** The level the role gives its teams on every repository. */
+    base_role?: string;
+  }>;
   /** Logins a collaborator grant invites instead of adding. */
   outsiders?: string[];
   /** Logins of the members who do not own the organization. */
@@ -809,12 +816,13 @@ function routes(state: FakeState): Array<[string, Handler]> {
       ([o = '', r = '']) =>
         withRepo(o, r, (held) =>
           ok(
-            Object.entries(held.teams ?? {}).map(([slug, permission]) => ({
+            teamsWithAccess(owner(o), held).map(({ slug, permission, source }) => ({
               slug,
               permission,
               permissions: {
                 admin: permission === 'admin' || !!owner(o)?.adminRoles?.includes(permission),
               },
+              access_source: source,
             })),
           ),
         ),
@@ -1589,6 +1597,38 @@ function paged(answer: Answer, url: URL): { data: unknown; link?: string } {
     data: Array.isArray(data) ? slice : { ...data, [field]: slice },
     ...(page * size < list.length ? { link: `<${next.href}>; rel="next"` } : {}),
   };
+}
+
+/**
+ * The teams GitHub lists on a repository: those with a grant, and those an
+ * organization role reaches. A team with both is listed once, as the role only
+ * when the role gives the higher built-in level.
+ */
+function teamsWithAccess(
+  organization: FakeOwner | undefined,
+  repository: FakeRepository,
+): Array<{ slug: string; permission: string; source: 'direct' | 'organization' }> {
+  const ranked = ['pull', 'triage', 'push', 'maintain', 'admin'];
+  const spelled = (level: string): string =>
+    level === 'read' ? 'pull' : level === 'write' ? 'push' : level;
+  const listed = new Map<string, { permission: string; source: 'direct' | 'organization' }>(
+    Object.entries(repository.teams ?? {}).map(([slug, permission]) => [
+      slug,
+      { permission, source: 'direct' },
+    ]),
+  );
+  for (const role of organization?.roles ?? []) {
+    if (role.base_role === undefined) continue;
+    const permission = spelled(role.base_role);
+    for (const slug of role.teams) {
+      const held = listed.get(slug);
+      const rank = held === undefined ? -1 : ranked.indexOf(spelled(held.permission));
+      if (held === undefined || (rank >= 0 && ranked.indexOf(permission) > rank)) {
+        listed.set(slug, { permission, source: 'organization' });
+      }
+    }
+  }
+  return [...listed].map(([slug, entry]) => ({ slug, ...entry }));
 }
 
 function serve(state: FakeState): typeof fetch {
