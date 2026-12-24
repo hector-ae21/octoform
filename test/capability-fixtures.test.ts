@@ -200,6 +200,14 @@ const EXERCISES: Readonly<Record<string, { policy: PolicySet; key: string }>> = 
     policy: { environments: [{ name: 'prod' }] },
     key: 'environments.prod',
   },
+  'deployment-environment-team-reviewers': {
+    policy: { environments: [{ name: 'prod', team_reviewers: ['core'] }] },
+    key: 'environments.prod',
+  },
+  'deployment-environment-variables': {
+    policy: { environments: [{ name: 'prod', variables: { REGION: 'eu' } }] },
+    key: 'environments.prod.variables.REGION',
+  },
   'repository-actions': {
     policy: { actions: { sha_pinning_required: true } },
     key: 'actions.sha_pinning_required',

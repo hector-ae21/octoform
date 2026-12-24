@@ -154,12 +154,17 @@ function generateCliOutputSchema(docsLine) {
 }
 
 /**
- * TypeScript has no integer type, so the named one the configuration uses is
- * narrowed in every schema that holds it.
+ * TypeScript has no integer type, so the named ones the configuration uses are
+ * narrowed in every schema that holds them.
  */
 function constrainIntegers(schema) {
-  const integer = schema.definitions?.PositiveInteger;
-  if (integer) Object.assign(integer, { type: 'integer', minimum: 1 });
+  for (const [name, bounds] of [
+    ['PositiveInteger', { minimum: 1 }],
+    ['WaitMinutes', { minimum: 0, maximum: 43200 }],
+  ]) {
+    const integer = schema.definitions?.[name];
+    if (integer) Object.assign(integer, { type: 'integer', ...bounds });
+  }
   return schema;
 }
 

@@ -2,9 +2,16 @@
 
 import { UNREADABLE } from '../../config/sentinels.js';
 import { applyActions } from './apply.js';
-import { ENDPOINTS, PERMISSIONS, SELECTED_ACTIONS, declaresAny } from './endpoints.js';
+import {
+  ENDPOINTS,
+  PERMISSIONS,
+  SELECTED_ACTIONS,
+  VARIABLES_PATH,
+  declaresAny,
+} from './endpoints.js';
 import { planActions } from './plan.js';
-import { readEndpoint, readVariables } from './read.js';
+import { readVariables } from '../variables.js';
+import { readEndpoint } from './read.js';
 import type { ActionsPayload } from './apply.js';
 import type { ActionsPart } from './endpoints.js';
 import type {
@@ -59,9 +66,11 @@ export const actions: ResourceAdapter<'repository', ActionsPolicy, Observed, Act
         }),
         ...(declaresVariables(declared)
           ? [
-              readVariables(octokit, owner, repo.name).then((variables) => {
-                held.actionsVariables = variables;
-              }),
+              readVariables(octokit, VARIABLES_PATH, { owner, repo: repo.name }).then(
+                (variables) => {
+                  held.actionsVariables = variables;
+                },
+              ),
             ]
           : []),
       ]);

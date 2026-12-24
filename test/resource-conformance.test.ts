@@ -41,6 +41,8 @@ interface Case {
   unreadableTarget?: Partial<RepoDetail>;
   /** Local files the configuration copies from, by name. */
   localFiles?: string[];
+  /** The accounts and Apps the fake GitHub knows, by id. */
+  accounts?: { users: Record<string, number>; apps: Record<string, number> };
   /** The family warns about what it could not read instead of blocking. */
   warnsWhenUnreadable?: boolean;
 }
@@ -174,9 +176,38 @@ const CASES: Record<string, Case> = {
     requests: 5,
   },
   environments: {
-    policy: { environments: [{ name: 'production' }] },
+    accounts: { users: { dana: 600 }, apps: { gate: 3 } },
+    policy: {
+      environments: [
+        {
+          name: 'production',
+          reviewers: ['dana'],
+          deploy_from: { branches: ['main'] },
+          protection_apps: ['gate'],
+          variables: { REGION: 'eu' },
+        },
+      ],
+    },
     repository: {},
-    listings: { 'GET /repos/{owner}/{repo}/environments': [] },
+    listings: {
+      'GET /repos/{owner}/{repo}/environments': [
+        {
+          name: 'production',
+          protection_rules: [],
+          deployment_branch_policy: { protected_branches: false, custom_branch_policies: true },
+        },
+      ],
+      'GET /users/{username}': { id: 5 },
+      'GET /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies': [
+        { id: 1, name: 'old', type: 'branch' },
+      ],
+      'GET /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules': {
+        custom_deployment_protection_rules: [{ id: 2, app: { slug: 'other' } }],
+      },
+      'GET /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/apps':
+        [{ id: 3, slug: 'gate' }],
+      'GET /repos/{owner}/{repo}/environments/{environment_name}/variables': [],
+    },
   },
   protection: {
     policy: {
@@ -360,6 +391,7 @@ for (const adapter of adapters) {
           },
         },
       );
+      github.edit((state) => Object.assign(state, example.accounts));
 
       for (const name of example.localFiles ?? []) {
         writeFileSync(join(github.dir, name), '{}\n', 'utf8');

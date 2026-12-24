@@ -24,7 +24,7 @@ exit 4
     labels.bug: (unreadable) -> bug  [skipped: could not read the existing labels]
     milestones.First: (unreadable) -> First  [skipped: could not read the existing milestones]
     properties.kind: (unreadable) -> tool  [skipped: could not read the current custom property values]
-    environments.production: (unreadable) -> no required reviewers  [skipped: could not read the existing environments]
+    environments.production: (unreadable) -> present  [skipped: could not read the existing environments]
     branch_protection.other: (unreadable) -> admins included  [skipped: could not read the current branch protection]
     rulesets.repo: (unreadable) -> branch: main; no deletion  [skipped: could not read the existing rulesets]
     files.LICENSE: (unreadable) -> <dir>/seed.txt  [skipped: could not check whether the file is already there]

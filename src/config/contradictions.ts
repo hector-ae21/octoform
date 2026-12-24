@@ -28,7 +28,7 @@ export function contradictionProblem(scope: OwnerScope, prefix: string): string 
     `"${prefix}${where}" resolves to ${problem}`;
 
   for (const type of [undefined, ...types]) {
-    const problem = actionsProblem(combine(scope.defaults, type ? scope.types?.[type] : undefined));
+    const problem = policyProblem(combine(scope.defaults, type ? scope.types?.[type] : undefined));
     if (problem) return described(type ? `types.${type}` : 'defaults', problem);
   }
 
@@ -36,10 +36,35 @@ export function contradictionProblem(scope: OwnerScope, prefix: string): string 
     const { type: declared, ...entry } = entryNamed(scope.repos, name)?.[1] ?? {};
     const candidates = declared ? [declared] : [undefined, ...types];
     const problems = candidates.map((type) =>
-      actionsProblem(combine(scope.defaults, type ? scope.types?.[type] : undefined, entry)),
+      policyProblem(combine(scope.defaults, type ? scope.types?.[type] : undefined, entry)),
     );
     if (problems.every((problem) => problem !== undefined)) {
       return described(`repos.${name}`, problems[0] as string);
+    }
+  }
+  return undefined;
+}
+
+function policyProblem(policy: PolicySet): string | undefined {
+  return actionsProblem(policy) ?? environmentsProblem(policy);
+}
+
+function environmentsProblem({ manage, environments }: PolicySet): string | undefined {
+  if (manage === false) return undefined;
+  for (const environment of environments ?? []) {
+    if (environment.mode === 'absent') continue;
+    const { name, reviewers, team_reviewers: teams, deploy_from: source } = environment;
+    if ((reviewers?.length ?? 0) + (teams?.length ?? 0) > 6) {
+      return (
+        `environment "${name}" with more than six reviewers. ` +
+        '"reviewers" and "team_reviewers" together hold at most six.'
+      );
+    }
+    if (typeof source === 'object' && source !== null && !source.branches && !source.tags) {
+      return (
+        `environment "${name}" with a "deploy_from" that lists nothing. ` +
+        'Name "branches" or "tags", or write any or protected_branches.'
+      );
     }
   }
   return undefined;

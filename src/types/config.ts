@@ -649,11 +649,38 @@ export interface PropertyDefinition {
   mode?: CollectionMode;
 }
 
-/** Desired deployment environment and its user reviewers. */
+/** Minutes a deployment waits, a whole number from 0 to 43200. */
+export type WaitMinutes = number;
+
+/** The branch and tag patterns that may deploy. Both lists are complete. */
+export interface DeploymentPatterns {
+  branches?: string[];
+  tags?: string[];
+}
+
+/** What may deploy to an environment. */
+export type DeploymentSource = 'any' | 'protected_branches' | DeploymentPatterns;
+
+/** Desired deployment environment. Only the keys written are managed. */
 export interface EnvironmentPolicy {
   name: string;
-  /** GitHub logins that must approve a deployment to this environment. */
+  /**
+   * GitHub logins that must approve a deployment. With `team_reviewers`, at most
+   * six.
+   */
   reviewers?: string[];
+  /** Team slugs that may approve a deployment. Organizations only. */
+  team_reviewers?: string[];
+  prevent_self_review?: Toggle;
+  /** Minutes a deployment waits before it may proceed. */
+  wait_minutes?: Managed<WaitMinutes>;
+  deploy_from?: Managed<DeploymentSource>;
+  /** Slugs of the GitHub Apps that guard a deployment. The list is complete. */
+  protection_apps?: string[];
+  /** Variables by name, which GitHub compares without case. */
+  variables?: Record<string, Managed<VariableDeclaration>>;
+  /** `absent` removes the environment, with its secrets and variables. */
+  mode?: CollectionMode;
 }
 
 /**

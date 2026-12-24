@@ -77,7 +77,15 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
       `${path}.environments`,
     );
     for (const [index, environment] of (policy.environments ?? []).entries()) {
-      refuse(environment.reviewers, `${path}.environments[${index}].reviewers`);
+      const at = `${path}.environments[${index}]`;
+      refuse(environment.reviewers, `${at}.reviewers`);
+      refuse(environment.team_reviewers, `${at}.team_reviewers`);
+      refuse(environment.protection_apps, `${at}.protection_apps`);
+      const source = environment.deploy_from;
+      if (typeof source === 'object') {
+        refuse(source?.branches, `${at}.deploy_from.branches`, exact);
+        refuse(source?.tags, `${at}.deploy_from.tags`, exact);
+      }
     }
     refuse(
       policy.actions?.selected_actions?.patterns ?? undefined,

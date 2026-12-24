@@ -3114,14 +3114,146 @@
           "items": {
             "type": "string"
           },
-          "description": "GitHub logins that must approve a deployment to this environment."
+          "description": "GitHub logins that must approve a deployment. With `team_reviewers`, at most six."
+        },
+        "team_reviewers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Team slugs that may approve a deployment. Organizations only."
+        },
+        "prevent_self_review": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "wait_minutes": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WaitMinutes"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Minutes a deployment waits before it may proceed."
+        },
+        "deploy_from": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/DeploymentSource"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "protection_apps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Slugs of the GitHub Apps that guard a deployment. The list is complete."
+        },
+        "variables": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CVariableDeclaration%3E"
+          },
+          "description": "Variables by name, which GitHub compares without case."
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes the environment, with its secrets and variables."
         }
       },
       "required": [
         "name"
       ],
       "additionalProperties": false,
-      "description": "Desired deployment environment and its user reviewers."
+      "description": "Desired deployment environment. Only the keys written are managed."
+    },
+    "WaitMinutes": {
+      "type": "integer",
+      "description": "Minutes a deployment waits, a whole number from 0 to 43200.",
+      "minimum": 0,
+      "maximum": 43200
+    },
+    "DeploymentSource": {
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "any"
+        },
+        {
+          "type": "string",
+          "const": "protected_branches"
+        },
+        {
+          "$ref": "#/definitions/DeploymentPatterns"
+        }
+      ],
+      "description": "What may deploy to an environment."
+    },
+    "DeploymentPatterns": {
+      "type": "object",
+      "properties": {
+        "branches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "The branch and tag patterns that may deploy. Both lists are complete."
+    },
+    "Managed<VariableDeclaration>": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/VariableDeclaration"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "not": {}
+        }
+      ],
+      "description": "A managed setting is tri-state:\n\n  true       enforce it on   false      enforce it off   undefined  not managed at all, leave whatever the repository has\n\n`null` is accepted as an explicit \"stop managing this\", which is how a repository-level entry cancels a policy it would otherwise inherit from its type or from the defaults. Both collapse to `undefined` once resolved."
+    },
+    "VariableDeclaration": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/definitions/VariableSetting"
+        }
+      ],
+      "description": "A variable's value, alone or in a mapping. Variables are not secrets."
+    },
+    "VariableSetting": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes the variable."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A variable written as a mapping."
     },
     "ActionsPolicy": {
       "type": "object",
@@ -3408,45 +3540,6 @@
       },
       "additionalProperties": false,
       "description": "The subject claim of the OpenID Connect token issued to workflows."
-    },
-    "Managed<VariableDeclaration>": {
-      "anyOf": [
-        {
-          "$ref": "#/definitions/VariableDeclaration"
-        },
-        {
-          "type": "null"
-        },
-        {
-          "not": {}
-        }
-      ],
-      "description": "A managed setting is tri-state:\n\n  true       enforce it on   false      enforce it off   undefined  not managed at all, leave whatever the repository has\n\n`null` is accepted as an explicit \"stop managing this\", which is how a repository-level entry cancels a policy it would otherwise inherit from its type or from the defaults. Both collapse to `undefined` once resolved."
-    },
-    "VariableDeclaration": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "$ref": "#/definitions/VariableSetting"
-        }
-      ],
-      "description": "A variable's value, alone or in a mapping. Variables are not secrets."
-    },
-    "VariableSetting": {
-      "type": "object",
-      "properties": {
-        "value": {
-          "type": "string"
-        },
-        "mode": {
-          "$ref": "#/definitions/CollectionMode",
-          "description": "`absent` removes the variable."
-        }
-      },
-      "additionalProperties": false,
-      "description": "A variable written as a mapping."
     },
     "FilePolicy": {
       "type": "object",

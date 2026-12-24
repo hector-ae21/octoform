@@ -50,7 +50,7 @@ organization, and supports:
 | Branches | Default-branch rename, ensured branches, repository rulesets, and classic branch protection |
 | Access | Direct collaborators and team grants, with revocation stated rather than inferred |
 | Collections | Labels, milestones, and repository custom-property values |
-| Environments | Creation and required user reviewers |
+| Environments | Creation and removal, user and team reviewers, self-review, wait time, deployment branches and tags, protection apps, and variables |
 | Actions | Repository permissions and allowed actions, workflow token, access, fork pull requests, retention, cache limits, OIDC subject, and variables |
 | Files | Safe create-if-missing seeding without overwrite or deletion |
 | Organization | Profile, member policies, custom-property definitions, and organization rulesets targeted by repository name or property |

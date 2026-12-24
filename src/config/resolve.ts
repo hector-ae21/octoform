@@ -196,17 +196,33 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
       }
       if (
         shape.type === 'integer' &&
-        !(Number.isInteger(value) && (value as number) >= (shape.minimum ?? -Infinity))
+        !(
+          Number.isInteger(value) &&
+          (value as number) >= (shape.minimum ?? -Infinity) &&
+          (value as number) <= (shape.maximum ?? Infinity)
+        )
       ) {
         const least = shape.minimum === undefined ? '' : ` of at least ${shape.minimum}`;
+        const range =
+          shape.maximum === undefined ? least : ` from ${shape.minimum} to ${shape.maximum}`;
         throw new ConfigError(
-          `${external(file)}: ${describe(path)} must be a whole number${least}.`,
+          `${external(file)}: ${describe(path)} must be a whole number${range}.`,
         );
       }
       if (shape.values && !shape.values.includes(String(value))) {
         throw new ConfigError(
           `${external(file)}: ${describe(path)} is ${JSON.stringify(value)}, which is not one of ` +
             `${shape.values.join(', ')}.`,
+        );
+      }
+      return;
+    case 'value-or-object':
+      if (isMapping(value)) {
+        validateObject(value, shape.of(), file, path);
+      } else if (typeof value !== 'string' || !shape.values.includes(value)) {
+        throw new ConfigError(
+          `${file}: ${describe(path)} must be one of ${shape.values.join(', ')}, or a mapping ` +
+            `with ${Object.keys(shape.of().fields).join(' or ')}.`,
         );
       }
       return;

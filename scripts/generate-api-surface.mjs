@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { download } from './download.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -81,9 +82,7 @@ function parseArgs(values) {
 }
 
 async function loadOpenApi(source, localPath) {
-  const bytes = localPath
-    ? await readFile(resolve(localPath))
-    : Buffer.from(await (await fetch(source.url)).arrayBuffer());
+  const bytes = localPath ? await readFile(resolve(localPath)) : await download(source.url);
   const digest = createHash('sha256').update(bytes).digest('hex');
   if (digest !== source.sha256.trim().toLowerCase()) {
     throw new Error(`OpenAPI SHA-256 mismatch: expected ${source.sha256}, received ${digest}`);

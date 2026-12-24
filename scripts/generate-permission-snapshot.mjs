@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { download } from './download.mjs';
 import { routePermissionData } from './permission-data.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -59,10 +60,4 @@ if (values.check) {
 } else {
   await writeFile(snapshotPath, content);
   console.log(`Recorded GitHub permissions for ${listed.size} implemented routes.`);
-}
-
-async function download(url) {
-  const response = await fetch(url, { headers: { 'user-agent': 'octoform-permission-snapshot' } });
-  if (!response.ok) throw new Error(`Could not read ${url}: HTTP ${response.status}`);
-  return Buffer.from(await response.arrayBuffer());
 }
