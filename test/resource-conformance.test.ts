@@ -23,7 +23,23 @@ import { fixture } from './support/cli-harness.js';
 import type { FakeOwner, FakeRepository } from './support/fake-github.js';
 import { OPTIONS, REPOSITORY, frozen, stubClient } from './support/resource-stubs.js';
 
+/** A policy under which a family deletes or detaches something. */
+interface Deletion<Policy> {
+  /** Planned instead of the policy of the case, when that one removes too little. */
+  policy?: Policy;
+  /** Added to the listings of the case, or replacing them. */
+  listings?: Record<string, unknown>;
+  /**
+   * The risk of every deletion and detachment planned, by key. A removal is
+   * never `normal`, and is `sensitive` only where the planner decides that what
+   * goes is a grant or a restriction that declaring it again brings back.
+   */
+  risks: Readonly<Record<string, 'destructive' | 'sensitive'>>;
+}
+
 interface Case {
+  /** How the family removes, or `false` for one that never deletes or detaches. */
+  deletes: Deletion<PolicySet> | false;
   /** A policy that creates, changes and removes something of this family. */
   policy: PolicySet;
   /** What the repository holds before the policy is applied. */
@@ -72,6 +88,7 @@ const milestones = [
 
 const CASES: Record<string, Case> = {
   settings: {
+    deletes: false,
     policy: {
       features: { issues: true, wiki: false },
       repo: { description: 'Tool', topics: ['cli'] },
@@ -86,6 +103,7 @@ const CASES: Record<string, Case> = {
     },
   },
   default_branch: {
+    deletes: false,
     policy: { default_branch: { name: 'main', rename_from: ['master'] } },
     repository: { settings: { default_branch: 'master' } },
     listings: { 'GET /repos/{owner}/{repo}/contents/{path}': null },
@@ -93,6 +111,7 @@ const CASES: Record<string, Case> = {
     warnsWhenUnreadable: true,
   },
   ensure_branches: {
+    deletes: false,
     policy: { ensure_branches: ['develop'] },
     repository: {},
     listings: {
@@ -102,6 +121,7 @@ const CASES: Record<string, Case> = {
     requests: 2,
   },
   access: {
+    deletes: { risks: { 'access.users.eli': 'destructive' } },
     policy: { access: { users: { dana: 'write', eli: 'none' }, teams: { core: 'write' } } },
     repository: { collaborators: { eli: 'write' }, teams: { core: 'read' } },
     listings: {
@@ -111,6 +131,7 @@ const CASES: Record<string, Case> = {
     },
   },
   labels: {
+    deletes: { risks: { 'labels.obsolete': 'destructive' } },
     policy: {
       labels: [
         { name: 'bug', color: '#FF0000', description: 'Broken' },
@@ -123,6 +144,7 @@ const CASES: Record<string, Case> = {
     listings: { 'GET /repos/{owner}/{repo}/labels': labels },
   },
   milestones: {
+    deletes: { risks: { 'milestones.Dropped': 'destructive' } },
     policy: {
       milestones: [
         { title: 'First', description: 'The first one', due: '2030-01-31', state: 'open' },
@@ -135,11 +157,13 @@ const CASES: Record<string, Case> = {
     listings: { 'GET /repos/{owner}/{repo}/milestones': milestones },
   },
   properties: {
+    deletes: false,
     policy: { properties: { tier: 'gold' } },
     repository: {},
     listings: { 'GET /repos/{owner}/{repo}/properties/values': [] },
   },
   actions: {
+    deletes: { risks: { 'actions.variables.OLD': 'destructive' } },
     policy: {
       actions: {
         allowed_actions: 'selected',
@@ -176,6 +200,38 @@ const CASES: Record<string, Case> = {
     requests: 5,
   },
   environments: {
+    deletes: {
+      policy: {
+        environments: [
+          {
+            name: 'production',
+            deploy_from: { branches: ['main'] },
+            protection_apps: ['gate'],
+            variables: { OLD: { mode: 'absent' } },
+          },
+          { name: 'staging', mode: 'absent' },
+        ],
+      },
+      listings: {
+        'GET /repos/{owner}/{repo}/environments': [
+          {
+            name: 'production',
+            protection_rules: [],
+            deployment_branch_policy: { protected_branches: false, custom_branch_policies: true },
+          },
+          { name: 'staging', protection_rules: [], deployment_branch_policy: null },
+        ],
+        'GET /repos/{owner}/{repo}/environments/{environment_name}/variables': [
+          { name: 'OLD', value: '1' },
+        ],
+      },
+      risks: {
+        'environments.production.branches.old': 'sensitive',
+        'environments.production.protection_apps.other': 'sensitive',
+        'environments.production.variables.OLD': 'destructive',
+        'environments.staging': 'destructive',
+      },
+    },
     accounts: { users: { dana: 600 }, apps: { gate: 3 } },
     policy: {
       environments: [
@@ -210,6 +266,7 @@ const CASES: Record<string, Case> = {
     },
   },
   protection: {
+    deletes: false,
     policy: {
       branch_protection: [{ branch: 'release', enforce_admins: true }],
       rulesets: [{ name: 'main', target_branches: ['main'], block_deletion: true }],
@@ -225,6 +282,7 @@ const CASES: Record<string, Case> = {
     },
   },
   files: {
+    deletes: false,
     policy: {
       files: [{ path: 'LICENSE', from: 'package.json', mode: 'create-if-missing' }],
     },
@@ -235,6 +293,14 @@ const CASES: Record<string, Case> = {
 };
 
 const adapters = RESOURCES.scopes.repository;
+
+/** The risk of each change that deletes or detaches, by key. */
+const removals = (changes: readonly Change[]): Record<string, string> =>
+  Object.fromEntries(
+    changes
+      .filter((change) => change.operation === 'delete' || change.operation === 'detach')
+      .map((change) => [change.key, change.risk]),
+  );
 
 test('every registered family is covered', () => {
   assert.deepEqual(
@@ -369,6 +435,18 @@ for (const adapter of adapters) {
       }
     });
 
+    test('rates every deletion and detachment it plans', async () => {
+      const deletion = example.deletes || undefined;
+      const policy = deletion?.policy ?? example.policy;
+      const listings = { ...example.listings, ...deletion?.listings };
+      const { held } = await observed(adapter, policy, listings, example.target);
+
+      assert.deepEqual(
+        removals(planned(adapter, policy, held, example.target)),
+        deletion?.risks ?? {},
+      );
+    });
+
     test('plans nothing a second time', async () => {
       const github = fixture(
         JSON.stringify({ version: 1, owners: { acme: { defaults: example.policy } } }),
@@ -412,6 +490,8 @@ for (const adapter of adapters) {
 }
 
 interface OrganizationCase {
+  /** How the family removes, or `false` for one that never deletes or detaches. */
+  deletes: Deletion<OrganizationPolicy> | false;
   policy: OrganizationPolicy;
   owner: Partial<FakeOwner>;
   listings: Record<string, unknown>;
@@ -423,6 +503,27 @@ interface OrganizationCase {
 
 const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
   organization_actions: {
+    deletes: {
+      policy: {
+        actions: {
+          oidc_subject: { properties: [] },
+          runner_groups: { build: { mode: 'absent' } },
+          variables: { OLD: { mode: 'absent' } },
+        },
+      },
+      listings: {
+        'GET /orgs/{org}/actions/oidc/customization/properties/repo': [
+          { custom_property_name: 'tier' },
+        ],
+        'GET /orgs/{org}/actions/runner-groups': [{ id: 2, name: 'build', visibility: 'all' }],
+        'GET /orgs/{org}/actions/variables': [{ name: 'OLD', value: '1', visibility: 'all' }],
+      },
+      risks: {
+        'organization.actions.oidc_subject.properties.tier': 'sensitive',
+        'organization.actions.runner_groups.build': 'destructive',
+        'organization.actions.variables.OLD': 'destructive',
+      },
+    },
     policy: {
       actions: {
         enabled_repositories: 'selected',
@@ -445,6 +546,7 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
     },
   },
   organization_settings: {
+    deletes: false,
     policy: { profile: { name: 'Acme' }, members: { base_permission: 'read' } },
     owner: { settings: { name: 'Old', default_repository_permission: 'write' } },
     listings: {
@@ -454,16 +556,54 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
     readsWhenSilent: true,
   },
   property_definitions: {
+    deletes: {
+      policy: { properties: { tier: { value_type: 'string', mode: 'absent' } } },
+      listings: {
+        'GET /orgs/{org}/properties/schema': [{ property_name: 'tier', value_type: 'string' }],
+      },
+      risks: { 'organization.properties.tier': 'destructive' },
+    },
     policy: { properties: { tier: { value_type: 'string' } } },
     owner: {},
     listings: { 'GET /orgs/{org}/properties/schema': [] },
   },
   teams: {
+    deletes: {
+      policy: {
+        teams: {
+          core: { membership: { maintainers: ['admin'], authoritative: true } },
+          old: { mode: 'absent' },
+        },
+      },
+      listings: {
+        'GET /orgs/{org}/teams': [
+          { id: 1, slug: 'core', name: 'core', privacy: 'closed' },
+          { id: 2, slug: 'old', name: 'old', privacy: 'closed' },
+        ],
+        'GET /orgs/{org}/members': [],
+        'GET /orgs/{org}/teams/{team_slug}/members': [{ login: 'eli' }],
+        'GET /orgs/{org}/teams/{team_slug}/invitations': [],
+      },
+      risks: {
+        'organization.membership.core.eli': 'destructive',
+        'organization.teams.old': 'destructive',
+      },
+    },
     policy: { teams: { core: { privacy: 'closed', membership: { members: ['dana'] } } } },
     owner: {},
     listings: { 'GET /orgs/{org}/teams': [] },
   },
   roles: {
+    deletes: {
+      policy: { roles: { auditor: { users: ['admin'], authoritative: true } } },
+      listings: {
+        'GET /orgs/{org}/organization-roles/{role_id}/users': [
+          { login: 'admin' },
+          { login: 'eli' },
+        ],
+      },
+      risks: { 'organization.roles.auditor.users.eli': 'sensitive' },
+    },
     policy: { roles: { auditor: { users: ['dana'] } } },
     owner: { roles: [{ id: 4, name: 'auditor', users: [], teams: [] }] },
     listings: {
@@ -473,6 +613,7 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
     },
   },
   organization_rulesets: {
+    deletes: false,
     policy: {
       rulesets: [
         {
@@ -584,6 +725,18 @@ for (const adapter of RESOURCES.scopes.organization) {
         assert.notEqual(change.operation, 'delete', change.key);
         assert.equal(change.payload, undefined, change.key);
       }
+    });
+
+    test('rates every deletion and detachment it plans', async () => {
+      const deletion = example.deletes || undefined;
+      const policy = deletion?.policy ?? example.policy;
+      const listings = { ...example.listings, ...deletion?.listings };
+      const { held } = await observedOrganization(adapter, policy, listings);
+
+      assert.deepEqual(
+        removals(plannedForOrganization(adapter, policy, held)),
+        deletion?.risks ?? {},
+      );
     });
 
     test('plans nothing a second time', async () => {

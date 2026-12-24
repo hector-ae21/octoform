@@ -3,7 +3,7 @@
 import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { includesName, sameName } from '../../core/names.js';
-import { CHANGED_BY_MUTATION } from './keys.js';
+import { CHANGED_BY_MUTATION, SCALAR_GROUPS } from './keys.js';
 import { blockedBy, warnedBy, warnedIf } from '../diagnostics.js';
 import type {
   Blocked,
@@ -13,9 +13,6 @@ import type {
   RepoDetail,
   Warned,
 } from '../../types/index.js';
-
-/** Policy groups whose keys map one-to-one onto a repository setting. */
-const SCALAR_GROUPS = ['features', 'merge', 'security', 'repo'] as const;
 
 /**
  * Settings GitHub only exposes on a repository covered by Advanced Security.
