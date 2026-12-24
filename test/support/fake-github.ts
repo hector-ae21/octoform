@@ -33,6 +33,9 @@ export interface FakeRepository {
   settings: Record<string, unknown>;
   properties: Record<string, unknown>;
   rulesets: Array<Record<string, unknown>>;
+  environments?: Array<Record<string, unknown>>;
+  /** Text files by path. */
+  files?: Record<string, string>;
 }
 
 export interface FakeOwner {
@@ -48,6 +51,8 @@ export interface FakeOwner {
 
 export interface FakeState {
   actor: string;
+  /** No user is behind the token, as with one issued to an app installation. */
+  installationToken?: boolean;
   owners: Record<string, FakeOwner>;
   /** Status to answer with, by `METHOD /path`. */
   failures: Record<string, number>;
@@ -67,9 +72,10 @@ const empty: Answer = { status: 204 };
 const missing: Answer = { status: 404, data: { message: 'Not Found' } };
 
 function routes(state: FakeState): Array<[string, Handler]> {
-  const owner = (login: string): FakeOwner | undefined => state.owners[login];
+  const owner = (login: string): FakeOwner | undefined => named(state.owners, login);
   const repoOf = (login: string, name: string): FakeRepository | undefined =>
-    owner(login)?.repos[name];
+    named(owner(login)?.repos, name);
+  const teamOf = (held: FakeOwner, slug: string): FakeTeam | undefined => named(held.teams, slug);
   const withRepo = (
     login: string,
     name: string,
@@ -94,10 +100,14 @@ function routes(state: FakeState): Array<[string, Handler]> {
     topics: [],
     ...repo.settings,
   });
-  const listed = (login: string): Answer => {
+  const listed = (login: string, publicOnly = false): Answer => {
     const found = owner(login);
     return found
-      ? ok(Object.entries(found.repos).map(([name, repo]) => repository(login, name, repo)))
+      ? ok(
+          Object.entries(found.repos)
+            .filter(([, repo]) => !publicOnly || repo.settings.private !== true)
+            .map(([name, repo]) => repository(login, name, repo)),
+        )
       : missing;
   };
   const stored = (
@@ -140,9 +150,15 @@ function routes(state: FakeState): Array<[string, Handler]> {
   const org = '/orgs/([^/]+)';
 
   return [
-    ['GET /user', () => ok({ login: state.actor, id: 1 })],
+    [
+      'GET /user',
+      () =>
+        state.installationToken
+          ? { status: 403, data: { message: 'Resource not accessible by integration' } }
+          : ok({ login: state.actor, id: 1 }),
+    ],
     ['GET /user/repos', () => listed(state.actor)],
-    ['GET /users/([^/]+)/repos', ([login = '']) => listed(login)],
+    ['GET /users/([^/]+)/repos', ([login = '']) => listed(login, true)],
     [
       'GET /users/([^/]+)',
       ([login = '']) => {
@@ -166,9 +182,82 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `PATCH ${repo}`,
       ([o = '', r = ''], body) =>
         withRepo(o, r, (held) => {
-          Object.assign(held.settings, body);
+          const { name, ...settings } = body;
+          Object.assign(held.settings, settings);
+          const repos = owner(o)?.repos;
+          if (repos && typeof name === 'string') {
+            delete repos[keyOf(repos, r) ?? r];
+            repos[name] = held;
+          }
           return ok();
         }),
+    ],
+    [
+      `PUT ${repo}/topics`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          held.settings.topics = body.names;
+          return ok();
+        }),
+    ],
+    [
+      `GET ${repo}/contents/(.+)`,
+      ([o = '', r = '', path = '']) =>
+        withRepo(o, r, (held) => {
+          const files = held.files ?? {};
+          const content = files[path];
+          if (content !== undefined) {
+            return ok({ content: Buffer.from(content).toString('base64'), encoding: 'base64' });
+          }
+          const inside = Object.keys(files).filter((file) => file.startsWith(`${path}/`));
+          if (inside.length === 0) return missing;
+          return ok(
+            inside.map((file) => ({ name: file.slice(path.length + 1), path: file, type: 'file' })),
+          );
+        }),
+    ],
+    [
+      `PUT ${repo}/contents/(.+)`,
+      ([o = '', r = '', path = ''], body) =>
+        withRepo(o, r, (held) => {
+          (held.files ??= {})[path] = Buffer.from(String(body.content), 'base64').toString();
+          return ok();
+        }),
+    ],
+    [
+      `GET ${repo}/environments`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) => {
+          const environments = held.environments ?? [];
+          return ok({ total_count: environments.length, environments });
+        }),
+    ],
+    [
+      `PUT ${repo}/environments/([^/]+)`,
+      ([o = '', r = '', name = ''], body) =>
+        withRepo(o, r, (held) => {
+          const stored = { name, ...body };
+          const list = (held.environments ??= []);
+          const at = list.findIndex((entry) => entry.name === name);
+          if (at < 0) list.push(stored);
+          else list[at] = stored;
+          return ok(stored);
+        }),
+    ],
+    [
+      `GET ${org}/properties/values`,
+      ([o = '']) =>
+        withOrg(o, (held) =>
+          ok(
+            Object.entries(held.repos).map(([repository_name, entry]) => ({
+              repository_name,
+              properties: Object.entries(entry.properties).map(([property_name, value]) => ({
+                property_name,
+                value,
+              })),
+            })),
+          ),
+        ),
     ],
     [`GET ${repo}/vulnerability-alerts`, () => missing],
     [`GET ${repo}/automated-security-fixes`, () => ok({ enabled: false })],
@@ -200,7 +289,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
       ([o = ''], body) =>
         withOrg(o, (held) => {
           for (const name of body.repository_names as string[]) {
-            const target = held.repos[name];
+            const target = named(held.repos, name);
             if (target) values(target.properties, body.properties);
           }
           return empty;
@@ -259,7 +348,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `GET ${org}/teams/([^/]+)`,
       ([o = '', slug = '']) =>
         withOrg(o, (held) => {
-          const found = held.teams[slug];
+          const found = teamOf(held, slug);
           return found ? ok(team(slug, found)) : missing;
         }),
     ],
@@ -268,7 +357,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
       ([o = '', slug = ''], _body, query) =>
         withOrg(o, (held) =>
           ok(
-            Object.entries(held.teams[slug]?.members ?? {})
+            Object.entries(teamOf(held, slug)?.members ?? {})
               .filter(([, held_role]) => held_role === query.get('role'))
               .map(([login]) => ({ login })),
           ),
@@ -279,7 +368,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `PUT ${org}/teams/([^/]+)/memberships/([^/]+)`,
       ([o = '', slug = '', login = ''], body) =>
         withOrg(o, (held) => {
-          const found = held.teams[slug];
+          const found = teamOf(held, slug);
           if (!found) return missing;
           found.members[login] = String(body.role);
           return ok();
@@ -308,6 +397,33 @@ function routes(state: FakeState): Array<[string, Handler]> {
         }),
     ],
   ];
+}
+
+/** The key of a record GitHub would treat as this name. */
+function keyOf(record: Record<string, unknown> | undefined, name: string): string | undefined {
+  return Object.keys(record ?? {}).find((key) => key.toLowerCase() === name.toLowerCase());
+}
+
+function named<T>(record: Record<string, T> | undefined, name: string): T | undefined {
+  const key = keyOf(record, name);
+  return key === undefined ? undefined : record?.[key];
+}
+
+/** One page of a listing, with the `Link` header GitHub sends while more remain. */
+function paged(answer: Answer, url: URL): { data: unknown; link?: string } {
+  const data = answer.data as { environments?: unknown[] } | unknown[] | undefined;
+  const list = Array.isArray(data) ? data : data?.environments;
+  if (answer.status !== 200 || !list) return { data };
+
+  const size = Math.min(Number(url.searchParams.get('per_page') ?? 30), 100);
+  const page = Number(url.searchParams.get('page') ?? 1);
+  const slice = list.slice((page - 1) * size, page * size);
+  const next = new URL(url);
+  next.searchParams.set('page', String(page + 1));
+  return {
+    data: Array.isArray(data) ? slice : { ...data, environments: slice },
+    ...(page * size < list.length ? { link: `<${next.href}>; rel="next"` } : {}),
+  };
 }
 
 function serve(state: FakeState): typeof fetch {
@@ -344,10 +460,13 @@ function serve(state: FakeState): typeof fetch {
       process.exit(UNEXPECTED_ROUTE);
     }
 
-    return new Response(answer.status === 204 ? null : JSON.stringify(answer.data), {
+    const { data, link } = paged(answer, url);
+
+    return new Response(answer.status === 204 ? null : JSON.stringify(data), {
       status: answer.status,
       headers: {
         ...(answer.status === 204 ? {} : { 'content-type': 'application/json; charset=utf-8' }),
+        ...(link === undefined ? {} : { link }),
         'x-oauth-scopes': 'repo, admin:org, read:org',
       },
     });

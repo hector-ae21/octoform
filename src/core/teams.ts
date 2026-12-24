@@ -19,6 +19,7 @@
  */
 
 import type { ExistingTeam, TeamMembership, TeamPolicy, TeamRole } from '../types/index.js';
+import { entryNamed, findName, includesName, nameKey, sameName } from './names.js';
 
 /** How GitHub spells a team's notification choice. */
 const NOTIFICATIONS = {
@@ -97,7 +98,7 @@ export function teamBody(
 
 /** Whether the stored team already says everything the policy declares. */
 export function sameTeam(current: ExistingTeam, slug: string, declared: TeamPolicy): boolean {
-  if (current.slug !== slug) return false;
+  if (!sameName(current.slug, slug)) return false;
   if (declared.name !== undefined && current.name !== declared.name) return false;
   if (declared.description !== undefined && (current.description ?? '') !== declared.description) {
     return false;
@@ -106,7 +107,9 @@ export function sameTeam(current: ExistingTeam, slug: string, declared: TeamPoli
   if (declared.notifications !== undefined && current.notifications !== declared.notifications) {
     return false;
   }
-  if (declared.parent !== undefined && (current.parent ?? '') !== declared.parent) return false;
+  if (declared.parent !== undefined && !sameName(current.parent ?? '', declared.parent)) {
+    return false;
+  }
   return true;
 }
 
@@ -126,24 +129,26 @@ export function teamProblems(
   existing: Record<string, ExistingTeam> | undefined,
 ): Map<string, string[]> {
   const problems = new Map<string, string[]>();
+  const byName = new Map([...declared].map(([slug, team]) => [nameKey(slug), team]));
   const add = (slug: string, reason: string): void => {
     problems.set(slug, [...(problems.get(slug) ?? []), reason]);
   };
 
   const parents = new Set<string>();
   for (const team of declared.values()) {
-    if (team.parent) parents.add(team.parent);
+    if (team.parent) parents.add(nameKey(team.parent));
   }
 
   for (const [slug, team] of declared) {
     const removing = team.mode === 'absent';
 
     if (team.parent) {
-      const known = declared.has(team.parent) || existing?.[team.parent] !== undefined;
+      const known =
+        byName.has(nameKey(team.parent)) || entryNamed(existing, team.parent) !== undefined;
       if (!known) {
         add(slug, `its parent "${team.parent}" is neither declared nor an existing team`);
       }
-      if (declared.get(team.parent)?.mode === 'absent') {
+      if (byName.get(nameKey(team.parent))?.mode === 'absent') {
         add(
           slug,
           `its parent "${team.parent}" is declared absent, so it would have nowhere to sit`,
@@ -157,13 +162,13 @@ export function teamProblems(
       }
     }
 
-    if (parents.has(slug) && team.privacy === 'secret') {
+    if (parents.has(nameKey(slug)) && team.privacy === 'secret') {
       add(slug, 'a team with children cannot be secret, so declare privacy closed or leave it out');
     }
 
     if (removing) {
       const orphans = [...declared]
-        .filter(([child, entry]) => entry.parent === slug && entry.mode !== 'absent')
+        .filter(([, entry]) => sameName(entry.parent ?? '', slug) && entry.mode !== 'absent')
         .map(([child]) => child);
       if (orphans.length > 0) {
         add(
@@ -173,7 +178,7 @@ export function teamProblems(
       }
     }
 
-    const cycle = parentCycle(declared, slug);
+    const cycle = parentCycle(byName, slug);
     if (cycle) add(slug, `its parents lead back to itself: ${cycle.join(' under ')}`);
   }
 
@@ -202,8 +207,11 @@ export function describeTeam(slug: string, team: TeamPolicy | ExistingTeam): str
  */
 export function declaredMembership(membership: TeamMembership): Map<string, TeamRole> {
   const declared = new Map<string, TeamRole>();
-  for (const login of membership.members ?? []) declared.set(login, 'member');
-  for (const login of membership.maintainers ?? []) declared.set(login, 'maintainer');
+  const add = (login: string, role: TeamRole): void => {
+    declared.set(findName(declared.keys(), login) ?? login, role);
+  };
+  for (const login of membership.members ?? []) add(login, 'member');
+  for (const login of membership.maintainers ?? []) add(login, 'maintainer');
   return declared;
 }
 
@@ -222,7 +230,7 @@ export function declaredMembership(membership: TeamMembership): Map<string, Team
 export function membershipProblems(membership: TeamMembership, actor?: string): string[] {
   const problems: string[] = [];
   const both = (membership.maintainers ?? []).filter((login) =>
-    (membership.members ?? []).includes(login),
+    includesName(membership.members ?? [], login),
   );
 
   for (const login of both) {
@@ -238,7 +246,7 @@ export function membershipProblems(membership: TeamMembership, actor?: string): 
         'an authoritative membership that names nobody would empty the team, which is not something a blank section should say',
       );
     }
-    if (actor !== undefined && named.size > 0 && !named.has(actor)) {
+    if (actor !== undefined && named.size > 0 && !includesName(named.keys(), actor)) {
       problems.push(
         `it would remove "${actor}", the account this run is authenticated as, which could be the last change that account can make to this team`,
       );
@@ -261,13 +269,13 @@ function parentCycle(
   start: string,
 ): string[] | undefined {
   const seen: string[] = [start];
-  let current = declared.get(start)?.parent;
+  let current = declared.get(nameKey(start))?.parent;
 
   while (current) {
-    if (current === start) return [...seen, start];
-    if (seen.includes(current)) return undefined;
+    if (sameName(current, start)) return [...seen, start];
+    if (includesName(seen, current)) return undefined;
     seen.push(current);
-    current = declared.get(current)?.parent;
+    current = declared.get(nameKey(current))?.parent;
   }
   return undefined;
 }

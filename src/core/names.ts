@@ -1,0 +1,46 @@
+/**
+ * Comparing and indexing the names GitHub treats without case: logins,
+ * organization names, team slugs and repository names.
+ */
+
+/** The form two spellings of the same name share. */
+export function nameKey(name: string): string {
+  return name.toLowerCase();
+}
+
+/** Whether two spellings name the same thing. */
+export function sameName(left: string, right: string): boolean {
+  return nameKey(left) === nameKey(right);
+}
+
+/** The spelling a list holds for a name, when it holds the name at all. */
+export function findName(names: Iterable<string>, name: string): string | undefined {
+  for (const candidate of names) {
+    if (sameName(candidate, name)) return candidate;
+  }
+  return undefined;
+}
+
+/** Whether a list holds a name, in any spelling. */
+export function includesName(names: Iterable<string>, name: string): boolean {
+  return findName(names, name) !== undefined;
+}
+
+/** The entry a record holds for a name, under the spelling the record uses. */
+export function entryNamed<T>(
+  record: Readonly<Record<string, T>> | undefined,
+  name: string,
+): [string, T] | undefined {
+  if (!record) return undefined;
+  const key = Object.hasOwn(record, name) ? name : findName(Object.keys(record), name);
+  return key === undefined ? undefined : [key, record[key] as T];
+}
+
+/** Each name once, in the first spelling it was written in. */
+export function uniqueNames(names: Iterable<string>): string[] {
+  const found = new Map<string, string>();
+  for (const name of names) {
+    if (!found.has(nameKey(name))) found.set(nameKey(name), name);
+  }
+  return [...found.values()];
+}

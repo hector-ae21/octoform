@@ -94,6 +94,22 @@ export interface ExistingRuleset {
 export interface ExistingEnvironment {
   name: string;
   reviewers: string[] | typeof UNREADABLE;
+  /**
+   * The rest of what the environment enforces, which an update has to send
+   * back. An update is blocked when this is absent or `UNREADABLE`.
+   */
+  protection?: EnvironmentProtection | typeof UNREADABLE;
+}
+
+/** Environment settings no policy declares, spelled as GitHub's endpoint takes them. */
+export interface EnvironmentProtection {
+  wait_timer: number;
+  prevent_self_review: boolean;
+  /** `null` when every branch may deploy. */
+  deployment_branch_policy: {
+    protected_branches: boolean;
+    custom_branch_policies: boolean;
+  } | null;
 }
 
 /** A label as it exists on GitHub right now. */
@@ -263,7 +279,7 @@ export interface RepoStructure {
    * reconciling against that would offer to revoke grants that were never made
    * here — GitHub would accept the request and nothing would change.
    */
-  collaborators?: Record<string, string>;
+  collaborators?: Record<string, string | typeof UNREADABLE>;
   /**
    * Invitations still waiting to be accepted, by login.
    *
@@ -273,7 +289,7 @@ export interface RepoStructure {
    */
   invitations?: Record<string, ExistingInvitation>;
   /** Teams granted access to this repository, with the level each one holds. */
-  teamAccess?: Record<string, string>;
+  teamAccess?: Record<string, string | typeof UNREADABLE>;
   /** Every label the repository has, by name. */
   labels?: Record<string, ExistingLabel>;
   /**

@@ -7,6 +7,7 @@ import {
   setPropertyValues,
 } from '../github/client.js';
 import { MAX_REPOSITORIES_PER_BATCH, definitionBody } from '../core/properties.js';
+import { entryNamed } from '../core/names.js';
 import type { OwnerScope } from '../types/index.js';
 
 /**
@@ -90,11 +91,19 @@ export async function propertiesSync(octokit: Octokit, scope: OwnerScope): Promi
   }
 
   const current = await readPropertyValues(octokit, scope.owner, property);
+  if (current === undefined) {
+    console.error(
+      '  values: FAILED — could not read the recorded values, so which ones differ is unknown.',
+    );
+    return 1;
+  }
+  const recorded = Object.fromEntries(current);
   const byType = new Map<string, string[]>();
   for (const [repo, type] of declared) {
-    if (current.get(repo) === type) continue;
+    const held = entryNamed(recorded, repo);
+    if (held?.[1] === type) continue;
     const list = byType.get(type) ?? [];
-    list.push(repo);
+    list.push(held?.[0] ?? repo);
     byType.set(type, list);
   }
 

@@ -117,6 +117,7 @@ export type {
   DefaultBranchPolicy,
   EnvironmentPolicy,
   ExcludeConfig,
+  EnvironmentProtection,
   ExistingEnvironment,
   ExistingInvitation,
   ExistingLabel,

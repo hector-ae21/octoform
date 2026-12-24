@@ -43,6 +43,26 @@ a zero major means. Security fixes are always a patch bump. See
   without them.
 - `plan --out` saves nothing when an owner cannot be planned, and names the
   repositories it could not read.
+- Logins, owners, team slugs and repository names match in any case, as they do
+  on GitHub. A team member written `Ana` who is `ana` on GitHub used to be
+  planned as one addition and one removal, and the guards that keep an account
+  from losing its own access did not recognize it.
+- Repository rulesets and environments are read across every page. One past the
+  first page used to be planned as new.
+- A failed read is no longer taken for an absent one. It is reported as could not
+  be read, and nothing is planned from it: a file a classification rule needs, a
+  custom property value, a workflow, a level of access, a code scanning state,
+  or the list of environments, roles or rulesets.
+- `classify --apply` writes nothing when the current property values cannot be
+  read, and leaves out a repository when a file its rules need cannot be read.
+  It used to move on to the next rule and could record the wrong type.
+- Changing the reviewers of an environment keeps its wait timer, its self-review
+  setting and its branch policy, which octoform now sends back. The change is
+  blocked when they cannot be read.
+- After renaming a repository, the rest of its changes use the new name.
+- `audit`, `plan`, `classify` without `--apply` and `inspect members` run with a
+  GitHub Actions token, which has no user behind it. They used to stop with a
+  `403`.
 
 ### Changed
 
@@ -54,6 +74,17 @@ a zero major means. Security fixes are always a patch bump. See
   plain object instead of a `Map`, `PlanSelector` accepts `repos` and
   `organization`, `PlanIdentity` accepts `octoformVersion`, and a plan can be
   rejected with `octoform-version-mismatch`.
+- When the account behind the token is unknown, octoform blocks whatever could
+  remove the last way back in: taking or lowering somebody's admin access,
+  removals and demotions in an authoritative team or role, and removing or
+  converting an owner.
+- Two entries of the same map that differ only in case, such as the owners
+  `Acme` and `acme`, are a configuration error that names both.
+- `classify` exits with `5` when something it needed could not be read.
+- Library: `readPropertyValues` returns `undefined` when the values are refused,
+  `readRepoFile` and `authenticatedLogin` raise on a failure that is not an
+  answer, access levels and classification results can be `UNREADABLE`,
+  `orgRulesets` can be `null`, and `ExistingEnvironment` carries `protection`.
 
 ## [0.5.0] - 2026-08-16
 

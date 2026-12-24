@@ -1,3 +1,4 @@
+import { findName } from '../core/names.js';
 import type { Field, ObjectShape, ValueShape } from '../types/index.js';
 
 /**
@@ -72,19 +73,22 @@ function mergeByKey(shape: ValueShape, base: unknown, over: unknown): unknown {
   if (!isMapping(over)) return over;
   const inherited = isMapping(base) ? base : {};
   if (shape.kind === 'object') return mergeObject(shape.of(), inherited, over);
-  if (shape.kind === 'map') return mergeMap(shape.of(), inherited, over);
+  if (shape.kind === 'map') return mergeMap(shape, inherited, over);
   return over;
 }
 
 function mergeMap(
-  valueShape: ValueShape,
+  shape: ValueShape & { kind: 'map' },
   base: Record<string, unknown>,
   over: Record<string, unknown>,
 ): Record<string, unknown> {
+  const valueShape = shape.of();
   const merged = new Map(Object.entries(base).filter(([, value]) => value !== undefined));
   for (const [key, value] of Object.entries(over)) {
     if (value === undefined) continue;
-    const inherited = merged.get(key);
+    const held = shape.foldsCase ? findName(merged.keys(), key) : key;
+    const inherited = held === undefined ? undefined : merged.get(held);
+    if (held !== undefined && held !== key) merged.delete(held);
     merged.set(
       key,
       valueShape.kind === 'object' && isMapping(value)

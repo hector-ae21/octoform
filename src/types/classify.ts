@@ -1,5 +1,7 @@
 /** Types describing repository classification, from facts to proposal. */
 
+import type { UNREADABLE } from '../config/sentinels.js';
+
 /**
  * What a rule is allowed to look at. Deliberately small: a rule can ask about
  * a repository's visibility and about files it names, and nothing else. Every
@@ -10,7 +12,7 @@
 export interface RepoFacts {
   visibility: string;
   /** File content by path, or `null` when the repository does not have it. */
-  files: Record<string, string | null>;
+  files: Record<string, string | null | typeof UNREADABLE>;
 }
 
 /** Mutation control for {@link classify}. */

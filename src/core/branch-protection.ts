@@ -14,6 +14,7 @@
  * replaces a list; here, it replaces the whole object.
  */
 
+import { nameKey } from './names.js';
 import type {
   BranchProtectionPolicy,
   BranchProtectionSettings,
@@ -271,8 +272,8 @@ function normalize(value: unknown): unknown {
   if (value === null || typeof value !== 'object') return value ?? null;
   const restrictions = value as BranchRestrictions;
   return {
-    users: [...(restrictions.users ?? [])].sort(),
-    teams: [...(restrictions.teams ?? [])].sort(),
+    users: (restrictions.users ?? []).map(nameKey).sort(),
+    teams: (restrictions.teams ?? []).map(nameKey).sort(),
     apps: [...(restrictions.apps ?? [])].sort(),
   };
 }

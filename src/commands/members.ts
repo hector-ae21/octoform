@@ -23,13 +23,40 @@ import {
 } from '../cli-exit-codes.js';
 import { readOrganizationPeople } from '../github/client.js';
 import { readInvitation, removalProblems } from '../core/members.js';
+import { findName, includesName, sameName } from '../core/names.js';
+import { errorStatus } from '../github/capabilities.js';
 import { printable } from '../report/format.js';
-import type { MembershipOptions, OwnerScope } from '../types/index.js';
+import type { MembershipOptions, OrganizationPeople, OwnerScope } from '../types/index.js';
 
 export type { MembershipOptions } from '../types/index.js';
 
 /** The roles GitHub's invitation endpoint accepts, in its own spelling. */
 export const INVITATION_ROLES = ['admin', 'direct_member', 'billing_manager'] as const;
+
+/** The login as the organisation spells it, when it knows the person at all. */
+function heldAs(people: OrganizationPeople, login: string): string {
+  const known = [
+    ...people.admins,
+    ...people.members,
+    ...people.outsideCollaborators,
+    ...people.pending.flatMap((invitation) => invitation.login ?? []),
+  ];
+  return findName(known, login) ?? login;
+}
+
+/**
+ * {@link removalProblems}, and the refusal to take administrator rights from
+ * anybody while the actor is unknown, since it could be the one doing it.
+ */
+function guardRemoval(login: string, admins: readonly string[], actor?: string): string[] {
+  const problems = removalProblems(login, admins, actor);
+  if (actor === undefined && includesName(admins, login)) {
+    problems.push(
+      `"${login}" is an owner of this organisation, and the account this run is authenticated as is unknown, so it may be removing itself`,
+    );
+  }
+  return problems;
+}
 
 /**
  * Invite somebody to the organisation.
@@ -54,14 +81,14 @@ export async function inviteMember(
   }
 
   const people = await readOrganizationPeople(octokit, scope.owner);
-  if ([...people.admins, ...people.members].includes(login)) {
+  if (includesName([...people.admins, ...people.members], login)) {
     console.log(`${printable(login)} is already a member of ${printable(scope.owner)}.`);
     return EXIT_SUCCESS;
   }
 
   const waiting = people.pending
     .map((raw) => readInvitation(raw))
-    .find((invitation) => invitation.login === login);
+    .find((invitation) => invitation.login !== null && sameName(invitation.login, login));
   if (waiting) {
     console.log(
       `${printable(login)} was already invited as ${printable(waiting.role)} and has been waiting ${waiting.waitingDays} day(s). Nothing was sent.`,
@@ -73,7 +100,13 @@ export async function inviteMember(
   try {
     const { data } = await octokit.request('GET /users/{username}', { username: login });
     inviteeId = (data as { id: number }).id;
-  } catch {
+  } catch (error) {
+    if (errorStatus(error) !== 404) {
+      console.error(
+        `Could not read the account "${printable(login)}", so nothing was sent: ${printable((error as Error).message)}`,
+      );
+      return EXIT_FAILED;
+    }
     console.error(
       `No GitHub account called "${printable(login)}". The invitation endpoint takes a user id rather than a login, so there is nothing to invite.`,
     );
@@ -110,11 +143,12 @@ export async function inviteMember(
 export async function removeMember(
   octokit: Octokit,
   scope: OwnerScope,
-  login: string,
+  requested: string,
   options: MembershipOptions = {},
 ): Promise<number> {
   const people = await readOrganizationPeople(octokit, scope.owner);
-  const problems = removalProblems(login, people.admins, options.actor);
+  const login = heldAs(people, requested);
+  const problems = guardRemoval(login, people.admins, options.actor);
   if (problems.length > 0) {
     console.error(`Refused: ${problems.join('; ')}.`);
     return EXIT_BLOCKED;
@@ -170,11 +204,12 @@ export async function removeMember(
 export async function convertMember(
   octokit: Octokit,
   scope: OwnerScope,
-  login: string,
+  requested: string,
   options: MembershipOptions = {},
 ): Promise<number> {
   const people = await readOrganizationPeople(octokit, scope.owner);
-  const problems = removalProblems(login, people.admins, options.actor);
+  const login = heldAs(people, requested);
+  const problems = guardRemoval(login, people.admins, options.actor);
   if (problems.length > 0) {
     console.error(`Refused: ${problems.join('; ')}.`);
     return EXIT_BLOCKED;

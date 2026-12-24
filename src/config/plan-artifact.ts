@@ -13,6 +13,7 @@ import { resolve as resolvePath } from 'node:path';
 import { structuralDigest } from './digest.js';
 import { ConfigError, loadConfigWithSources } from './resolve.js';
 import { UNREADABLE } from './sentinels.js';
+import { includesName, sameName } from '../core/names.js';
 import type {
   Change,
   OwnerScope,
@@ -157,7 +158,7 @@ export function verifyPlanArtifact(
     return { valid: false, reason: 'expired', detail: `the plan expired at ${artifact.expiresAt}` };
   }
 
-  if (observed.actor !== artifact.actor) {
+  if (observed.actor === undefined || !sameName(observed.actor, artifact.actor)) {
     return {
       valid: false,
       reason: 'actor-mismatch',
@@ -199,7 +200,10 @@ export function verifyPlanArtifact(
   }
 
   const selected = reloaded.config.owners.filter((scope) =>
-    artifact.owners.some((owner) => owner.login === scope.owner),
+    includesName(
+      artifact.owners.map((owner) => owner.login),
+      scope.owner,
+    ),
   );
   if (structuralDigest(selected) !== artifact.configDigest) {
     return {

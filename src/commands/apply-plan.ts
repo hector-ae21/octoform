@@ -10,6 +10,7 @@ import { structuralDigest } from '../config/digest.js';
 import { readPlanArtifact, toPlainChange, verifyPlanArtifact } from '../config/plan-artifact.js';
 import { loadConfigWithSources } from '../config/resolve.js';
 import { authenticatedLogin, createClient, discoverOwner } from '../github/client.js';
+import { sameName } from '../core/names.js';
 import { formatChange, groupByRepo, printable } from '../report/format.js';
 import { summarizeApply } from './apply.js';
 import { executeChanges, outcomeStatus, reportOutcomes } from './execute.js';
@@ -121,7 +122,7 @@ async function movedSince(
   const moved: string[] = [];
 
   for (const owner of artifact.owners) {
-    const scope = config.owners.find((candidate) => candidate.owner === owner.login);
+    const scope = config.owners.find((candidate) => sameName(candidate.owner, owner.login));
     if (owner.changes.length === 0) continue;
     if (!scope) {
       moved.push(`${printable(owner.login)}: is no longer declared in the configuration`);

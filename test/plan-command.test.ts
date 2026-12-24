@@ -39,7 +39,8 @@ test('a personal owner can plan rulesets for a private repository when the capab
       }
       throw apiError(404, 'Not Found');
     },
-    paginate: async () => [privateRepo],
+    paginate: async (route: unknown) =>
+      route === 'GET /repos/{owner}/{repo}/rulesets' ? [] : [privateRepo],
     users: {
       getAuthenticated: async () => ({ data: { login: 'personal-owner' } }),
     },

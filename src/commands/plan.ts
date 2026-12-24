@@ -1,5 +1,6 @@
 import type { Octokit } from '@octokit/rest';
-import { isExcluded, resolvePolicy } from '../config/resolve.js';
+import { isExcluded, repoType, resolvePolicy } from '../config/resolve.js';
+import { entryNamed, includesName, sameName } from '../core/names.js';
 import {
   authenticatedLogin,
   detectOwnerKind,
@@ -29,6 +30,7 @@ import type {
   PlanResult,
   PlanSelector,
   PlanSummary,
+  RepoState,
 } from '../types/index.js';
 
 export type { PlanResult } from '../types/index.js';
@@ -61,16 +63,23 @@ export async function plan(
     property && kind === 'org'
       ? await readPropertyValues(octokit, scope.owner, property)
       : new Map<string, string>();
-  for (const repo of all) repo.type = types.get(repo.name);
+  for (const repo of all) repo.type = types?.get(repo.name);
+  /**
+   * Without the values, a repository the configuration gives no type cannot be
+   * resolved, unless there are no types for it to have.
+   */
+  const unresolved = (repo: RepoState): boolean =>
+    types === undefined &&
+    Object.keys(scope.types ?? {}).length > 0 &&
+    repoType(scope, repo) === undefined;
 
   let targets = all.filter((r) => !isExcluded(scope, r.name));
-  if (only?.repo) targets = targets.filter((r) => r.name === only.repo);
-  if (only?.repos) {
-    const named = new Set(only.repos);
-    targets = targets.filter((r) => named.has(r.name));
+  const { repo: onlyRepo, repos: onlyRepos, type: onlyType } = only ?? {};
+  if (onlyRepo) targets = targets.filter((r) => sameName(r.name, onlyRepo));
+  if (onlyRepos) targets = targets.filter((r) => includesName(onlyRepos, r.name));
+  if (onlyType) {
+    targets = targets.filter((r) => unresolved(r) || repoType(scope, r) === onlyType);
   }
-  if (only?.type)
-    targets = targets.filter((r) => (scope.repos?.[r.name]?.type ?? r.type) === only.type);
   /**
    * Sorted so that two runs against unchanged remote state produce operations
    * in the same order regardless of the order GitHub's API happened to answer
@@ -106,6 +115,13 @@ export async function plan(
     (typeof targets)[number],
     { repo: string; changes: Change[] } | { repo: string; error: string }
   >(targets, only?.concurrency ?? DEFAULT_CONCURRENCY, async (repo) => {
+    if (unresolved(repo)) {
+      return {
+        repo: repo.name,
+        error:
+          'could not read the custom property values, so its type, and the policy that applies to it, cannot be resolved',
+      };
+    }
     try {
       const policy = resolvePolicy(scope, repo);
       const rulesetCapability =
@@ -174,9 +190,9 @@ async function readOrganization(
    */
   for (const [slug, declared] of Object.entries(policy.teams ?? {})) {
     if (!declared || declared.membership === undefined) continue;
-    const team = teams?.[slug];
+    const team = entryNamed(teams, slug)?.[1];
     if (team === undefined) continue;
-    team.members = await readTeamMembers(octokit, owner, slug);
+    team.members = await readTeamMembers(octokit, owner, team.slug);
   }
   const roles = policy.roles
     ? await readOrganizationRoles(octokit, owner, Object.keys(policy.roles))
