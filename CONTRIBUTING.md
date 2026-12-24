@@ -30,6 +30,7 @@ npm run format     # formats code, tests, scripts, workflows and configuration
 npm run format:check  # verifies formatting without changing files
 npm run verify     # runs every deterministic local and package verification gate
 npm test           # alias for the complete verification contract
+npm run coverage   # runs the tests and checks what they cover against the floor
 npm run typecheck  # type-checks without emitting
 npm run api-docs   # refreshes the machine-readable public API reference
 npm run reference-artifacts  # refreshes schema, CLI, capability and permission data
@@ -53,6 +54,20 @@ The protected version branch only creates the immutable version tag and starts
 publication after the required pull-request check has passed, so the complete
 suite is not repeated after merge or during publishing.
 
+`npm run coverage` is separate from `npm run verify`, and pull requests run it
+once, on Node 24, as a job `CI complete` requires. It runs the tests with Node's
+own coverage over a source-mapped build, so the figures are for the TypeScript
+files under `src/` and include the CLI processes the tests spawn. It fails under
+the floor in [scripts/coverage-floor.json](scripts/coverage-floor.json), when a
+floor is not a whole number, and when a source file is loaded by no test. When a
+measure is two points or more above its floor it still passes, and advises
+raising the floor, as a notice on the run in GitHub Actions. Lower a floor only
+with a reason in the pull request.
+
+The figures depend on the Node release: newer ones report about a point more of
+lines, and branches vary by a tenth from run to run. When raising a floor, leave
+it at a value that the Node releases in use all reach.
+
 Security checks run independently from the deterministic test matrix.
 Dependency review rejects pull requests that introduce a known vulnerability
 of moderate or greater severity in any dependency scope. CodeQL analyzes
@@ -66,8 +81,11 @@ requires `GITHUB_TOKEN` for read-only GraphQL introspection. The scheduled
 workflow compares GitHub's current REST contract and GraphQL mutations with the
 reviewed immutable baseline. On drift it writes a report, fails, and opens or
 updates one issue in this repository, which it closes once the contracts match
-again. When the comparison itself cannot run it fails without touching the
-issue. It never updates the baseline or calls a mutation it compares.
+again. The complete report is attached to the run as the
+`github-api-drift-report` artifact, kept for 90 days. An issue body holds 65,536
+characters at most, so a longer report is cut there, and the issue says so and
+links the run. When the comparison itself cannot run it fails without touching
+the issue. It never updates the baseline or calls a mutation it compares.
 
 ## Running the CLI locally
 
