@@ -17,3 +17,9 @@ export interface ResilienceOptions {
   /** Times any request is sent again after GitHub refused it for a rate limit. */
   rateLimitRetries: number;
 }
+
+/** What a caller may change about the client it asks for. */
+export interface ClientOptions {
+  /** Told each time the client waits for a rate limit. Printed on stderr by default. */
+  announce?: (message: string) => void;
+}

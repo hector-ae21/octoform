@@ -1,64 +1,71 @@
 {
   "exit": 4,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": {
-      "owner": "acme",
-      "changes": [],
-      "blocked": [
-        {
-          "repo": "alpha",
-          "key": "rulesets.unmatched-actor",
-          "from": null,
-          "to": "branch: main; bypass: user:nobody-here, team:missing",
-          "blocked": "no user called \"nobody-here\"; no team called \"missing\"",
-          "id": "acme/alpha#rulesets.unmatched-actor",
-          "owner": "acme",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "rulesets.aimless",
-          "from": null,
-          "to": "aimless",
-          "blocked": "declare exactly one of target_branches, target_tags or target_pushes, so the refs it governs are not a guess",
-          "id": "acme/alpha#rulesets.aimless",
-          "owner": "acme",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "shared",
-          "key": "rulesets.unmatched-actor",
-          "from": null,
-          "to": "branch: main; bypass: user:nobody-here, team:missing",
-          "blocked": "no user called \"nobody-here\"; no team called \"missing\"",
-          "id": "acme/shared#rulesets.unmatched-actor",
-          "owner": "acme",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "shared",
-          "key": "rulesets.aimless",
-          "from": null,
-          "to": "aimless",
-          "blocked": "declare exactly one of target_branches, target_tags or target_pushes, so the refs it governs are not a guess",
-          "id": "acme/shared#rulesets.aimless",
-          "owner": "acme",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 4,
+        "result": {
+          "changes": [],
+          "blocked": [
+            {
+              "repo": "alpha",
+              "key": "rulesets.unmatched-actor",
+              "from": null,
+              "to": "branch: main; bypass: user:nobody-here, team:missing",
+              "blocked": "no user called \"nobody-here\"; no team called \"missing\"",
+              "id": "acme/alpha#rulesets.unmatched-actor",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "rulesets.aimless",
+              "from": null,
+              "to": "aimless",
+              "blocked": "declare exactly one of target_branches, target_tags or target_pushes, so the refs it governs are not a guess",
+              "id": "acme/alpha#rulesets.aimless",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "shared",
+              "key": "rulesets.unmatched-actor",
+              "from": null,
+              "to": "branch: main; bypass: user:nobody-here, team:missing",
+              "blocked": "no user called \"nobody-here\"; no team called \"missing\"",
+              "id": "acme/shared#rulesets.unmatched-actor",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "shared",
+              "key": "rulesets.aimless",
+              "from": null,
+              "to": "aimless",
+              "blocked": "declare exactly one of target_branches, target_tags or target_pushes, so the refs it governs are not a guess",
+              "id": "acme/shared#rulesets.aimless",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            }
+          ],
+          "errors": [],
+          "scanned": 2
         }
-      ],
-      "errors": [],
-      "scanned": 2
-    }
+      }
+    ]
   },
   "stderr": ""
 }

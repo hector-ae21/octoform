@@ -9,7 +9,13 @@ import {
   EXIT_USAGE_ERROR,
 } from './cli-exit-codes.js';
 import { ConfigError } from './config/resolve.js';
-import { errorMessage, errorStatus } from './transports/errors.js';
+import {
+  RateLimitError,
+  errorMessage,
+  errorStatus,
+  isUserlessTokenRefusal,
+} from './transports/errors.js';
+import type { ErrorCode } from './types/index.js';
 import { AuthError } from './transports/rest.js';
 
 /**
@@ -44,4 +50,17 @@ export function errorExitStatus(error: unknown): number {
   const status = errorStatus(error);
   const refused = status === 401 || (status === 403 && !/rate limit/i.test(errorMessage(error)));
   return refused ? EXIT_AUTH_ERROR : EXIT_FAILED;
+}
+
+/** The code of something thrown, taken from its class or its HTTP status. */
+export function errorCode(error: unknown): ErrorCode {
+  if (error instanceof ConfigError || error instanceof AuthError) return error.code;
+  if (error instanceof RateLimitError) return error.code;
+  const status = errorStatus(error);
+  if (status === undefined) return 'run.unexpected';
+  if (isUserlessTokenRefusal(error)) return 'auth.no-user';
+  if (errorExitStatus(error) === EXIT_AUTH_ERROR) return 'auth.rejected';
+  if (status === 403 || status === 429) return 'github.rate-limit';
+  if (status === 404) return 'github.not-found';
+  return status >= 500 ? 'github.unavailable' : 'github.error';
 }

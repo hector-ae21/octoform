@@ -1,22 +1,30 @@
 {
   "exit": 0,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": [
+    "exitCode": 0,
+    "owners": [
       {
         "owner": "acme",
-        "changes": [],
-        "blocked": [],
-        "errors": [],
-        "scanned": 2
+        "exitCode": 0,
+        "result": {
+          "changes": [],
+          "blocked": [],
+          "errors": [],
+          "scanned": 2
+        }
       },
       {
         "owner": "globex",
-        "changes": [],
-        "blocked": [],
-        "errors": [],
-        "scanned": 2
+        "exitCode": 0,
+        "result": {
+          "changes": [],
+          "blocked": [],
+          "errors": [],
+          "scanned": 2
+        }
       }
     ]
   },

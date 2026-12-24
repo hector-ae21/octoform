@@ -15,7 +15,8 @@ import { planRepo } from '../core/plan.js';
 import { planOrganization } from '../core/organization.js';
 import { linkToOrganization, observeResources } from '../resources/engine.js';
 import { RESOURCES } from '../resources/index.js';
-import { formatChange, groupByRepo, printable } from '../report/format.js';
+import { renderPlan } from '../report/plan.js';
+import { TEXT_IO } from '../report/io.js';
 import type {
   Change,
   OrganizationPolicy,
@@ -87,7 +88,7 @@ export async function plan(
   const organization = (only?.organization ?? !narrowed) ? scope.organization : undefined;
 
   if (targets.length === 0 && !organization) {
-    if (!opts?.quiet) console.log('No repositories match.');
+    if (!opts?.quiet) TEXT_IO.say('No repositories match.');
     return { changes: [], blocked: [], errors: [], scanned: 0 };
   }
 
@@ -171,7 +172,7 @@ export async function plan(
     scanned: targets.length,
     ...(skipped.length === 0 ? {} : { skipped }),
   };
-  if (!opts?.quiet) report(result);
+  if (!opts?.quiet) renderPlan(result, TEXT_IO.say);
   return result;
 }
 
@@ -210,57 +211,6 @@ export function summarizePlan(result: PlanResult): PlanSummary {
   };
 }
 
-function report(result: PlanResult): void {
-  const { changes, blocked, errors, skipped = [] } = result;
-  if (changes.length === 0 && blocked.length === 0 && errors.length === 0) {
-    reportSkipped(skipped);
-    console.log(
-      `${result.scanned - skipped.length} repositories match the configuration. Nothing to do.`,
-    );
-    return;
-  }
-
-  if (changes.length > 0) {
-    console.log(`${changes.length} change(s) across ${countRepos(changes)} repositories:\n`);
-    for (const [repo, group] of groupByRepo(changes)) {
-      console.log(`  ${printable(repo)}`);
-      for (const change of group) console.log(`    ${formatChange(change)}`);
-      console.log('');
-    }
-  }
-
-  if (blocked.length > 0) {
-    console.log(`${blocked.length} not applied:\n`);
-    for (const [repo, group] of groupByRepo(blocked)) {
-      console.log(`  ${printable(repo)}`);
-      for (const change of group) console.log(`    ${formatChange(change)}`);
-      console.log('');
-    }
-  }
-
-  reportUnexamined(errors);
-  reportSkipped(skipped);
-  console.log('Nothing was changed. This command only reports.');
-}
-
-/** Name the repositories planning could not examine, when there are any. */
-export function reportUnexamined(errors: PlanResult['errors']): void {
-  if (errors.length === 0) return;
-  console.log(`${errors.length} repositories could not be examined:\n`);
-  for (const error of [...errors].sort((a, b) => a.repo.localeCompare(b.repo))) {
-    console.log(`  ${printable(error.repo)}: ${printable(error.message)}`);
-  }
-  console.log('');
-}
-
-/** Say how many repositories were skipped for being archived, and which. */
-export function reportSkipped(skipped: readonly SkippedRepository[]): void {
-  if (skipped.length === 0) return;
-  const noun = skipped.length === 1 ? 'repository' : 'repositories';
-  const names = skipped.map((entry) => printable(entry.repo)).join(', ');
-  console.log(`${skipped.length} archived ${noun} skipped: ${names}\n`);
-}
-
 /**
  * The repositories a set of changes touches. A change belonging to the owner
  * itself touches none, so it is left out rather than counted as a repository
@@ -270,8 +220,4 @@ function repositoriesIn(changes: Change[]): Set<string> {
   return new Set(
     changes.map((change) => change.repo).filter((name): name is string => name !== undefined),
   );
-}
-
-function countRepos(changes: Change[]): number {
-  return repositoriesIn(changes).size;
 }

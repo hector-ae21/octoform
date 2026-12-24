@@ -1,15 +1,28 @@
 {
   "exit": 0,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": {
-      "owner": "acme",
-      "changes": [],
-      "blocked": [],
-      "errors": [],
-      "scanned": 2
-    }
+    "exitCode": 0,
+    "warnings": [
+      {
+        "code": "config.legacy-owner",
+        "message": "this configuration uses the single \"owner\" form. It keeps working in 0.x; 'octoform config migrate' converts it."
+      }
+    ],
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 0,
+        "result": {
+          "changes": [],
+          "blocked": [],
+          "errors": [],
+          "scanned": 2
+        }
+      }
+    ]
   },
   "stderr": "Note: this configuration uses the single \"owner\" form. It keeps working in 0.x; 'octoform config migrate' converts it.\n"
 }

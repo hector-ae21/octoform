@@ -36,6 +36,7 @@ try {
   const docsLine = documentationLine(packageMetadata.version);
   const schema = generateConfigurationSchema(docsLine);
   const planArtifactSchema = generatePlanArtifactSchema(docsLine);
+  const cliOutputSchema = generateCliOutputSchema(docsLine);
   const capabilities = generateCapabilities(capabilityConfig, packageMetadata.version);
   const permissions = generatePermissions(
     capabilityConfig,
@@ -47,6 +48,7 @@ try {
   const generated = new Map([
     ['config.schema.json', json(schema)],
     ['plan-artifact.schema.json', json(planArtifactSchema)],
+    ['cli-output.schema.json', json(cliOutputSchema)],
     ['config-model.json', json(configModel)],
     ['cli.json', json(cli)],
     ['capabilities.json', json(capabilities)],
@@ -126,6 +128,23 @@ function generatePlanArtifactSchema(docsLine) {
   }).createSchema('PlanArtifact');
   return {
     $id: schemaUrl(docsLine, 'plan-artifact.schema.json'),
+    ...generated,
+  };
+}
+
+function generateCliOutputSchema(docsLine) {
+  const generated = createGenerator({
+    path: resolve(root, 'src/types/output.ts'),
+    tsconfig: resolve(root, 'tsconfig.json'),
+    type: 'CliOutput',
+    expose: 'export',
+    jsDoc: 'extended',
+    skipTypeCheck: false,
+    additionalProperties: false,
+    sortProps: true,
+  }).createSchema('CliOutput');
+  return {
+    $id: schemaUrl(docsLine, 'cli-output.schema.json'),
     ...generated,
   };
 }
@@ -287,6 +306,7 @@ async function generateChecksums(generated) {
   const releaseAssets = [
     'api.json',
     'capabilities.json',
+    'cli-output.schema.json',
     'cli.json',
     'config-model.json',
     'config.schema.json',

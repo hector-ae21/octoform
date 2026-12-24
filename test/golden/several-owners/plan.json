@@ -1,136 +1,144 @@
 {
   "exit": 1,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": [
+    "exitCode": 1,
+    "owners": [
       {
         "owner": "acme",
-        "changes": [
-          {
-            "repo": "alpha",
-            "key": "features.projects",
-            "from": true,
-            "to": false,
-            "id": "acme/alpha#features.projects",
-            "owner": "acme",
-            "operation": "update",
-            "risk": "normal",
-            "prerequisites": []
-          },
-          {
-            "repo": "alpha",
-            "key": "features.issues",
-            "from": false,
-            "to": true,
-            "id": "acme/alpha#features.issues",
-            "owner": "acme",
-            "operation": "update",
-            "risk": "normal",
-            "prerequisites": []
-          },
-          {
-            "repo": "alpha",
-            "key": "features.wiki",
-            "from": false,
-            "to": true,
-            "id": "acme/alpha#features.wiki",
-            "owner": "acme",
-            "operation": "update",
-            "risk": "normal",
-            "prerequisites": []
-          },
-          {
-            "repo": "alpha",
-            "key": "merge.delete_branch_on_merge",
-            "from": null,
-            "to": true,
-            "id": "acme/alpha#merge.delete_branch_on_merge",
-            "owner": "acme",
-            "operation": "create",
-            "risk": "normal",
-            "prerequisites": []
-          }
-        ],
-        "blocked": [],
-        "errors": [],
-        "scanned": 2
+        "exitCode": 1,
+        "result": {
+          "changes": [
+            {
+              "repo": "alpha",
+              "key": "features.projects",
+              "from": true,
+              "to": false,
+              "id": "acme/alpha#features.projects",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "features.issues",
+              "from": false,
+              "to": true,
+              "id": "acme/alpha#features.issues",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "features.wiki",
+              "from": false,
+              "to": true,
+              "id": "acme/alpha#features.wiki",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "merge.delete_branch_on_merge",
+              "from": null,
+              "to": true,
+              "id": "acme/alpha#merge.delete_branch_on_merge",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": []
+            }
+          ],
+          "blocked": [],
+          "errors": [],
+          "scanned": 2
+        }
       },
       {
         "owner": "globex",
-        "changes": [
-          {
-            "id": "globex#organization.properties.tier",
-            "owner": "globex",
-            "key": "organization.properties.tier",
-            "operation": "create",
-            "risk": "normal",
-            "prerequisites": [],
-            "from": null,
-            "to": "string",
-            "payload": {
-              "property": "tier",
-              "body": {
-                "value_type": "string"
+        "exitCode": 1,
+        "result": {
+          "changes": [
+            {
+              "id": "globex#organization.properties.tier",
+              "owner": "globex",
+              "key": "organization.properties.tier",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": null,
+              "to": "string",
+              "payload": {
+                "property": "tier",
+                "body": {
+                  "value_type": "string"
+                }
               }
+            },
+            {
+              "repo": "beta",
+              "key": "features.wiki",
+              "from": true,
+              "to": false,
+              "id": "globex/beta#features.wiki",
+              "owner": "globex",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "properties.tier",
+              "from": null,
+              "to": "gold",
+              "payload": {
+                "property": "tier",
+                "value": "gold"
+              },
+              "id": "globex/beta#properties.tier",
+              "owner": "globex",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "gamma",
+              "key": "features.wiki",
+              "from": true,
+              "to": false,
+              "id": "globex/gamma#features.wiki",
+              "owner": "globex",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "gamma",
+              "key": "properties.tier",
+              "from": null,
+              "to": "gold",
+              "payload": {
+                "property": "tier",
+                "value": "gold"
+              },
+              "id": "globex/gamma#properties.tier",
+              "owner": "globex",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
             }
-          },
-          {
-            "repo": "beta",
-            "key": "features.wiki",
-            "from": true,
-            "to": false,
-            "id": "globex/beta#features.wiki",
-            "owner": "globex",
-            "operation": "update",
-            "risk": "normal",
-            "prerequisites": []
-          },
-          {
-            "repo": "beta",
-            "key": "properties.tier",
-            "from": null,
-            "to": "gold",
-            "payload": {
-              "property": "tier",
-              "value": "gold"
-            },
-            "id": "globex/beta#properties.tier",
-            "owner": "globex",
-            "operation": "create",
-            "risk": "sensitive",
-            "prerequisites": []
-          },
-          {
-            "repo": "gamma",
-            "key": "features.wiki",
-            "from": true,
-            "to": false,
-            "id": "globex/gamma#features.wiki",
-            "owner": "globex",
-            "operation": "update",
-            "risk": "normal",
-            "prerequisites": []
-          },
-          {
-            "repo": "gamma",
-            "key": "properties.tier",
-            "from": null,
-            "to": "gold",
-            "payload": {
-              "property": "tier",
-              "value": "gold"
-            },
-            "id": "globex/gamma#properties.tier",
-            "owner": "globex",
-            "operation": "create",
-            "risk": "sensitive",
-            "prerequisites": []
-          }
-        ],
-        "blocked": [],
-        "errors": [],
-        "scanned": 2
+          ],
+          "blocked": [],
+          "errors": [],
+          "scanned": 2
+        }
       }
     ]
   },

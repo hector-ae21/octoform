@@ -193,9 +193,9 @@ owners:
     },
   );
   const run = await target.run(['plan', '--format', 'json']);
-  const { data } = JSON.parse(run.stdout) as { data: { changes: Change[] } };
+  const { owners } = JSON.parse(run.stdout) as { owners: Array<{ result: { changes: Change[] } }> };
   assert.equal(
-    data.changes[0]?.to,
+    owners[0]?.result.changes[0]?.to,
     'branch: live/*; except live/skip; disabled; 1 approval(s); checks: verify; no force-push; 3 unmanaged parameter(s); repositories *',
   );
 });

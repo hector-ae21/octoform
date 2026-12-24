@@ -51,6 +51,7 @@ export function buildPlanArtifact(
   if (!actor) {
     throw new ConfigError(
       'Cannot save a plan: this token does not expose an authenticated login to record as the actor.',
+      'auth.no-user',
     );
   }
 
@@ -59,7 +60,10 @@ export function buildPlanArtifact(
     const result = results.get(scope.owner);
     const id = ownerIds.get(scope.owner);
     if (!result || id === undefined) {
-      throw new ConfigError(`Internal error: no plan result for owner "${scope.owner}".`);
+      throw new ConfigError(
+        `Internal error: no plan result for owner "${scope.owner}".`,
+        'run.unexpected',
+      );
     }
     return {
       login: scope.owner,
@@ -222,16 +226,19 @@ export function readPlanArtifact(path: string): PlanArtifact {
   try {
     raw = readFileSync(path, 'utf8');
   } catch {
-    throw new ConfigError(`Cannot read plan file: ${path}`);
+    throw new ConfigError(`Cannot read plan file: ${path}`, 'plan.unreadable');
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new ConfigError(`${path} is not valid JSON.`);
+    throw new ConfigError(`${path} is not valid JSON.`, 'plan.unreadable');
   }
   if (!isPlanArtifact(parsed)) {
-    throw new ConfigError(`${path} is not a plan saved by 'octoform plan --out'.`);
+    throw new ConfigError(
+      `${path} is not a plan saved by 'octoform plan --out'.`,
+      'plan.unreadable',
+    );
   }
   return parsed;
 }

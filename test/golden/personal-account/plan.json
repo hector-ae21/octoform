@@ -1,548 +1,555 @@
 {
   "exit": 4,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": {
-      "owner": "solo",
-      "changes": [
-        {
-          "repo": "finished",
-          "key": "merge.delete_branch_on_merge",
-          "from": null,
-          "to": true,
-          "id": "solo/finished#merge.delete_branch_on_merge",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "finished",
-          "key": "security.vulnerability_alerts",
-          "from": false,
-          "to": true,
-          "id": "solo/finished#security.vulnerability_alerts",
-          "owner": "solo",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "finished",
-          "key": "repo.description",
-          "from": null,
-          "to": "Mine",
-          "id": "solo/finished#repo.description",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "finished",
-          "key": "repo.topics",
-          "from": [],
-          "to": [
-            "tools"
-          ],
-          "id": "solo/finished#repo.topics",
-          "owner": "solo",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "finished",
-          "key": "repo.archived",
-          "from": false,
-          "to": true,
-          "id": "solo/finished#repo.archived",
-          "owner": "solo",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": [
-            "solo/finished#merge.delete_branch_on_merge",
-            "solo/finished#security.vulnerability_alerts",
-            "solo/finished#repo.description",
-            "solo/finished#repo.topics",
-            "solo/finished#ensure_branches.develop",
-            "solo/finished#access.users.dana",
-            "solo/finished#access.users.eli",
-            "solo/finished#access.teams.core",
-            "solo/finished#labels.bug",
-            "solo/finished#milestones.First",
-            "solo/finished#properties.kind",
-            "solo/finished#environments.production",
-            "solo/finished#branch_protection.main",
-            "solo/finished#rulesets.own",
-            "solo/finished#files.LICENSE"
-          ]
-        },
-        {
-          "repo": "finished",
-          "key": "ensure_branches.develop",
-          "from": null,
-          "to": "branch from main",
-          "payload": {
-            "branch": "develop",
-            "from": "main"
-          },
-          "id": "solo/finished#ensure_branches.develop",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "finished",
-          "key": "access.users.dana",
-          "from": null,
-          "to": "write",
-          "payload": {
-            "login": "dana",
-            "level": "write"
-          },
-          "id": "solo/finished#access.users.dana",
-          "owner": "solo",
-          "operation": "attach",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "finished",
-          "key": "labels.bug",
-          "from": null,
-          "to": "bug #ff0000",
-          "payload": {
-            "label": {
-              "name": "bug",
-              "color": "ff0000"
-            }
-          },
-          "id": "solo/finished#labels.bug",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "finished",
-          "key": "milestones.First",
-          "from": null,
-          "to": "First",
-          "payload": {
-            "milestone": {
-              "title": "First"
-            }
-          },
-          "id": "solo/finished#milestones.First",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "finished",
-          "key": "environments.production",
-          "from": null,
-          "to": "reviewers: solo",
-          "payload": {
-            "environment": {
-              "name": "production",
-              "reviewers": [
-                "solo"
-              ]
-            }
-          },
-          "id": "solo/finished#environments.production",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "finished",
-          "key": "files.LICENSE",
-          "from": null,
-          "to": "seed from <dir>/seed.txt",
-          "payload": {
-            "file": {
-              "path": "LICENSE",
-              "from": "<dir>/seed.txt"
-            }
-          },
-          "id": "solo/finished#files.LICENSE",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "features.wiki",
-          "from": true,
-          "to": false,
-          "id": "solo/tool#features.wiki",
-          "owner": "solo",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "merge.delete_branch_on_merge",
-          "from": null,
-          "to": true,
-          "id": "solo/tool#merge.delete_branch_on_merge",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "security.vulnerability_alerts",
-          "from": false,
-          "to": true,
-          "id": "solo/tool#security.vulnerability_alerts",
-          "owner": "solo",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "repo.description",
-          "from": null,
-          "to": "Mine",
-          "id": "solo/tool#repo.description",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "repo.topics",
-          "from": [],
-          "to": [
-            "tools"
-          ],
-          "id": "solo/tool#repo.topics",
-          "owner": "solo",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "default_branch.name",
-          "from": "master",
-          "to": "main",
-          "payload": {
-            "from": "master",
-            "to": "main"
-          },
-          "id": "solo/tool#default_branch.name",
-          "owner": "solo",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "ensure_branches.develop",
-          "from": null,
-          "to": "branch from main",
-          "payload": {
-            "branch": "develop",
-            "from": "main"
-          },
-          "id": "solo/tool#ensure_branches.develop",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": [
-            "solo/tool#default_branch.name"
-          ]
-        },
-        {
-          "repo": "tool",
-          "key": "access.users.dana",
-          "from": null,
-          "to": "write",
-          "payload": {
-            "login": "dana",
-            "level": "write"
-          },
-          "id": "solo/tool#access.users.dana",
-          "owner": "solo",
-          "operation": "attach",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "labels.bug",
-          "from": null,
-          "to": "bug #ff0000",
-          "payload": {
-            "label": {
-              "name": "bug",
-              "color": "ff0000"
-            }
-          },
-          "id": "solo/tool#labels.bug",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "milestones.First",
-          "from": null,
-          "to": "First",
-          "payload": {
-            "milestone": {
-              "title": "First"
-            }
-          },
-          "id": "solo/tool#milestones.First",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "environments.production",
-          "from": null,
-          "to": "reviewers: solo",
-          "payload": {
-            "environment": {
-              "name": "production",
-              "reviewers": [
-                "solo"
-              ]
-            }
-          },
-          "id": "solo/tool#environments.production",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "files.LICENSE",
-          "from": null,
-          "to": "seed from <dir>/seed.txt",
-          "payload": {
-            "file": {
-              "path": "LICENSE",
-              "from": "<dir>/seed.txt"
-            }
-          },
-          "id": "solo/tool#files.LICENSE",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": [
-            "solo/tool#default_branch.name"
-          ]
-        }
-      ],
-      "blocked": [
-        {
-          "id": "solo#organization.profile.description",
-          "owner": "solo",
-          "key": "organization.profile.description",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": null,
-          "to": "Mine",
-          "blocked": "\"solo\" is a personal account, which has none of the organisation settings"
-        },
-        {
-          "id": "solo#organization.properties.kind",
-          "owner": "solo",
-          "key": "organization.properties.kind",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": null,
-          "to": "string",
-          "blocked": "custom properties are an organisation feature, and a personal account has none"
-        },
-        {
-          "id": "solo#organization.teams.core",
-          "owner": "solo",
-          "key": "organization.teams.core",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": null,
-          "to": "core; Core",
-          "blocked": "\"solo\" is a personal account, which has no teams"
-        },
-        {
-          "id": "solo#organization.roles.Auditor.users.dana",
-          "owner": "solo",
-          "key": "organization.roles.Auditor.users.dana",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": null,
-          "to": "Auditor",
-          "blocked": "\"solo\" is a personal account, which has no organisation roles"
-        },
-        {
-          "id": "solo#organization.rulesets.all",
-          "owner": "solo",
-          "key": "organization.rulesets.all",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": null,
-          "to": "branch: main; repositories ~ALL",
-          "blocked": "\"solo\" is a personal account, which has no rulesets of its own to aim at repositories"
-        },
-        {
-          "repo": "finished",
-          "key": "access.users.eli",
-          "from": null,
-          "to": "admin",
-          "blocked": "a personal repository grants collaborators write access and nothing else, so no other level can be asked for",
-          "id": "solo/finished#access.users.eli",
-          "owner": "solo",
-          "operation": "attach",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "finished",
-          "key": "access.teams.core",
-          "from": null,
-          "to": "write",
-          "blocked": "there are no teams on a personal repository, so \"core\" cannot be granted access",
-          "id": "solo/finished#access.teams.core",
-          "owner": "solo",
-          "operation": "attach",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "finished",
-          "key": "properties.kind",
-          "from": null,
-          "to": "tool",
-          "blocked": "custom properties are defined by an organisation, and a personal account has none to set",
-          "id": "solo/finished#properties.kind",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "finished",
-          "key": "branch_protection.main",
-          "from": null,
-          "to": "admins included",
-          "payload": {
-            "protection": {
-              "branch": "main",
-              "enforce_admins": true
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "solo",
+        "exitCode": 4,
+        "result": {
+          "changes": [
+            {
+              "repo": "finished",
+              "key": "merge.delete_branch_on_merge",
+              "from": null,
+              "to": true,
+              "id": "solo/finished#merge.delete_branch_on_merge",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": []
             },
-            "existing": null
-          },
-          "blocked": "the ruleset \"own\" both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
-          "id": "solo/finished#branch_protection.main",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "finished",
-          "key": "rulesets.own",
-          "from": null,
-          "to": "branch: main; no deletion; bypass: team:core, OrganizationAdmin",
-          "blocked": "branch_protection both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
-          "id": "solo/finished#rulesets.own",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "access.users.eli",
-          "from": null,
-          "to": "admin",
-          "blocked": "a personal repository grants collaborators write access and nothing else, so no other level can be asked for",
-          "id": "solo/tool#access.users.eli",
-          "owner": "solo",
-          "operation": "attach",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "access.teams.core",
-          "from": null,
-          "to": "write",
-          "blocked": "there are no teams on a personal repository, so \"core\" cannot be granted access",
-          "id": "solo/tool#access.teams.core",
-          "owner": "solo",
-          "operation": "attach",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "properties.kind",
-          "from": null,
-          "to": "tool",
-          "blocked": "custom properties are defined by an organisation, and a personal account has none to set",
-          "id": "solo/tool#properties.kind",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "branch_protection.main",
-          "from": null,
-          "to": "admins included",
-          "blocked": "the ruleset \"own\" both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
-          "id": "solo/tool#branch_protection.main",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "rulesets.own",
-          "from": null,
-          "to": "branch: main; no deletion; bypass: team:core, OrganizationAdmin",
-          "blocked": "branch_protection both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
-          "id": "solo/tool#rulesets.own",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": [
-            "solo/tool#default_branch.name"
-          ]
+            {
+              "repo": "finished",
+              "key": "security.vulnerability_alerts",
+              "from": false,
+              "to": true,
+              "id": "solo/finished#security.vulnerability_alerts",
+              "owner": "solo",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "finished",
+              "key": "repo.description",
+              "from": null,
+              "to": "Mine",
+              "id": "solo/finished#repo.description",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "finished",
+              "key": "repo.topics",
+              "from": [],
+              "to": [
+                "tools"
+              ],
+              "id": "solo/finished#repo.topics",
+              "owner": "solo",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "finished",
+              "key": "repo.archived",
+              "from": false,
+              "to": true,
+              "id": "solo/finished#repo.archived",
+              "owner": "solo",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [
+                "solo/finished#merge.delete_branch_on_merge",
+                "solo/finished#security.vulnerability_alerts",
+                "solo/finished#repo.description",
+                "solo/finished#repo.topics",
+                "solo/finished#ensure_branches.develop",
+                "solo/finished#access.users.dana",
+                "solo/finished#access.users.eli",
+                "solo/finished#access.teams.core",
+                "solo/finished#labels.bug",
+                "solo/finished#milestones.First",
+                "solo/finished#properties.kind",
+                "solo/finished#environments.production",
+                "solo/finished#branch_protection.main",
+                "solo/finished#rulesets.own",
+                "solo/finished#files.LICENSE"
+              ]
+            },
+            {
+              "repo": "finished",
+              "key": "ensure_branches.develop",
+              "from": null,
+              "to": "branch from main",
+              "payload": {
+                "branch": "develop",
+                "from": "main"
+              },
+              "id": "solo/finished#ensure_branches.develop",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "finished",
+              "key": "access.users.dana",
+              "from": null,
+              "to": "write",
+              "payload": {
+                "login": "dana",
+                "level": "write"
+              },
+              "id": "solo/finished#access.users.dana",
+              "owner": "solo",
+              "operation": "attach",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "finished",
+              "key": "labels.bug",
+              "from": null,
+              "to": "bug #ff0000",
+              "payload": {
+                "label": {
+                  "name": "bug",
+                  "color": "ff0000"
+                }
+              },
+              "id": "solo/finished#labels.bug",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "finished",
+              "key": "milestones.First",
+              "from": null,
+              "to": "First",
+              "payload": {
+                "milestone": {
+                  "title": "First"
+                }
+              },
+              "id": "solo/finished#milestones.First",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "finished",
+              "key": "environments.production",
+              "from": null,
+              "to": "reviewers: solo",
+              "payload": {
+                "environment": {
+                  "name": "production",
+                  "reviewers": [
+                    "solo"
+                  ]
+                }
+              },
+              "id": "solo/finished#environments.production",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "finished",
+              "key": "files.LICENSE",
+              "from": null,
+              "to": "seed from <dir>/seed.txt",
+              "payload": {
+                "file": {
+                  "path": "LICENSE",
+                  "from": "<dir>/seed.txt"
+                }
+              },
+              "id": "solo/finished#files.LICENSE",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "features.wiki",
+              "from": true,
+              "to": false,
+              "id": "solo/tool#features.wiki",
+              "owner": "solo",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "merge.delete_branch_on_merge",
+              "from": null,
+              "to": true,
+              "id": "solo/tool#merge.delete_branch_on_merge",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "security.vulnerability_alerts",
+              "from": false,
+              "to": true,
+              "id": "solo/tool#security.vulnerability_alerts",
+              "owner": "solo",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "repo.description",
+              "from": null,
+              "to": "Mine",
+              "id": "solo/tool#repo.description",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "repo.topics",
+              "from": [],
+              "to": [
+                "tools"
+              ],
+              "id": "solo/tool#repo.topics",
+              "owner": "solo",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "default_branch.name",
+              "from": "master",
+              "to": "main",
+              "payload": {
+                "from": "master",
+                "to": "main"
+              },
+              "id": "solo/tool#default_branch.name",
+              "owner": "solo",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "ensure_branches.develop",
+              "from": null,
+              "to": "branch from main",
+              "payload": {
+                "branch": "develop",
+                "from": "main"
+              },
+              "id": "solo/tool#ensure_branches.develop",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": [
+                "solo/tool#default_branch.name"
+              ]
+            },
+            {
+              "repo": "tool",
+              "key": "access.users.dana",
+              "from": null,
+              "to": "write",
+              "payload": {
+                "login": "dana",
+                "level": "write"
+              },
+              "id": "solo/tool#access.users.dana",
+              "owner": "solo",
+              "operation": "attach",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "labels.bug",
+              "from": null,
+              "to": "bug #ff0000",
+              "payload": {
+                "label": {
+                  "name": "bug",
+                  "color": "ff0000"
+                }
+              },
+              "id": "solo/tool#labels.bug",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "milestones.First",
+              "from": null,
+              "to": "First",
+              "payload": {
+                "milestone": {
+                  "title": "First"
+                }
+              },
+              "id": "solo/tool#milestones.First",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "environments.production",
+              "from": null,
+              "to": "reviewers: solo",
+              "payload": {
+                "environment": {
+                  "name": "production",
+                  "reviewers": [
+                    "solo"
+                  ]
+                }
+              },
+              "id": "solo/tool#environments.production",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "files.LICENSE",
+              "from": null,
+              "to": "seed from <dir>/seed.txt",
+              "payload": {
+                "file": {
+                  "path": "LICENSE",
+                  "from": "<dir>/seed.txt"
+                }
+              },
+              "id": "solo/tool#files.LICENSE",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": [
+                "solo/tool#default_branch.name"
+              ]
+            }
+          ],
+          "blocked": [
+            {
+              "id": "solo#organization.profile.description",
+              "owner": "solo",
+              "key": "organization.profile.description",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": null,
+              "to": "Mine",
+              "blocked": "\"solo\" is a personal account, which has none of the organisation settings"
+            },
+            {
+              "id": "solo#organization.properties.kind",
+              "owner": "solo",
+              "key": "organization.properties.kind",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": null,
+              "to": "string",
+              "blocked": "custom properties are an organisation feature, and a personal account has none"
+            },
+            {
+              "id": "solo#organization.teams.core",
+              "owner": "solo",
+              "key": "organization.teams.core",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": null,
+              "to": "core; Core",
+              "blocked": "\"solo\" is a personal account, which has no teams"
+            },
+            {
+              "id": "solo#organization.roles.Auditor.users.dana",
+              "owner": "solo",
+              "key": "organization.roles.Auditor.users.dana",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "Auditor",
+              "blocked": "\"solo\" is a personal account, which has no organisation roles"
+            },
+            {
+              "id": "solo#organization.rulesets.all",
+              "owner": "solo",
+              "key": "organization.rulesets.all",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "branch: main; repositories ~ALL",
+              "blocked": "\"solo\" is a personal account, which has no rulesets of its own to aim at repositories"
+            },
+            {
+              "repo": "finished",
+              "key": "access.users.eli",
+              "from": null,
+              "to": "admin",
+              "blocked": "a personal repository grants collaborators write access and nothing else, so no other level can be asked for",
+              "id": "solo/finished#access.users.eli",
+              "owner": "solo",
+              "operation": "attach",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "finished",
+              "key": "access.teams.core",
+              "from": null,
+              "to": "write",
+              "blocked": "there are no teams on a personal repository, so \"core\" cannot be granted access",
+              "id": "solo/finished#access.teams.core",
+              "owner": "solo",
+              "operation": "attach",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "finished",
+              "key": "properties.kind",
+              "from": null,
+              "to": "tool",
+              "blocked": "custom properties are defined by an organisation, and a personal account has none to set",
+              "id": "solo/finished#properties.kind",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "finished",
+              "key": "branch_protection.main",
+              "from": null,
+              "to": "admins included",
+              "payload": {
+                "protection": {
+                  "branch": "main",
+                  "enforce_admins": true
+                },
+                "existing": null
+              },
+              "blocked": "the ruleset \"own\" both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+              "id": "solo/finished#branch_protection.main",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "finished",
+              "key": "rulesets.own",
+              "from": null,
+              "to": "branch: main; no deletion; bypass: team:core, OrganizationAdmin",
+              "blocked": "branch_protection both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+              "id": "solo/finished#rulesets.own",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "access.users.eli",
+              "from": null,
+              "to": "admin",
+              "blocked": "a personal repository grants collaborators write access and nothing else, so no other level can be asked for",
+              "id": "solo/tool#access.users.eli",
+              "owner": "solo",
+              "operation": "attach",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "access.teams.core",
+              "from": null,
+              "to": "write",
+              "blocked": "there are no teams on a personal repository, so \"core\" cannot be granted access",
+              "id": "solo/tool#access.teams.core",
+              "owner": "solo",
+              "operation": "attach",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "properties.kind",
+              "from": null,
+              "to": "tool",
+              "blocked": "custom properties are defined by an organisation, and a personal account has none to set",
+              "id": "solo/tool#properties.kind",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "branch_protection.main",
+              "from": null,
+              "to": "admins included",
+              "blocked": "the ruleset \"own\" both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+              "id": "solo/tool#branch_protection.main",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "rulesets.own",
+              "from": null,
+              "to": "branch: main; no deletion; bypass: team:core, OrganizationAdmin",
+              "blocked": "branch_protection both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+              "id": "solo/tool#rulesets.own",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [
+                "solo/tool#default_branch.name"
+              ]
+            }
+          ],
+          "errors": [],
+          "scanned": 2
         }
-      ],
-      "errors": [],
-      "scanned": 2
-    }
+      }
+    ]
   },
   "stderr": ""
 }

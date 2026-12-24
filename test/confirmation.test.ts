@@ -205,10 +205,14 @@ test('a cost change is confirmed as a destructive one', () => {
   console.error = () => {};
   try {
     const changes = [change('cost')];
-    assert.equal(refuseUnauthorized(changes, { yes: true }, 'nothing was applied'), true);
+    assert.equal(
+      refuseUnauthorized(changes, { yes: true }, 'nothing was applied'),
+      'nothing was applied. --yes does not authorize destructive changes:\n  acme/alpha  key\n' +
+        'Add --allow-destructive to apply them with the rest.',
+    );
     const allowed = { yes: true, allowDestructive: true };
-    assert.equal(refuseUnauthorized(changes, allowed, 'nothing was applied'), false);
-    assert.equal(refuseUnauthorized(changes, {}, 'nothing was applied'), false);
+    assert.equal(refuseUnauthorized(changes, allowed, 'nothing was applied'), undefined);
+    assert.equal(refuseUnauthorized(changes, {}, 'nothing was applied'), undefined);
   } finally {
     console.error = error;
   }

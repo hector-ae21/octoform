@@ -1,10 +1,18 @@
-/** Notes a command prints about how it was invoked or configured. */
+/** Notes a command gives about how it was invoked or configured. */
 
-/** Say on stderr that the single-`owner` configuration form can be converted. */
-export function noteSingleOwnerForm(singleOwnerForm: boolean): void {
-  if (!singleOwnerForm) return;
-  console.error(
-    'Note: this configuration uses the single "owner" form. It keeps working in 0.x; ' +
-      "'octoform config migrate' converts it.",
-  );
+import type { Problem } from './types/index.js';
+
+/**
+ * Say on stderr that the single-`owner` configuration form can be converted,
+ * when that is the form in use.
+ *
+ * @returns The note, or nothing for the `owners` form.
+ */
+export function noteSingleOwnerForm(singleOwnerForm: boolean): Problem | undefined {
+  if (!singleOwnerForm) return undefined;
+  const message =
+    'this configuration uses the single "owner" form. It keeps working in 0.x; ' +
+    "'octoform config migrate' converts it.";
+  console.error(`Note: ${message}`);
+  return { code: 'config.legacy-owner', message };
 }

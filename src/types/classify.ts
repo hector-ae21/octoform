@@ -31,6 +31,8 @@ export interface PropertiesSyncOptions {
 
 /** One repository's proposed type, awaiting confirmation before it is recorded. */
 export interface Proposal {
+  /** Position, from 1, of the rule that matched. */
+  rule?: number;
   repo: string;
   type: string;
 }

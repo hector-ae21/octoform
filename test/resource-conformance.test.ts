@@ -333,8 +333,10 @@ for (const adapter of adapters) {
       assert.ok(applied.writes.length > 0);
 
       const again = await github.run(['plan', '--format', 'json']);
-      const { data } = JSON.parse(again.stdout) as { data: { changes: unknown[] } };
-      assert.deepEqual(data.changes, []);
+      const { owners } = JSON.parse(again.stdout) as {
+        owners: Array<{ result: { changes: unknown[] } }>;
+      };
+      assert.deepEqual(owners[0]?.result.changes, []);
       assert.equal(again.status, 0, again.stderr);
     });
   });
@@ -519,8 +521,10 @@ for (const adapter of RESOURCES.scopes.organization) {
       assert.ok(applied.writes.length > 0);
 
       const again = await github.run(['plan', '--format', 'json']);
-      const { data } = JSON.parse(again.stdout) as { data: { changes: unknown[] } };
-      assert.deepEqual(data.changes, []);
+      const { owners } = JSON.parse(again.stdout) as {
+        owners: Array<{ result: { changes: unknown[] } }>;
+      };
+      assert.deepEqual(owners[0]?.result.changes, []);
       assert.equal(again.status, 0, again.stderr);
     });
   });
