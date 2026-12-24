@@ -104,6 +104,56 @@ export interface SecurityPolicy {
    * turn it off and octoform reports that instead of attempting it.
    */
   immutable_releases?: Toggle;
+  /** Options of the default setup, which has to be on. */
+  code_scanning?: CodeScanningPolicy;
+  /** Not to be declared together with `advanced_security`. */
+  code_security?: Toggle;
+  /** Not to be declared together with `code_security`. */
+  advanced_security?: Toggle;
+  secret_scanning_non_provider_patterns?: Toggle;
+  secret_scanning_ai_detection?: Toggle;
+  secret_scanning_delegated_alert_dismissal?: Toggle;
+  secret_scanning_delegated_bypass?: Toggle;
+  /** The complete list, which needs the delegated bypass on. */
+  secret_scanning_bypass_reviewers?: Managed<BypassReviewerPolicy[]>;
+}
+
+/** A language the default setup of code scanning analyzes. */
+export type CodeScanningLanguage =
+  | 'actions'
+  | 'c-cpp'
+  | 'csharp'
+  | 'go'
+  | 'java-kotlin'
+  | 'javascript-typescript'
+  | 'python'
+  | 'ruby'
+  | 'swift';
+
+/** Where the default setup of code scanning runs. */
+export interface CodeScanningRunnerPolicy {
+  type: 'standard' | 'labeled';
+  /** Needed by `labeled`, and only by it. */
+  label?: string;
+}
+
+/** Options of the code scanning default setup. */
+export interface CodeScanningPolicy {
+  /** The complete set, never empty. */
+  languages?: CodeScanningLanguage[];
+  query_suite?: 'default' | 'extended';
+  threat_model?: 'remote' | 'remote_and_local';
+  runner?: CodeScanningRunnerPolicy;
+}
+
+/** A team or an organization role that reviews requests to bypass push protection. */
+export interface BypassReviewerPolicy {
+  /** The slug of a team. */
+  team?: string;
+  /** The name of an organization role. */
+  role?: string;
+  /** `always` when left out. */
+  mode?: 'always' | 'exempt';
 }
 
 /**

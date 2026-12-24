@@ -1,0 +1,232 @@
+{
+  "exit": 1,
+  "document": {
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
+    "command": "plan",
+    "exitCode": 1,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 1,
+        "result": {
+          "changes": [
+            {
+              "repo": "alpha",
+              "key": "security.code_security",
+              "from": false,
+              "to": true,
+              "id": "acme/alpha#security.code_security",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "cost",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "security.secret_scanning_non_provider_patterns",
+              "from": false,
+              "to": true,
+              "id": "acme/alpha#security.secret_scanning_non_provider_patterns",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "security.secret_scanning_ai_detection",
+              "from": false,
+              "to": true,
+              "id": "acme/alpha#security.secret_scanning_ai_detection",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "security.secret_scanning_delegated_alert_dismissal",
+              "from": false,
+              "to": true,
+              "id": "acme/alpha#security.secret_scanning_delegated_alert_dismissal",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "security.secret_scanning_delegated_bypass",
+              "from": false,
+              "to": true,
+              "id": "acme/alpha#security.secret_scanning_delegated_bypass",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "security.code_scanning_default_setup",
+              "from": false,
+              "to": true,
+              "id": "acme/alpha#security.code_scanning_default_setup",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "security.code_scanning.languages",
+              "from": null,
+              "to": [
+                "actions",
+                "javascript-typescript"
+              ],
+              "payload": {
+                "codeScanning": {
+                  "languages": [
+                    "actions",
+                    "javascript-typescript"
+                  ]
+                }
+              },
+              "id": "acme/alpha#security.code_scanning.languages",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "security.code_scanning.query_suite",
+              "from": null,
+              "to": "extended",
+              "payload": {
+                "codeScanning": {
+                  "query_suite": "extended"
+                }
+              },
+              "id": "acme/alpha#security.code_scanning.query_suite",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "security.code_scanning.threat_model",
+              "from": null,
+              "to": "remote_and_local",
+              "payload": {
+                "codeScanning": {
+                  "threat_model": "remote_and_local"
+                }
+              },
+              "id": "acme/alpha#security.code_scanning.threat_model",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "security.code_scanning.runner",
+              "from": null,
+              "to": "labeled code-scanning",
+              "payload": {
+                "codeScanning": {
+                  "runner_type": "labeled",
+                  "runner_label": "code-scanning"
+                }
+              },
+              "id": "acme/alpha#security.code_scanning.runner",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "security.secret_scanning_bypass_reviewers",
+              "from": [],
+              "to": [
+                "role security_manager (exempt)",
+                "team security (always)"
+              ],
+              "payload": {
+                "reviewers": [
+                  {
+                    "reviewer_id": 31,
+                    "reviewer_type": "TEAM",
+                    "mode": "ALWAYS"
+                  },
+                  {
+                    "reviewer_id": 41,
+                    "reviewer_type": "ROLE",
+                    "mode": "EXEMPT"
+                  }
+                ]
+              },
+              "id": "acme/alpha#security.secret_scanning_bypass_reviewers",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "security.advanced_security",
+              "from": true,
+              "to": false,
+              "id": "acme/beta#security.advanced_security",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "security.code_scanning.query_suite",
+              "from": "extended",
+              "to": "default",
+              "payload": {
+                "codeScanning": {
+                  "query_suite": "default"
+                }
+              },
+              "id": "acme/beta#security.code_scanning.query_suite",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "security.code_scanning.runner",
+              "from": "labeled code-scanning",
+              "to": "standard",
+              "payload": {
+                "codeScanning": {
+                  "runner_type": "standard",
+                  "runner_label": null
+                }
+              },
+              "id": "acme/beta#security.code_scanning.runner",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            }
+          ],
+          "blocked": [],
+          "errors": [],
+          "scanned": 2
+        }
+      }
+    ]
+  },
+  "stderr": ""
+}

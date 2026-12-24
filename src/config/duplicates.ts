@@ -108,6 +108,17 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
       }
     }
     refuse(
+      policy.security?.code_scanning?.languages,
+      `${path}.security.code_scanning.languages`,
+      exact,
+    );
+    refuse(
+      policy.security?.secret_scanning_bypass_reviewers?.map(({ team, role }) =>
+        team === undefined || team === null ? `role ${role}` : `team ${team}`,
+      ),
+      `${path}.security.secret_scanning_bypass_reviewers`,
+    );
+    refuse(
       policy.actions?.selected_actions?.patterns ?? undefined,
       `${path}.actions.selected_actions.patterns`,
       exact,

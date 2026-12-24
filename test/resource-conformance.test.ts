@@ -85,6 +85,8 @@ const SETTINGS = {
   'repo.description': null,
   'repo.topics': [],
   'security.vulnerability_alerts': false,
+  'security.code_security': false,
+  'security.code_scanning_default_setup': false,
 };
 
 const collaborators = [{ login: 'eli', role_name: 'write' }];
@@ -108,12 +110,23 @@ const CASES: Record<string, Case> = {
     policy: {
       features: { issues: true, wiki: false },
       repo: { description: 'Tool', topics: ['cli'] },
-      security: { vulnerability_alerts: true },
+      security: {
+        vulnerability_alerts: true,
+        code_security: true,
+        code_scanning_default_setup: true,
+        code_scanning: { query_suite: 'extended' },
+      },
     },
-    repository: { settings: { has_issues: false, has_wiki: true } },
+    repository: {
+      settings: {
+        has_issues: false,
+        has_wiki: true,
+        security_and_analysis: { code_security: { status: 'disabled' } },
+      },
+    },
     listings: {},
     target: { settings: SETTINGS },
-    requests: 3,
+    requests: 4,
     unreadableTarget: {
       settings: Object.fromEntries(Object.keys(SETTINGS).map((key) => [key, UNREADABLE])),
     },

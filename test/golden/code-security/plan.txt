@@ -1,0 +1,24 @@
+exit 1
+--- stdout
+14 change(s) across 2 repositories:
+
+  alpha
+    security.code_security: false -> true
+    security.secret_scanning_non_provider_patterns: false -> true
+    security.secret_scanning_ai_detection: false -> true
+    security.secret_scanning_delegated_alert_dismissal: false -> true
+    security.secret_scanning_delegated_bypass: false -> true
+    security.code_scanning_default_setup: false -> true
+    security.code_scanning.languages: (unset) -> actions, javascript-typescript
+    security.code_scanning.query_suite: (unset) -> extended
+    security.code_scanning.threat_model: (unset) -> remote_and_local
+    security.code_scanning.runner: (unset) -> labeled code-scanning
+    security.secret_scanning_bypass_reviewers: (none) -> role security_manager (exempt), team security (always)
+
+  beta
+    security.advanced_security: true -> false
+    security.code_scanning.query_suite: extended -> default
+    security.code_scanning.runner: labeled code-scanning -> standard
+
+Nothing was changed. This command only reports.
+--- stderr

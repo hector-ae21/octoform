@@ -1519,15 +1519,37 @@
       "id": "secret-scanning-settings",
       "area": "security",
       "support": "supported",
-      "configPaths": ["security.secret_scanning", "security.secret_scanning_push_protection"],
+      "configPaths": [
+        "security.secret_scanning",
+        "security.secret_scanning_push_protection",
+        "security.secret_scanning_non_provider_patterns",
+        "security.secret_scanning_ai_detection",
+        "security.secret_scanning_delegated_alert_dismissal",
+        "security.secret_scanning_delegated_bypass",
+        "security.secret_scanning_bypass_reviewers"
+      ],
       "commands": ["plan", "apply"],
       "ownerKinds": ["organization", "personal"],
-      "readRoutes": ["GET /repos/{owner}/{repo}"],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}",
+        "GET /orgs/{org}/teams/{team_slug}",
+        "GET /orgs/{org}/organization-roles"
+      ],
       "writeRoutes": ["PATCH /repos/{owner}/{repo}"],
       "writeMutations": [],
-      "readPermissions": ["classic-repo", "repository-metadata-read"],
+      "readPermissions": [
+        "classic-repo",
+        "repository-metadata-read",
+        "classic-read-org",
+        "organization-members-read",
+        "classic-admin-org",
+        "organization-custom-roles-read"
+      ],
       "writePermissions": ["classic-repo", "repository-administration-write"],
-      "limitations": ["An omitted security_and_analysis field is unreadable and blocks mutation instead of being treated as disabled."]
+      "limitations": [
+        "An omitted security_and_analysis field is unreadable and blocks mutation instead of being treated as disabled.",
+        "Bypass reviewers are teams and organization roles, so a personal account cannot declare them, and the list replaces the stored one."
+      ]
     },
     {
       "id": "vulnerability-alerts",
@@ -1575,15 +1597,25 @@
       "id": "code-scanning-default-setup",
       "area": "security",
       "support": "supported",
-      "configPaths": ["security.code_scanning_default_setup"],
+      "configPaths": [
+        "security.code_scanning_default_setup",
+        "security.code_scanning",
+        "security.code_security",
+        "security.advanced_security"
+      ],
       "commands": ["plan", "apply"],
       "ownerKinds": ["organization", "personal"],
-      "readRoutes": ["GET /repos/{owner}/{repo}/code-scanning/default-setup"],
-      "writeRoutes": ["PATCH /repos/{owner}/{repo}/code-scanning/default-setup"],
+      "readRoutes": ["GET /repos/{owner}/{repo}/code-scanning/default-setup", "GET /repos/{owner}/{repo}"],
+      "writeRoutes": ["PATCH /repos/{owner}/{repo}/code-scanning/default-setup", "PATCH /repos/{owner}/{repo}"],
       "writeMutations": [],
-      "readPermissions": ["classic-repo", "repository-administration-read"],
+      "readPermissions": ["classic-repo", "repository-administration-read", "repository-metadata-read"],
       "writePermissions": ["classic-repo", "repository-administration-write"],
-      "limitations": ["A forbidden or unavailable endpoint is reported as unreadable state."]
+      "limitations": [
+        "A forbidden or unavailable endpoint is reported as unreadable state.",
+        "GitHub configures the default setup in the background, so the plan that follows an apply may still see the previous values.",
+        "advanced_security and code_security cannot be declared together.",
+        "Enabling either product on a repository that is not public uses paid licenses and is confirmed like a destructive change."
+      ]
     },
     {
       "id": "immutable-releases",

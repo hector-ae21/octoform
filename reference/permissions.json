@@ -53,6 +53,7 @@
         "organization-rulesets",
         "organization-runner-groups",
         "organization-teams",
+        "secret-scanning-settings",
         "team-membership"
       ]
     },
@@ -76,7 +77,8 @@
       "description": "Classic scope for reading the organization's members, outside collaborators and invitations.",
       "capabilityIds": [
         "deployment-environment-team-reviewers",
-        "organization-member-inventory"
+        "organization-member-inventory",
+        "secret-scanning-settings"
       ]
     },
     {
@@ -215,7 +217,8 @@
       "access": "read",
       "description": "Reading the organization roles of an organization.",
       "capabilityIds": [
-        "organization-role-assignment"
+        "organization-role-assignment",
+        "secret-scanning-settings"
       ]
     },
     {
@@ -257,6 +260,7 @@
         "organization-role-assignment",
         "organization-teams",
         "ruleset-bypass-actors",
+        "secret-scanning-settings",
         "team-membership",
         "team-repository-access"
       ]
@@ -589,6 +593,7 @@
       "description": "Repository discovery and public repository metadata.",
       "capabilityIds": [
         "audit-expectations",
+        "code-scanning-default-setup",
         "default-branch-rename",
         "merge-settings",
         "organization-actions",
@@ -1477,7 +1482,8 @@
       "route": "GET /orgs/{org}/organization-roles",
       "access": "read",
       "capabilityIds": [
-        "organization-role-assignment"
+        "organization-role-assignment",
+        "secret-scanning-settings"
       ],
       "permissionProfiles": [
         "classic-admin-org",
@@ -1595,7 +1601,8 @@
       "access": "read",
       "capabilityIds": [
         "deployment-environment-team-reviewers",
-        "ruleset-bypass-actors"
+        "ruleset-bypass-actors",
+        "secret-scanning-settings"
       ],
       "permissionProfiles": [
         "classic-read-org",
@@ -1643,6 +1650,7 @@
       "access": "read",
       "capabilityIds": [
         "audit-expectations",
+        "code-scanning-default-setup",
         "default-branch-rename",
         "merge-settings",
         "organization-actions",
@@ -2299,6 +2307,7 @@
       "route": "PATCH /repos/{owner}/{repo}",
       "access": "write",
       "capabilityIds": [
+        "code-scanning-default-setup",
         "merge-settings",
         "repository-features",
         "repository-guarded-changes",

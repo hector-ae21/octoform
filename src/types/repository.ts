@@ -498,6 +498,30 @@ export interface StoredEntry<Body> {
   body: Body;
 }
 
+/** The options of the code scanning default setup as GitHub answers them. */
+export interface ExistingCodeScanning {
+  languages?: string[];
+  query_suite?: 'default' | 'extended';
+  threat_model?: 'remote' | 'remote_and_local';
+  runner_type?: 'standard' | 'labeled';
+  runner_label?: string;
+}
+
+/** A reviewer of the push protection bypass, as GitHub names one. */
+export interface BypassReviewer {
+  reviewer_id: number;
+  reviewer_type: 'TEAM' | 'ROLE';
+  mode: 'ALWAYS' | 'EXEMPT';
+}
+
+/** The declared reviewers that were looked up, and the names of the roles. */
+export interface BypassReviewerLookup {
+  /** By `team:<slug>` or `role:<name>`, `null` for one that does not exist. */
+  ids: Record<string, number | null>;
+  /** Role names by id. */
+  roles: Record<string, string>;
+}
+
 /** The Pages site of a repository as GitHub answers it. */
 export interface ExistingPages {
   build_type?: 'legacy' | 'workflow';
@@ -591,6 +615,7 @@ export interface RepoStructure {
   deployKeys?: Array<StoredEntry<DeployKeyBody>>;
   /** `false` when the repository has no site. */
   pages?: ExistingPages | false;
+  bypassReviewerLookup?: BypassReviewerLookup;
   /** Environments that exist, each with its current required reviewers. */
   environments?: ExistingEnvironment[];
   /** What the declared names of reviewers and protection apps resolved to. */
@@ -713,6 +738,10 @@ export interface RepoDetail extends RepoState {
    * up front is what turns a failed request into a reported one.
    */
   enforced?: Record<string, string>;
+  /** The options of a configured code scanning default setup. */
+  codeScanning?: ExistingCodeScanning;
+  /** Who may review a request to bypass push protection, when GitHub says. */
+  bypassReviewers?: BypassReviewer[];
   structure?: RepoStructure;
 }
 

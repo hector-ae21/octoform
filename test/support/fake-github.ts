@@ -71,6 +71,8 @@ export interface FakeRepository {
   /** Security features that are on, by endpoint name. */
   toggles?: Record<string, boolean>;
   codeScanning?: boolean;
+  /** What a configured default setup was given. */
+  codeScanningOptions?: Record<string, unknown>;
   /** Actions settings that are not GitHub's defaults, by path under `actions/`. */
   actions?: Record<string, Record<string, unknown>>;
   variables?: Array<{ name: string; value: string }>;
@@ -1321,14 +1323,22 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `GET ${repo}/code-scanning/default-setup`,
       ([o = '', r = '']) =>
         withRepo(o, r, (held) =>
-          ok({ state: held.codeScanning ? 'configured' : 'not-configured' }),
+          ok({
+            state: held.codeScanning ? 'configured' : 'not-configured',
+            ...(held.codeScanning ? held.codeScanningOptions : {}),
+          }),
         ),
     ],
     [
       `PATCH ${repo}/code-scanning/default-setup`,
       ([o = '', r = ''], body) =>
         withRepo(o, r, (held) => {
-          held.codeScanning = body.state === 'configured';
+          const { state: wanted, ...options } = body;
+          held.codeScanning = wanted === 'configured';
+          if (Object.keys(options).length > 0) {
+            held.codeScanningOptions = { ...held.codeScanningOptions, ...options };
+            if (options.runner_label === null) delete held.codeScanningOptions.runner_label;
+          }
           return ok();
         }),
     ],
