@@ -385,6 +385,16 @@ export interface SeedFile {
  * settings nobody managed to read is the one thing worse than not writing it.
  */
 export interface OrganizationState {
+  /** What each Actions endpoint answered, by the name of the endpoint. */
+  actionsEndpoints?: Record<string, Record<string, unknown>>;
+  /** The repositories selected for Actions, by the policy path that lists them. */
+  actionsRepositories?: Record<string, ExistingRepositoryRef[]>;
+  /** The custom properties added to the OpenID Connect token. */
+  actionsOidcProperties?: ExistingOidcProperty[];
+  actionsRunnerGroups?: ExistingRunnerGroup[];
+  actionsVariables?: ExistingOrganizationVariable[];
+  /** What declared repository names resolved to, by the name in lower case. */
+  actionsRepositoryIds?: Record<string, NameLookup>;
   /** Scalar settings, keyed the way a change names them. */
   settings?: Record<string, SettingValue>;
   /** Custom property definitions, by name. */
@@ -409,6 +419,42 @@ export interface OrganizationState {
   roles?: Record<string, ExistingRole>;
   /** The names a ruleset has to send as numbers, already looked up. */
   resolved?: Resolution;
+}
+
+/** A repository as a selection lists it. */
+export interface ExistingRepositoryRef {
+  id: number;
+  name: string;
+}
+
+/** A custom property added to the OpenID Connect token. */
+export interface ExistingOidcProperty {
+  name: string;
+  /** Whether an enterprise added it, which the organization cannot remove. */
+  inherited: boolean;
+}
+
+/** A runner group as GitHub answers it. */
+export interface ExistingRunnerGroup {
+  id: number;
+  name: string;
+  visibility: string;
+  default: boolean;
+  inherited: boolean;
+  allows_public_repositories: boolean;
+  restricted_to_workflows: boolean;
+  selected_workflows: string[];
+  workflow_restrictions_read_only: boolean;
+  network_configuration_id?: string;
+  /** Read when the policy lists the repositories of a group that selects them. */
+  repositories?: ExistingRepositoryRef[] | typeof UNREADABLE;
+}
+
+/** An organization variable as GitHub answers it. */
+export interface ExistingOrganizationVariable extends ExistingVariable {
+  visibility: string;
+  /** Read when the policy lists the repositories of a variable that selects them. */
+  repositories?: ExistingRepositoryRef[] | typeof UNREADABLE;
 }
 
 /** A repository invitation that has been sent and not yet answered. */

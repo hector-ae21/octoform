@@ -421,6 +421,28 @@ interface OrganizationCase {
 }
 
 const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
+  organization_actions: {
+    policy: {
+      actions: {
+        enabled_repositories: 'selected',
+        repositories: ['api'],
+        workflow_permissions: { default: 'write' },
+        runner_groups: { build: { visibility: 'selected', repositories: ['api'] } },
+        variables: { REGION: { value: 'eu', visibility: 'all' } },
+      },
+    },
+    owner: { repos: { api: { settings: {}, properties: {}, rulesets: [] } } },
+    listings: {
+      'GET /orgs/{org}/actions/permissions': { enabled_repositories: 'all' },
+      'GET /orgs/{org}/actions/permissions/workflow': {
+        default_workflow_permissions: 'read',
+        can_approve_pull_request_reviews: false,
+      },
+      'GET /orgs/{org}/actions/runner-groups': [],
+      'GET /orgs/{org}/actions/variables': [],
+      'GET /repos/{owner}/{repo}': { id: 1 },
+    },
+  },
   organization_settings: {
     policy: { profile: { name: 'Acme' }, members: { base_permission: 'read' } },
     owner: { settings: { name: 'Old', default_repository_permission: 'write' } },

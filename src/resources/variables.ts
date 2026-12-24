@@ -28,8 +28,12 @@ export async function readVariables(
     const listed = (await paginateAll(octokit, `GET ${route}`, {
       ...params,
       per_page: 30,
-    })) as ExistingVariable[];
-    return listed.map(({ name, value }) => ({ name, value }));
+    })) as Array<ExistingVariable & { visibility?: string }>;
+    return listed.map(({ name, value, visibility }) => ({
+      name,
+      value,
+      ...(visibility === undefined ? {} : { visibility }),
+    }));
   } catch {
     return UNREADABLE;
   }

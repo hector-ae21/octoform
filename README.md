@@ -53,7 +53,7 @@ organization, and supports:
 | Environments | Creation and removal, user and team reviewers, self-review, wait time, deployment branches and tags, protection apps, and variables |
 | Actions | Repository permissions and allowed actions, workflow token, access, fork pull requests, retention, cache limits, OIDC subject, and variables |
 | Files | Safe create-if-missing seeding without overwrite or deletion |
-| Organization | Profile, member policies, custom-property definitions, and organization rulesets targeted by repository name or property |
+| Organization | Profile, member policies, custom-property definitions, organization rulesets targeted by repository name or property, and Actions permissions, runner groups, and variables |
 | Teams | Creation, nesting, visibility, and who is on each one |
 | Roles | Who holds each organization role, by users and by teams |
 | People | Read-only inventory, and explicit one-person invite, removal and conversion |

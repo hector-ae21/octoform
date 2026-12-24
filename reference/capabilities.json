@@ -474,6 +474,111 @@
       "limitations": []
     },
     {
+      "id": "organization-actions",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.actions.allowed_actions",
+        "organization.actions.enabled_repositories",
+        "organization.actions.fork_pull_requests",
+        "organization.actions.oidc_subject",
+        "organization.actions.repositories",
+        "organization.actions.retention_days",
+        "organization.actions.selected_actions",
+        "organization.actions.self_hosted_runners",
+        "organization.actions.sha_pinning_required",
+        "organization.actions.workflow_permissions"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/actions/oidc/customization/properties/repo",
+        "GET /orgs/{org}/actions/oidc/customization/sub",
+        "GET /orgs/{org}/actions/permissions",
+        "GET /orgs/{org}/actions/permissions/artifact-and-log-retention",
+        "GET /orgs/{org}/actions/permissions/fork-pr-contributor-approval",
+        "GET /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos",
+        "GET /orgs/{org}/actions/permissions/repositories",
+        "GET /orgs/{org}/actions/permissions/selected-actions",
+        "GET /orgs/{org}/actions/permissions/self-hosted-runners",
+        "GET /orgs/{org}/actions/permissions/self-hosted-runners/repositories",
+        "GET /orgs/{org}/actions/permissions/workflow",
+        "GET /repos/{owner}/{repo}"
+      ],
+      "writeRoutes": [
+        "DELETE /orgs/{org}/actions/oidc/customization/properties/repo/{custom_property_name}",
+        "POST /orgs/{org}/actions/oidc/customization/properties/repo",
+        "PUT /orgs/{org}/actions/oidc/customization/sub",
+        "PUT /orgs/{org}/actions/permissions",
+        "PUT /orgs/{org}/actions/permissions/artifact-and-log-retention",
+        "PUT /orgs/{org}/actions/permissions/fork-pr-contributor-approval",
+        "PUT /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos",
+        "PUT /orgs/{org}/actions/permissions/repositories",
+        "PUT /orgs/{org}/actions/permissions/selected-actions",
+        "PUT /orgs/{org}/actions/permissions/self-hosted-runners",
+        "PUT /orgs/{org}/actions/permissions/self-hosted-runners/repositories",
+        "PUT /orgs/{org}/actions/permissions/workflow"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-read",
+        "repository-metadata-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "Lists of repositories are complete; a name that matches no repository blocks the change.",
+        "A repository renamed by the same run is found only under its current name.",
+        "A custom property an enterprise added to the token is left in place.",
+        "A setting an enterprise fixes is known only when GitHub refuses the write, and is then reported as blocked."
+      ]
+    },
+    {
+      "id": "organization-actions-variables",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.actions.variables"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/actions/variables",
+        "GET /orgs/{org}/actions/variables/{name}/repositories"
+      ],
+      "writeRoutes": [
+        "DELETE /orgs/{org}/actions/variables/{name}",
+        "PATCH /orgs/{org}/actions/variables/{name}",
+        "POST /orgs/{org}/actions/variables",
+        "PUT /orgs/{org}/actions/variables/{name}/repositories"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-variables-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-variables-write"
+      ],
+      "limitations": [
+        "Variables are not secrets: plans print their values."
+      ]
+    },
+    {
       "id": "organization-custom-properties",
       "area": "classification",
       "support": "organization-only",
@@ -789,6 +894,45 @@
         "A required workflow must name the repository it comes from, since there is no current repository to default to.",
         "Applied after the property definitions, so a condition can name a property the same run defines.",
         "A ruleset nobody declared is left alone, and none is ever deleted."
+      ]
+    },
+    {
+      "id": "organization-runner-groups",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.actions.runner_groups"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/actions/runner-groups",
+        "GET /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories"
+      ],
+      "writeRoutes": [
+        "DELETE /orgs/{org}/actions/runner-groups/{runner_group_id}",
+        "PATCH /orgs/{org}/actions/runner-groups/{runner_group_id}",
+        "POST /orgs/{org}/actions/runner-groups",
+        "PUT /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-runners-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-runners-write"
+      ],
+      "limitations": [
+        "The default group and the ones inherited from an enterprise cannot be removed, and no group is renamed.",
+        "Not every plan has custom runner groups; a refusal is reported as blocked.",
+        "Runners and their registration are not managed."
       ]
     },
     {

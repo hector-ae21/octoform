@@ -211,6 +211,61 @@
       "merge": "replace"
     },
     {
+      "shape": "OrganizationActionsPolicy",
+      "field": "fork_pull_requests",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationActionsPolicy",
+      "field": "oidc_subject",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationActionsPolicy",
+      "field": "repositories",
+      "merge": "replace"
+    },
+    {
+      "shape": "OrganizationActionsPolicy",
+      "field": "runner_groups",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationActionsPolicy",
+      "field": "selected_actions",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationActionsPolicy",
+      "field": "self_hosted_runners",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationActionsPolicy",
+      "field": "variables",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationActionsPolicy",
+      "field": "workflow_permissions",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationOidcSubjectPolicy",
+      "field": "claims",
+      "merge": "replace"
+    },
+    {
+      "shape": "OrganizationOidcSubjectPolicy",
+      "field": "properties",
+      "merge": "replace"
+    },
+    {
+      "shape": "OrganizationPolicy",
+      "field": "actions",
+      "merge": "merge-by-key"
+    },
+    {
       "shape": "OrganizationPolicy",
       "field": "members",
       "merge": "merge-by-key"
@@ -691,8 +746,23 @@
       "merge": "replace"
     },
     {
+      "shape": "RunnerGroupPolicy",
+      "field": "repositories",
+      "merge": "replace"
+    },
+    {
+      "shape": "RunnerGroupPolicy",
+      "field": "workflows",
+      "merge": "replace"
+    },
+    {
       "shape": "SelectedActionsPolicy",
       "field": "patterns",
+      "merge": "replace"
+    },
+    {
+      "shape": "SelfHostedRunnersPolicy",
+      "field": "repositories",
       "merge": "replace"
     },
     {

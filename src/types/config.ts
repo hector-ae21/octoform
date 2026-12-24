@@ -903,6 +903,76 @@ export interface OrganizationMemberPolicy {
   repository_projects?: Toggle;
 }
 
+/** Which repositories a setting of an organization reaches. */
+export type RepositorySelection = 'all' | 'none' | 'selected';
+
+/** Which repositories of an organization can use a runner group or a variable. */
+export type OrganizationVisibility = 'all' | 'private' | 'selected';
+
+/** Which repositories may use self-hosted runners. */
+export interface SelfHostedRunnersPolicy {
+  enabled_repositories?: Managed<RepositorySelection>;
+  /** Complete. Needs `enabled_repositories: selected`. */
+  repositories?: Managed<string[]>;
+}
+
+/** What the OpenID Connect subject of an organization's workflows holds. */
+export interface OrganizationOidcSubjectPolicy {
+  /** Claim keys in the order they make up the subject. */
+  claims?: Managed<string[]>;
+  /** Whether the subject identifies repositories by immutable ids. */
+  immutable?: Toggle;
+  /** Custom properties added to the token. Complete. */
+  properties?: Managed<string[]>;
+}
+
+/** Desired runner group. Only the keys written are managed. */
+export interface RunnerGroupPolicy {
+  visibility?: Managed<OrganizationVisibility>;
+  /** Complete. Needs `visibility: selected`. */
+  repositories?: Managed<string[]>;
+  allows_public_repositories?: Toggle;
+  /** The workflows that may use the group. An empty list lifts the restriction. */
+  workflows?: Managed<string[]>;
+  /** `absent` removes the group. */
+  mode?: CollectionMode;
+}
+
+/** An organization variable written as a mapping. */
+export interface OrganizationVariableSetting {
+  value?: string;
+  /** Needed to create the variable. */
+  visibility?: OrganizationVisibility;
+  /** Complete. Needs `visibility: selected`, which needs it too. */
+  repositories?: string[];
+  /** `absent` removes the variable. */
+  mode?: CollectionMode;
+}
+
+/** An organization variable's value, alone or in a mapping. */
+export type OrganizationVariableDeclaration = string | OrganizationVariableSetting;
+
+/** Desired GitHub Actions configuration of an organization. */
+export interface OrganizationActionsPolicy {
+  enabled_repositories?: Managed<RepositorySelection>;
+  /** Complete. Needs `enabled_repositories: selected`. */
+  repositories?: Managed<string[]>;
+  allowed_actions?: Managed<AllowedActions>;
+  /** Needs `allowed_actions: selected`. */
+  selected_actions?: SelectedActionsPolicy;
+  sha_pinning_required?: Toggle;
+  workflow_permissions?: WorkflowPermissionsPolicy;
+  fork_pull_requests?: ForkPullRequestsPolicy;
+  /** Days that artifacts and logs are kept. */
+  retention_days?: Managed<PositiveInteger>;
+  self_hosted_runners?: SelfHostedRunnersPolicy;
+  oidc_subject?: OrganizationOidcSubjectPolicy;
+  /** Runner groups by name, which GitHub compares without case. */
+  runner_groups?: Record<string, Managed<RunnerGroupPolicy>>;
+  /** Variables by name, which GitHub compares without case. */
+  variables?: Record<string, Managed<OrganizationVariableDeclaration>>;
+}
+
 /**
  * Desired state for the organization itself, rather than for its repositories.
  *
@@ -912,6 +982,7 @@ export interface OrganizationMemberPolicy {
  * a setting whose own API says to stop using it.
  */
 export interface OrganizationPolicy {
+  actions?: OrganizationActionsPolicy;
   profile?: OrganizationProfile;
   members?: OrganizationMemberPolicy;
   /**

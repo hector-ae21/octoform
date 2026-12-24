@@ -159,6 +159,42 @@
       "description": "Creating, changing and removing the Actions variables of one repository."
     },
     {
+      "id": "organization-runners-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_self_hosted_runners",
+      "scope": "organization",
+      "name": "Self-hosted runners",
+      "access": "read",
+      "description": "Reading the runner groups of an organization."
+    },
+    {
+      "id": "organization-runners-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_self_hosted_runners",
+      "scope": "organization",
+      "name": "Self-hosted runners",
+      "access": "write",
+      "description": "Creating, changing and removing the runner groups of an organization."
+    },
+    {
+      "id": "organization-variables-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_actions_variables",
+      "scope": "organization",
+      "name": "Variables",
+      "access": "read",
+      "description": "Reading the Actions variables of an organization."
+    },
+    {
+      "id": "organization-variables-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_actions_variables",
+      "scope": "organization",
+      "name": "Variables",
+      "access": "write",
+      "description": "Creating, changing and removing the Actions variables of an organization."
+    },
+    {
       "id": "organization-custom-properties-read",
       "tokenType": "fine-grained",
       "githubPermission": "organization_custom_properties",
@@ -268,6 +304,18 @@
     }
   ],
   "routePermissions": {
+    "DELETE /orgs/{org}/actions/oidc/customization/properties/repo/{custom_property_name}": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "DELETE /orgs/{org}/actions/runner-groups/{runner_group_id}": [
+      "classic-admin-org",
+      "organization-runners-write"
+    ],
+    "DELETE /orgs/{org}/actions/variables/{name}": [
+      "classic-admin-org",
+      "organization-variables-write"
+    ],
     "DELETE /orgs/{org}/memberships/{username}": [
       "classic-admin-org",
       "organization-members-write"
@@ -362,6 +410,66 @@
       "classic-repo",
       "classic-admin-org",
       "organization-administration-read"
+    ],
+    "GET /orgs/{org}/actions/oidc/customization/properties/repo": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /orgs/{org}/actions/oidc/customization/sub": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /orgs/{org}/actions/permissions": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /orgs/{org}/actions/permissions/artifact-and-log-retention": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /orgs/{org}/actions/permissions/fork-pr-contributor-approval": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /orgs/{org}/actions/permissions/repositories": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /orgs/{org}/actions/permissions/selected-actions": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /orgs/{org}/actions/permissions/self-hosted-runners": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /orgs/{org}/actions/permissions/self-hosted-runners/repositories": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /orgs/{org}/actions/permissions/workflow": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /orgs/{org}/actions/runner-groups": [
+      "classic-admin-org",
+      "organization-runners-read"
+    ],
+    "GET /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories": [
+      "classic-admin-org",
+      "organization-runners-read"
+    ],
+    "GET /orgs/{org}/actions/variables": [
+      "classic-admin-org",
+      "organization-variables-read"
+    ],
+    "GET /orgs/{org}/actions/variables/{name}/repositories": [
+      "classic-admin-org",
+      "organization-variables-read"
     ],
     "GET /orgs/{org}/failed_invitations": [
       "classic-read-org",
@@ -593,6 +701,14 @@
       "classic-admin-org",
       "organization-administration-write"
     ],
+    "PATCH /orgs/{org}/actions/runner-groups/{runner_group_id}": [
+      "classic-admin-org",
+      "organization-runners-write"
+    ],
+    "PATCH /orgs/{org}/actions/variables/{name}": [
+      "classic-admin-org",
+      "organization-variables-write"
+    ],
     "PATCH /orgs/{org}/properties/values": [
       "classic-repo",
       "classic-admin-org",
@@ -631,6 +747,18 @@
     "PATCH /repos/{owner}/{repo}/properties/values": [
       "classic-repo",
       "repository-custom-properties-write"
+    ],
+    "POST /orgs/{org}/actions/oidc/customization/properties/repo": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "POST /orgs/{org}/actions/runner-groups": [
+      "classic-admin-org",
+      "organization-runners-write"
+    ],
+    "POST /orgs/{org}/actions/variables": [
+      "classic-admin-org",
+      "organization-variables-write"
     ],
     "POST /orgs/{org}/invitations": [
       "classic-admin-org",
@@ -683,6 +811,54 @@
     "POST /repos/{owner}/{repo}/rulesets": [
       "classic-repo",
       "repository-administration-write"
+    ],
+    "PUT /orgs/{org}/actions/oidc/customization/sub": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "PUT /orgs/{org}/actions/permissions": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "PUT /orgs/{org}/actions/permissions/artifact-and-log-retention": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "PUT /orgs/{org}/actions/permissions/fork-pr-contributor-approval": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "PUT /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "PUT /orgs/{org}/actions/permissions/repositories": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "PUT /orgs/{org}/actions/permissions/selected-actions": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "PUT /orgs/{org}/actions/permissions/self-hosted-runners": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "PUT /orgs/{org}/actions/permissions/self-hosted-runners/repositories": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "PUT /orgs/{org}/actions/permissions/workflow": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "PUT /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories": [
+      "classic-admin-org",
+      "organization-runners-write"
+    ],
+    "PUT /orgs/{org}/actions/variables/{name}/repositories": [
+      "classic-admin-org",
+      "organization-variables-write"
     ],
     "PUT /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}": [
       "classic-admin-org",
@@ -1770,6 +1946,150 @@
       "writePermissions": [
         "classic-repo",
         "repository-environments-write"
+      ],
+      "limitations": [
+        "Variables are not secrets: plans print their values."
+      ]
+    },
+    {
+      "id": "organization-actions",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.actions.enabled_repositories",
+        "organization.actions.repositories",
+        "organization.actions.allowed_actions",
+        "organization.actions.selected_actions",
+        "organization.actions.sha_pinning_required",
+        "organization.actions.workflow_permissions",
+        "organization.actions.fork_pull_requests",
+        "organization.actions.retention_days",
+        "organization.actions.self_hosted_runners",
+        "organization.actions.oidc_subject"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/actions/permissions",
+        "GET /orgs/{org}/actions/permissions/selected-actions",
+        "GET /orgs/{org}/actions/permissions/workflow",
+        "GET /orgs/{org}/actions/permissions/fork-pr-contributor-approval",
+        "GET /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos",
+        "GET /orgs/{org}/actions/permissions/artifact-and-log-retention",
+        "GET /orgs/{org}/actions/permissions/self-hosted-runners",
+        "GET /orgs/{org}/actions/oidc/customization/sub",
+        "GET /orgs/{org}/actions/permissions/repositories",
+        "GET /orgs/{org}/actions/permissions/self-hosted-runners/repositories",
+        "GET /orgs/{org}/actions/oidc/customization/properties/repo",
+        "GET /repos/{owner}/{repo}"
+      ],
+      "writeRoutes": [
+        "PUT /orgs/{org}/actions/permissions",
+        "PUT /orgs/{org}/actions/permissions/selected-actions",
+        "PUT /orgs/{org}/actions/permissions/workflow",
+        "PUT /orgs/{org}/actions/permissions/fork-pr-contributor-approval",
+        "PUT /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos",
+        "PUT /orgs/{org}/actions/permissions/artifact-and-log-retention",
+        "PUT /orgs/{org}/actions/permissions/self-hosted-runners",
+        "PUT /orgs/{org}/actions/oidc/customization/sub",
+        "PUT /orgs/{org}/actions/permissions/repositories",
+        "PUT /orgs/{org}/actions/permissions/self-hosted-runners/repositories",
+        "POST /orgs/{org}/actions/oidc/customization/properties/repo",
+        "DELETE /orgs/{org}/actions/oidc/customization/properties/repo/{custom_property_name}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-read",
+        "repository-metadata-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "Lists of repositories are complete; a name that matches no repository blocks the change.",
+        "A repository renamed by the same run is found only under its current name.",
+        "A custom property an enterprise added to the token is left in place.",
+        "A setting an enterprise fixes is known only when GitHub refuses the write, and is then reported as blocked."
+      ]
+    },
+    {
+      "id": "organization-runner-groups",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.actions.runner_groups"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/actions/runner-groups",
+        "GET /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories"
+      ],
+      "writeRoutes": [
+        "POST /orgs/{org}/actions/runner-groups",
+        "PATCH /orgs/{org}/actions/runner-groups/{runner_group_id}",
+        "DELETE /orgs/{org}/actions/runner-groups/{runner_group_id}",
+        "PUT /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-runners-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-runners-write"
+      ],
+      "limitations": [
+        "The default group and the ones inherited from an enterprise cannot be removed, and no group is renamed.",
+        "Not every plan has custom runner groups; a refusal is reported as blocked.",
+        "Runners and their registration are not managed."
+      ]
+    },
+    {
+      "id": "organization-actions-variables",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.actions.variables"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/actions/variables",
+        "GET /orgs/{org}/actions/variables/{name}/repositories"
+      ],
+      "writeRoutes": [
+        "POST /orgs/{org}/actions/variables",
+        "PATCH /orgs/{org}/actions/variables/{name}",
+        "DELETE /orgs/{org}/actions/variables/{name}",
+        "PUT /orgs/{org}/actions/variables/{name}/repositories"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-variables-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-variables-write"
       ],
       "limitations": [
         "Variables are not secrets: plans print their values."

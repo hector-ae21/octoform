@@ -132,6 +132,28 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
     policySet(policy, `repos.${name}`);
 
   rulesets(scope.organization?.rulesets, 'organization.rulesets');
+  const actions = scope.organization?.actions;
+  const at = 'organization.actions';
+  refuse(actions?.repositories ?? undefined, `${at}.repositories`);
+  refuse(
+    actions?.self_hosted_runners?.repositories ?? undefined,
+    `${at}.self_hosted_runners.repositories`,
+  );
+  refuse(
+    actions?.selected_actions?.patterns ?? undefined,
+    `${at}.selected_actions.patterns`,
+    exact,
+  );
+  refuse(actions?.oidc_subject?.claims ?? undefined, `${at}.oidc_subject.claims`, exact);
+  refuse(actions?.oidc_subject?.properties ?? undefined, `${at}.oidc_subject.properties`);
+  for (const [name, group] of Object.entries(actions?.runner_groups ?? {})) {
+    refuse(group?.repositories ?? undefined, `${at}.runner_groups.${name}.repositories`);
+    refuse(group?.workflows ?? undefined, `${at}.runner_groups.${name}.workflows`, exact);
+  }
+  for (const [name, variable] of Object.entries(actions?.variables ?? {})) {
+    if (typeof variable !== 'object') continue;
+    refuse(variable?.repositories, `${at}.variables.${name}.repositories`);
+  }
   for (const [slug, team] of Object.entries(scope.organization?.teams ?? {})) {
     for (const role of ['maintainers', 'members'] as const) {
       refuse(team?.membership?.[role], `organization.teams.${slug}.membership.${role}`);

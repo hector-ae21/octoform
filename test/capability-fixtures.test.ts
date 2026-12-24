@@ -239,8 +239,12 @@ const NOT_PLANNED_PER_REPOSITORY: ReadonlySet<string> = new Set([
   /**
    * Planned against the owner rather than a repository, so there is no
    * repository to plan them on. Their own cases live in organization.test.ts,
-   * properties.definitions.test.ts and organization-rulesets.test.ts.
+   * properties.definitions.test.ts, organization-rulesets.test.ts and
+   * organization-actions.test.ts.
    */
+  'organization-actions',
+  'organization-runner-groups',
+  'organization-actions-variables',
   'organization-profile',
   'organization-member-policies',
   'organization-property-definitions',
