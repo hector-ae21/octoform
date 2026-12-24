@@ -1,6 +1,6 @@
 /** Sending the grants and revocations of a repository. */
 
-import { REVOKED, grantLevel, invitationLevel } from '../../core/access.js';
+import { REVOKED, grantLevel, invitationLevel } from './levels.js';
 import type { PlannedChange, ResourceScopes } from '../../types/index.js';
 
 /** A collaborator to change, or a team. */

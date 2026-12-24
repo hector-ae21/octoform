@@ -14,7 +14,7 @@
  * which getting the selection wrong reaches repositories nobody was looking at.
  */
 
-import { targetOf } from './rulesets.js';
+import { targetOf } from '../rules/rulesets.js';
 import type {
   ExistingRuleset,
   OrganizationRulesetPolicy,
@@ -22,7 +22,7 @@ import type {
   RulesetPropertyMatch,
   RulesetRepositories,
   WorkflowRequirement,
-} from '../types/index.js';
+} from '../../types/index.js';
 
 /**
  * Rules an organisation ruleset cannot carry, by the policy key that declares

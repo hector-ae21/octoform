@@ -1,0 +1,40 @@
+/** The settings an organization holds. */
+
+import type { Octokit } from '@octokit/rest';
+import { UNREADABLE } from '../../config/sentinels.js';
+import { ORGANIZATION_FIELDS } from './fields.js';
+import type { SettingValue } from '../../types/index.js';
+
+/**
+ * The organisation's own settings, keyed the way a change names them.
+ *
+ * One request answers all of them: unlike a repository, an organisation keeps
+ * everything octoform manages here on the object itself. A field GitHub did
+ * not return at all reads as `UNREADABLE` rather than as unset, so a policy
+ * cannot be planned over an answer that never came.
+ */
+export async function getOrganizationDetail(
+  octokit: Octokit,
+  owner: string,
+): Promise<Record<string, SettingValue> | undefined> {
+  let data: Record<string, unknown>;
+  try {
+    const response = await octokit.request('GET /orgs/{org}', { org: owner });
+    data = response.data as unknown as Record<string, unknown>;
+  } catch {
+    return undefined;
+  }
+
+  const settings: Record<string, SettingValue> = {};
+  for (const [key, field] of Object.entries(ORGANIZATION_FIELDS)) {
+    const value = data[field];
+    if (value === undefined) {
+      settings[key] = UNREADABLE;
+    } else if (typeof value === 'boolean' || typeof value === 'string' || value === null) {
+      settings[key] = value;
+    } else {
+      settings[key] = UNREADABLE;
+    }
+  }
+  return settings;
+}

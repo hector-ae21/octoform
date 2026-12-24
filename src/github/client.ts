@@ -9,20 +9,18 @@ import {
 } from '../transports/errors.js';
 import { graphqlRequest, valueOrUnreadable } from '../transports/graphql.js';
 import { paginateAll } from '../transports/rest.js';
-import { readProtection } from '../core/branch-protection.js';
-import { readRuleset } from '../core/rulesets.js';
-import { canonicalLevel, readLevel } from '../core/access.js';
+import { readProtection } from '../resources/protection/branch-model.js';
+import { readRuleset } from '../resources/rules/rulesets.js';
+import { canonicalLevel, readLevel } from '../resources/access/levels.js';
 import { sameName } from '../core/names.js';
 import { RESOURCES } from '../resources/index.js';
-import { resolveIdentities } from '../resources/protection/read.js';
 import { decodeContent } from '../resources/reads.js';
 import { readRepositorySettings } from '../resources/settings/read.js';
 import { observeResources } from '../resources/engine.js';
-import { readDefinition } from '../core/properties.js';
-import { readTeam } from '../core/teams.js';
-import { readRole } from '../core/roles.js';
-import { identityKey, namesToResolve } from '../core/identity.js';
-import { ORGANIZATION_FIELDS } from '../core/organization.js';
+import { readDefinition } from '../resources/property-definitions/model.js';
+import { readTeam } from '../resources/teams/model.js';
+import { readRole } from '../resources/roles/model.js';
+import { identityKey, namesToResolve } from '../resources/rules/identity.js';
 import type {
   BranchProtectionSettings,
   ExistingBranchProtection,
@@ -49,7 +47,18 @@ import type {
   TeamRole,
 } from '../types/index.js';
 
+export { getOrganizationDetail } from '../resources/organization-settings/read.js';
+export { readOrganizationRulesets } from '../resources/organization-rulesets/read.js';
+export { readPropertyValues } from '../resources/properties/read.js';
 export { setPropertyValues } from '../resources/properties/values.js';
+export {
+  deletePropertySchema,
+  putPropertySchema,
+  readPropertyDefinitions,
+} from '../resources/property-definitions/schema.js';
+export { readOrganizationRoles } from '../resources/roles/read.js';
+export { resolveOwnerNames } from '../resources/rules/resolve.js';
+export { readTeamMembers, readTeams } from '../resources/teams/read.js';
 export type { CapabilityResult, OwnerDiscovery, PlanLimits } from '../types/index.js';
 
 const ownerDiscoveries = new WeakMap<Octokit, Map<string, Promise<OwnerDiscovery>>>();
@@ -271,41 +280,6 @@ async function getRepoStructure(
 }
 
 /**
- * Read one custom property for every repository in the organisation.
- *
- * Custom properties are an organisation-only feature: callers should not
- * invoke this for a personal account at all, since there is nothing to read
- * there, not even an empty result. `undefined` means the values could not be
- * read, because the token or the organisation's plan does not allow it, which
- * is not the same as no repository having one.
- */
-export async function readPropertyValues(
-  octokit: Octokit,
-  org: string,
-  property: string,
-): Promise<Map<string, string> | undefined> {
-  const values = new Map<string, string>();
-  try {
-    const pages = await octokit.paginate('GET /orgs/{org}/properties/values', {
-      org,
-      per_page: 100,
-    });
-    for (const entry of pages as Array<{
-      repository_name: string;
-      properties: Array<{ property_name: string; value: string | null }>;
-    }>) {
-      const match = entry.properties?.find((p) => p.property_name === property);
-      if (match?.value) values.set(entry.repository_name, match.value);
-    }
-  } catch (error) {
-    const status = errorStatus(error);
-    if (status === 403 || status === 404) return undefined;
-    throw error;
-  }
-  return values;
-}
-
-/**
  * A file's contents, or null when the repository does not have it.
  *
  * Only used for classification, where "no such file" is the answer half the
@@ -331,200 +305,6 @@ export async function readRepoFile(
     if (errorStatus(error) === 404) return null;
     throw new Error(`could not read ${path}: ${(error as Error).message}`, { cause: error });
   }
-}
-
-/**
- * Every custom property the organisation defines, by name.
- *
- * Returns nothing rather than an empty map when the listing fails: an empty
- * map would say "this property does not exist yet" about properties that do,
- * and creating one over the other is how a definition loses the fields nobody
- * declared.
- */
-export async function readPropertyDefinitions(
-  octokit: Octokit,
-  org: string,
-): Promise<Record<string, ExistingProperty> | undefined> {
-  try {
-    const pages = await octokit.paginate('GET /orgs/{org}/properties/schema', {
-      org,
-      per_page: 100,
-    });
-    const definitions: Record<string, ExistingProperty> = {};
-    for (const raw of pages as Array<Record<string, unknown>>) {
-      const definition = readDefinition(raw);
-      if (definition) definitions[definition.name] = definition;
-    }
-    return definitions;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * Rulesets the organisation aims at its repositories.
- *
- * Same shape as the repository listing and the same extra request per ruleset,
- * for the same reason: the list endpoint returns summaries with no rules and
- * no conditions in them, and the conditions are the half that says which
- * repositories are affected.
- */
-export async function readOrganizationRulesets(
-  octokit: Octokit,
-  org: string,
-): Promise<ExistingRuleset[] | undefined> {
-  try {
-    const summaries = (await octokit.paginate('GET /orgs/{org}/rulesets', {
-      org,
-      per_page: 100,
-    })) as Array<{ id: number; name: string }>;
-
-    return await Promise.all(
-      summaries.map(async (summary) => {
-        const { data } = await octokit.request('GET /orgs/{org}/rulesets/{ruleset_id}', {
-          org,
-          ruleset_id: summary.id,
-        });
-        return readRuleset(data as Parameters<typeof readRuleset>[0]);
-      }),
-    );
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * Every team the token can see, by slug.
- *
- * GitHub's listing is what is "visible to the authenticated user", so a secret
- * team a token cannot see is simply not here. That is why this returns nothing
- * on failure rather than an empty map: the two answers lead to opposite
- * behaviour, and reading a failure as "the organisation has no teams" would
- * plan to create every one of them.
- */
-export async function readTeams(
-  octokit: Octokit,
-  org: string,
-): Promise<Record<string, ExistingTeam> | undefined> {
-  try {
-    const pages = await octokit.paginate('GET /orgs/{org}/teams', { org, per_page: 100 });
-    const teams: Record<string, ExistingTeam> = {};
-    for (const raw of pages as Array<Parameters<typeof readTeam>[0]>) {
-      const team = readTeam(raw);
-      if (team) teams[team.slug] = team;
-    }
-    return teams;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * Who is on a team, with the people who have answered kept apart from the
- * people who have only been asked.
- *
- * Three requests, and a fourth per pending person. The two role listings
- * partition the active members, so their roles come for free rather than
- * costing a request each. The pending ones cannot: GitHub says the `role` on a
- * team invitation "refers to the Organization Invitation role", not the team
- * one, so the team role is asked for per pending person instead of guessed —
- * which in the steady state is nobody.
- */
-export async function readTeamMembers(
-  octokit: Octokit,
-  org: string,
-  slug: string,
-): Promise<TeamMembers | undefined> {
-  try {
-    const active: Record<string, TeamRole> = {};
-    for (const role of ['member', 'maintainer'] as const) {
-      const pages = await octokit.paginate('GET /orgs/{org}/teams/{team_slug}/members', {
-        org,
-        team_slug: slug,
-        role,
-        per_page: 100,
-      });
-      for (const entry of pages as Array<{ login?: string }>) {
-        if (entry.login) active[entry.login] = role;
-      }
-    }
-
-    const invited = (await octokit.paginate('GET /orgs/{org}/teams/{team_slug}/invitations', {
-      org,
-      team_slug: slug,
-      per_page: 100,
-    })) as Array<{ login?: string | null }>;
-
-    const pending: Record<string, TeamRole> = {};
-    for (const entry of invited) {
-      /** An invitation sent to an email address has no login to match against. */
-      if (!entry.login) continue;
-      const { data } = await octokit.request(
-        'GET /orgs/{org}/teams/{team_slug}/memberships/{username}',
-        { org, team_slug: slug, username: entry.login },
-      );
-      const membership = data as { role?: string; state?: string };
-      if (membership.state !== 'pending') continue;
-      pending[entry.login] = membership.role === 'maintainer' ? 'maintainer' : 'member';
-    }
-
-    return { active, pending };
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * The organisation's roles, by name, and who holds each of the named ones.
- *
- * The listing is what turns a name in a configuration file into the id the
- * assignment endpoints take. Holders are only read for the roles a policy
- * actually names, at two requests each.
- *
- * @param wanted - Role names the policy declares; others are listed but not
- *   asked about, since nothing is going to be compared against them.
- */
-export async function readOrganizationRoles(
-  octokit: Octokit,
-  org: string,
-  wanted: readonly string[],
-): Promise<Record<string, ExistingRole> | undefined> {
-  let roles: Record<string, ExistingRole>;
-  try {
-    const { data } = await octokit.request('GET /orgs/{org}/organization-roles', { org });
-    const listed = (data as { roles?: Array<Parameters<typeof readRole>[0]> }).roles;
-    if (!Array.isArray(listed)) return undefined;
-    roles = {};
-    for (const raw of listed) {
-      const role = readRole(raw);
-      if (role) roles[role.name] = role;
-    }
-  } catch {
-    return undefined;
-  }
-
-  for (const name of wanted) {
-    const role = roles[name];
-    if (role === undefined) continue;
-    try {
-      const users = (await octokit.paginate('GET /orgs/{org}/organization-roles/{role_id}/users', {
-        org,
-        role_id: role.id,
-        per_page: 100,
-      })) as Array<{ login?: string }>;
-      const teams = (await octokit.paginate('GET /orgs/{org}/organization-roles/{role_id}/teams', {
-        org,
-        role_id: role.id,
-        per_page: 100,
-      })) as Array<{ slug?: string }>;
-      role.users = users.map((entry) => entry.login).filter((login): login is string => !!login);
-      role.teams = teams.map((entry) => entry.slug).filter((slug): slug is string => !!slug);
-    } catch {
-      /** Left absent rather than empty, so nobody is granted a role they hold. */
-    }
-  }
-
-  return roles;
 }
 
 /**
@@ -591,55 +371,6 @@ export async function readOrganizationPeople(
   };
 }
 
-/**
- * Look up the names an organisation ruleset has to send as numbers.
- *
- * The same lookup the repository read already does, exposed because an
- * organisation ruleset belongs to no repository and so has nowhere else to
- * borrow one from.
- */
-export async function resolveOwnerNames(
-  octokit: Octokit,
-  owner: string,
-  names: readonly Resolvable[],
-): Promise<Resolution> {
-  return resolveIdentities(octokit, owner, names);
-}
-
-/**
- * Create or replace one custom property definition.
- *
- * The body is built by the caller from the definition that already stands.
- * GitHub does not document what an omitted field becomes, so everything is
- * sent back.
- */
-export async function putPropertySchema(
-  octokit: Octokit,
-  org: string,
-  property: string,
-  body: Record<string, unknown>,
-): Promise<void> {
-  /**
-   * The route is held in a variable so its typing does not fix the body's
-   * shape here. It is built by the caller from the definition that stands, and
-   * the bundled types for this endpoint predate `url` as a value type.
-   */
-  const route: string = 'PUT /orgs/{org}/properties/schema/{custom_property_name}';
-  await octokit.request(route, { org, custom_property_name: property, ...body });
-}
-
-/** Remove a definition, and with it the value every repository had for it. */
-export async function deletePropertySchema(
-  octokit: Octokit,
-  org: string,
-  property: string,
-): Promise<void> {
-  await octokit.request('DELETE /orgs/{org}/properties/schema/{custom_property_name}', {
-    org,
-    custom_property_name: property,
-  });
-}
-
 const planLimits = new WeakMap<Octokit, Map<string, Promise<PlanLimits>>>();
 
 /**
@@ -648,6 +379,8 @@ const planLimits = new WeakMap<Octokit, Map<string, Promise<PlanLimits>>>();
  * `audit` and a future `inspect capabilities` command both ask about the same
  * owner, and the probes behind this call cost a request each — there is no
  * reason a second question in the same run should pay for them again.
+ *
+ * @deprecated Use {@link inspectCapabilities}.
  */
 export async function detectLimits(
   octokit: Octokit,
@@ -708,38 +441,4 @@ async function requestLimits(
   }
 
   return { ownerKind: 'org', plan, orgRulesets };
-}
-
-/**
- * The organisation's own settings, keyed the way a change names them.
- *
- * One request answers all of them: unlike a repository, an organisation keeps
- * everything octoform manages here on the object itself. A field GitHub did
- * not return at all reads as `UNREADABLE` rather than as unset, so a policy
- * cannot be planned over an answer that never came.
- */
-export async function getOrganizationDetail(
-  octokit: Octokit,
-  owner: string,
-): Promise<Record<string, SettingValue> | undefined> {
-  let data: Record<string, unknown>;
-  try {
-    const response = await octokit.request('GET /orgs/{org}', { org: owner });
-    data = response.data as unknown as Record<string, unknown>;
-  } catch {
-    return undefined;
-  }
-
-  const settings: Record<string, SettingValue> = {};
-  for (const [key, field] of Object.entries(ORGANIZATION_FIELDS)) {
-    const value = data[field];
-    if (value === undefined) {
-      settings[key] = UNREADABLE;
-    } else if (typeof value === 'boolean' || typeof value === 'string' || value === null) {
-      settings[key] = value;
-    } else {
-      settings[key] = UNREADABLE;
-    }
-  }
-  return settings;
 }

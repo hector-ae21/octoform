@@ -3,38 +3,31 @@
  * turning proposals into changes, and applying them in order.
  */
 
+import { DEFAULT_CONCURRENCY, mapWithConcurrency } from '../core/concurrency.js';
 import {
   blockedByPrerequisite,
   orderByDependency,
   withPrerequisites,
 } from '../core/dependencies.js';
-import { claims, isAdapter } from './registry.js';
+import { groupByRepo } from '../report/format.js';
+import { claims } from './registry.js';
 import { describeError, oneOutcomeEach } from './outcomes.js';
 import type {
   AppliedChange,
   ApplyRun,
-  ApplySegments,
   ApplySubject,
   Change,
   ChangeProposal,
-  PlanSegments,
+  DependencyRule,
   PlanSubject,
-  ReadSegments,
   RegisteredAdapter,
   ResourceRegistry,
   ResourceScope,
   ResourceScopes,
-  ResourceSegment,
 } from '../types/index.js';
 
-function segmentOf<T>(segments: Readonly<Record<string, T>>, entry: ResourceSegment): T {
-  const handler = segments[entry.segment];
-  if (handler === undefined) throw new Error(`nothing handles the segment "${entry.segment}"`);
-  return handler;
-}
-
 /**
- * Read what the policy declares, one entry at a time in registry order.
+ * Read what the policy declares, one family at a time in registry order.
  *
  * A family the policy is silent about is not asked, and a part that could not
  * be read is absent from the result.
@@ -46,21 +39,11 @@ export async function observeResources<S extends ResourceScope>(
   scope: S,
   policy: ResourceScopes[S]['policy'],
   context: ResourceScopes[S]['read'],
-  segments: ReadSegments = {},
 ): Promise<Record<string, unknown> | undefined> {
   const parts: Record<string, unknown> = {};
   let asked = false;
-  for (const entry of registry.scopes[scope]) {
-    if (!isAdapter(entry)) {
-      const read = await segmentOf(segments, entry)();
-      if (read === undefined) continue;
-      Object.assign(parts, read);
-      asked = true;
-      continue;
-    }
-    const prepared = entry.prepare(policy);
-    if (prepared === undefined) continue;
-    const read = await prepared.observe(context);
+  for (const adapter of registry.scopes[scope]) {
+    const read = await adapter.prepare(policy)?.observe(context);
     if (read === undefined) continue;
     Object.assign(parts, read);
     asked = true;
@@ -78,18 +61,16 @@ export function planResources<S extends ResourceScope>(
   registry: ResourceRegistry,
   scope: S,
   subject: PlanSubject<S>,
-  segments: PlanSegments = {},
 ): Change[] {
   const { owner, repo } = subject;
   const proposals = registry.scopes[scope].flatMap(
-    (entry): Array<ChangeProposal & { repo?: string }> => {
-      if (!isAdapter(entry)) return segmentOf(segments, entry)();
-      const prepared = entry.prepare(subject.policy);
+    (adapter): Array<ChangeProposal & { repo?: string }> => {
+      const prepared = adapter.prepare(subject.policy);
       if (prepared === undefined) return [];
       const proposed = prepared.plan(subject.held, owner, subject.target, subject.options);
-      const foreign = proposed.find((proposal) => !claims(entry.keys, proposal.key));
+      const foreign = proposed.find((proposal) => !claims(adapter.keys, proposal.key));
       if (foreign !== undefined) {
-        throw new Error(`"${entry.id}" planned "${foreign.key}", which is not one of its keys`);
+        throw new Error(`"${adapter.id}" planned "${foreign.key}", which is not one of its keys`);
       }
       return proposed.map((proposal) => ({
         ...(repo === undefined ? {} : { repo }),
@@ -110,14 +91,27 @@ export function planResources<S extends ResourceScope>(
         waitsFor.map((key) => idOf(change.repo, key)),
       );
     }
-    return {
-      ...change,
+    const identity = {
       id,
       owner,
       operation:
         operation ?? (change.from === null || change.from === undefined ? 'create' : 'update'),
       risk: risk ?? 'normal',
       prerequisites: [],
+    };
+    if (change.repo !== undefined) return { ...change, ...identity };
+    /** A change of the owner itself is written identity first in a plan. */
+    const { key, from, to, ...rest } = change;
+    return {
+      id,
+      owner,
+      key,
+      operation: identity.operation,
+      risk: identity.risk,
+      prerequisites: identity.prerequisites,
+      from,
+      to,
+      ...rest,
     };
   });
 
@@ -143,20 +137,18 @@ export function planResources<S extends ResourceScope>(
  * @param scope - Which of them take part.
  * @param subject - What the writes are made against and with.
  * @param planned - The changes to apply.
- * @param segments - What happens at each segment of the registry.
  */
 export async function applyResources<S extends ResourceScope>(
   registry: ResourceRegistry,
   scope: S,
   subject: ApplySubject<S>,
   planned: readonly Change[],
-  segments: ApplySegments = {},
 ): Promise<AppliedChange[]> {
   const changes = orderByDependency(planned);
   const rules = registry.requires;
   const ids = new Set(changes.map((change) => change.id));
   const settled = new Set<string>();
-  const failed = new Set<string>();
+  const failed = new Set<string>(subject.failed);
   const results: AppliedChange[] = [];
   let address = subject.repo ?? '';
 
@@ -171,17 +163,13 @@ export async function applyResources<S extends ResourceScope>(
     record({ ...change, outcome: 'blocked', error: reason });
     return true;
   };
-  const renamed = (name: string): void => {
-    address = name;
-  };
   const run: ApplyRun = {
-    changes,
     get repo() {
       return address;
     },
-    renamed,
-    record,
-    stopped,
+    renamed: (name) => {
+      address = name;
+    },
   };
 
   const send = async (adapter: RegisteredAdapter<S>, batch: Change[]): Promise<void> => {
@@ -230,15 +218,11 @@ export async function applyResources<S extends ResourceScope>(
   };
 
   let waiting: Array<[RegisteredAdapter<S>, Change[]]> = [];
-  for (const entry of registry.scopes[scope]) {
-    if (!isAdapter(entry)) {
-      await segmentOf(segments, entry)(run);
-      continue;
-    }
-    const claimed = changes.filter((change) => claims(entry.keys, change.key));
-    const own = entry.sequence?.(claimed) ?? claimed;
-    const held = await handle(entry, own, false);
-    if (held.length > 0) waiting.push([entry, held]);
+  for (const adapter of registry.scopes[scope]) {
+    const claimed = changes.filter((change) => claims(adapter.keys, change.key));
+    const own = adapter.sequence?.(claimed) ?? claimed;
+    const held = await handle(adapter, own, false);
+    if (held.length > 0) waiting.push([adapter, held]);
   }
 
   let force = false;
@@ -320,7 +304,128 @@ export async function applyAcrossRepositories(
 
 function sharingAdapters(registry: ResourceRegistry): Array<RegisteredAdapter<'repository'>> {
   return registry.scopes.repository.filter(
-    (entry): entry is RegisteredAdapter<'repository'> =>
-      isAdapter(entry) && entry.applyAcrossRepositories !== undefined,
+    (adapter) => adapter.applyAcrossRepositories !== undefined,
   );
+}
+
+/** Apply the changes of one organization. */
+export function applyOrganization(
+  registry: ResourceRegistry,
+  context: ResourceScopes['organization']['write'],
+  changes: readonly Change[],
+): Promise<AppliedChange[]> {
+  return applyResources(registry, 'organization', { write: () => context }, changes);
+}
+
+/**
+ * Apply the changes of one repository. Once it is renamed, every later write
+ * uses the new name.
+ *
+ * @param failed - Ids of changes of the owner that were not applied.
+ */
+export function applyRepository(
+  registry: ResourceRegistry,
+  { octokit, owner }: ResourceScopes['organization']['write'],
+  repo: string,
+  changes: readonly Change[],
+  failed?: ReadonlySet<string>,
+): Promise<AppliedChange[]> {
+  return applyResources(
+    registry,
+    'repository',
+    {
+      repo,
+      ...(failed === undefined ? {} : { failed }),
+      write: (run) => ({ octokit, owner, repo: run.repo, renamed: run.renamed }),
+    },
+    changes,
+  );
+}
+
+/**
+ * Apply every change of one owner: the organization, then what several
+ * repositories can share a request for, then each repository. A repository
+ * change whose prerequisite in the organization was not applied is blocked.
+ *
+ * Never rejects on a failed request: every change ends with exactly one
+ * outcome.
+ *
+ * @param options - How many repositories to apply to at once.
+ */
+export async function applyOwner(
+  registry: ResourceRegistry,
+  context: ResourceScopes['organization']['write'],
+  changes: readonly Change[],
+  options: { concurrency?: number } = {},
+): Promise<AppliedChange[]> {
+  const organization = changes.filter((change) => change.repo === undefined);
+  const organizationResults = await attemptStage(organization, () =>
+    applyOrganization(registry, context, organization),
+  );
+  const failed = new Set(
+    organizationResults.filter((result) => result.outcome !== 'applied').map((result) => result.id),
+  );
+
+  const { shared, sequential } = separateShared(
+    registry,
+    changes.filter((change) => change.repo !== undefined),
+  );
+  const sharedResults = await applyAcrossRepositories(registry, context, shared);
+
+  const repositoryResults = await mapWithConcurrency(
+    groupByRepo(sequential),
+    options.concurrency ?? DEFAULT_CONCURRENCY,
+    ([repo, group]) =>
+      attemptStage(group, () => applyRepository(registry, context, repo, group, failed)),
+  );
+
+  return oneOutcomeEach(changes, [
+    ...organizationResults,
+    ...sharedResults,
+    ...repositoryResults.flat(),
+  ]);
+}
+
+async function attemptStage(
+  changes: readonly Change[],
+  run: () => Promise<AppliedChange[]>,
+): Promise<AppliedChange[]> {
+  try {
+    return await run();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return changes.map((change) => ({ ...change, outcome: 'failed', error: message }));
+  }
+}
+
+/**
+ * Make the changes of a repository wait for the changes of its organization
+ * that their family requires.
+ *
+ * A rule whose `requires` starts with `organization.` is such an edge. Where
+ * both of its sides end with `.`, a change waits for the organization change of
+ * the same name.
+ *
+ * @returns The repository changes, unchanged where nothing is planned to wait
+ *   for.
+ */
+export function linkToOrganization(
+  registry: ResourceRegistry,
+  organization: readonly Change[],
+  repository: readonly Change[],
+): Change[] {
+  const rules = registry.requires.filter((rule) => rule.requires.startsWith('organization.'));
+  const byKey = new Map(organization.map((change) => [change.key, change.id]));
+  return repository.map((change) => {
+    const waited = rules.flatMap((rule) => byKey.get(requiredKey(rule, change.key) ?? '') ?? []);
+    if (waited.length === 0) return change;
+    return { ...change, prerequisites: [...new Set([...change.prerequisites, ...waited])] };
+  });
+}
+
+/** The key a change waits for under a rule, or nothing when the rule is not about it. */
+function requiredKey({ dependent, requires }: DependencyRule, key: string): string | undefined {
+  if (!claims([dependent], key)) return undefined;
+  if (!requires.endsWith('.') || !dependent.endsWith('.')) return requires;
+  return `${requires}${key.slice(dependent.length)}`;
 }

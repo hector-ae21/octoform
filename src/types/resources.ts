@@ -175,39 +175,23 @@ export interface PreparedResource<S extends ResourceScope> {
   ): ChangeProposal[];
 }
 
-/**
- * The position of code that no adapter replaces yet. Whoever runs the engine
- * supplies what happens there.
- */
-export interface ResourceSegment {
-  segment: string;
-}
-
-/** One position in the order the resources of a scope are handled in. */
-export type RegistryEntry<S extends ResourceScope> = RegisteredAdapter<S> | ResourceSegment;
-
-/** The entries of each scope, in the order they are handled. */
+/** The families of each scope, in the order they are handled. */
 export type RegistryEntries = {
-  readonly [S in ResourceScope]: ReadonlyArray<RegistryEntry<S>>;
+  readonly [S in ResourceScope]: ReadonlyArray<RegisteredAdapter<S>>;
 };
 
-/** A checked and ordered set of entries. */
+/** A checked and ordered set of families. */
 export interface ResourceRegistry {
   scopes: RegistryEntries;
   /** The dependency rules of every adapter. */
   requires: readonly DependencyRule[];
 }
 
-/** What a run of one repository or organization hands to a segment that writes. */
+/** What a write needs to know about the run it belongs to. */
 export interface ApplyRun {
-  /** Every change of the run, in the order they are attempted. */
-  changes: readonly Change[];
   /** The name the repository answers to now. */
   readonly repo: string;
   renamed(name: string): void;
-  record(result: AppliedChange): void;
-  /** Record a change as blocked, and say so, when a prerequisite of it failed. */
-  stopped(change: Change): boolean;
 }
 
 /** What a plan is computed for. */
@@ -226,17 +210,8 @@ export interface PlanSubject<S extends ResourceScope> {
 export interface ApplySubject<S extends ResourceScope> {
   /** The repository's name, absent for an organization. */
   repo?: string;
+  /** Ids of changes outside this run that were not applied. */
+  failed?: ReadonlySet<string>;
   /** Build what an adapter writes with, from the run as it stands. */
   write(run: ApplyRun): ResourceScopes[S]['write'];
 }
-
-/** What each segment does in a read, answering with the parts it read, if any. */
-export type ReadSegments = Readonly<Record<string, () => Promise<object | undefined>>>;
-
-/** What each segment does in a plan. */
-export type PlanSegments = Readonly<
-  Record<string, () => Array<ChangeProposal & { repo?: string }>>
->;
-
-/** What each segment does in an apply. */
-export type ApplySegments = Readonly<Record<string, (run: ApplyRun) => Promise<void>>>;

@@ -7,11 +7,11 @@ import {
   setPropertyValues,
 } from '../github/client.js';
 import {
-  MAX_REPOSITORIES_PER_BATCH,
   definitionBody,
   describeDefinition,
   sameDefinition,
-} from '../core/properties.js';
+} from '../resources/property-definitions/model.js';
+import { MAX_REPOSITORIES_PER_BATCH } from '../resources/properties/batch.js';
 import { entryNamed } from '../core/names.js';
 import {
   EXIT_BLOCKED,

@@ -2,7 +2,7 @@
 
 import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
-import { describePropertyValue, isCleared, samePropertyValue } from '../../core/collections.js';
+import { describePropertyValue, isCleared, samePropertyValue } from './comparison.js';
 import { readRepositoryProperties } from './read.js';
 import { applyPropertyValues } from './values.js';
 import type {

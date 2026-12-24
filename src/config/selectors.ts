@@ -36,7 +36,11 @@ export function selectOwners(config: ResolvedConfig, logins: readonly string[]):
   return config.owners.filter((scope) => includesName(logins, scope.owner));
 }
 
-/** Split a `--repo` value into its optional owner qualifier and repository name. */
+/**
+ * Split a `--repo` value into its optional owner qualifier and repository name.
+ *
+ * @deprecated Use {@link selectOwners} and {@link PlanSelector}.
+ */
 export function parseRepoSelector(raw: string): RepoSelector {
   const separator = raw.indexOf('/');
   if (separator < 0) return { name: raw };
@@ -55,6 +59,8 @@ export function parseRepoSelector(raw: string): RepoSelector {
  * declared, and rejects one that contradicts an `--owner` selection already
  * made explicitly — the two disagreeing is almost certainly a mistake, and
  * silently picking one would hide it.
+ *
+ * @deprecated Use {@link selectOwners} and {@link PlanSelector}.
  */
 export function narrowToQualifiedRepo(
   config: ResolvedConfig,

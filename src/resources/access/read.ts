@@ -2,7 +2,7 @@
 
 import type { Octokit } from '@octokit/rest';
 import { UNREADABLE } from '../../config/sentinels.js';
-import { canonicalLevel, readLevel } from '../../core/access.js';
+import { canonicalLevel, readLevel } from './levels.js';
 import type { ExistingInvitation } from '../../types/index.js';
 
 /**

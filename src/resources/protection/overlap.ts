@@ -1,6 +1,6 @@
 /** One branch governed by classic protection and by a ruleset at once. */
 
-import { coversBranch, targetOf } from '../../core/rulesets.js';
+import { coversBranch, targetOf } from '../rules/rulesets.js';
 import type { BranchProtectionPolicy, ChangeProposal, RulesetPolicy } from '../../types/index.js';
 
 /**

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { UNREADABLE } from '../src/config/sentinels.js';
-import { ORGANIZATION_FIELDS, planOrganization } from '../src/core/organization.js';
+import { planOrganization } from '../src/core/organization.js';
+import { ORGANIZATION_FIELDS } from '../src/resources/organization-settings/fields.js';
 import type { OrganizationPolicy, SettingValue } from '../src/types/index.js';
 
 const current: Record<string, SettingValue> = {

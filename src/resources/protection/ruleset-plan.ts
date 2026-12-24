@@ -1,15 +1,15 @@
 /** Which changes close the difference for repository rulesets. */
 
 import { UNREADABLE } from '../../config/sentinels.js';
-import { bypassProblems, storeContext, workflowProblems } from '../../core/identity.js';
+import { bypassProblems, storeContext, workflowProblems } from '../rules/identity.js';
 import {
   describeExistingRuleset,
   describeRuleset,
   describeUpdatedRuleset,
   sameRuleset,
   targetOf,
-} from '../../core/rulesets.js';
-import type { RuleContext } from '../../core/rulesets.js';
+} from '../rules/rulesets.js';
+import type { RuleContext } from '../rules/rulesets.js';
 import type {
   ChangeProposal,
   PlanOptions,

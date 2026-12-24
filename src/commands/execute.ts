@@ -1,11 +1,8 @@
 import type { Octokit } from '@octokit/rest';
 import { EXIT_BLOCKED, EXIT_FAILED, EXIT_SUCCESS } from '../cli-exit-codes.js';
-import { applyOrganizationChanges, applyRepoChanges } from '../github/apply.js';
-import { applyAcrossRepositories, separateShared } from '../resources/engine.js';
+import { applyOwner } from '../resources/engine.js';
 import { RESOURCES } from '../resources/index.js';
-import { oneOutcomeEach } from '../resources/outcomes.js';
-import { DEFAULT_CONCURRENCY, mapWithConcurrency } from '../core/concurrency.js';
-import { groupByRepo, printable } from '../report/format.js';
+import { printable } from '../report/format.js';
 import type { AppliedChange, Change } from '../types/index.js';
 
 /**
@@ -32,40 +29,7 @@ export async function executeChanges(
   changes: Change[],
   options: { concurrency?: number } = {},
 ): Promise<AppliedChange[]> {
-  const organization = changes.filter((change) => change.repo === undefined);
-  const organizationResults = await attemptStage(organization, () =>
-    applyOrganizationChanges(octokit, owner, organization),
-  );
-
-  const { shared, sequential } = separateShared(
-    RESOURCES,
-    changes.filter((change) => change.repo !== undefined),
-  );
-  const sharedResults = await applyAcrossRepositories(RESOURCES, { octokit, owner }, shared);
-
-  const repositoryResults = await mapWithConcurrency(
-    groupByRepo(sequential),
-    options.concurrency ?? DEFAULT_CONCURRENCY,
-    ([repo, group]) => attemptStage(group, () => applyRepoChanges(octokit, owner, repo, group)),
-  );
-
-  return oneOutcomeEach(changes, [
-    ...organizationResults,
-    ...sharedResults,
-    ...repositoryResults.flat(),
-  ]);
-}
-
-async function attemptStage(
-  changes: Change[],
-  run: () => Promise<AppliedChange[]>,
-): Promise<AppliedChange[]> {
-  try {
-    return await run();
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return changes.map((change) => ({ ...change, outcome: 'failed', error: message }));
-  }
+  return applyOwner(RESOURCES, { octokit, owner }, changes, options);
 }
 
 /**

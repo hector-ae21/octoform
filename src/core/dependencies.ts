@@ -132,7 +132,11 @@ export function blockedByPrerequisite(
   if (unmet.endsWith(`#${ARCHIVE_KEY}`)) return `not attempted: ${STILL_ARCHIVED}`;
 
   const rule = rules.find(
-    (candidate) => matches(change.key, candidate.dependent) && unmet.endsWith(candidate.requires),
+    (candidate) =>
+      matches(change.key, candidate.dependent) &&
+      (candidate.requires.endsWith('.')
+        ? unmet.includes(`#${candidate.requires}`)
+        : unmet.endsWith(candidate.requires)),
   );
   const because = rule?.because ?? 'an operation it depends on failed';
   return `not attempted: ${because}`;

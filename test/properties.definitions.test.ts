@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   asBody,
-  batchPropertyValues,
   definitionBody,
   definitionProblems,
   describeDefinition,
   readDefinition,
   sameDefinition,
-} from '../src/core/properties.js';
+} from '../src/resources/property-definitions/model.js';
+import { batchPropertyValues } from '../src/resources/properties/batch.js';
 import { planOrganization } from '../src/core/organization.js';
 import { separateShared } from '../src/resources/engine.js';
 import { RESOURCES } from '../src/resources/index.js';

@@ -7,7 +7,7 @@ import {
   isBuiltIn,
   readLevel,
   sameLevel,
-} from '../src/core/access.js';
+} from '../src/resources/access/levels.js';
 
 test('the two names GitHub has for the same level collapse to one', () => {
   assert.equal(canonicalLevel('pull'), 'read');

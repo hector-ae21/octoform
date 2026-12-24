@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { planOrganization } from '../src/core/organization.js';
-import { describeTeam, readTeam, sameTeam, teamBody, teamProblems } from '../src/core/teams.js';
+import {
+  describeTeam,
+  readTeam,
+  sameTeam,
+  teamBody,
+  teamProblems,
+} from '../src/resources/teams/model.js';
 import type { ExistingTeam, OrganizationPolicy, TeamPolicy } from '../src/types/index.js';
 
 const platform = readTeam({

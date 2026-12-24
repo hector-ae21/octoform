@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { planOrganization } from '../src/core/organization.js';
-import { describeHolders, holderProblems, readRole } from '../src/core/roles.js';
+import { describeHolders, holderProblems, readRole } from '../src/resources/roles/model.js';
 import type { ExistingRole, OrganizationPolicy, RoleHolders } from '../src/types/index.js';
 
 const securityManager: ExistingRole = {

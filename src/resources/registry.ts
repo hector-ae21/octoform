@@ -11,11 +11,9 @@ import type {
   PlannedChange,
   RegisteredAdapter,
   RegistryEntries,
-  RegistryEntry,
   ResourceAdapter,
   ResourceRegistry,
   ResourceScope,
-  ResourceSegment,
 } from '../types/index.js';
 
 /**
@@ -73,13 +71,6 @@ export function registered<S extends ResourceScope, Declared, Observed extends o
   };
 }
 
-/** Whether an entry is an adapter rather than a segment. */
-export function isAdapter<Entry extends object>(
-  entry: Entry,
-): entry is Exclude<Entry, ResourceSegment> {
-  return 'id' in entry;
-}
-
 /** Whether a key is one of the claimed ones. */
 export function claims(keys: readonly KeyClaim[], key: string): boolean {
   return keys.some((claim) => (claim.endsWith('.') ? key.startsWith(claim) : key === claim));
@@ -91,25 +82,19 @@ export function overlaps(first: KeyClaim, second: KeyClaim): boolean {
 }
 
 /**
- * Check the entries of every scope and settle their order: list order, moved
+ * Check the families of every scope and settle their order: list order, moved
  * only as far as `after` requires.
  *
- * @param entries - Adapters and segments of each scope, in the intended order.
- * @throws Error on a duplicate id or segment, a key with two owners, an unknown
- *   name in `after`, or a cycle.
+ * @param entries - The families of each scope, in the intended order.
+ * @throws Error on a duplicate id, a key with two owners, an unknown name in
+ *   `after`, or a cycle.
  */
 export function createRegistry(entries: RegistryEntries): ResourceRegistry {
-  const adapters = [
-    ...entries.repository.filter(isAdapter),
-    ...entries.organization.filter(isAdapter),
-  ];
+  const adapters = [...entries.repository, ...entries.organization];
   const names = new Set<string>();
-  for (const [scope, listed] of Object.entries(entries)) {
-    for (const entry of listed) {
-      const name = isAdapter(entry) ? entry.id : `${scope} segment ${entry.segment}`;
-      if (names.has(name)) throw new Error(`the registry lists "${name}" twice`);
-      names.add(name);
-    }
+  for (const { id } of adapters) {
+    if (names.has(id)) throw new Error(`the registry lists "${id}" twice`);
+    names.add(id);
   }
 
   for (const [index, adapter] of adapters.entries()) {
@@ -131,10 +116,10 @@ export function createRegistry(entries: RegistryEntries): ResourceRegistry {
 }
 
 function ordered<S extends ResourceScope>(
-  entries: ReadonlyArray<RegistryEntry<S>>,
-): Array<RegistryEntry<S>> {
-  const listed = new Set(entries.filter(isAdapter).map((adapter) => adapter.id));
-  for (const adapter of entries.filter(isAdapter)) {
+  entries: ReadonlyArray<RegisteredAdapter<S>>,
+): Array<RegisteredAdapter<S>> {
+  const listed = new Set(entries.map((adapter) => adapter.id));
+  for (const adapter of entries) {
     const unknown = adapter.after.find((id) => !listed.has(id));
     if (unknown !== undefined) {
       throw new Error(
@@ -145,17 +130,15 @@ function ordered<S extends ResourceScope>(
 
   const pending = [...entries];
   const placed = new Set<string>();
-  const result: Array<RegistryEntry<S>> = [];
+  const result: Array<RegisteredAdapter<S>> = [];
   while (pending.length > 0) {
-    const index = pending.findIndex(
-      (entry) => !isAdapter(entry) || entry.after.every((id) => placed.has(id)),
-    );
+    const index = pending.findIndex((adapter) => adapter.after.every((id) => placed.has(id)));
     const [next] = index === -1 ? [] : pending.splice(index, 1);
     if (next === undefined) {
-      const waiting = pending.filter(isAdapter).map((adapter) => `"${adapter.id}"`);
+      const waiting = pending.map((adapter) => `"${adapter.id}"`);
       throw new Error(`the families ${waiting.join(', ')} wait for each other`);
     }
-    if (isAdapter(next)) placed.add(next.id);
+    placed.add(next.id);
     result.push(next);
   }
   return result;

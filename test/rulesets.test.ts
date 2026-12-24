@@ -8,7 +8,7 @@ import {
   rulesetBody,
   sameRuleset,
   targetOf,
-} from '../src/core/rulesets.js';
+} from '../src/resources/rules/rulesets.js';
 import type { RulesetPolicy } from '../src/types/index.js';
 
 const raw = (rules: Array<{ type: string; parameters?: Record<string, unknown> }>) => ({

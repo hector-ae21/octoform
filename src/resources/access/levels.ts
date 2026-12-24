@@ -14,7 +14,7 @@
  * same change on every run.
  */
 
-import type { AccessLevel } from '../types/index.js';
+import type { AccessLevel } from '../../types/index.js';
 
 /** The five levels GitHub builds in, in the spelling octoform reports. */
 export const BUILT_IN_LEVELS: readonly string[] = ['read', 'triage', 'write', 'maintain', 'admin'];

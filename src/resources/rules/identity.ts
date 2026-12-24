@@ -14,7 +14,7 @@
  * instead of an exception thrown after some other change has already landed.
  */
 
-import { UNREADABLE } from '../config/sentinels.js';
+import { UNREADABLE } from '../../config/sentinels.js';
 import type {
   BypassActorType,
   BypassMode,
@@ -28,7 +28,7 @@ import type {
   StoredActor,
   StoredRuleContext,
   WorkflowRequirement,
-} from '../types/index.js';
+} from '../../types/index.js';
 
 /** One actor a policy named, before its name became a number. */
 interface DeclaredActor {
