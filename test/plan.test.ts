@@ -262,7 +262,7 @@ test('a ruleset that differs is updated in place, carrying the id it already has
     ruleset: policy.rulesets?.[0],
     id: 7,
     existing,
-    context: { resolution: new Map(), repository: 'account/thing' },
+    context: { resolution: {}, repository: 'account/thing' },
   });
 });
 

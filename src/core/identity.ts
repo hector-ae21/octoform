@@ -26,6 +26,7 @@ import type {
   RulesetPolicy,
   RulesetTarget,
   StoredActor,
+  StoredRuleContext,
   WorkflowRequirement,
 } from '../types/index.js';
 
@@ -68,6 +69,53 @@ export function namesToResolve(policy: PolicySet, repository: string): Resolvabl
   }
 
   return [...found.values()];
+}
+
+/**
+ * Reduce a lookup table to the ids one ruleset uses, in a form that survives
+ * being written to JSON.
+ *
+ * @param ruleset - The declared ruleset.
+ * @param resolution - Names already looked up.
+ * @param repository - `owner/name` a required workflow defaults to.
+ */
+export function storeContext(
+  ruleset: RulesetPolicy,
+  resolution: Resolution,
+  repository: string,
+): StoredRuleContext {
+  const ids = namesToResolve({ rulesets: [ruleset] }, repository).flatMap((resolvable) => {
+    const key = identityKey(resolvable);
+    const id = resolution.get(key);
+    return typeof id === 'number' ? [[key, id] as const] : [];
+  });
+  return { resolution: Object.fromEntries(ids), repository };
+}
+
+/**
+ * Rebuild the lookup table of a ruleset change, refusing one that lacks an id
+ * the ruleset needs: sending it anyway would drop whoever the name stood for.
+ *
+ * @param ruleset - The declared ruleset.
+ * @param stored - The context the change carries, with its ids as a plain
+ *   record or as a `Map`.
+ * @throws Error naming every name without an id.
+ */
+export function restoreContext(
+  ruleset: RulesetPolicy,
+  stored: StoredRuleContext | { resolution: Resolution; repository: string } | undefined,
+): { resolution: Resolution; repository: string } {
+  const repository = stored?.repository ?? '';
+  const held = stored?.resolution ?? {};
+  const resolution: Resolution = held instanceof Map ? held : new Map(Object.entries(held));
+  const unresolved = namesToResolve({ rulesets: [ruleset] }, repository).filter(
+    (resolvable) => typeof resolution.get(identityKey(resolvable)) !== 'number',
+  );
+  if (unresolved.length > 0) {
+    const names = unresolved.map(({ kind, name }) => `${kind} "${name}"`).join(', ');
+    throw new Error(`nothing was sent: no id was resolved for the ${names}`);
+  }
+  return { resolution, repository };
 }
 
 /** Flatten the groups a policy writes into one actor per line. */

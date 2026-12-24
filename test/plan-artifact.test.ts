@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { after, test } from 'node:test';
 import {
   DEFAULT_PLAN_EXPIRY_MINUTES,
@@ -18,9 +18,16 @@ import {
   verifyPlanArtifact,
 } from '../src/config/plan-artifact.js';
 import { ConfigError, loadConfigWithSources } from '../src/config/resolve.js';
+import { UNREADABLE } from '../src/config/sentinels.js';
 import { planRepo } from '../src/core/plan.js';
 import { capability } from '../src/github/capabilities.js';
-import type { PlanArtifact, PlanIdentity, PlanResult, RepoDetail } from '../src/types/index.js';
+import type {
+  Change,
+  PlanArtifact,
+  PlanIdentity,
+  PlanResult,
+  RepoDetail,
+} from '../src/types/index.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'octoform-plan-artifact-'));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -183,4 +190,75 @@ test('a plan file that is missing or is not JSON fails with the path', () => {
   assert.throws(() => readPlanArtifact(join(dir, 'no-such-plan.json')), /Cannot read plan file/);
   const notJson = write('not-a-plan.json', 'this is not JSON\n');
   assert.throws(() => readPlanArtifact(notJson), /is not valid JSON/);
+});
+
+function build(change: Partial<Change>, configPath?: string): PlanArtifact {
+  const path = write(`config-${counter++}.yml`, CONFIG);
+  const { config, sourceDigests } = loadConfigWithSources(path);
+  const changes = [
+    { id: 'account#x', owner: 'account', key: 'x', prerequisites: [], ...change } as Change,
+  ];
+  return buildPlanArtifact(
+    ACTOR,
+    configPath ?? path,
+    sourceDigests,
+    config.owners,
+    new Map([['account', { changes, blocked: [], errors: [], scanned: 0 }]]),
+    new Map([['account', 7]]),
+    '0.0.0-test',
+  );
+}
+
+test('a saved change is the change a reader gets back', () => {
+  const artifact = build({
+    from: undefined,
+    to: UNREADABLE,
+    payload: { kept: [1, undefined], dropped: undefined },
+  });
+  const [change] = artifact.owners[0]?.changes ?? [];
+  assert.equal(change?.from, null);
+  assert.equal(change?.to, '(unreadable)');
+  assert.deepEqual(change?.payload, { kept: [1, null] });
+  assert.deepEqual(JSON.parse(JSON.stringify(artifact)), artifact);
+});
+
+for (const [name, value] of [
+  ['Map', new Map()],
+  ['Set', new Set()],
+  ['function', () => 1],
+  ['class instance', new Date()],
+] as const) {
+  test(`a ${name} left in a change is refused rather than lost`, () => {
+    assert.throws(() => build({ payload: { context: value } }), /account#x/);
+  });
+}
+
+test('the configuration path is saved absolute', () => {
+  const path = write(`config-${counter++}.yml`, CONFIG);
+  const artifact = build({}, relative(process.cwd(), path));
+  assert.equal(artifact.configPath, path);
+});
+
+test('a plan from another octoform version is refused when the version is given', () => {
+  const { artifact, identity } = saved();
+  assert.deepEqual(verifyPlanArtifact(artifact, { ...identity, octoformVersion: '0.0.0-test' }), {
+    valid: true,
+  });
+  const result = verifyPlanArtifact(artifact, { ...identity, octoformVersion: '9.9.9' });
+  assert.equal(result.valid === false && result.reason, 'octoform-version-mismatch');
+});
+
+test('a JSON file that is not a plan is refused as one', () => {
+  const { artifact } = saved();
+  for (const content of [
+    null,
+    [],
+    {},
+    { ...artifact, owners: {} },
+    { ...artifact, expiresAt: 'soon' },
+    { ...artifact, owners: [{ login: 'account', id: 7, changes: [null], blocked: [] }] },
+  ]) {
+    const path = write(`bad-${counter++}.json`, JSON.stringify(content));
+    assert.throws(() => readPlanArtifact(path), ConfigError, JSON.stringify(content));
+  }
 });

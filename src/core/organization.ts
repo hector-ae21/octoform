@@ -37,7 +37,7 @@ import {
   describeDefinition,
   sameDefinition,
 } from './properties.js';
-import { bypassProblems, workflowProblems } from './identity.js';
+import { bypassProblems, storeContext, workflowProblems } from './identity.js';
 import { matchByName } from './collections.js';
 import { holderProblems } from './roles.js';
 import {
@@ -581,7 +581,10 @@ function planOrganizationRulesets(
     if (!current) {
       draft(key, null, shown, {
         risk: 'sensitive',
-        payload: { ruleset: declared, context },
+        payload: {
+          ruleset: declared,
+          context: storeContext(declared, context.resolution, context.repository),
+        },
       });
       continue;
     }
@@ -600,7 +603,12 @@ function planOrganizationRulesets(
       {
         operation: 'update',
         risk: 'sensitive',
-        payload: { ruleset: declared, id: current.id, existing: current, context },
+        payload: {
+          ruleset: declared,
+          id: current.id,
+          existing: current,
+          context: storeContext(declared, context.resolution, context.repository),
+        },
       },
     );
   }
