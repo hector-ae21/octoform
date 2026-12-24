@@ -28,6 +28,30 @@ a zero major means. Security fixes are always a patch bump. See
   events and releases already published as planned. `schemaVersion` is now `2`
   and the summary counts operations by status.
 
+## [0.5.2] - 2026-12-24
+
+A corrective release for organizations. Upgrade if a configuration gives an
+organization role to teams with `authoritative: true`.
+
+### Fixed
+
+- An authoritative organization role that lists only `teams` no longer revokes
+  the role from the account the run is authenticated as. When that account holds
+  the role directly, the role is reported as blocked. Add the account to
+  `users` to apply the rest.
+- Correction to `0.5.1`: with the account behind the token unknown, an
+  authoritative organization role could still be revoked from teams. Those
+  revocations are now blocked, as the ones from users already were.
+- An authoritative role or team membership that names nobody is reported as
+  blocked, and the run exits with `4`. It used to be ignored without a word.
+- A value declared at its default no longer plans a change on every run: a
+  pattern rule with `negate: false` or an empty `name`, a key of a rule that
+  is switched off, a partly declared `copilot_code_review`, a protection
+  setting the write does not send, an empty `bypass_pull_request_allowances`
+  and `values_editable_by: org_actors` on a property that stores no editors.
+- A ruleset blocked over a bypass actor names the actors the policy declared
+  instead of only their kinds.
+
 ## [0.5.1] - 2026-12-24
 
 A corrective release. Everything `0.5.0` announced for organizations now takes

@@ -40,14 +40,14 @@ exit 4
 
   finished
     branch_protection.main: (unset) -> admins included  [skipped: the ruleset "own" both govern "main"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced]
-    rulesets.own: (unset) -> branch: main; no deletion; bypass: Team, OrganizationAdmin  [skipped: branch_protection both govern "main"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced]
+    rulesets.own: (unset) -> branch: main; no deletion; bypass: team:core, OrganizationAdmin  [skipped: branch_protection both govern "main"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced]
     access.users.eli: (unset) -> admin  [skipped: a personal repository grants collaborators write access and nothing else, so no other level can be asked for]
     access.teams.core: (unset) -> write  [skipped: there are no teams on a personal repository, so "core" cannot be granted access]
     properties.kind: (unset) -> tool  [skipped: custom properties are defined by an organisation, and a personal account has none to set]
 
   tool
     branch_protection.main: (unset) -> admins included  [skipped: the ruleset "own" both govern "main"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced]
-    rulesets.own: (unset) -> branch: main; no deletion; bypass: Team, OrganizationAdmin  [skipped: branch_protection both govern "main"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced]
+    rulesets.own: (unset) -> branch: main; no deletion; bypass: team:core, OrganizationAdmin  [skipped: branch_protection both govern "main"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced]
     access.users.eli: (unset) -> admin  [skipped: a personal repository grants collaborators write access and nothing else, so no other level can be asked for]
     access.teams.core: (unset) -> write  [skipped: there are no teams on a personal repository, so "core" cannot be granted access]
     properties.kind: (unset) -> tool  [skipped: custom properties are defined by an organisation, and a personal account has none to set]

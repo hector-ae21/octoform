@@ -58,6 +58,62 @@ test('an authoritative role that would revoke the running account is refused', (
   assert.deepEqual(holderProblems({ users: ['ana'], authoritative: true }, 'ana'), []);
 });
 
+test('a role listing only teams is refused when the running account holds it directly', () => {
+  const changes = planned(
+    { 'Security manager': { teams: ['audit'], authoritative: true } },
+    held,
+    'Ana',
+  );
+
+  assert.deepEqual(
+    changes.map((change) => change.key),
+    ['organization.roles.Security manager.teams.audit'],
+  );
+  assert.match(String(changes[0]?.blocked), /revoke the role from "Ana"/u);
+});
+
+test('a role listing only teams is planned for an account that does not hold it', () => {
+  const changes = planned(
+    { 'Security manager': { teams: ['security'], authoritative: true } },
+    held,
+    'octoform-bot',
+  );
+
+  assert.deepEqual(
+    changes.map((change) => [change.key, change.operation, change.blocked]),
+    [['organization.roles.Security manager.users.ana', 'detach', undefined]],
+  );
+});
+
+test('an authoritative role naming nobody is reported on the role itself', () => {
+  const changes = planned({ 'Security manager': { users: [], authoritative: true } });
+
+  assert.deepEqual(
+    changes.map((change) => [change.key, change.to, change.risk]),
+    [['organization.roles.Security manager', 'nobody', 'sensitive']],
+  );
+  assert.match(String(changes[0]?.blocked), /names nobody would revoke it from everyone/u);
+});
+
+test('a personal account is told about an authoritative role naming nobody', () => {
+  const [change] = planOrganization('someone', 'user', undefined, {
+    roles: { 'Security manager': { authoritative: true } },
+  });
+
+  assert.equal(change?.key, 'organization.roles.Security manager');
+  assert.match(String(change?.blocked), /has no organisation roles/u);
+});
+
+test('an additive role naming nobody asks for nothing', () => {
+  assert.deepEqual(planned({ 'Security manager': {} }), []);
+  assert.deepEqual(planned({ 'Security manager': { users: [] } }, unread), []);
+  assert.deepEqual(planned({ Invented: {} }), []);
+  assert.deepEqual(
+    planOrganization('someone', 'user', undefined, { roles: { 'Security manager': {} } }),
+    [],
+  );
+});
+
 test('an additive role is not guarded, since it revokes nothing', () => {
   assert.deepEqual(holderProblems({ users: ['ana'] }, 'octoform-bot'), []);
   assert.deepEqual(holderProblems({}), []);

@@ -277,18 +277,36 @@ function requiredChecks(
  *
  * Only declared keys count, so protection somebody configured by hand and did
  * not write down is not a difference — the same rule the ruleset comparison
- * follows, and for the same reason.
+ * follows, and for the same reason. Each of them is compared with what writing
+ * the policy would leave, so a setting that the write does not send is not a
+ * difference.
  */
 export function sameProtection(
   current: BranchProtectionSettings | null,
   declared: BranchProtectionPolicy,
 ): boolean {
   if (current === null) return false;
-  return PROTECTION_KEYS.every((key) => {
-    const wanted = declared[key];
-    if (wanted === undefined) return true;
-    return same(current[key], wanted);
-  });
+  const held = comparable(mergedProtection({ branch: declared.branch }, current));
+  const written = comparable(mergedProtection(declared, current));
+  return PROTECTION_KEYS.every(
+    (key) => declared[key] === undefined || same(held[key], written[key]),
+  );
+}
+
+/**
+ * Settings with the allowance GitHub leaves out of its answer spelled out: a
+ * branch that requires reviews and names nobody lets nobody past them.
+ */
+function comparable(settings: BranchProtectionSettings): BranchProtectionSettings {
+  if (settings.require_pull_request !== true) return settings;
+  return {
+    ...settings,
+    bypass_pull_request_allowances: settings.bypass_pull_request_allowances ?? {
+      users: [],
+      teams: [],
+      apps: [],
+    },
+  };
 }
 
 /** Who a restriction names, in one phrase. */
