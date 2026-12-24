@@ -359,6 +359,8 @@
         "change.irreversible",
         "deploy-key.writes",
         "deploy-key.replaced",
+        "pages.may-be-public",
+        "pages.no-certificate",
         "webhook.plain-http",
         "webhook.unverified-tls"
       ],
@@ -3011,6 +3013,9 @@
             "$ref": "#/definitions/DeployKeyPolicy"
           }
         },
+        "pages": {
+          "$ref": "#/definitions/PagesPolicy"
+        },
         "files": {
           "type": "array",
           "items": {
@@ -4189,6 +4194,61 @@
       "additionalProperties": false,
       "description": "A public key that reaches one repository, identified by its type and material."
     },
+    "PagesPolicy": {
+      "type": "object",
+      "properties": {
+        "build": {
+          "type": "string",
+          "enum": [
+            "workflow",
+            "branch"
+          ],
+          "description": "Needed to create a site."
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PagesSourcePolicy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Belongs to `build: branch`, which needs it."
+        },
+        "domain": {
+          "type": "string",
+          "description": "The custom domain, a host name. An empty string removes it."
+        },
+        "https_enforced": {
+          "type": "boolean"
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes the site, and takes no other key."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The GitHub Pages site of a repository."
+    },
+    "PagesSourcePolicy": {
+      "type": "object",
+      "properties": {
+        "branch": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "enum": [
+            "/",
+            "/docs"
+          ],
+          "description": "`/` when left out."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The branch and directory a site is published from."
+    },
     "FilePolicy": {
       "type": "object",
       "properties": {
@@ -4326,6 +4386,9 @@
           "items": {
             "$ref": "#/definitions/DeployKeyPolicy"
           }
+        },
+        "pages": {
+          "$ref": "#/definitions/PagesPolicy"
         },
         "files": {
           "type": "array",

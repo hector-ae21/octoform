@@ -139,7 +139,27 @@ function accessProblem(
 }
 
 function policyProblem(policy: PolicySet): string | undefined {
-  return actionsProblem(policy) ?? environmentsProblem(policy);
+  return actionsProblem(policy) ?? environmentsProblem(policy) ?? pagesProblem(policy);
+}
+
+function pagesProblem({ manage, pages }: PolicySet): string | undefined {
+  if (manage === false || !pages) return undefined;
+  const managed = (value: unknown): boolean => value !== undefined && value !== null;
+  const { mode, build, source } = pages;
+  if (mode === 'absent') {
+    return Object.entries(pages).some(([key, value]) => key !== 'mode' && managed(value))
+      ? '"pages.mode: absent" with other keys of "pages". Remove them, or set them to null.'
+      : undefined;
+  }
+  if (source && build !== 'branch') {
+    return (
+      `"pages.source" with "pages.build" ${build ?? 'unset'}. ` +
+      'Declare "pages.build: branch", or set "pages.source" to null.'
+    );
+  }
+  return build === 'branch' && !source?.branch
+    ? '"pages.build: branch" without "pages.source.branch". Declare it.'
+    : undefined;
 }
 
 function environmentsProblem({ manage, environments }: PolicySet): string | undefined {

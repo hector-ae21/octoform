@@ -100,6 +100,8 @@ export const WARNING_CODES = {
   'change.irreversible': 'Changing the configuration back does not undo it.',
   'deploy-key.writes': 'A deploy key that can write has the access of an admin member.',
   'deploy-key.replaced': 'A deploy key is removed and added again to change it.',
+  'pages.may-be-public': 'A site of a repository that is not public may be public.',
+  'pages.no-certificate': 'HTTPS cannot be enforced until the domain has a certificate.',
   'webhook.plain-http': 'A webhook delivers without encryption.',
   'webhook.unverified-tls': 'A webhook delivers without verifying the certificate of the receiver.',
 } as const;

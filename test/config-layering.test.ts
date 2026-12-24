@@ -68,6 +68,7 @@ function sample(shape: ValueShape, tag: string, key = '', references = false): u
     case 'scalar':
       if (key === 'from') return seed;
       if (shape.form === 'owner/name') return `acme/${tag}`;
+      if (key === 'domain') return `${tag}.example.com`;
       if (shape.values?.includes('selected')) return 'selected';
       if (key === 'use_default') return false;
       if (shape.type === 'boolean') return tag !== 'over';
@@ -100,6 +101,10 @@ function sampleObject(shape: ObjectShape, tag: string, references: boolean): Map
       .map(([key, field]) => [key, sample(field.shape, tag, key, references)]),
   );
   /** A webhook is named by URLs, which a bare tag is not. */
+  if (shape.name === 'PagesPolicy') {
+    /** A source loads only beside the build that publishes it. */
+    return { ...sampled, build: 'branch', mode: 'present' };
+  }
   if (shape.name === 'AutolinkPolicy') {
     return { ...sampled, url: `https://${tag}.example.com/<num>`, mode: 'present' };
   }
@@ -222,7 +227,8 @@ function layers(entry: SemanticsEntry, field: Field): [unknown, unknown, unknown
   switch (entry.merge) {
     case 'replace': {
       const base = sample(shape, 'base');
-      const over = shape.kind === 'object' ? {} : sample(shape, 'over');
+      const over =
+        shape.kind === 'object' && entry.shape !== 'PagesPolicy' ? {} : sample(shape, 'over');
       return [base, over, over];
     }
     case 'union':
@@ -244,7 +250,9 @@ function layers(entry: SemanticsEntry, field: Field): [unknown, unknown, unknown
       }
       assert.equal(shape.kind, 'object', `${entry.shape}.${entry.field}`);
       const children = Object.entries(shape.kind === 'object' ? shape.of().fields : {}).filter(
-        ([key]) => key !== 'policies',
+        /** `build` and `source` hold together, so neither is combined alone. */
+        ([key]) =>
+          key !== 'policies' && !(entry.field === 'pages' && ['build', 'source'].includes(key)),
       );
       const [first, second] = children.map(([key, child], index) => ({
         [key]: sample(child.shape, index === 0 ? 'base' : 'over', key),
@@ -265,6 +273,7 @@ function nest(path: string[], value: unknown): Mapping {
   return path.reduceRight<unknown>(
     (child, key, index) => ({
       [key]: child,
+      ...(key === 'source' && path[index - 1] === 'pages' ? { build: 'branch' } : {}),
       ...(key === 'selected_actions' ? { allowed_actions: 'selected' } : {}),
       ...(key === 'repositories' &&
       ['actions', 'self_hosted_runners'].includes(path[index - 1] ?? '')

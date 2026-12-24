@@ -1235,7 +1235,11 @@
         "DELETE /repos/{owner}/{repo}/autolinks/{autolink_id}",
         "GET /repos/{owner}/{repo}/keys",
         "POST /repos/{owner}/{repo}/keys",
-        "DELETE /repos/{owner}/{repo}/keys/{key_id}"
+        "DELETE /repos/{owner}/{repo}/keys/{key_id}",
+        "GET /repos/{owner}/{repo}/pages",
+        "POST /repos/{owner}/{repo}/pages",
+        "PUT /repos/{owner}/{repo}/pages",
+        "DELETE /repos/{owner}/{repo}/pages"
       ]
     },
     "reviewedOperations": [

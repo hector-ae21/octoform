@@ -243,6 +243,26 @@ const CASES: Record<string, Case> = {
     repository: {},
     listings: { 'GET /repos/{owner}/{repo}/keys': [] },
   },
+  pages: {
+    deletes: {
+      policy: { pages: { mode: 'absent' } },
+      risks: { pages: 'destructive' },
+    },
+    policy: {
+      pages: { build: 'branch', source: { branch: 'gh-pages' }, domain: '', https_enforced: true },
+    },
+    repository: {
+      pages: { build_type: 'workflow', cname: 'old.example.com', https_enforced: false },
+    },
+    listings: {
+      'GET /repos/{owner}/{repo}/pages': {
+        build_type: 'workflow',
+        cname: 'old.example.com',
+        https_enforced: false,
+      },
+    },
+    requests: 3,
+  },
   properties: {
     deletes: false,
     policy: { properties: { tier: 'gold' } },

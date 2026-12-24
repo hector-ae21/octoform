@@ -1956,6 +1956,46 @@
       ]
     },
     {
+      "id": "repository-pages",
+      "area": "repository",
+      "support": "supported",
+      "configPaths": [
+        "pages"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/pages"
+      ],
+      "writeRoutes": [
+        "DELETE /repos/{owner}/{repo}/pages",
+        "POST /repos/{owner}/{repo}/pages",
+        "PUT /repos/{owner}/{repo}/pages"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-pages-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write",
+        "repository-pages-write"
+      ],
+      "limitations": [
+        "Writing needs Administration write together with Pages write; GitHub marks the routes as needing additional permissions.",
+        "The visibility of a site is not managed, since GitHub documents no way to set it.",
+        "A missing site and one the token may not see both answer 404; the repository saying it has a site tells them apart.",
+        "HTTPS can be enforced only once GitHub has issued the certificate of the domain, which can take a later run."
+      ]
+    },
+    {
       "id": "repository-property-values",
       "area": "collections",
       "support": "supported",

@@ -232,6 +232,8 @@
         "change.irreversible",
         "deploy-key.writes",
         "deploy-key.replaced",
+        "pages.may-be-public",
+        "pages.no-certificate",
         "webhook.plain-http",
         "webhook.unverified-tls"
       ],

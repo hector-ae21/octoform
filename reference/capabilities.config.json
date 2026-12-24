@@ -203,6 +203,24 @@
       "description": "Creating, changing and removing the webhooks of one repository."
     },
     {
+      "id": "repository-pages-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "pages",
+      "scope": "repository",
+      "name": "Pages",
+      "access": "read",
+      "description": "Reading the Pages site of one repository."
+    },
+    {
+      "id": "repository-pages-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "pages",
+      "scope": "repository",
+      "name": "Pages",
+      "access": "write",
+      "description": "Creating, changing and removing the Pages site of one repository."
+    },
+    {
       "id": "repository-secrets-read",
       "tokenType": "fine-grained",
       "githubPermission": "secrets",
@@ -544,6 +562,11 @@
       "repository-issues-write",
       "repository-pull-requests-write"
     ],
+    "DELETE /repos/{owner}/{repo}/pages": [
+      "classic-repo",
+      "repository-administration-write",
+      "repository-pages-write"
+    ],
     "DELETE /repos/{owner}/{repo}/private-vulnerability-reporting": [
       "classic-repo",
       "repository-administration-write"
@@ -878,6 +901,10 @@
       "repository-issues-read",
       "repository-pull-requests-read"
     ],
+    "GET /repos/{owner}/{repo}/pages": [
+      "classic-repo",
+      "repository-pages-read"
+    ],
     "GET /repos/{owner}/{repo}/private-vulnerability-reporting": [
       "classic-repo",
       "repository-metadata-read"
@@ -1064,6 +1091,11 @@
       "repository-issues-write",
       "repository-pull-requests-write"
     ],
+    "POST /repos/{owner}/{repo}/pages": [
+      "classic-repo",
+      "repository-administration-write",
+      "repository-pages-write"
+    ],
     "POST /repos/{owner}/{repo}/rulesets": [
       "classic-repo",
       "repository-administration-write"
@@ -1243,6 +1275,11 @@
     "PUT /repos/{owner}/{repo}/immutable-releases": [
       "classic-repo",
       "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/pages": [
+      "classic-repo",
+      "repository-administration-write",
+      "repository-pages-write"
     ],
     "PUT /repos/{owner}/{repo}/private-vulnerability-reporting": [
       "classic-repo",
@@ -2734,6 +2771,46 @@
         "GitHub offers no update route, so a change removes the entry and creates it again.",
         "A deploy key can be on one repository only, so it does not fit in defaults or in a type that covers more than one.",
         "Only the public key is declared; a key the policy does not name is left alone."
+      ]
+    },
+    {
+      "id": "repository-pages",
+      "area": "repository",
+      "support": "supported",
+      "configPaths": [
+        "pages"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/pages"
+      ],
+      "writeRoutes": [
+        "POST /repos/{owner}/{repo}/pages",
+        "PUT /repos/{owner}/{repo}/pages",
+        "DELETE /repos/{owner}/{repo}/pages"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-pages-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write",
+        "repository-pages-write"
+      ],
+      "limitations": [
+        "Writing needs Administration write together with Pages write; GitHub marks the routes as needing additional permissions.",
+        "The visibility of a site is not managed, since GitHub documents no way to set it.",
+        "A missing site and one the token may not see both answer 404; the repository saying it has a site tells them apart.",
+        "HTTPS can be enforced only once GitHub has issued the certificate of the domain, which can take a later run."
       ]
     },
     {

@@ -222,7 +222,7 @@ export async function readRepositorySettings(
   owner: string,
   base: RepoState,
   policy?: PolicySet,
-): Promise<Pick<RepoDetail, 'settings' | 'nodeId' | 'enforced' | 'readFailures'>> {
+): Promise<Pick<RepoDetail, 'settings' | 'nodeId' | 'enforced' | 'readFailures' | 'has_pages'>> {
   const { data } = await octokit.repos.get({ owner, repo: base.name });
   const analysis = (
     data as { security_and_analysis?: Record<string, { status?: string } | undefined> }
@@ -320,5 +320,6 @@ export async function readRepositorySettings(
     ...(graphql.nodeId ? { nodeId: graphql.nodeId } : {}),
     ...(Object.keys(enforced).length > 0 ? { enforced } : {}),
     ...(Object.keys(readFailures).length > 0 ? { readFailures } : {}),
+    ...(data.has_pages === undefined ? {} : { has_pages: data.has_pages }),
   };
 }

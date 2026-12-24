@@ -651,6 +651,33 @@ const DEPLOY_KEY_POLICY: ObjectShape = {
   problem: deployKeyProblem,
 };
 
+const HOST_NAME =
+  /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/i;
+
+const PAGES_SOURCE_POLICY: ObjectShape = {
+  name: 'PagesSourcePolicy',
+  fields: { branch: scalar, path: enumeration('/', '/docs') },
+  problem: ({ branch }) =>
+    written(branch) && (typeof branch !== 'string' || branch === '')
+      ? 'needs a "branch" written as text'
+      : undefined,
+};
+
+const PAGES_POLICY: ObjectShape = {
+  name: 'PagesPolicy',
+  fields: {
+    build: enumeration('workflow', 'branch'),
+    source: object(() => PAGES_SOURCE_POLICY, 'replace'),
+    domain: scalar,
+    https_enforced: toggle,
+    mode: enumeration('present', 'absent'),
+  },
+  problem: ({ domain }) =>
+    !written(domain) || domain === '' || (typeof domain === 'string' && HOST_NAME.test(domain))
+      ? undefined
+      : 'needs a "domain" that is a host name, such as docs.example.com, without a scheme, path or port',
+};
+
 const DEPLOYMENT_PATTERNS: ObjectShape = {
   name: 'DeploymentPatterns',
   fields: { branches: scalarList, tags: scalarList },
@@ -739,6 +766,7 @@ const POLICY_SET: ObjectShape = {
     webhooks: objectList(() => WEBHOOK_POLICY),
     autolinks: objectList(() => AUTOLINK_POLICY),
     deploy_keys: objectList(() => DEPLOY_KEY_POLICY),
+    pages: object(() => PAGES_POLICY),
     files: objectList(() => FILE_POLICY),
   },
 };

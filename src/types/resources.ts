@@ -311,3 +311,15 @@ export type ReplacementPayload<Body> =
   | { op: 'remove'; id: number }
   | { op: 'create'; next: Body }
   | { op: 'replace'; id: number; next: Body; previous: Body };
+
+/** The members a Pages request can send. */
+export interface PagesBody {
+  build_type?: 'legacy' | 'workflow';
+  source?: { branch: string; path: string };
+  cname?: string | null;
+  https_enforced?: boolean;
+}
+
+/** What a change of a Pages site carries. */
+export type PagesPayload =
+  { kind: 'remove' } | { kind: 'create' | 'source' | 'domain' | 'https'; body: PagesBody };

@@ -466,6 +466,11 @@
       "merge": "merge-by-key"
     },
     {
+      "shape": "PagesPolicy",
+      "field": "source",
+      "merge": "replace"
+    },
+    {
       "shape": "PolicySet",
       "field": "access",
       "merge": "merge-by-key"
@@ -534,6 +539,11 @@
       "shape": "PolicySet",
       "field": "milestones",
       "merge": "replace"
+    },
+    {
+      "shape": "PolicySet",
+      "field": "pages",
+      "merge": "merge-by-key"
     },
     {
       "shape": "PolicySet",
@@ -639,6 +649,11 @@
       "shape": "RepoEntry",
       "field": "milestones",
       "merge": "replace"
+    },
+    {
+      "shape": "RepoEntry",
+      "field": "pages",
+      "merge": "merge-by-key"
     },
     {
       "shape": "RepoEntry",

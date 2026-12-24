@@ -69,6 +69,7 @@ const STRUCTURE: RepoStructure = {
   dependabotSecrets: [],
   webhooks: [],
   autolinks: [],
+  pages: false,
   deployKeys: [],
   files: { '.github/x.yml': true },
   seedFiles: { '/tmp/new.yml': { size: 1, sha256: '0'.repeat(64) } },
@@ -258,6 +259,7 @@ const EXERCISES: Readonly<Record<string, { policy: PolicySet; key: string }>> = 
     policy: { deploy_keys: [{ title: 'Build', key: BUILD_KEY }] },
     key: `deploy_keys.${fingerprint(BUILD_KEY)}`,
   },
+  'repository-pages': { policy: { pages: { build: 'workflow' } }, key: 'pages' },
   'create-if-missing-files': {
     policy: { files: [{ path: 'new.yml', from: '/tmp/new.yml', mode: 'create-if-missing' }] },
     key: 'files.new.yml',

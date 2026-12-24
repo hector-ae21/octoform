@@ -1,0 +1,37 @@
+exit 4
+--- stdout
+9 change(s) to apply:
+Risk: 1 normal, 7 sensitive, 1 destructive.
+
+  alpha
+    [sensitive] pages: (unset) -> built by a workflow
+    [sensitive] pages.domain: (unset) -> docs.example.com
+    pages.https_enforced: (unset) -> true  [warning: GitHub refuses to enforce HTTPS until the certificate of the domain exists]
+
+  beta
+    [sensitive] pages.build: workflow -> branch
+    [sensitive] pages.source: (unset) -> gh-pages /docs
+
+  delta
+    [sensitive] pages.source: main /docs -> main /
+    [sensitive] pages.domain: old.example.com -> (unset)
+    [sensitive] pages.https_enforced: true -> false
+
+  gamma
+    [destructive] pages: built from gh-pages / -> (unset)
+
+Destructive changes:
+  acme/gamma  [destructive] pages: built from gh-pages / -> (unset)
+
+  alpha  pages: done
+  alpha  pages.domain: done
+  alpha  pages.https_enforced: BLOCKED — the certificate of docs.example.com is not ready, so run again later: 404: The certificate does not exist yet
+  beta  pages.build: done
+  beta  pages.source: done
+  delta  pages.source: done
+  delta  pages.domain: done
+  delta  pages.https_enforced: done
+  gamma  pages: done
+
+1 were not attempted because something they depend on failed — see above.
+--- stderr

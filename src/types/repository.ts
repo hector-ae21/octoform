@@ -36,6 +36,8 @@ export interface RepoState {
   description: string | null;
   homepage: string | null;
   topics: string[];
+  /** Whether there is a Pages site, once the repository itself has been read. */
+  has_pages?: boolean;
   /** Resolved type, from the custom property or from `repos.<name>.type`. */
   type?: string;
 }
@@ -496,6 +498,16 @@ export interface StoredEntry<Body> {
   body: Body;
 }
 
+/** The Pages site of a repository as GitHub answers it. */
+export interface ExistingPages {
+  build_type?: 'legacy' | 'workflow';
+  source?: { branch: string; path: string };
+  cname: string | null;
+  https_enforced?: boolean;
+  /** The state of the certificate of the domain. */
+  certificate?: string;
+}
+
 /** A webhook as GitHub answers it, without the mask of its secret. */
 export interface ExistingWebhook {
   id: number;
@@ -577,6 +589,8 @@ export interface RepoStructure {
   webhooks?: ExistingWebhook[];
   autolinks?: Array<StoredEntry<AutolinkBody>>;
   deployKeys?: Array<StoredEntry<DeployKeyBody>>;
+  /** `false` when the repository has no site. */
+  pages?: ExistingPages | false;
   /** Environments that exist, each with its current required reviewers. */
   environments?: ExistingEnvironment[];
   /** What the declared names of reviewers and protection apps resolved to. */

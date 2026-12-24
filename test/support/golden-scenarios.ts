@@ -1295,6 +1295,56 @@ owners:
   },
 };
 
+const pages: Scenario = {
+  name: 'pages',
+  config: `version: 1
+owners:
+  acme:
+    repos:
+      alpha:
+        pages:
+          build: workflow
+          domain: docs.example.com
+          https_enforced: true
+      beta:
+        pages:
+          build: branch
+          source: { branch: gh-pages, path: /docs }
+      gamma:
+        pages: { mode: absent }
+      delta:
+        pages:
+          build: branch
+          source: { branch: main }
+          domain: ''
+          https_enforced: false
+`,
+  owners: {
+    acme: organization(11, {
+      alpha: repository({}),
+      beta: repository({
+        pages: { build_type: 'workflow', cname: null, https_enforced: true },
+      }),
+      gamma: repository({
+        pages: {
+          build_type: 'legacy',
+          source: { branch: 'gh-pages', path: '/' },
+          cname: null,
+          https_enforced: true,
+        },
+      }),
+      delta: repository({
+        pages: {
+          build_type: 'legacy',
+          source: { branch: 'main', path: '/docs' },
+          cname: 'old.example.com',
+          https_enforced: true,
+        },
+      }),
+    }),
+  },
+};
+
 export const SCENARIOS: readonly Scenario[] = [
   repositorySettings,
   renamesAndBranches,
@@ -1320,4 +1370,5 @@ export const SCENARIOS: readonly Scenario[] = [
   secrets,
   webhooks,
   autolinksAndDeployKeys,
+  pages,
 ];
