@@ -135,7 +135,7 @@ export async function paginateAll(
     parameters: Record<string, unknown>,
     map: (response: { data: unknown }) => unknown[],
   ) => Promise<unknown[]>;
-  return await paginate(route, { ...parameters, per_page: 100 }, (response) => {
+  return await paginate(route, { per_page: 100, ...parameters }, (response) => {
     if (!Array.isArray(response.data)) throw new Error(`${route} answered without its list`);
     return response.data as unknown[];
   });

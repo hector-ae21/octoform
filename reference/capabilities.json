@@ -829,6 +829,167 @@
       ]
     },
     {
+      "id": "repository-actions",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [
+        "actions.access_level",
+        "actions.allowed_actions",
+        "actions.cache.retention_days",
+        "actions.enabled",
+        "actions.fork_pull_requests",
+        "actions.retention_days",
+        "actions.selected_actions",
+        "actions.sha_pinning_required",
+        "actions.workflow_permissions"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/actions/cache/retention-limit",
+        "GET /repos/{owner}/{repo}/actions/permissions",
+        "GET /repos/{owner}/{repo}/actions/permissions/access",
+        "GET /repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention",
+        "GET /repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval",
+        "GET /repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos",
+        "GET /repos/{owner}/{repo}/actions/permissions/selected-actions",
+        "GET /repos/{owner}/{repo}/actions/permissions/workflow"
+      ],
+      "writeRoutes": [
+        "PUT /repos/{owner}/{repo}/actions/cache/retention-limit",
+        "PUT /repos/{owner}/{repo}/actions/permissions",
+        "PUT /repos/{owner}/{repo}/actions/permissions/access",
+        "PUT /repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention",
+        "PUT /repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval",
+        "PUT /repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos",
+        "PUT /repos/{owner}/{repo}/actions/permissions/selected-actions",
+        "PUT /repos/{owner}/{repo}/actions/permissions/workflow"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "Access level and private fork settings are blocked on a public repository.",
+        "A retention longer than the maximum GitHub reports for the repository is blocked.",
+        "A setting an organization or enterprise fixes is known only when GitHub refuses the write, and is then reported as blocked."
+      ]
+    },
+    {
+      "id": "repository-actions-cache-storage",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [
+        "actions.cache.size_gb"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/actions/cache/storage-limit"
+      ],
+      "writeRoutes": [
+        "PUT /repos/{owner}/{repo}/actions/cache/storage-limit"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-actions-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": []
+    },
+    {
+      "id": "repository-actions-oidc",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [
+        "actions.oidc_subject"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/actions/oidc/customization/sub"
+      ],
+      "writeRoutes": [
+        "PUT /repos/{owner}/{repo}/actions/oidc/customization/sub"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-actions-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-actions-write"
+      ],
+      "limitations": [
+        "Claim keys are blocked while the default subject stays in use."
+      ]
+    },
+    {
+      "id": "repository-actions-variables",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [
+        "actions.variables"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/actions/variables"
+      ],
+      "writeRoutes": [
+        "DELETE /repos/{owner}/{repo}/actions/variables/{name}",
+        "PATCH /repos/{owner}/{repo}/actions/variables/{name}",
+        "POST /repos/{owner}/{repo}/actions/variables"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-variables-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-variables-write"
+      ],
+      "limitations": [
+        "Variables are not secrets: plans print their values.",
+        "A variable the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
       "id": "repository-classification",
       "area": "classification",
       "support": "supported",

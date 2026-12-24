@@ -1,0 +1,95 @@
+{
+  "exit": 4,
+  "document": {
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
+    "command": "plan",
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 4,
+        "result": {
+          "changes": [],
+          "blocked": [
+            {
+              "repo": "beta",
+              "key": "actions.access_level",
+              "from": null,
+              "to": "organization",
+              "blocked": "GitHub offers this to private and internal repositories only",
+              "id": "acme/beta#actions.access_level",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "actions.fork_pull_requests.private.run_workflows",
+              "from": null,
+              "to": true,
+              "blocked": "GitHub offers this to private and internal repositories only",
+              "id": "acme/beta#actions.fork_pull_requests.private.run_workflows",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "actions.fork_pull_requests.private.send_write_tokens",
+              "from": null,
+              "to": false,
+              "blocked": "GitHub offers this to private and internal repositories only",
+              "id": "acme/beta#actions.fork_pull_requests.private.send_write_tokens",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "actions.fork_pull_requests.private.send_secrets_and_variables",
+              "from": null,
+              "to": false,
+              "blocked": "GitHub offers this to private and internal repositories only",
+              "id": "acme/beta#actions.fork_pull_requests.private.send_secrets_and_variables",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "actions.fork_pull_requests.private.require_approval",
+              "from": null,
+              "to": true,
+              "blocked": "GitHub offers this to private and internal repositories only",
+              "id": "acme/beta#actions.fork_pull_requests.private.require_approval",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "actions.retention_days",
+              "from": 90,
+              "to": 400,
+              "blocked": "this repository allows at most 90 days",
+              "id": "acme/beta#actions.retention_days",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            }
+          ],
+          "errors": [],
+          "scanned": 2
+        }
+      }
+    ]
+  },
+  "stderr": ""
+}

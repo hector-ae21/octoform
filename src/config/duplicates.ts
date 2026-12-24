@@ -79,6 +79,16 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
     for (const [index, environment] of (policy.environments ?? []).entries()) {
       refuse(environment.reviewers, `${path}.environments[${index}].reviewers`);
     }
+    refuse(
+      policy.actions?.selected_actions?.patterns ?? undefined,
+      `${path}.actions.selected_actions.patterns`,
+      exact,
+    );
+    refuse(
+      policy.actions?.oidc_subject?.claims ?? undefined,
+      `${path}.actions.oidc_subject.claims`,
+      exact,
+    );
     rulesets(policy.rulesets ?? undefined, `${path}.rulesets`);
     refuse(
       policy.branch_protection?.map((protection) => protection.branch),

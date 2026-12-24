@@ -21,6 +21,36 @@
       "merge": "merge-by-key"
     },
     {
+      "shape": "ActionsPolicy",
+      "field": "cache",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "ActionsPolicy",
+      "field": "fork_pull_requests",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "ActionsPolicy",
+      "field": "oidc_subject",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "ActionsPolicy",
+      "field": "selected_actions",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "ActionsPolicy",
+      "field": "variables",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "ActionsPolicy",
+      "field": "workflow_permissions",
+      "merge": "merge-by-key"
+    },
+    {
       "shape": "AuditConfig",
       "field": "require_description",
       "merge": "replace"
@@ -146,6 +176,11 @@
       "merge": "union"
     },
     {
+      "shape": "ForkPullRequestsPolicy",
+      "field": "private",
+      "merge": "merge-by-key"
+    },
+    {
       "shape": "LabelPolicy",
       "field": "rename_from",
       "merge": "replace"
@@ -153,6 +188,11 @@
     {
       "shape": "MilestonePolicy",
       "field": "rename_from",
+      "merge": "replace"
+    },
+    {
+      "shape": "OidcSubjectPolicy",
+      "field": "claims",
       "merge": "replace"
     },
     {
@@ -322,6 +362,11 @@
     },
     {
       "shape": "PolicySet",
+      "field": "actions",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "PolicySet",
       "field": "branch_protection",
       "merge": "replace"
     },
@@ -398,6 +443,11 @@
     {
       "shape": "RepoEntry",
       "field": "access",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "RepoEntry",
+      "field": "actions",
       "merge": "merge-by-key"
     },
     {
@@ -623,6 +673,11 @@
     {
       "shape": "RulesetRepositories",
       "field": "properties",
+      "merge": "replace"
+    },
+    {
+      "shape": "SelectedActionsPolicy",
+      "field": "patterns",
       "merge": "replace"
     },
     {

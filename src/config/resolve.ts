@@ -8,6 +8,7 @@ import { sourceDigest } from './digest.js';
 import { findCredentialShapedValue } from './credential-scan.js';
 import { ownerLoginProblem } from './identifier.js';
 import { duplicateProblem } from './duplicates.js';
+import { contradictionProblem } from './contradictions.js';
 import { entryNamed, includesName, nameKey, sameName } from '../core/names.js';
 import type {
   Config,
@@ -190,6 +191,18 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
           `${external(file)}: ${describe(path)} must be a single value, not a collection`,
         );
       }
+      if (shape.type === 'boolean' && typeof value !== 'boolean') {
+        throw new ConfigError(`${external(file)}: ${describe(path)} must be true or false.`);
+      }
+      if (
+        shape.type === 'integer' &&
+        !(Number.isInteger(value) && (value as number) >= (shape.minimum ?? -Infinity))
+      ) {
+        const least = shape.minimum === undefined ? '' : ` of at least ${shape.minimum}`;
+        throw new ConfigError(
+          `${external(file)}: ${describe(path)} must be a whole number${least}.`,
+        );
+      }
       if (shape.values && !shape.values.includes(String(value))) {
         throw new ConfigError(
           `${external(file)}: ${describe(path)} is ${JSON.stringify(value)}, which is not one of ` +
@@ -223,6 +236,11 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
       if (shape.foldsCase) refuseSameName(Object.keys(value), file, path);
       for (const [key, item] of Object.entries(value)) {
         if (item === null || item === undefined) continue;
+        const problem = shape.entryProblem?.(key, item);
+        if (problem)
+          throw new ConfigError(
+            `${external(file)}: ${describe(`${path}.${key}`)} ${external(problem)}.`,
+          );
         validateValue(item, shape.of(), file, `${path}.${key}`);
       }
       return;
@@ -461,6 +479,8 @@ function expandScope(
   validateTypeReferences(scope, path);
   const duplicate = duplicateProblem(scope, prefix);
   if (duplicate) throw new ConfigError(`${external(path)}: ${external(duplicate)}`);
+  const contradiction = contradictionProblem(scope, prefix);
+  if (contradiction) throw new ConfigError(`${external(path)}: ${external(contradiction)}`);
   return scope;
 }
 

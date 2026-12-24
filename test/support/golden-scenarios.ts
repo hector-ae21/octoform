@@ -571,6 +571,58 @@ owners:
   state: { users: { dana: 600 } },
 };
 
+const repositoryActions: Scenario = {
+  name: 'repository-actions',
+  config: `version: 1
+owners:
+  acme:
+    defaults:
+      actions:
+        enabled: true
+        allowed_actions: selected
+        selected_actions: { github_owned: true, verified: false, patterns: ['acme/*'] }
+        sha_pinning_required: true
+        workflow_permissions: { default: read, can_approve_pull_requests: false }
+        access_level: organization
+        fork_pull_requests:
+          approval: all_external_contributors
+          private:
+            run_workflows: true
+            send_write_tokens: false
+            send_secrets_and_variables: false
+            require_approval: true
+        retention_days: 30
+        cache: { retention_days: 14, size_gb: 5 }
+        oidc_subject: { use_default: false, claims: [repo, context], immutable: true }
+        variables:
+          NODE_VERSION: '24'
+          REGION: { value: eu-west-1 }
+          OLD_NAME: { mode: absent }
+    repos:
+      beta:
+        actions: { retention_days: 400 }
+`,
+  owners: {
+    acme: organization(11, {
+      alpha: repository({
+        settings: { private: true, visibility: 'private' },
+        actions: { 'permissions/workflow': { default_workflow_permissions: 'write' } },
+        variables: [
+          { name: 'REGION', value: 'us-east-1' },
+          { name: 'OLD_NAME', value: 'gone' },
+          { name: 'UNDECLARED', value: 'kept' },
+        ],
+      }),
+      beta: repository({
+        actions: {
+          permissions: { enabled: true, allowed_actions: 'selected' },
+          'permissions/selected-actions': { patterns_allowed: ['other/*'] },
+        },
+      }),
+    }),
+  },
+};
+
 const missingSeedFile: Scenario = {
   name: 'missing-seed-file',
   config: `version: 1
@@ -930,6 +982,7 @@ export const SCENARIOS: readonly Scenario[] = [
   access,
   labelsAndMilestones,
   environmentsAndFiles,
+  repositoryActions,
   missingSeedFile,
   organizationSettings,
   teamsAndRoles,

@@ -137,6 +137,42 @@ const CASES: Record<string, Case> = {
     repository: {},
     listings: { 'GET /repos/{owner}/{repo}/properties/values': [] },
   },
+  actions: {
+    policy: {
+      actions: {
+        allowed_actions: 'selected',
+        selected_actions: { github_owned: true, patterns: ['acme/*'] },
+        workflow_permissions: { default: 'read' },
+        variables: { NEW: '1', CHANGED: '2', OLD: { mode: 'absent' } },
+      },
+    },
+    repository: {
+      actions: {
+        permissions: { allowed_actions: 'selected' },
+        'permissions/workflow': { default_workflow_permissions: 'write' },
+      },
+      variables: [
+        { name: 'CHANGED', value: '1' },
+        { name: 'OLD', value: '1' },
+      ],
+    },
+    listings: {
+      'GET /repos/{owner}/{repo}/actions/permissions': {
+        enabled: true,
+        allowed_actions: 'selected',
+      },
+      'GET /repos/{owner}/{repo}/actions/permissions/selected-actions': { patterns_allowed: [] },
+      'GET /repos/{owner}/{repo}/actions/permissions/workflow': {
+        default_workflow_permissions: 'write',
+        can_approve_pull_request_reviews: false,
+      },
+      'GET /repos/{owner}/{repo}/actions/variables': [
+        { name: 'CHANGED', value: '1' },
+        { name: 'OLD', value: '1' },
+      ],
+    },
+    requests: 5,
+  },
   environments: {
     policy: { environments: [{ name: 'production' }] },
     repository: {},

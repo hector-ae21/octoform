@@ -2,7 +2,10 @@
 
 import type { UNREADABLE } from '../config/sentinels.js';
 import type {
+  ActionsAccessLevel,
+  AllowedActions,
   BranchProtectionSettings,
+  ForkApprovalPolicy,
   PropertyEditors,
   PropertyValue,
   PropertyValueType,
@@ -11,6 +14,7 @@ import type {
   RulesetRepositories,
   RulesetTarget,
   TeamRole,
+  WorkflowTokenPermission,
 } from './config.js';
 import type { Resolution, StoredActor } from './identity.js';
 import type { ErrorCode } from './output.js';
@@ -131,6 +135,74 @@ export interface EnvironmentProtection {
     protected_branches: boolean;
     custom_branch_policies: boolean;
   } | null;
+}
+
+/** Whether Actions runs, and what it may run, as GitHub answers it. */
+export interface ExistingActionsPermissions {
+  enabled: boolean;
+  /** Absent while Actions is disabled. */
+  allowed_actions?: AllowedActions;
+  sha_pinning_required?: boolean;
+}
+
+/** What is let through while `allowed_actions` is `selected`. */
+export interface ExistingSelectedActions {
+  github_owned_allowed?: boolean;
+  verified_allowed?: boolean;
+  patterns_allowed?: string[];
+}
+
+/** The defaults of the workflow token. */
+export interface ExistingWorkflowPermissions {
+  default_workflow_permissions: WorkflowTokenPermission;
+  can_approve_pull_request_reviews: boolean;
+}
+
+/** Who outside a private repository may use its actions and workflows. */
+export interface ExistingActionsAccess {
+  access_level: ActionsAccessLevel;
+}
+
+/** Which pull requests from forks wait for approval. */
+export interface ExistingForkApproval {
+  approval_policy: ForkApprovalPolicy;
+}
+
+/** What pull requests from forks of a private repository may do. */
+export interface ExistingPrivateForkWorkflows {
+  run_workflows_from_fork_pull_requests: boolean;
+  send_write_tokens_to_workflows: boolean;
+  send_secrets_and_variables: boolean;
+  require_approval_for_fork_pr_workflows: boolean;
+}
+
+/** How long artifacts and logs are kept, and the longest that may be asked for. */
+export interface ExistingArtifactRetention {
+  days: number;
+  maximum_allowed_days: number;
+}
+
+/** How long a cache is kept. */
+export interface ExistingCacheRetention {
+  max_cache_retention_days?: number;
+}
+
+/** How much cache is kept. */
+export interface ExistingCacheStorage {
+  max_cache_size_gb?: number;
+}
+
+/** The subject claim of the OpenID Connect token. */
+export interface ExistingOidcSubject {
+  use_default: boolean;
+  include_claim_keys?: string[];
+  use_immutable_subject?: boolean;
+}
+
+/** A configuration variable. */
+export interface ExistingVariable {
+  name: string;
+  value: string;
 }
 
 /** A label as it exists on GitHub right now. */
@@ -285,6 +357,18 @@ export interface ExistingInvitation {
  * the two would make `plan` offer to create things it simply failed to look at.
  */
 export interface RepoStructure {
+  actionsPermissions?: ExistingActionsPermissions;
+  /** Read only while `allowed_actions` is `selected`. */
+  actionsSelected?: ExistingSelectedActions;
+  actionsWorkflow?: ExistingWorkflowPermissions;
+  actionsAccess?: ExistingActionsAccess;
+  actionsForkApproval?: ExistingForkApproval;
+  actionsForkPrivate?: ExistingPrivateForkWorkflows;
+  actionsRetention?: ExistingArtifactRetention;
+  actionsCacheRetention?: ExistingCacheRetention;
+  actionsCacheStorage?: ExistingCacheStorage;
+  actionsOidc?: ExistingOidcSubject;
+  actionsVariables?: ExistingVariable[];
   /** Environments that exist, each with its current required reviewers. */
   environments?: ExistingEnvironment[];
   rulesets?: ExistingRuleset[];

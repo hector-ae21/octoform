@@ -1,6 +1,7 @@
 /** Every resource family, in the order they are read, planned and applied. */
 
 import { access } from './access/adapter.js';
+import { actions } from './actions/adapter.js';
 import { defaultBranch } from './default-branch/adapter.js';
 import { ensureBranches } from './ensure-branches/adapter.js';
 import { environments } from './environments/adapter.js';
@@ -20,6 +21,7 @@ import { settings } from './settings/adapter.js';
 export const RESOURCES = createRegistry({
   repository: [
     registered(settings),
+    registered(actions),
     registered(defaultBranch),
     registered(ensureBranches),
     registered(access),

@@ -66,6 +66,10 @@ function sample(shape: ValueShape, tag: string, key = '', references = false): u
   switch (shape.kind) {
     case 'scalar':
       if (key === 'from') return seed;
+      if (key === 'allowed_actions') return 'selected';
+      if (key === 'use_default') return false;
+      if (shape.type === 'boolean') return tag !== 'over';
+      if (shape.type === 'integer') return tag === 'over' ? 2 : 1;
       if (shape.values) return shape.values[tag === 'over' ? 1 : 0] ?? shape.values[0];
       return tag;
     case 'any':
@@ -233,8 +237,15 @@ function at(value: unknown, path: string[]): unknown {
   return path.reduce<unknown>((node, key) => (node as Mapping | undefined)?.[key], value);
 }
 
+/** A selection of actions loads only beside `allowed_actions: selected`. */
 function nest(path: string[], value: unknown): Mapping {
-  return path.reduceRight<unknown>((child, key) => ({ [key]: child }), value) as Mapping;
+  return path.reduceRight<unknown>(
+    (child, key) => ({
+      [key]: child,
+      ...(key === 'selected_actions' ? { allowed_actions: 'selected' } : {}),
+    }),
+    value,
+  ) as Mapping;
 }
 
 /** Entries of shapes held only inside lists never meet a second layer. */
