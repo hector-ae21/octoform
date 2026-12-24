@@ -9,8 +9,25 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+**`--yes` no longer authorizes destructive changes.** An unattended
+`apply --yes` whose plan removes something now applies nothing for that owner
+and exits `4`; `apply --plan --yes` applies nothing from the file, for any
+owner. To let it through, add `--allow-destructive`:
+`octoform apply --yes --allow-destructive`. Library callers of `apply` add
+`allowDestructive: true`.
+
 ### Added
 
+- `apply --allow-destructive`, and `allowDestructive` in `ApplyOptions`. With
+  `--yes` it authorizes destructive changes. Without `--yes` it replaces typing
+  the owner login by the usual `y/N`.
+- `apply` and `apply --plan` count the listed changes as normal, sensitive and
+  destructive, mark each sensitive and destructive line, and list the
+  destructive ones together before the question.
+- `classify --apply` and `properties sync` accept `--yes`.
+- A configuration with a single `owner` gets one note on standard error. It
+  keeps working in `0.x`, and `octoform config migrate` converts it.
+  `loadConfigWithSources` returns `singleOwnerForm`.
 - Reads are sent again after a network failure or a `500`, `502`, `503` or
   `504`, up to three more times with increasing delays. A change is never sent
   twice after such a failure, since it may already have taken effect.
@@ -23,6 +40,24 @@ a zero major means. Security fixes are always a patch bump. See
 - **Breaking:** Node.js 22 or newer is required, since Node.js 20 reached end of
   life. On an older version the `octoform` command says so and exits with status
   `2`.
+- **`--yes` does not authorize destructive changes.** Add
+  `--allow-destructive` to unattended runs that are meant to remove something.
+  Nothing is applied for an owner that has one without it, nor anything from a
+  saved plan that holds one, and the exit status is `4`. A change whose risk is
+  `cost` is treated the same way.
+- With destructive changes, `apply` asks for the owner login to be typed
+  instead of `y`.
+- `classify --apply` and `properties sync` show what they would write and ask
+  first. Unattended runs need `--yes`. Declining writes nothing and exits `1`.
+  The same applies to the `classify` and `propertiesSync` functions, which
+  take `yes`.
+- An option that a command does not use is a usage error (exit `2`) instead of
+  being ignored. So are `--expires-in` without `--out`, `classify --yes`
+  without `--apply`, and, with `apply --plan`, anything but `--yes`,
+  `--allow-destructive` and `--concurrency`. `--config`, `--strict` and
+  `--fail-fast` were silently ignored there.
+- A question that gets no answer says that an unattended run needs `--yes`.
+- Printed messages use American spelling in most places.
 - `@octokit/rest` is updated to version 22. The REST API version sent is the
   same, `2022-11-28`.
 - The GitHub API register tells planned work from work nobody promised. An
@@ -30,6 +65,15 @@ a zero major means. Security fixes are always a patch bump. See
   no target and a reason otherwise, or `excluded`. It used to report reads,
   events and releases already published as planned. `schemaVersion` is now `2`
   and the summary counts operations by status.
+
+### Fixed
+
+- `properties sync` no longer writes a property schema that already matches,
+  and reads everything before it writes anything. It used to write the schema
+  before finding that the recorded values could not be read.
+- The help of `inspect config` no longer says that secrets are redacted.
+  Credential-shaped values are refused when the configuration loads.
+- The help lists `--strict` and `--fail-fast` for the commands that honor them.
 
 ## [0.5.2] - 2026-12-24
 

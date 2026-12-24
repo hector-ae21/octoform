@@ -1,20 +1,25 @@
 exit 4
 --- stdout
 9 change(s) to apply:
+Risk: 0 normal, 6 sensitive, 3 destructive.
 
   alpha
-    access.users.newcomer: (unset) -> write
-    access.users.guest: (unset) -> read
-    access.users.promoted: read -> maintain
-    access.users.leaving: write -> none
-    access.users.pending: invited as read -> admin
-    access.users.withdrawn: invited as write -> none
-    access.teams.builders: (unset) -> write
-    access.teams.reviewers: write -> admin
-    access.teams.departing: read -> none
+    [sensitive] access.users.newcomer: (unset) -> write
+    [sensitive] access.users.guest: (unset) -> read
+    [sensitive] access.users.promoted: read -> maintain
+    [destructive] access.users.leaving: write -> none
+    [sensitive] access.users.pending: invited as read -> admin
+    [destructive] access.users.withdrawn: invited as write -> none
+    [sensitive] access.teams.builders: (unset) -> write
+    [sensitive] access.teams.reviewers: write -> admin
+    [destructive] access.teams.departing: read -> none
 
 (1 more are blocked and will not be attempted — see 'octoform plan')
 
+Destructive changes:
+  acme/alpha  [destructive] access.users.leaving: write -> none
+  acme/alpha  [destructive] access.users.withdrawn: invited as write -> none
+  acme/alpha  [destructive] access.teams.departing: read -> none
 
   alpha  access.users.newcomer: done
   alpha  access.users.guest: done

@@ -1,11 +1,12 @@
 exit 4
 --- stdout
 4 change(s) to apply:
+Risk: 2 normal, 2 sensitive, 0 destructive.
 
   old-name
     features.wiki: true -> false
-    repo.name: old-name -> new-name  [warning: repositories are declared under repos.<name>, so the entry for "old-name" will stop matching once this is applied]
-    default_branch.name: master -> main  [warning: .github/workflows/ci.yml name "master" and will stop triggering until updated]
+    [sensitive] repo.name: old-name -> new-name  [warning: repositories are declared under repos.<name>, so the entry for "old-name" will stop matching once this is applied]
+    [sensitive] default_branch.name: master -> main  [warning: .github/workflows/ci.yml name "master" and will stop triggering until updated]
     ensure_branches.develop: (unset) -> branch from main
 
 (2 more are blocked and will not be attempted — see 'octoform plan')

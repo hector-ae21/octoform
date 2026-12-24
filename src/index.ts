@@ -179,6 +179,7 @@ export type {
   SkippedRepository,
   PlanVerification,
   PolicySet,
+  PropertiesSyncOptions,
   PropertyDefinition,
   PropertyEditors,
   PropertyValue,

@@ -14,7 +14,7 @@
  */
 
 import type { Octokit } from '@octokit/rest';
-import { confirm } from '../cli-prompt.js';
+import { abortMessage, confirm } from '../cli-prompt.js';
 import {
   EXIT_AUTH_ERROR,
   EXIT_BLOCKED,
@@ -55,7 +55,7 @@ function guardRemoval(login: string, admins: readonly string[], actor?: string):
   const problems = removalProblems(login, admins, actor);
   if (actor === undefined && includesName(admins, login)) {
     problems.push(
-      `"${login}" is an owner of this organisation, and the account this run is authenticated as is unknown, so it may be removing itself`,
+      `"${login}" is an owner of this organization, and the account this run is authenticated as is unknown, so it may be removing itself`,
     );
   }
   return problems;
@@ -119,9 +119,12 @@ export async function inviteMember(
   console.log(
     `Invite ${printable(login)} to ${printable(scope.owner)} as ${printable(role)}. They will be emailed about it.`,
   );
-  if (!options.yes && !(await confirm('Send the invitation?'))) {
-    console.log('Aborted. Nothing was sent.');
-    return EXIT_CHANGES_PENDING;
+  if (!options.yes) {
+    const answer = await confirm('Send the invitation?');
+    if (answer !== 'yes') {
+      console.log(abortMessage(answer, 'Aborted. Nothing was sent.'));
+      return EXIT_CHANGES_PENDING;
+    }
   }
 
   try {
@@ -169,11 +172,14 @@ export async function removeMember(
   console.log(
     invited && !member
       ? `Withdraw the invitation to ${printable(login)}.`
-      : `Remove ${printable(login)} from ${printable(scope.owner)}${people.admins.includes(login) ? ', who is an owner of it' : ''}. They lose every team and every repository the organisation gave them.`,
+      : `Remove ${printable(login)} from ${printable(scope.owner)}${people.admins.includes(login) ? ', who is an owner of it' : ''}. They lose every team and every repository the organization gave them.`,
   );
-  if (!options.yes && !(await confirm('Do it?'))) {
-    console.log('Aborted. Nothing was changed.');
-    return EXIT_CHANGES_PENDING;
+  if (!options.yes) {
+    const answer = await confirm('Do it?');
+    if (answer !== 'yes') {
+      console.log(abortMessage(answer));
+      return EXIT_CHANGES_PENDING;
+    }
   }
 
   try {
@@ -232,9 +238,12 @@ export async function convertMember(
   console.log(
     `Convert ${printable(login)} to an outside collaborator. They stop being a member and keep only the repositories their current teams allow.`,
   );
-  if (!options.yes && !(await confirm('Do it?'))) {
-    console.log('Aborted. Nothing was changed.');
-    return EXIT_CHANGES_PENDING;
+  if (!options.yes) {
+    const answer = await confirm('Do it?');
+    if (answer !== 'yes') {
+      console.log(abortMessage(answer));
+      return EXIT_CHANGES_PENDING;
+    }
   }
 
   try {

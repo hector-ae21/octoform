@@ -146,7 +146,7 @@ export async function inspectMembers(
 
 /** Print one organisation's membership report as text. */
 export function reportInspectedMembers(report: InspectedMembers): void {
-  console.log(`Organisation: ${printable(report.owner)}`);
+  console.log(`Organization: ${printable(report.owner)}`);
   console.log(`  owners: ${list(report.admins)}`);
   console.log(`  members: ${list(report.members)}`);
   console.log(`  outside collaborators: ${list(report.outsideCollaborators)}`);
@@ -177,7 +177,7 @@ export function reportInspectedMembers(report: InspectedMembers): void {
   if (report.notInTheOrganization.length === 0) {
     console.log('  everybody the configuration names is already known here');
   } else {
-    console.log('  named by the configuration but not in the organisation:');
+    console.log('  named by the configuration but not in the organization:');
     for (const person of report.notInTheOrganization) {
       console.log(`    ${printable(person.login)}: ${person.named.map(printable).join(', ')}`);
     }
@@ -191,7 +191,7 @@ function list(logins: readonly string[]): string {
 
 /** Print one owner's capability report as text. */
 export function reportInspectedCapabilities(owner: string, report: InspectedCapabilities): void {
-  const label = report.discovery.kind === 'org' ? 'Organisation' : 'Personal account';
+  const label = report.discovery.kind === 'org' ? 'Organization' : 'Personal account';
   console.log(
     `${label}: ${owner} (id ${report.discovery.id})${report.plan ? ` — ${report.plan} plan` : ''}`,
   );
@@ -201,7 +201,7 @@ export function reportInspectedCapabilities(owner: string, report: InspectedCapa
       : report.organizationRulesets
         ? 'available'
         : 'not available';
-  console.log(`  organisation-wide rulesets: ${rulesets}`);
+  console.log(`  organization-wide rulesets: ${rulesets}`);
   if (report.notApplicable.length === 0) {
     console.log('  no declarations that do not apply to this owner');
   } else {

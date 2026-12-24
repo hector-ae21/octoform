@@ -11,7 +11,14 @@ import {
   setPropertyValues,
 } from '../github/client.js';
 import { printable } from '../report/format.js';
-import { EXIT_BLOCKED, EXIT_FAILED, EXIT_SUCCESS, EXIT_USAGE_ERROR } from '../cli-exit-codes.js';
+import {
+  EXIT_BLOCKED,
+  EXIT_CHANGES_PENDING,
+  EXIT_FAILED,
+  EXIT_SUCCESS,
+  EXIT_USAGE_ERROR,
+} from '../cli-exit-codes.js';
+import { abortMessage, confirm } from '../cli-prompt.js';
 import { worstStatus } from '../exit-status.js';
 import type { ClassifyOptions, OwnerScope, Proposal } from '../types/index.js';
 
@@ -23,7 +30,8 @@ export type { ClassifyOptions, Proposal } from '../types/index.js';
  * Prints and stops there unless `--apply` is given, for the same reason `plan`
  * and `apply` are separate commands: a rule that matches more than its author
  * expected is much easier to notice in a list than after it has been written
- * to seventeen repositories.
+ * to seventeen repositories. With `apply` it still asks before writing, unless
+ * `yes` is set.
  *
  * A repository that already has a type is never re-examined. Classification
  * exists to fill in what is missing, not to argue with a decision somebody
@@ -32,7 +40,7 @@ export type { ClassifyOptions, Proposal } from '../types/index.js';
  * Nothing is proposed for a repository when a file its rules need cannot be
  * read, and nothing at all when the recorded types cannot be read.
  *
- * @returns The exit class: `0`, `2` when proposals cannot be recorded for this
+ * @returns The exit class: `0`, `1` when the question is declined, `2` when proposals cannot be recorded for this
  *   owner, `4` when something could not be read, or `5` when a write failed.
  */
 export async function classify(
@@ -123,6 +131,19 @@ export async function classify(
       }. Copy them into the configuration as repos.<name>.type instead.`,
     );
     return EXIT_USAGE_ERROR;
+  }
+
+  console.log(
+    `\nThese would be recorded in the "${printable(property)}" property of ${printable(scope.owner)}.`,
+  );
+  if (!options.yes) {
+    const answer = await confirm(
+      `Record ${proposals.length} proposal(s) on ${printable(scope.owner)}?`,
+    );
+    if (answer !== 'yes') {
+      console.log(abortMessage(answer));
+      return worstStatus(status, EXIT_CHANGES_PENDING);
+    }
   }
 
   return worstStatus(status, await write(octokit, scope.owner, property, proposals));

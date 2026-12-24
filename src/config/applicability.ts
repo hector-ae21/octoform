@@ -23,7 +23,7 @@ export const APPLICABILITY: readonly Applicability[] = [
     path: 'classify.property',
     appliesTo: ['org'],
     reason:
-      'custom properties are an organisation-only feature, so repository types come from ' +
+      'custom properties are an organization-only feature, so repository types come from ' +
       'the "repos" entries in the configuration file instead',
   },
 ];
@@ -46,7 +46,7 @@ export function notApplicable(scope: OwnerScope, kind: OwnerKind): NotApplicable
 
 /** Phrase one finding as a sentence naming the owner, the path and the fallback. */
 export function describeNotApplicable(finding: NotApplicable, kind: OwnerKind): string {
-  const label = kind === 'org' ? 'an organisation' : 'a personal account';
+  const label = kind === 'org' ? 'an organization' : 'a personal account';
   return `"${finding.owner}" is ${label}, so "${finding.path}" does not apply: ${finding.reason}.`;
 }
 

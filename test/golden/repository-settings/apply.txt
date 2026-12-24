@@ -1,6 +1,7 @@
 exit 0
 --- stdout
 59 change(s) to apply:
+Risk: 57 normal, 2 sensitive, 0 destructive.
 
   alpha
     features.issues: false -> true
@@ -33,7 +34,7 @@ exit 0
     repo.web_commit_signoff_required: false -> true
     repo.issue_creation: ALL -> COLLABORATORS_ONLY
     repo.pull_request_creation: ALL -> COLLABORATORS_ONLY
-    repo.visibility: public -> private
+    [sensitive] repo.visibility: public -> private
     repo.template: false -> true
 
   beta
@@ -62,7 +63,7 @@ exit 0
     repo.web_commit_signoff_required: false -> true
     repo.issue_creation: ALL -> COLLABORATORS_ONLY
     repo.pull_request_creation: ALL -> COLLABORATORS_ONLY
-    repo.visibility: public -> private
+    [sensitive] repo.visibility: public -> private
     repo.template: false -> true
 
 

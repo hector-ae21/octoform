@@ -1,16 +1,47 @@
 import { createInterface } from 'node:readline/promises';
+import type { Answer } from './types/index.js';
 
 /**
- * Ask a yes/no question on the terminal. Anything but "y" is a no, and so is
- * input that ends without an answer.
+ * Ask a yes/no question on the terminal. Anything but "y" is a no. Input that
+ * ends without an answer is told apart from it.
  */
-export async function confirm(question: string): Promise<boolean> {
-  if (process.stdin.readableEnded) return false;
+export async function confirm(question: string): Promise<Answer> {
+  return await ask(`${question} [y/N] `, (typed) => typed.toLowerCase() === 'y');
+}
+
+/**
+ * Ask for a word to be typed, compared without case. Anything else is a no,
+ * and input that ends without an answer is told apart from it.
+ */
+export async function confirmByTyping(question: string, expected: string): Promise<Answer> {
+  return await ask(`${question} `, (typed) => typed.toLowerCase() === expected.toLowerCase());
+}
+
+/**
+ * The line that reports a declined or unanswered question.
+ *
+ * @param answer - What the question was answered with.
+ * @param said - What did not happen.
+ * @param flags - The flags that let an unattended run go ahead.
+ */
+export function abortMessage(
+  answer: Answer,
+  said = 'Aborted. Nothing was changed.',
+  flags = '--yes',
+): string {
+  return answer === 'unanswered'
+    ? `${said} No answer was read; an unattended run needs ${flags}.`
+    : said;
+}
+
+async function ask(prompt: string, accepts: (typed: string) => boolean): Promise<Answer> {
+  if (process.stdin.readableEnded) return 'unanswered';
   const rl = createInterface({ input: process.stdin, output: process.stdout });
-  const ended = new Promise<string>((resolve) => rl.once('close', () => resolve('')));
+  const ended = new Promise<undefined>((resolve) => rl.once('close', () => resolve(undefined)));
   try {
-    const answer = await Promise.race([rl.question(`${question} [y/N] `), ended]);
-    return answer.trim().toLowerCase() === 'y';
+    const typed = await Promise.race([rl.question(prompt), ended]);
+    if (typed === undefined) return 'unanswered';
+    return accepts(typed.trim()) ? 'yes' : 'no';
   } finally {
     rl.close();
   }

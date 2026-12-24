@@ -28,7 +28,7 @@ export function createClient(token?: string | TokenProvider): Octokit {
   if (!resolved) {
     throw new AuthError(
       'No token found. Pass one explicitly, or set GITHUB_TOKEN or GH_TOKEN, to a token with ' +
-        '"repo" and, for organisation custom properties and rulesets, "admin:org".',
+        '"repo" and, for organization custom properties and rulesets, "admin:org".',
     );
   }
   const octokit = new Octokit({

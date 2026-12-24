@@ -132,10 +132,10 @@ function report(
   const label = kind === 'org' ? 'Organisation' : 'Personal account';
   console.log(`${label}: ${scope.owner}${plan ? ` (${plan} plan)` : ''}`);
   if (kind === 'org' && orgRulesets === null) {
-    console.log('Could not determine whether organisation-wide rulesets are available.');
+    console.log('Could not determine whether organization-wide rulesets are available.');
   } else if (kind === 'org' && !orgRulesets) {
     console.log(
-      'Organisation-wide rulesets are not available on this plan. Branch rules ' +
+      'Organization-wide rulesets are not available on this plan. Branch rules ' +
         'are applied per repository instead.',
     );
   }

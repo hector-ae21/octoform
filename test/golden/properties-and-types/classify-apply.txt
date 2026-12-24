@@ -4,6 +4,8 @@ exit 0
 
   beta  service
 
+These would be recorded in the "kind" property of acme.
+
   service: recorded on 1 repositories
 
 All proposals recorded.

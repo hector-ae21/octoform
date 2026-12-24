@@ -45,7 +45,8 @@ export interface CliRun {
 
 export interface Fixture {
   dir: string;
-  run(args: string[]): Promise<CliRun>;
+  /** `input` is what stdin holds before it ends. */
+  run(args: string[], input?: string): Promise<CliRun>;
   state(): FakeState;
   /** Change what GitHub holds between two runs. */
   edit(change: (state: FakeState) => void): void;
@@ -60,7 +61,7 @@ export function fixture(config: string, owners: Record<string, FakeOwner>): Fixt
   const save = (next: FakeState): void => writeFileSync(statePath, JSON.stringify(next), 'utf8');
   save({ actor: 'admin', owners, failures: {}, nextId: 100, requests: [] });
 
-  const run = (args: string[]): Promise<CliRun> => {
+  const run = (args: string[], input?: string): Promise<CliRun> => {
     const before = state().requests.length;
     const env: NodeJS.ProcessEnv = {
       ...process.env,
@@ -82,7 +83,7 @@ export function fixture(config: string, owners: Record<string, FakeOwner>): Fixt
     let stderr = '';
     child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString()));
     child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()));
-    child.stdin.end();
+    child.stdin.end(input);
 
     return new Promise((resolve, reject) => {
       child.on('error', reject);

@@ -19,6 +19,14 @@ export interface RepoFacts {
 export interface ClassifyOptions {
   /** Write the proposals to the custom property. Organisations only. */
   apply?: boolean;
+  /** Record the proposals without asking first. */
+  yes?: boolean;
+}
+
+/** Confirmation control for {@link propertiesSync}. */
+export interface PropertiesSyncOptions {
+  /** Write without asking first. */
+  yes?: boolean;
 }
 
 /** One repository's proposed type, awaiting confirmation before it is recorded. */

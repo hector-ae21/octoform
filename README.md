@@ -27,7 +27,8 @@ in repositories that already exist. Octoform reconciles those existing
 repositories from an explicit YAML policy.
 
 - **Review before mutation.** `audit` and `plan` are read-only. `apply` presents
-  the plan and asks for confirmation before writing.
+  the plan and asks for confirmation before writing, and asks for more when the
+  plan removes something.
 - **Omission means unmanaged.** A setting that is absent from the policy is
   left untouched; `false` is an explicit desired value.
 - **Uncertainty blocks changes.** An unreadable or unsupported setting is
@@ -105,7 +106,17 @@ octoform apply --config octoform.yml
 ```
 
 The apply command plans again, displays the result, and requests confirmation.
-Use `--yes` only inside an independently protected automation boundary.
+The listing counts normal, sensitive and destructive changes and marks the last
+two. With destructive changes, type the owner login instead of `y`.
+
+Use `--yes` only inside an independently protected automation boundary. It does
+not authorize destructive changes: without `--allow-destructive`, nothing is
+applied for an owner that has one, and the exit status is `4`. A saved plan is
+refused whole: nothing in it is applied for any owner.
+`--allow-destructive` without `--yes` asks the usual `y/N`.
+
+`classify --apply` and `properties sync` also show what they would write and
+ask first. A question that gets no answer is declined.
 
 Continue with the complete
 [installation](https://hector-ae21.github.io/octoform-docs/0.5/getting-started/installation/),
@@ -150,8 +161,8 @@ examples, use the versioned
 | `octoform audit` | Read-only inventory and configurable findings |
 | `octoform plan` | Read-only desired-state comparison with blocked-operation reasons |
 | `octoform apply` | Confirmed mutation based on a freshly produced plan |
-| `octoform classify` | Read-only type proposals, or explicit organization-property writes with `--apply` |
-| `octoform properties sync` | Organization custom-property schema and declared value synchronization |
+| `octoform classify` | Read-only type proposals, or confirmed organization-property writes with `--apply` |
+| `octoform properties sync` | Confirmed synchronization of the organization custom-property schema and declared values |
 | `octoform config validate` | Offline load and resolution report. Never contacts GitHub |
 | `octoform config migrate` | Offline conversion from a single-owner file to the multi-owner shape |
 | `octoform inspect config` | Offline. The fully resolved configuration for the selected owners |
@@ -168,7 +179,8 @@ owner. Planning and apply can also be narrowed with `--type <type>`, bounded
 with `--concurrency <n>`, and told to stop at the first failing owner with
 `--fail-fast` instead of continuing through the rest. The `members` commands
 take the one person they are about as `--user <login>`, and `members invite`
-takes the organization role to offer as `--role <role>`.
+takes the organization role to offer as `--role <role>`. An option that a
+command does not use is a usage error.
 
 The three `members` commands refuse two things whatever else is true: removing
 or converting the only remaining owner, which would leave an organization
@@ -179,7 +191,7 @@ authenticated as, which could not put itself back.
 `octoform apply --plan plan.json` performs exactly that plan or refuses,
 naming which check failed. `--format json` wraps output in a versioned
 envelope. Exit status is a frozen set of classes: `0` success, `1` drift found
-or apply declined, `2` usage or configuration error, `3` authentication or
+or a confirmation declined, `2` usage or configuration error, `3` authentication or
 permission failure, `4` an operation was blocked, `5` an operation or the run
 itself failed. The
 [command reference](https://hector-ae21.github.io/octoform-docs/0.5/commands/)

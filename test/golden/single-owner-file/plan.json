@@ -66,5 +66,5 @@
       "scanned": 2
     }
   },
-  "stderr": ""
+  "stderr": "Note: this configuration uses the single \"owner\" form. It keeps working in 0.x; 'octoform config migrate' converts it.\n"
 }

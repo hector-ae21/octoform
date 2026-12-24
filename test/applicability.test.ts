@@ -20,7 +20,7 @@ test('an organisation-only declaration is reported for a personal account', () =
   assert.equal(findings.length, 1);
   assert.equal(findings[0]?.owner, 'account');
   assert.equal(findings[0]?.path, 'classify.property');
-  assert.match(findings[0]?.reason ?? '', /organisation-only/);
+  assert.match(findings[0]?.reason ?? '', /organization-only/);
 });
 
 test('the same declaration is fine for an organisation', () => {
