@@ -654,9 +654,10 @@ type Draft = (
  * whose other half is a field on every repository.
  *
  * Unreadable definitions block every one of them rather than only the ones
- * that look different, and for a reason particular to this endpoint: it
- * replaces. Writing a definition without the one that stands is not an
- * uninformed change to one field, it is an uninformed change to all of them.
+ * that look different, and for a reason particular to this endpoint: what it
+ * does with an omitted field is undocumented. Writing a definition without the
+ * one that stands is not an uninformed change to one field, it is an
+ * uninformed change to all of them.
  */
 function planDefinitions(
   ownerKind: OwnerKind,

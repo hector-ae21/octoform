@@ -357,7 +357,7 @@
         "value_type"
       ],
       "additionalProperties": false,
-      "description": "A custom property as the organisation defines it, rather than as a repository answers it.\n\nEvery field is optional except the type, and an unstated field keeps whatever the organisation has: GitHub replaces the whole definition on write, so octoform reads the current one and sends the declared fields on top of it. Without that, correcting a description would reset who may edit the values, and the file would never mention either."
+      "description": "A custom property as the organisation defines it, rather than as a repository answers it.\n\nEvery field is optional except the type, and an unstated field keeps whatever the organisation has: GitHub does not document what a write does with an omitted field, so octoform reads the current definition and sends the declared fields on top of it."
     },
     "PropertyValueType": {
       "type": "string",
@@ -569,10 +569,11 @@
           "items": {
             "type": "string"
           },
-          "description": "Refs matching any of these are exempt, whatever the target matched."
+          "description": "Refs matching any of these are exempt, whatever the target matched. When undeclared, an update keeps the stored exclusions if the target is the same; an empty list clears them."
         },
         "enforcement": {
-          "$ref": "#/definitions/RulesetEnforcement"
+          "$ref": "#/definitions/RulesetEnforcement",
+          "description": "When undeclared, an update keeps the stored value and a new ruleset is `active`."
         },
         "bypass": {
           "type": "array",
@@ -1795,10 +1796,11 @@
           "items": {
             "type": "string"
           },
-          "description": "Refs matching any of these are exempt, whatever the target matched."
+          "description": "Refs matching any of these are exempt, whatever the target matched. When undeclared, an update keeps the stored exclusions if the target is the same; an empty list clears them."
         },
         "enforcement": {
-          "$ref": "#/definitions/RulesetEnforcement"
+          "$ref": "#/definitions/RulesetEnforcement",
+          "description": "When undeclared, an update keeps the stored value and a new ruleset is `active`."
         },
         "bypass": {
           "type": "array",

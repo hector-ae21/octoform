@@ -184,7 +184,7 @@ export async function plan(
  *
  * The property definitions cost a request of their own, so a file that
  * declares no property never pays for it. A file that does gets them read
- * before anything is planned, because writing a definition replaces it and
+ * before anything is planned, because a write sends the whole definition and
  * there is nothing to carry forward from a listing that was never fetched.
  */
 async function readOrganization(

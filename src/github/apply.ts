@@ -16,7 +16,7 @@ import { rulesetBody } from '../core/rulesets.js';
 import type {
   AppliedChange,
   BranchProtectionPolicy,
-  BranchProtectionSettings,
+  ExistingBranchProtection,
   Change,
   EnvironmentPolicy,
   EnvironmentProtection,
@@ -453,7 +453,10 @@ export async function applyRepoChanges(
       await attempt(change, async () => {
         if (!payload) throw new Error('no environment to create');
         const reviewers = await resolveReviewers(octokit, payload.environment.reviewers ?? []);
-        /** The endpoint replaces the environment, so what nothing declares is sent back. */
+        /**
+         * GitHub does not document what this endpoint does with an omitted
+         * setting, so what nothing declares is sent back.
+         */
         await octokit.request('PUT /repos/{owner}/{repo}/environments/{environment_name}', {
           owner,
           repo: address,
@@ -468,7 +471,7 @@ export async function applyRepoChanges(
   for (const change of changes.filter((c) => c.key.startsWith('branch_protection.'))) {
     if (stopped(change)) continue;
     const payload = change.payload as
-      | { protection: BranchProtectionPolicy; existing?: BranchProtectionSettings | null }
+      | { protection: BranchProtectionPolicy; existing?: ExistingBranchProtection | null }
       | undefined;
     record(
       await attempt(change, async () => {
@@ -684,8 +687,7 @@ function describeError(error: unknown): string {
  * happened if the request did not.
  *
  * Custom property definitions are the exception, and not by preference: each
- * one has its own endpoint. One request each also means one outcome each,
- * which is worth having for an operation that replaces a definition wholesale.
+ * one has its own endpoint. One request each also means one outcome each.
  *
  * Teams are the first thing at this level that can depend on another thing at
  * this level, so they go through the dependency graph rather than a written

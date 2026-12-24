@@ -4,15 +4,13 @@
  *
  * The two are one subject because GitHub keeps them on one feature, but they
  * behave nothing alike. A value is a field on a repository. A definition is
- * replaced wholesale on every write — GitHub's own words are that missing
- * optional values "will fall back to default values, previous values will be
- * overwritten" — so sending only the field a policy mentions is how a
- * corrected description silently resets who may edit the values.
+ * written whole, and GitHub does not document what becomes of a field the
+ * write leaves out.
  *
- * Everything here exists to make that not happen: the current definition is
- * read, the declared fields are laid over it, and the union is what goes back.
- * A definition that could not be read is a definition that cannot be written,
- * because there would be nothing to carry forward.
+ * Since omission is undocumented, octoform sends everything back: the current
+ * definition is read, the declared fields are laid over it, and the union is
+ * what goes back. A definition that could not be read is a definition that
+ * cannot be written, because there would be nothing to carry forward.
  */
 
 import type {
@@ -55,6 +53,7 @@ export function readDefinition(raw: {
   allowed_values?: string[] | null;
   values_editable_by?: string | null;
   require_explicit_values?: boolean;
+  regex?: string | null;
   source_type?: string;
 }): ExistingProperty | undefined {
   if (!raw.property_name || !raw.value_type) return undefined;
@@ -67,6 +66,7 @@ export function readDefinition(raw: {
     allowed_values: raw.allowed_values ?? null,
     values_editable_by: (raw.values_editable_by ?? null) as ExistingProperty['values_editable_by'],
     require_explicit_values: raw.require_explicit_values === true,
+    ...(raw.regex ? { regex: raw.regex } : {}),
     source_type: raw.source_type === 'enterprise' ? 'enterprise' : 'organization',
   };
 }
@@ -75,8 +75,8 @@ export function readDefinition(raw: {
  * The body that creates or replaces a definition.
  *
  * A field the policy does not state takes the value the organisation already
- * has, which is the whole point: the endpoint replaces, so anything left out
- * of the body is not left alone, it is reset.
+ * has, since GitHub does not document what an omitted one becomes. The stored
+ * pattern goes with it while the property is still a `string`.
  *
  * @param declared - The definition as the configuration states it.
  * @param current - The definition as it stands, absent when creating.
@@ -87,11 +87,7 @@ export function definitionBody(
 ): Record<string, unknown> {
   const body: Record<string, unknown> = { value_type: declared.value_type };
 
-  /**
-   * An empty value is left out rather than sent. On an endpoint that replaces,
-   * leaving a field out is how it is cleared, so "unset it" and "do not send
-   * it" are the same request and there is no second spelling to get wrong.
-   */
+  /** An empty value is left out rather than sent. */
   const carry = <T>(field: string, stated: T | undefined, held: T | undefined): void => {
     const value = stated !== undefined ? stated : held;
     if (value === undefined || value === null || value === '') return;
@@ -113,6 +109,7 @@ export function definitionBody(
     declared.require_explicit_values ?? current?.require_explicit_values,
     undefined,
   );
+  carry('regex', undefined, declared.value_type === 'string' ? current?.regex : undefined);
 
   return body;
 }
@@ -120,10 +117,9 @@ export function definitionBody(
 /**
  * Whether writing the declared definition would change anything.
  *
- * The comparison is between what stands and what the write would produce, not
- * between what stands and what the file mentions. Those differ precisely
- * because the write replaces: a field nobody declared can still be about to
- * change, and a run that compared only the declared fields would not say so.
+ * The comparison is between what stands and what the write would send, not
+ * between what stands and what the file mentions: a field nobody declared can
+ * still be about to change, as the pattern does when the type changes.
  */
 export function sameDefinition(current: ExistingProperty, declared: PropertyDefinition): boolean {
   return canonical(definitionBody(declared, current)) === canonical(asBody(current));
@@ -308,7 +304,7 @@ export function asBody(current: ExistingProperty): Record<string, unknown> {
         : { values_editable_by: current.values_editable_by }),
       require_explicit_values: current.require_explicit_values,
     },
-    undefined,
+    current,
   );
 }
 

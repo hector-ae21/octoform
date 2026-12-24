@@ -20,6 +20,13 @@ a zero major means. Security fixes are always a patch bump. See
   `repos`, named policies and imports, as the reference documents. A repository
   that added one grant used to lose every grant it inherited, so inherited
   grants and values can appear in the next plan.
+- Updating a ruleset keeps its stored `enforcement` and ref exclusions when the
+  policy declares neither. It could turn on a disabled ruleset.
+- Updating a ruleset keeps the rule parameters octoform does not model, such as
+  `ignored_file_paths` or `required_reviewers`. They used to be dropped.
+- A required status check keeps the application it is bound to, on rulesets and
+  on classic branch protection. Losing it let any application satisfy the check.
+- Writing a text custom property keeps its `regex`.
 - An empty block says nothing instead of cancelling what it inherits. A `null`
   still cancels a single setting, a list that is replaced whole, or one entry of
   a map.

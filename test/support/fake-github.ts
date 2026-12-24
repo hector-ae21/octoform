@@ -311,12 +311,21 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `POST ${repo}/rulesets`,
       ([o = '', r = ''], body) => withRepo(o, r, (held) => stored(held.rulesets, body)),
     ],
+    [
+      `PUT ${repo}/rulesets/(\\d+)`,
+      ([o = '', r = '', id = ''], body) =>
+        withRepo(o, r, (held) => stored(held.rulesets, body, id)),
+    ],
     [`GET ${org}/rulesets`, ([o = '']) => withOrg(o, (held) => ok(held.rulesets))],
     [
       `GET ${org}/rulesets/(\\d+)`,
       ([o = '', id = '']) => withOrg(o, (held) => byId(held.rulesets, id)),
     ],
     [`POST ${org}/rulesets`, ([o = ''], body) => withOrg(o, (held) => stored(held.rulesets, body))],
+    [
+      `PUT ${org}/rulesets/(\\d+)`,
+      ([o = '', id = ''], body) => withOrg(o, (held) => stored(held.rulesets, body, id)),
+    ],
     [
       `GET ${org}/properties/schema`,
       ([o = '']) =>
