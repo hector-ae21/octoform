@@ -22,7 +22,8 @@ import { renderAudit } from '../report/audit.js';
 import { external, printable } from '../report/format.js';
 import { reportInspectedCapabilities, reportInspectedMembers } from '../report/inspect.js';
 import { isUserlessTokenRefusal } from '../transports/errors.js';
-import { rateLimitWarning, requireScopes } from '../transports/rest.js';
+import { requireScopes } from '../transports/rest.js';
+import { classicScopesOf } from './arguments.js';
 import { forEachOwner } from './owners.js';
 import {
   checkRepository,
@@ -92,11 +93,7 @@ export async function runOnline(
     each: async (command) => await forEachOwner(run, octokit, selection, args, command),
     enter: async (scopes, access) => {
       try {
-        const note = rateLimitWarning(await requireScopes(octokit, scopes));
-        if (note) {
-          complain(`Note: ${note}.`);
-          run.warn({ code: 'github.rate-limit', message: `${note}.` });
-        }
+        run.noteRateLimit(await requireScopes(octokit, scopes));
       } catch (error) {
         if (access === 'write' || !isUserlessTokenRefusal(error)) throw error;
         await noteOnlyPublicVisible(run, octokit, selection);
@@ -280,7 +277,7 @@ async function savePlan(
 }
 
 async function runApply({ run, args, octokit, selection, each, enter }: Session): Promise<number> {
-  await enter(['repo'], 'write');
+  await enter(classicScopesOf('apply'), 'write');
   await checkRepository(run, octokit, selection);
   return await each(async (scope) => {
     const applied = await applyOwner(
@@ -373,12 +370,25 @@ async function runInspectMembers({ run, octokit, each, enter }: Session): Promis
 }
 
 async function runInspectCapabilities({ run, octokit, selection, each }: Session): Promise<number> {
+  await noteBudget(run, octokit);
   await checkRepository(run, octokit, selection, { noteArchived: true });
   return await each(async (scope) => {
     const report = await inspectCapabilities(octokit, scope, selection.repoName);
     if (!run.machine) reportInspectedCapabilities(scope.owner, report);
     return { status: EXIT_SUCCESS, result: report };
   });
+}
+
+/**
+ * The rate-limit warning without the scope check, for the command that reports
+ * what a token can do. A token GitHub names no account for passes unwarned.
+ */
+async function noteBudget(run: Run, octokit: Octokit): Promise<void> {
+  try {
+    run.noteRateLimit(await requireScopes(octokit, []));
+  } catch (error) {
+    if (!isUserlessTokenRefusal(error)) throw error;
+  }
 }
 
 /**

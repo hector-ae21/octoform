@@ -60,3 +60,10 @@ export interface RateLimitStatus {
   /** Unix timestamp (seconds) of the next reset. */
   reset?: number;
 }
+
+/** What checking the token found. */
+export interface TokenCheck {
+  rateLimit: RateLimitStatus;
+  /** The login the token acts as, when the check named one. */
+  login?: string;
+}

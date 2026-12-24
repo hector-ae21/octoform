@@ -108,6 +108,11 @@ function positive(option: string, value: string, expected: string): number {
   return parsed;
 }
 
+/** The classic token scopes the CLI contract declares a command needs. */
+export function classicScopesOf(command: string): string[] {
+  return [...(findCommand(command, undefined)?.classicScopes ?? [])];
+}
+
 /** The declared command the words name, if they name one. */
 export function findCommand(
   command: string | undefined,

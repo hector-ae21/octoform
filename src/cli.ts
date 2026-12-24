@@ -4,7 +4,13 @@ import { asShown, asWritten, external } from './report/format.js';
 import { readFileSync } from 'node:fs';
 import { EXIT_FAILED, EXIT_SUCCESS, EXIT_USAGE_ERROR } from './cli-exit-codes.js';
 import { renderUsage } from './cli-contract.js';
-import { asksForJson, ignoredFlags, parseArgs, typedCommand } from './cli/arguments.js';
+import {
+  asksForJson,
+  classicScopesOf,
+  ignoredFlags,
+  parseArgs,
+  typedCommand,
+} from './cli/arguments.js';
 import { inspectConfiguration, migrate, validate } from './cli/offline.js';
 import { runOnline } from './cli/online.js';
 import { Run } from './cli/run.js';
@@ -106,6 +112,8 @@ async function dispatch(argv: string[], run: Run, version: () => string): Promis
       octoformVersion: version(),
       io: run.io,
       connect: () => run.client(),
+      scopes: classicScopesOf('apply'),
+      entered: (budget) => run.noteRateLimit(budget),
       loaded: (singleOwnerForm) => run.configurationLoaded(singleOwnerForm),
     });
     run.owners = done.owners;

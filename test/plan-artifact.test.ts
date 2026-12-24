@@ -33,6 +33,7 @@ import {
 import { ConfigError, loadConfigWithSources } from '../src/config/resolve.js';
 import { UNREADABLE } from '../src/config/sentinels.js';
 import { planRepo } from '../src/core/plan.js';
+import { fixture } from './support/cli-harness.js';
 import { capability } from '../src/github/capabilities.js';
 import type {
   Change,
@@ -346,4 +347,38 @@ test('a symbolic link is refused, and neither it nor its target changes', (t) =>
   assert.equal(readFileSync(elsewhere, 'utf8'), 'untouched');
   assert.equal(lstatSync(out).isSymbolicLink(), true);
   assert.deepEqual(readdirSync(folder).sort(), ['elsewhere', 'plan.json']);
+});
+
+test('plan --out --expires-in 5 saves a plan that expires five minutes after the observation and is refused after that', async () => {
+  const target = fixture(
+    'version: 1\nowners:\n  acme:\n    defaults: { features: { wiki: false } }\n',
+    {
+      acme: {
+        id: 11,
+        kind: 'org',
+        settings: {},
+        repos: { alpha: { settings: { has_wiki: true }, properties: {}, rulesets: [] } },
+        properties: {},
+        rulesets: [],
+        teams: {},
+        roles: [],
+      },
+    },
+  );
+
+  const planned = await target.run(['plan', '--out', 'plan.json', '--expires-in', '5']);
+  assert.equal(planned.status, 1, planned.stdout + planned.stderr);
+  const { observedAt, expiresAt } = JSON.parse(
+    readFileSync(join(target.dir, 'plan.json'), 'utf8'),
+  ) as PlanArtifact;
+  assert.equal(Date.parse(expiresAt) - Date.parse(observedAt), 5 * 60_000);
+
+  target.edit((state) => {
+    state.minutesLater = 6;
+  });
+  const late = await target.run(['apply', '--plan', 'plan.json', '--yes', '--format', 'json']);
+
+  assert.equal(late.status, 2, late.stdout + late.stderr);
+  assert.equal((JSON.parse(late.stdout) as { error: { code: string } }).error.code, 'plan.expired');
+  assert.deepEqual(late.writes, []);
 });

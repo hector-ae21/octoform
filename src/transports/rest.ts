@@ -4,7 +4,13 @@ import { Octokit } from '@octokit/rest';
 import { isUserlessTokenRefusal } from './errors.js';
 import { authenticatedLogin } from './identity.js';
 import { applyResilience } from './resilience.js';
-import type { ClientOptions, ErrorCode, RateLimitStatus, TokenProvider } from '../types/index.js';
+import type {
+  ClientOptions,
+  ErrorCode,
+  RateLimitStatus,
+  TokenCheck,
+  TokenProvider,
+} from '../types/index.js';
 
 /**
  * The GitHub REST API version octoform sends with every REST request, the one
@@ -76,15 +82,23 @@ export function createClient(token?: string | TokenProvider, options: ClientOpti
  * @throws When the token has no user and no bot account can be named for it.
  */
 export async function requireScopes(octokit: Octokit, needed: string[]): Promise<RateLimitStatus> {
+  return (await checkToken(octokit, needed)).rateLimit;
+}
+
+/**
+ * {@link requireScopes}, also returning the login the same request named, so
+ * that a caller which needs both does not ask twice.
+ */
+export async function checkToken(octokit: Octokit, needed: string[]): Promise<TokenCheck> {
   let res;
   try {
     res = await octokit.request('GET /user');
   } catch (error) {
-    if (!isUserlessTokenRefusal(error) || (await authenticatedLogin(octokit)) === undefined) {
-      throw error;
-    }
+    if (!isUserlessTokenRefusal(error)) throw error;
+    const login = await authenticatedLogin(octokit);
+    if (login === undefined) throw error;
     const { response } = error as { response?: { headers?: Record<string, unknown> } };
-    return rateLimitFromHeaders(response?.headers ?? {});
+    return { login, rateLimit: rateLimitFromHeaders(response?.headers ?? {}) };
   }
   const header = res.headers['x-oauth-scopes'];
 
@@ -103,7 +117,11 @@ export async function requireScopes(octokit: Octokit, needed: string[]): Promise
     }
   }
 
-  return rateLimitFromHeaders(res.headers);
+  const login = (res.data as { login?: string } | undefined)?.login;
+  return {
+    ...(login === undefined ? {} : { login }),
+    rateLimit: rateLimitFromHeaders(res.headers),
+  };
 }
 
 function rateLimitFromHeaders(headers: Record<string, unknown>): RateLimitStatus {
