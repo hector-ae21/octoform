@@ -1,7 +1,7 @@
 import { isManaged } from '../config/resolve.js';
 import { UNREADABLE } from '../config/sentinels.js';
 import { REVOKED, canonicalLevel, isBuiltIn, sameLevel } from './access.js';
-import { describeProtection, sameProtection } from './branch-protection.js';
+import { describeProtection, mergedProtection, sameProtection } from './branch-protection.js';
 import {
   describeLabel,
   describeMilestone,
@@ -18,6 +18,7 @@ import {
   coversBranch,
   describeExistingRuleset,
   describeRuleset,
+  describeUpdatedRuleset,
   sameRuleset,
   targetOf,
 } from './rulesets.js';
@@ -543,7 +544,7 @@ function planBranchProtection(repo: RepoDetail, policy: PolicySet, changes: Chan
       repo: repo.name,
       key,
       from: current === null ? null : describeProtection(current),
-      to: describeProtection(declared),
+      to: describeProtection(current === null ? declared : mergedProtection(declared, current)),
       payload: { protection: declared, existing: current },
     });
   }
@@ -701,7 +702,7 @@ function planRulesets(
       repo: repo.name,
       key,
       from: describeExistingRuleset(current, context),
-      to: describeRuleset(declared, context),
+      to: describeUpdatedRuleset(declared, current, context),
       payload: {
         ruleset: declared,
         id: current.id,
