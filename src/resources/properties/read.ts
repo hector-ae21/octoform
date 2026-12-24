@@ -1,6 +1,7 @@
 /** The custom property values set on a repository. */
 
 import type { Octokit } from '@octokit/rest';
+import { errorStatus } from '../../transports/errors.js';
 
 /** Custom property values set on one repository, by property name. */
 export async function readRepositoryProperties(
@@ -27,4 +28,39 @@ export async function readRepositoryProperties(
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Read one custom property for every repository in the organisation.
+ *
+ * Custom properties are an organisation-only feature: callers should not
+ * invoke this for a personal account at all, since there is nothing to read
+ * there, not even an empty result. `undefined` means the values could not be
+ * read, because the token or the organisation's plan does not allow it, which
+ * is not the same as no repository having one.
+ */
+export async function readPropertyValues(
+  octokit: Octokit,
+  org: string,
+  property: string,
+): Promise<Map<string, string> | undefined> {
+  const values = new Map<string, string>();
+  try {
+    const pages = await octokit.paginate('GET /orgs/{org}/properties/values', {
+      org,
+      per_page: 100,
+    });
+    for (const entry of pages as Array<{
+      repository_name: string;
+      properties: Array<{ property_name: string; value: string | null }>;
+    }>) {
+      const match = entry.properties?.find((p) => p.property_name === property);
+      if (match?.value) values.set(entry.repository_name, match.value);
+    }
+  } catch (error) {
+    const status = errorStatus(error);
+    if (status === 403 || status === 404) return undefined;
+    throw error;
+  }
+  return values;
 }

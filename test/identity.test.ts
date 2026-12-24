@@ -10,8 +10,8 @@ import {
   sameBypass,
   storedWorkflow,
   workflowProblems,
-} from '../src/core/identity.js';
-import { readRuleset, rulesetBody, sameRuleset } from '../src/core/rulesets.js';
+} from '../src/resources/rules/identity.js';
+import { readRuleset, rulesetBody, sameRuleset } from '../src/resources/rules/rulesets.js';
 import type { Resolution, RulesetPolicy, StoredActor } from '../src/types/index.js';
 
 const resolution: Resolution = new Map<string, number | null | typeof UNREADABLE>([

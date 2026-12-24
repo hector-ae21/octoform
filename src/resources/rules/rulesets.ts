@@ -34,7 +34,7 @@ import type {
   StoredActor,
   StoredCheck,
   WorkflowRequirement,
-} from '../types/index.js';
+} from '../../types/index.js';
 
 /** A GitHub rule as it is stored: a type, and parameters for some of them. */
 interface RawRule {

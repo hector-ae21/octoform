@@ -12,8 +12,8 @@ import { UNREADABLE } from '../src/config/sentinels.js';
 import { notInTheOrganization, peopleNamedBy, removalProblems } from '../src/core/members.js';
 import { planOrganization } from '../src/core/organization.js';
 import { planRepo } from '../src/core/plan.js';
-import { holderProblems } from '../src/core/roles.js';
-import { membershipProblems } from '../src/core/teams.js';
+import { holderProblems } from '../src/resources/roles/model.js';
+import { membershipProblems } from '../src/resources/teams/model.js';
 import type {
   OrganizationState,
   PlanOptions,

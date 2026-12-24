@@ -1,26 +1,20 @@
 import type { Octokit } from '@octokit/rest';
 import { isExcluded, repoType, resolvePolicy } from '../config/resolve.js';
-import { entryNamed, includesName, sameName } from '../core/names.js';
+import { includesName, sameName } from '../core/names.js';
 import {
   authenticatedLogin,
   detectOwnerKind,
   detectRulesetCapability,
-  getOrganizationDetail,
   getRepoDetail,
   listRepos,
-  readOrganizationRoles,
-  readOrganizationRulesets,
-  readPropertyDefinitions,
   readPropertyValues,
-  readTeamMembers,
-  readTeams,
-  resolveOwnerNames,
 } from '../github/client.js';
 import { capability } from '../github/capabilities.js';
 import { DEFAULT_CONCURRENCY, mapWithConcurrency } from '../core/concurrency.js';
 import { planRepo } from '../core/plan.js';
 import { planOrganization } from '../core/organization.js';
-import { namesToResolve } from '../core/identity.js';
+import { linkToOrganization, observeResources } from '../resources/engine.js';
+import { RESOURCES } from '../resources/index.js';
 import { formatChange, groupByRepo, printable } from '../report/format.js';
 import type {
   Change,
@@ -165,7 +159,9 @@ export async function plan(
       errors.push({ repo: result.repo, message: result.error });
       continue;
     }
-    for (const change of result.changes) (change.blocked ? blocked : changes).push(change);
+    for (const change of linkToOrganization(RESOURCES, organizationChanges, result.changes)) {
+      (change.blocked ? blocked : changes).push(change);
+    }
   }
 
   const result: PlanResult = {
@@ -179,61 +175,13 @@ export async function plan(
   return result;
 }
 
-/**
- * Gather the organisation, asking only about what the policy declares.
- *
- * The property definitions cost a request of their own, so a file that
- * declares no property never pays for it. A file that does gets them read
- * before anything is planned, because a write sends the whole definition and
- * there is nothing to carry forward from a listing that was never fetched.
- */
+/** Gather the organisation, asking only about what the policy declares. */
 async function readOrganization(
   octokit: Octokit,
   owner: string,
   policy: OrganizationPolicy,
 ): Promise<OrganizationState> {
-  const settings = await getOrganizationDetail(octokit, owner);
-  const properties = policy.properties ? await readPropertyDefinitions(octokit, owner) : undefined;
-  const rulesets = policy.rulesets?.length
-    ? await readOrganizationRulesets(octokit, owner)
-    : undefined;
-  const teams = policy.teams ? await readTeams(octokit, owner) : undefined;
-  /**
-   * Who is on a team is only read for the teams whose policy asks about it,
-   * and only for the ones that already exist. It costs several requests each,
-   * and a file that declares a team's name and nothing about its people has
-   * not asked a question that needs answering.
-   */
-  for (const [slug, declared] of Object.entries(policy.teams ?? {})) {
-    if (!declared || declared.membership === undefined) continue;
-    /** A team about to be renamed is still found under its old slug. */
-    const team = [slug, ...(declared.rename_from ?? [])]
-      .map((name) => entryNamed(teams, name)?.[1])
-      .find((found) => found !== undefined);
-    if (team === undefined) continue;
-    team.members = await readTeamMembers(octokit, owner, team.slug);
-  }
-  const roles = policy.roles
-    ? await readOrganizationRoles(octokit, owner, Object.keys(policy.roles))
-    : undefined;
-  /**
-   * The names a ruleset has to send as numbers are looked up once for the
-   * whole organisation, so a team named by three rulesets costs one request
-   * and a name nobody can find becomes a blocked line rather than an
-   * exception raised part way through applying.
-   */
-  const resolved = policy.rulesets?.length
-    ? await resolveOwnerNames(octokit, owner, namesToResolve({ rulesets: policy.rulesets }, ''))
-    : undefined;
-
-  return {
-    ...(settings === undefined ? {} : { settings }),
-    ...(properties === undefined ? {} : { properties }),
-    ...(rulesets === undefined ? {} : { rulesets }),
-    ...(teams === undefined ? {} : { teams }),
-    ...(roles === undefined ? {} : { roles }),
-    ...(resolved === undefined ? {} : { resolved }),
-  };
+  return (await observeResources(RESOURCES, 'organization', policy, { octokit, owner })) ?? {};
 }
 
 /**

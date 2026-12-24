@@ -10,12 +10,11 @@ import {
   planResources,
   separateShared,
 } from '../src/resources/engine.js';
-import { createRegistry, isAdapter, registered } from '../src/resources/registry.js';
+import { createRegistry, registered } from '../src/resources/registry.js';
 import type {
   Change,
   ChangeOutcome,
   RegisteredAdapter,
-  RegistryEntry,
   ResourceAdapter,
 } from '../src/types/index.js';
 import { OPTIONS, REPOSITORY, stubClient } from './support/resource-stubs.js';
@@ -38,16 +37,15 @@ function family(id: string, over: Partial<Adapter> = {}): RegisteredAdapter<'rep
   });
 }
 
-const registry = (...repository: Array<RegistryEntry<'repository'>>) =>
+const registry = (...repository: Array<RegisteredAdapter<'repository'>>) =>
   createRegistry({ repository, organization: [] });
 
-const names = (entries: ReadonlyArray<RegistryEntry<'repository'>>): string[] =>
-  entries.map((entry) => (isAdapter(entry) ? entry.id : entry.segment));
+const names = (entries: ReadonlyArray<RegisteredAdapter<'repository'>>): string[] =>
+  entries.map((entry) => entry.id);
 
 describe('the registry', () => {
-  test('refuses an id or a segment listed twice', () => {
+  test('refuses an id listed twice', () => {
     assert.throws(() => registry(family('a'), family('a', { keys: ['b.'] })), /"a" twice/u);
-    assert.throws(() => registry({ segment: 's' }, { segment: 's' }), /segment s" twice/u);
   });
 
   for (const [first, second] of [
@@ -78,15 +76,9 @@ describe('the registry', () => {
 
   test('keeps the listed order, moving a family only as far as after requires', () => {
     const build = () =>
-      registry(
-        family('a', { after: ['c'] }),
-        { segment: 's' },
-        family('b'),
-        family('c'),
-        family('d'),
-      );
+      registry(family('a', { after: ['c'] }), family('b'), family('c'), family('d'));
 
-    assert.deepEqual(names(build().scopes.repository), ['s', 'b', 'c', 'a', 'd']);
+    assert.deepEqual(names(build().scopes.repository), ['b', 'c', 'a', 'd']);
     assert.deepEqual(names(build().scopes.repository), names(build().scopes.repository));
   });
 });
@@ -103,11 +95,7 @@ const change = (key: string, prerequisites: string[] = []): Change => ({
   to: 'new',
 });
 
-const apply = (
-  entries: Array<RegistryEntry<'repository'>>,
-  changes: Change[],
-  segments: Parameters<typeof applyResources>[4] = {},
-) => {
+const apply = (entries: Array<RegisteredAdapter<'repository'>>, changes: Change[]) => {
   const client = stubClient();
   return applyResources(
     registry(...entries),
@@ -122,7 +110,6 @@ const apply = (
       }),
     },
     changes,
-    segments,
   );
 };
 
@@ -206,39 +193,34 @@ describe('the order of an apply', () => {
   test('holds a change back until a later family has run', async () => {
     sent.length = 0;
     await apply(
-      [recording('a'), { segment: 's' }, recording('b')],
+      [recording('a'), recording('b')],
       [change('a.first'), change('a.last', ['b.one']), change('b.one')],
-      {
-        s: async () => {
-          sent.push(['segment']);
-        },
-      },
     );
 
-    assert.deepEqual(sent, [['a.first'], ['segment'], ['b.one'], ['a.last']]);
+    assert.deepEqual(sent, [['a.first'], ['b.one'], ['a.last']]);
   });
 
-  test('gives later families the name a segment renamed the repository to', async () => {
+  test('gives later families the name an earlier one renamed the repository to', async () => {
     let seen = '';
     await apply(
       [
-        { segment: 's' },
         family('a', {
+          apply: async (context, changes) => {
+            context.renamed('renamed');
+            return changes.map((held) => ({ id: held.id, outcome: 'applied' }));
+          },
+        }),
+        family('b', {
           apply: async (context, changes) => {
             seen = context.repo;
             return changes.map((held) => ({ id: held.id, outcome: 'applied' }));
           },
         }),
       ],
-      [change('a.one')],
-      { s: async (run) => run.renamed('renamed') },
+      [change('a.one'), change('b.one')],
     );
 
     assert.equal(seen, 'renamed');
-  });
-
-  test('refuses to run past a segment nobody handles', async () => {
-    await assert.rejects(apply([{ segment: 's' }], []), /nothing handles the segment "s"/u);
   });
 });
 

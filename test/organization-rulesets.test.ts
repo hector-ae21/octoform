@@ -7,8 +7,8 @@ import {
   repositoryConditions,
   sameRepositories,
   unnamedWorkflows,
-} from '../src/core/organization-rulesets.js';
-import { readRuleset } from '../src/core/rulesets.js';
+} from '../src/resources/organization-rulesets/model.js';
+import { readRuleset } from '../src/resources/rules/rulesets.js';
 import type {
   ExistingRuleset,
   OrganizationRulesetPolicy,

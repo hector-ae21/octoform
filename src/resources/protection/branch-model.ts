@@ -14,15 +14,15 @@
  * replaces a list; here, it replaces the whole object.
  */
 
-import { bindChecks, requiredContexts, storedBindings } from './checks.js';
-import { nameKey } from './names.js';
+import { bindChecks, requiredContexts, storedBindings } from '../rules/checks.js';
+import { nameKey } from '../../core/names.js';
 import type {
   BranchProtectionPolicy,
   BranchProtectionSettings,
   BranchRestrictions,
   ExistingBranchProtection,
   StoredCheck,
-} from '../types/index.js';
+} from '../../types/index.js';
 
 /** Every key that describes protection rather than naming the branch. */
 export const PROTECTION_KEYS: readonly (keyof BranchProtectionSettings)[] = [

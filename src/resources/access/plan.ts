@@ -2,7 +2,7 @@
 
 import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
-import { REVOKED, canonicalLevel, isBuiltIn, sameLevel } from '../../core/access.js';
+import { REVOKED, canonicalLevel, isBuiltIn, sameLevel } from './levels.js';
 import { entryNamed, sameName } from '../../core/names.js';
 import type {
   AccessPolicy,

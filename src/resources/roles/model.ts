@@ -15,8 +15,8 @@
  * ids and these are not.
  */
 
-import type { ExistingRole, RoleHolders } from '../types/index.js';
-import { includesName } from './names.js';
+import type { ExistingRole, RoleHolders } from '../../types/index.js';
+import { includesName } from '../../core/names.js';
 
 /** A role as GitHub returns it, reduced to what octoform compares. */
 export function readRole(raw: {

@@ -513,6 +513,8 @@ export const CONFIG: ObjectShape = {
  * Every entry is resolved key by key against the one before it, so a narrower
  * layer that says nothing about a setting leaves the wider layer's answer
  * standing.
+ *
+ * @deprecated Read `reference/config-model.json`, shipped with the package.
  */
 export const PRECEDENCE: readonly string[] = [
   'imported files, in declaration order',
@@ -532,6 +534,8 @@ export const PRECEDENCE: readonly string[] = [
  * policy set, and repeating its rules at each of those addresses would suggest
  * they could differ. Plain scalars are omitted, because "the narrower value
  * wins" is the rule nobody needs told.
+ *
+ * @deprecated Read `reference/config-model.json`, shipped with the package.
  */
 export function collectionSemantics(): SemanticsEntry[] {
   const entries: SemanticsEntry[] = [];
@@ -560,7 +564,11 @@ export function collectionSemantics(): SemanticsEntry[] {
   );
 }
 
-/** The published description of the configuration contract. */
+/**
+ * The published description of the configuration contract.
+ *
+ * @deprecated Read `reference/config-model.json`, shipped with the package.
+ */
 export function configModel(): {
   schemaVersion: number;
   contractVersion: number;

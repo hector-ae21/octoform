@@ -5,9 +5,9 @@
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { readProtection, sameProtection } from '../src/core/branch-protection.js';
-import { readDefinition, sameDefinition } from '../src/core/properties.js';
-import { readRuleset, rulesetBody, sameRuleset } from '../src/core/rulesets.js';
+import { readProtection, sameProtection } from '../src/resources/protection/branch-model.js';
+import { readDefinition, sameDefinition } from '../src/resources/property-definitions/model.js';
+import { readRuleset, rulesetBody, sameRuleset } from '../src/resources/rules/rulesets.js';
 import type { BranchProtectionPolicy, RulesetPolicy } from '../src/types/index.js';
 import { fixture } from './support/cli-harness.js';
 import type { FakeOwner } from './support/fake-github.js';

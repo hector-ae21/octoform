@@ -2,7 +2,7 @@ import type { Octokit } from '@octokit/rest';
 import { isExcluded, repoType } from '../config/resolve.js';
 import { UNREADABLE } from '../config/sentinels.js';
 import { classifyRepo, pathsUsedBy } from '../core/classify.js';
-import { MAX_REPOSITORIES_PER_BATCH } from '../core/properties.js';
+import { MAX_REPOSITORIES_PER_BATCH } from '../resources/properties/batch.js';
 import {
   detectOwnerKind,
   listRepos,

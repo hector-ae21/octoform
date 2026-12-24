@@ -1,11 +1,7 @@
 /** Which changes close the difference for classic branch protection. */
 
 import { UNREADABLE } from '../../config/sentinels.js';
-import {
-  describeProtection,
-  mergedProtection,
-  sameProtection,
-} from '../../core/branch-protection.js';
+import { describeProtection, mergedProtection, sameProtection } from './branch-model.js';
 import type { BranchProtectionPolicy, ChangeProposal, RepoStructure } from '../../types/index.js';
 
 /**

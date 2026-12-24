@@ -1,13 +1,13 @@
 /**
- * The order one repository is written in, and the order its outcomes are
- * reported in, held to a plan that touches every family.
+ * The order a repository and an organization are written in, and the order their
+ * outcomes are reported in, held to plans that touch every family.
  */
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { Octokit } from '@octokit/rest';
 import { withPrerequisites } from '../src/core/dependencies.js';
-import { applyRepoChanges } from '../src/github/apply.js';
+import { applyOrganizationChanges, applyRepoChanges } from '../src/github/apply.js';
 import type { Change } from '../src/types/index.js';
 
 const change = (key: string, to: unknown, payload?: unknown): Change => ({
@@ -189,5 +189,173 @@ describe('the write order of a repository', () => {
 
     assert.equal(result.outcomes.at(-1), 'repo.archived blocked');
     assert.ok(!result.sent.some((line) => line.includes('archived=true')));
+  });
+});
+
+const organizationChange = (
+  key: string,
+  payload?: unknown,
+  extra: Partial<Change> = {},
+): Change => ({
+  id: `acme#organization.${key}`,
+  owner: 'acme',
+  key: `organization.${key}`,
+  operation: 'update',
+  risk: 'normal',
+  prerequisites: [],
+  from: null,
+  to: key,
+  ...(payload === undefined ? {} : { payload }),
+  ...extra,
+});
+
+const waits = (...keys: string[]): Partial<Change> => ({
+  prerequisites: keys.map((key) => `acme#organization.${key}`),
+});
+
+/** One change for every way an organization is written, in the order a plan lists them. */
+const ORGANIZATION: Change[] = [
+  organizationChange('profile.name'),
+  organizationChange('members.base_permission'),
+  organizationChange('properties.tier', { property: 'tier', body: { value_type: 'string' } }),
+  organizationChange('properties.old', { property: 'old', remove: true }),
+  organizationChange(
+    'teams.child',
+    { team: 'child', body: { name: 'child' } },
+    { operation: 'create', ...waits('teams.parent') },
+  ),
+  organizationChange(
+    'membership.child.dana',
+    { team: 'child', login: 'dana', role: 'member' },
+    waits('teams.child'),
+  ),
+  organizationChange('membership.core.eli', { team: 'core', login: 'eli', remove: true }),
+  organizationChange('teams.core', { team: 'core', body: { privacy: 'closed' } }),
+  organizationChange(
+    'teams.parent',
+    { team: 'parent', body: { name: 'parent' } },
+    { operation: 'create' },
+  ),
+  organizationChange(
+    'membership.parent.finn',
+    { team: 'parent', login: 'finn', role: 'member' },
+    waits('teams.parent'),
+  ),
+  organizationChange('teams.gone', { team: 'gone', remove: true }),
+  organizationChange('roles.auditor.users.dana', { role: 4, kind: 'users', name: 'dana' }),
+  organizationChange(
+    'roles.auditor.teams.parent',
+    { role: 4, kind: 'teams', name: 'parent' },
+    waits('teams.parent'),
+  ),
+  organizationChange('roles.auditor.teams.old', {
+    role: 4,
+    kind: 'teams',
+    name: 'old',
+    remove: true,
+  }),
+  organizationChange('rulesets.new', { ruleset: { name: 'new', target_branches: ['main'] } }),
+  organizationChange('rulesets.kept', {
+    ruleset: { name: 'kept', target_branches: ['main'] },
+    id: 9,
+  }),
+];
+
+async function runOrganization(failing?: string) {
+  const sent: string[] = [];
+  const answer = async (route: string, params: Record<string, unknown> = {}) => {
+    const named = ['custom_property_name', 'name', 'team_slug', 'username', 'ruleset_id']
+      .flatMap((field) => (params[field] === undefined ? [] : [String(params[field])]))
+      .join(' ');
+    const line = `${route} ${named}`.trim();
+    sent.push(line);
+    if (failing !== undefined && line.startsWith(failing)) throw new Error('refused');
+    return { data: {} };
+  };
+  const octokit = { request: answer } as unknown as Octokit;
+  const results = await applyOrganizationChanges(octokit, 'acme', ORGANIZATION);
+  return {
+    sent,
+    outcomes: results.map(
+      (result) => `${result.key.slice('organization.'.length)} ${result.outcome}`,
+    ),
+  };
+}
+
+const ORGANIZATION_SENT = [
+  'PATCH /orgs/{org} profile.name',
+  'PUT /orgs/{org}/properties/schema/{custom_property_name} tier',
+  'DELETE /orgs/{org}/properties/schema/{custom_property_name} old',
+  'DELETE /orgs/{org}/teams/{team_slug}/memberships/{username} core eli',
+  'PATCH /orgs/{org}/teams/{team_slug} core',
+  'POST /orgs/{org}/teams parent',
+  'POST /orgs/{org}/teams child',
+  'PUT /orgs/{org}/teams/{team_slug}/memberships/{username} child dana',
+  'PUT /orgs/{org}/teams/{team_slug}/memberships/{username} parent finn',
+  'DELETE /orgs/{org}/teams/{team_slug} gone',
+  'PUT /orgs/{org}/organization-roles/users/{username}/{role_id} dana',
+  'PUT /orgs/{org}/organization-roles/teams/{team_slug}/{role_id} parent',
+  'DELETE /orgs/{org}/organization-roles/teams/{team_slug}/{role_id} old',
+  'POST /orgs/{org}/rulesets new',
+  'PUT /orgs/{org}/rulesets/{ruleset_id} kept 9',
+];
+
+const ORGANIZATION_OUTCOMES = [
+  'profile.name',
+  'members.base_permission',
+  'properties.tier',
+  'properties.old',
+  'membership.core.eli',
+  'teams.core',
+  'teams.parent',
+  'teams.child',
+  'membership.child.dana',
+  'membership.parent.finn',
+  'teams.gone',
+  'roles.auditor.users.dana',
+  'roles.auditor.teams.parent',
+  'roles.auditor.teams.old',
+  'rulesets.new',
+  'rulesets.kept',
+];
+
+describe('the write order of an organization', () => {
+  test('is settings, definitions, teams and people, roles, then rulesets', async () => {
+    const result = await runOrganization();
+
+    assert.deepEqual(result.sent, ORGANIZATION_SENT);
+    assert.deepEqual(
+      result.outcomes.map((outcome) => outcome.split(' ')[0]),
+      ORGANIZATION_OUTCOMES,
+    );
+  });
+
+  test('keeps the place of what a failed team stops', async () => {
+    const result = await runOrganization('POST /orgs/{org}/teams parent');
+
+    assert.deepEqual(
+      result.outcomes.filter((outcome) => !outcome.endsWith('applied')),
+      [
+        'teams.parent failed',
+        'teams.child blocked',
+        'membership.child.dana blocked',
+        'membership.parent.finn blocked',
+        'roles.auditor.teams.parent blocked',
+      ],
+    );
+    assert.deepEqual(
+      result.outcomes.map((outcome) => outcome.split(' ')[0]),
+      ORGANIZATION_OUTCOMES,
+    );
+  });
+
+  test('fails every setting together and carries on', async () => {
+    const result = await runOrganization('PATCH /orgs/{org}');
+
+    assert.deepEqual(result.outcomes.slice(0, 3), [
+      'profile.name failed',
+      'members.base_permission failed',
+      'properties.tier applied',
+    ]);
   });
 });

@@ -44,7 +44,10 @@ The rules that hold for every adapter:
 
 1. `plan` receives everything it needs. It never talks to GitHub.
 2. What could not be read is `UNREADABLE`, never an absent value, and a change
-   that depends on it is blocked with the reason.
+   that depends on it is blocked with the reason. The exception is a read that
+   only tells what a change would break, as the workflow files do for a default
+   branch rename or for code scanning default setup: the change is planned with
+   a warning.
 3. A write sends back what GitHub would otherwise reset, including what octoform
    does not model.
 4. Every change handed to `apply` comes back with exactly one outcome.
@@ -59,6 +62,13 @@ is built.
 
 There is one order, and it is the write order: a plan lists the changes in the
 order they will be applied.
+
+An owner is applied in one place: the organization, then what several
+repositories can share a request for, then each repository. A family of
+repositories can require a change of the organization: a rule whose `requires`
+starts with `organization.`. Where both sides of such a rule end with `.`, a
+change waits for the organization change of the same name, and is blocked when
+that one is not applied.
 
 A family may have an owner-wide step, for changes of several repositories that
 can share a request. It runs before any repository and takes only changes that

@@ -1,7 +1,7 @@
 /** Who may work on a repository. */
 
 import { UNREADABLE } from '../../config/sentinels.js';
-import { REVOKED } from '../../core/access.js';
+import { REVOKED } from './levels.js';
 import { attempt } from '../outcomes.js';
 import { sendCollaborator, sendTeam } from './apply.js';
 import { planCollaborators, planTeamAccess } from './plan.js';

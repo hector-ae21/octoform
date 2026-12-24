@@ -9,9 +9,9 @@ import {
   PROTECTION_KEYS,
   describeProtection,
   readProtection,
-} from '../src/core/branch-protection.js';
+} from '../src/resources/protection/branch-model.js';
 import { planRepo } from '../src/core/plan.js';
-import { RULE_KEYS, describeRuleset, readRuleset } from '../src/core/rulesets.js';
+import { RULE_KEYS, describeRuleset, readRuleset } from '../src/resources/rules/rulesets.js';
 import { capability } from '../src/github/capabilities.js';
 import type {
   BranchProtectionSettings,

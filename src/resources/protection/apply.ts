@@ -1,9 +1,9 @@
 /** Sending classic protection and repository rulesets. */
 
-import { protectionBody } from '../../core/branch-protection.js';
-import { restoreContext } from '../../core/identity.js';
-import { rulesetBody } from '../../core/rulesets.js';
-import type { RuleContext } from '../../core/rulesets.js';
+import { protectionBody } from './branch-model.js';
+import { restoreContext } from '../rules/identity.js';
+import { rulesetBody } from '../rules/rulesets.js';
+import type { RuleContext } from '../rules/rulesets.js';
 import type {
   BranchProtectionPolicy,
   ExistingBranchProtection,

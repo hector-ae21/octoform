@@ -16,14 +16,21 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canonicalLevel, grantLevel, readLevel } from '../src/core/access.js';
-import { protectionBody, readProtection } from '../src/core/branch-protection.js';
+import { canonicalLevel, grantLevel, readLevel } from '../src/resources/access/levels.js';
+import { protectionBody, readProtection } from '../src/resources/protection/branch-model.js';
 import { labelBody, readLabel, sameLabel } from '../src/resources/labels/model.js';
 import { milestoneBody, readMilestone, sameMilestone } from '../src/resources/milestones/model.js';
-import { readRuleset, rulesetBody, sameRuleset } from '../src/core/rulesets.js';
-import { definitionBody, readDefinition, sameDefinition } from '../src/core/properties.js';
-import { readTeam, sameTeam, teamBody } from '../src/core/teams.js';
-import { repositoryConditions, sameRepositories } from '../src/core/organization-rulesets.js';
+import { readRuleset, rulesetBody, sameRuleset } from '../src/resources/rules/rulesets.js';
+import {
+  definitionBody,
+  readDefinition,
+  sameDefinition,
+} from '../src/resources/property-definitions/model.js';
+import { readTeam, sameTeam, teamBody } from '../src/resources/teams/model.js';
+import {
+  repositoryConditions,
+  sameRepositories,
+} from '../src/resources/organization-rulesets/model.js';
 import type {
   BranchProtectionPolicy,
   PropertyDefinition,

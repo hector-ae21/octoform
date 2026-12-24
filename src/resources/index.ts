@@ -7,6 +7,11 @@ import { environments } from './environments/adapter.js';
 import { files } from './files/adapter.js';
 import { labels } from './labels/adapter.js';
 import { milestones } from './milestones/adapter.js';
+import { organizationRulesets } from './organization-rulesets/adapter.js';
+import { organizationSettings } from './organization-settings/adapter.js';
+import { propertyDefinitions } from './property-definitions/adapter.js';
+import { roles } from './roles/adapter.js';
+import { teams } from './teams/adapter.js';
 import { properties } from './properties/adapter.js';
 import { protection } from './protection/adapter.js';
 import { createRegistry, registered } from './registry.js';
@@ -25,5 +30,11 @@ export const RESOURCES = createRegistry({
     registered(protection),
     registered(files),
   ],
-  organization: [],
+  organization: [
+    registered(organizationSettings),
+    registered(propertyDefinitions),
+    registered(teams),
+    registered(roles),
+    registered(organizationRulesets),
+  ],
 });

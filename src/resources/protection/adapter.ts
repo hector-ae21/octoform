@@ -4,12 +4,13 @@
  */
 
 import { UNREADABLE } from '../../config/sentinels.js';
-import { namesToResolve } from '../../core/identity.js';
+import { namesToResolve } from '../rules/identity.js';
 import { attempt } from '../outcomes.js';
 import { sendBranchProtection, sendRuleset } from './apply.js';
 import { planBranchProtection } from './branch-plan.js';
 import { refuseOverlappingProtection } from './overlap.js';
-import { listRulesets, readBranchProtection, resolveIdentities } from './read.js';
+import { resolveIdentities } from '../rules/resolve.js';
+import { listRulesets, readBranchProtection } from './read.js';
 import { planRulesets } from './ruleset-plan.js';
 import type { BranchPayload, RulesetPayload } from './apply.js';
 import type {

@@ -17,6 +17,8 @@ import type { OwnerKind, OwnerScope } from '../types/index.js';
  * Everything absent from this list applies to every owner. Adding a resource
  * family that is organisation-only means adding it here, which is what keeps
  * the diagnostic and the documentation from being written separately.
+ *
+ * @deprecated Use {@link notApplicable}, which answers for one owner.
  */
 export const APPLICABILITY: readonly Applicability[] = [
   {

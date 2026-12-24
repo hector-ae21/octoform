@@ -11,10 +11,16 @@ import { UNREADABLE } from '../src/config/sentinels.js';
 import { toPlainChange } from '../src/config/plan-artifact.js';
 import { observeResources, planResources } from '../src/resources/engine.js';
 import { RESOURCES } from '../src/resources/index.js';
-import { claims, createRegistry, isAdapter } from '../src/resources/registry.js';
-import type { Change, PolicySet, RegisteredAdapter, RepoDetail } from '../src/types/index.js';
+import { claims, createRegistry } from '../src/resources/registry.js';
+import type {
+  Change,
+  OrganizationPolicy,
+  PolicySet,
+  RegisteredAdapter,
+  RepoDetail,
+} from '../src/types/index.js';
 import { fixture } from './support/cli-harness.js';
-import type { FakeRepository } from './support/fake-github.js';
+import type { FakeOwner, FakeRepository } from './support/fake-github.js';
 import { OPTIONS, REPOSITORY, frozen, stubClient } from './support/resource-stubs.js';
 
 interface Case {
@@ -161,14 +167,12 @@ const CASES: Record<string, Case> = {
   },
 };
 
-const adapters = RESOURCES.scopes.repository.filter(isAdapter);
+const adapters = RESOURCES.scopes.repository;
 
 test('every registered family is covered', () => {
   assert.deepEqual(
-    [...adapters, ...RESOURCES.scopes.organization.filter(isAdapter)]
-      .map((adapter) => adapter.id)
-      .sort(),
-    Object.keys(CASES).sort(),
+    [...adapters, ...RESOURCES.scopes.organization].map((adapter) => adapter.id).sort(),
+    [...Object.keys(CASES), ...Object.keys(ORGANIZATION_CASES)].sort(),
   );
 });
 
@@ -325,6 +329,192 @@ for (const adapter of adapters) {
         writeFileSync(join(github.dir, name), '{}\n', 'utf8');
       }
       const applied = await github.run(['apply', '--yes', '--allow-destructive']);
+      assert.equal(applied.status, 0, applied.stdout + applied.stderr);
+      assert.ok(applied.writes.length > 0);
+
+      const again = await github.run(['plan', '--format', 'json']);
+      const { data } = JSON.parse(again.stdout) as { data: { changes: unknown[] } };
+      assert.deepEqual(data.changes, []);
+      assert.equal(again.status, 0, again.stderr);
+    });
+  });
+}
+
+interface OrganizationCase {
+  policy: OrganizationPolicy;
+  owner: Partial<FakeOwner>;
+  listings: Record<string, unknown>;
+  /** How many requests the writes take, when it is not one for each change. */
+  requests?: number;
+  /** The family reads for any organization policy, whatever it is about. */
+  readsWhenSilent?: boolean;
+}
+
+const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
+  organization_settings: {
+    policy: { profile: { name: 'Acme' }, members: { base_permission: 'read' } },
+    owner: { settings: { name: 'Old', default_repository_permission: 'write' } },
+    listings: {
+      'GET /orgs/{org}': { name: 'Old', default_repository_permission: 'write' },
+    },
+    requests: 1,
+    readsWhenSilent: true,
+  },
+  property_definitions: {
+    policy: { properties: { tier: { value_type: 'string' } } },
+    owner: {},
+    listings: { 'GET /orgs/{org}/properties/schema': [] },
+  },
+  teams: {
+    policy: { teams: { core: { privacy: 'closed', membership: { members: ['dana'] } } } },
+    owner: {},
+    listings: { 'GET /orgs/{org}/teams': [] },
+  },
+  roles: {
+    policy: { roles: { auditor: { users: ['dana'] } } },
+    owner: { roles: [{ id: 4, name: 'auditor', users: [], teams: [] }] },
+    listings: {
+      'GET /orgs/{org}/organization-roles': { roles: [{ id: 4, name: 'auditor' }] },
+      'GET /orgs/{org}/organization-roles/{role_id}/users': [],
+      'GET /orgs/{org}/organization-roles/{role_id}/teams': [],
+    },
+  },
+  organization_rulesets: {
+    policy: {
+      rulesets: [
+        {
+          name: 'everywhere',
+          target_branches: ['main'],
+          repositories: { include: ['~ALL'] },
+          block_deletion: true,
+        },
+      ],
+    },
+    owner: {},
+    listings: { 'GET /orgs/{org}/rulesets': [] },
+  },
+};
+
+const aloneInOrganization = (adapter: RegisteredAdapter<'organization'>) =>
+  createRegistry({ repository: [], organization: [{ ...adapter, after: [] }] });
+
+async function observedOrganization(
+  adapter: RegisteredAdapter<'organization'>,
+  policy: OrganizationPolicy,
+  listings: Record<string, unknown>,
+): Promise<{ held: object; calls: number }> {
+  const client = stubClient(listings);
+  const parts = await observeResources(aloneInOrganization(adapter), 'organization', policy, {
+    octokit: client.octokit,
+    owner: 'acme',
+  });
+  return { held: parts ?? {}, calls: client.calls.length };
+}
+
+const plannedForOrganization = (
+  adapter: RegisteredAdapter<'organization'>,
+  policy: OrganizationPolicy,
+  held: object,
+): Change[] =>
+  planResources(aloneInOrganization(adapter), 'organization', {
+    owner: 'acme',
+    policy,
+    target: { owner: 'acme' },
+    held,
+    options: { ownerKind: 'org', actor: 'admin' },
+  });
+
+for (const adapter of RESOURCES.scopes.organization) {
+  const example = ORGANIZATION_CASES[adapter.id];
+  if (example === undefined) continue;
+
+  describe(`the family ${adapter.id}`, () => {
+    test('asks for nothing when the policy is silent', () => {
+      assert.equal(adapter.prepare({}) === undefined, !example.readsWhenSilent);
+      assert.deepEqual(plannedForOrganization(adapter, {}, {}), []);
+    });
+
+    test('plans from its input alone, without changing it', async () => {
+      const { held } = await observedOrganization(adapter, example.policy, example.listings);
+      const policy = frozen(structuredClone(example.policy));
+      const state = frozen(held);
+
+      const first = plannedForOrganization(adapter, policy, state);
+
+      assert.ok(first.length > 0, 'the example has to differ from what is there');
+      assert.deepEqual(plannedForOrganization(adapter, policy, state), first);
+    });
+
+    test('plans only its own keys, with payloads a saved plan can carry', async () => {
+      const { held } = await observedOrganization(adapter, example.policy, example.listings);
+
+      for (const change of plannedForOrganization(adapter, example.policy, held)) {
+        assert.ok(claims(adapter.keys, change.key), change.key);
+        assert.deepEqual(
+          JSON.parse(JSON.stringify(toPlainChange(change))).payload,
+          change.payload,
+          change.key,
+        );
+      }
+    });
+
+    for (const failing of [false, true]) {
+      test(`answers once for each change when writes ${failing ? 'fail' : 'succeed'}`, async () => {
+        const { held } = await observedOrganization(adapter, example.policy, example.listings);
+        const changes = plannedForOrganization(adapter, example.policy, held).map(
+          (change) => JSON.parse(JSON.stringify(toPlainChange(change))) as Change,
+        );
+        const client = stubClient(example.listings, failing);
+
+        const outcomes = await adapter.apply({ octokit: client.octokit, owner: 'acme' }, changes);
+
+        assert.deepEqual(
+          outcomes.map((outcome) => outcome.id).sort(),
+          changes.map((change) => change.id).sort(),
+        );
+        for (const outcome of outcomes) {
+          assert.equal(outcome.outcome, failing ? 'failed' : 'applied', outcome.error);
+        }
+        assert.equal(client.calls.length, example.requests ?? changes.length);
+      });
+    }
+
+    test('blocks, and removes nothing, when the state cannot be read', async () => {
+      const { held, calls } = await observedOrganization(adapter, example.policy, {});
+      assert.ok(calls > 0);
+
+      const changes = plannedForOrganization(adapter, example.policy, held);
+
+      assert.ok(changes.length > 0);
+      for (const change of changes) {
+        assert.ok(change.blocked, change.key);
+        assert.notEqual(change.operation, 'delete', change.key);
+        assert.equal(change.payload, undefined, change.key);
+      }
+    });
+
+    test('plans nothing a second time', async () => {
+      const github = fixture(
+        JSON.stringify({
+          version: 1,
+          owners: { acme: { organization: example.policy } },
+        }),
+        {
+          acme: {
+            id: 11,
+            kind: 'org',
+            settings: {},
+            repos: {},
+            properties: {},
+            rulesets: [],
+            teams: {},
+            roles: [],
+            ...structuredClone(example.owner),
+          },
+        },
+      );
+
+      const applied = await github.run(['apply', '--yes']);
       assert.equal(applied.status, 0, applied.stdout + applied.stderr);
       assert.ok(applied.writes.length > 0);
 

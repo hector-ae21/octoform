@@ -7,11 +7,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { UNREADABLE } from '../src/config/sentinels.js';
-import { applyResources, observeResources, planResources } from '../src/resources/engine.js';
+import {
+  applyOwner,
+  applyResources,
+  linkToOrganization,
+  observeResources,
+  planResources,
+} from '../src/resources/engine.js';
 import { labels } from '../src/resources/labels/adapter.js';
 import { attempt } from '../src/resources/outcomes.js';
 import { createRegistry, registered } from '../src/resources/registry.js';
-import type { PolicySet, ResourceAdapter } from '../src/types/index.js';
+import type { Change, PolicySet, ResourceAdapter } from '../src/types/index.js';
 import { OPTIONS, REPOSITORY, stubClient } from './support/resource-stubs.js';
 import type { StubClient } from './support/resource-stubs.js';
 
@@ -144,3 +150,114 @@ test('a new family is blocked when what it depends on fails', async () => {
   assert.equal(results[1]?.error, 'not attempted: it sits on a label that was not created');
   assert.equal(write.calls.length, 1);
 });
+
+/** An organization family, and repository families that wait for its changes. */
+const catalogue: ResourceAdapter<'organization', string[], object, unknown> = {
+  id: 'catalogue',
+  scope: 'organization',
+  keys: ['organization.catalogue.'],
+  after: [],
+  requires: [],
+  declared: () => undefined,
+  observe: { parts: [], read: async () => ({}) },
+  plan: () => [],
+  async apply({ octokit, owner }, changes) {
+    return Promise.all(
+      changes.map((change) =>
+        attempt(change, () =>
+          octokit.request('POST /catalogue', { org: owner, name: change.to as string }),
+        ),
+      ),
+    );
+  },
+};
+
+const gadgets: ResourceAdapter<'repository', string[], object, unknown> = {
+  id: 'gadgets',
+  scope: 'repository',
+  keys: ['gadgets.'],
+  after: [],
+  requires: [
+    {
+      dependent: 'gadgets.',
+      requires: 'organization.catalogue.',
+      because: 'the organization does not list it',
+    },
+  ],
+  declared: () => undefined,
+  observe: { parts: [], read: async () => ({}) },
+  plan: () => [],
+  async apply({ octokit, repo }, changes) {
+    return Promise.all(
+      changes.map((change) =>
+        attempt(change, () =>
+          octokit.request('POST /gadgets', { repo, name: change.to as string }),
+        ),
+      ),
+    );
+  },
+};
+
+const owned = createRegistry({
+  repository: [registered(gadgets)],
+  organization: [registered(catalogue)],
+});
+
+const ownedChange = (key: string, to: string, repo?: string): Change => ({
+  id: repo === undefined ? `acme#${key}` : `acme/${repo}#${key}`,
+  owner: 'acme',
+  ...(repo === undefined ? {} : { repo }),
+  key,
+  operation: 'create',
+  risk: 'normal',
+  prerequisites: [],
+  from: null,
+  to,
+});
+
+const listed = ownedChange('organization.catalogue.dial', 'dial');
+const own = [
+  ownedChange('gadgets.dial', 'dial', 'thing'),
+  ownedChange('gadgets.knob', 'knob', 'thing'),
+];
+
+test('a repository change waits for the organization change its family requires', () => {
+  const linked = linkToOrganization(owned, [listed], own);
+
+  assert.deepEqual(
+    linked.map((change) => change.prerequisites),
+    [['acme#organization.catalogue.dial'], []],
+  );
+  assert.equal(linked[1], own[1]);
+  assert.deepEqual(linkToOrganization(owned, [], own), own);
+});
+
+for (const failing of [false, true]) {
+  test(`an owner is applied organization first, and a repository change ${failing ? 'is blocked when what it waits for failed' : 'follows'}`, async () => {
+    const write = stubClient({}, failing);
+    const changes = [...linkToOrganization(owned, [listed], own), listed];
+
+    const results = await applyOwner(owned, { octokit: write.octokit, owner: 'acme' }, changes);
+
+    assert.deepEqual(
+      write.calls.map((call) => call.route),
+      failing
+        ? ['POST /catalogue', 'POST /gadgets']
+        : ['POST /catalogue', 'POST /gadgets', 'POST /gadgets'],
+    );
+    assert.deepEqual(
+      results.map((result) => [result.key, result.outcome, result.error]),
+      failing
+        ? [
+            ['organization.catalogue.dial', 'failed', '403: refused'],
+            ['gadgets.dial', 'blocked', 'not attempted: the organization does not list it'],
+            ['gadgets.knob', 'failed', '403: refused'],
+          ]
+        : [
+            ['organization.catalogue.dial', 'applied', undefined],
+            ['gadgets.dial', 'applied', undefined],
+            ['gadgets.knob', 'applied', undefined],
+          ],
+    );
+  });
+}

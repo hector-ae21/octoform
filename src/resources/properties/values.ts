@@ -1,7 +1,7 @@
 /** Writing custom property values, for one repository or for several at once. */
 
 import type { Octokit } from '@octokit/rest';
-import { batchPropertyValues } from '../../core/properties.js';
+import { batchPropertyValues } from './batch.js';
 import { describeError } from '../outcomes.js';
 import type { AppliedChange, Change } from '../../types/index.js';
 
@@ -13,6 +13,8 @@ import type { AppliedChange, Change } from '../../types/index.js';
  * repository. It also needs organisation permission, where the repository's
  * own endpoint needs only the repository's — so the caller decides which is
  * worth using, and only spends the larger permission when it buys something.
+ *
+ * @deprecated Use {@link applyPropertyValues} with the changes of a plan.
  */
 export async function setPropertyValues(
   octokit: Octokit,

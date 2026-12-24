@@ -6,7 +6,7 @@
  * application satisfy the check.
  */
 
-import type { StoredCheck } from '../types/index.js';
+import type { StoredCheck } from '../../types/index.js';
 
 /**
  * The stored checks that have to be remembered: all of them when any is bound

@@ -18,8 +18,8 @@
  * custom property definition, only the declared fields are sent.
  */
 
-import type { ExistingTeam, TeamMembership, TeamPolicy, TeamRole } from '../types/index.js';
-import { entryNamed, findName, includesName, nameKey, sameName } from './names.js';
+import type { ExistingTeam, TeamMembership, TeamPolicy, TeamRole } from '../../types/index.js';
+import { entryNamed, findName, includesName, nameKey, sameName } from '../../core/names.js';
 
 /** How GitHub spells a team's notification choice. */
 const NOTIFICATIONS = {

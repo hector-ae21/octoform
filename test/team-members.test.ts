@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { planOrganization } from '../src/core/organization.js';
-import { declaredMembership, membershipProblems } from '../src/core/teams.js';
+import { declaredMembership, membershipProblems } from '../src/resources/teams/model.js';
 import type { Change, ExistingTeam, TeamMembership } from '../src/types/index.js';
 
 const team = (members?: ExistingTeam['members']): ExistingTeam => ({

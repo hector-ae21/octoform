@@ -77,6 +77,19 @@ owner. To let it through, add `--allow-destructive`:
   events and releases already published as planned. `schemaVersion` is now `2`
   and the summary counts operations by status.
 
+### Deprecated
+
+- Programmatic exports that serve the internals of a plan or an apply:
+  `readPropertyDefinitions`, `readOrganizationRoles`,
+  `readOrganizationRulesets`, `readTeamMembers` and `resolveOwnerNames` (use
+  `plan`); `putPropertySchema` and `deletePropertySchema` (use
+  `applyOrganizationChanges`); `setPropertyValues` (use
+  `applyPropertyValues`); `findCredentialShapedValue` (use `loadConfig`);
+  `APPLICABILITY` (use `notApplicable`); `PRECEDENCE`, `collectionSemantics`
+  and `configModel` (read `reference/config-model.json`); `detectLimits` (use
+  `inspectCapabilities`); `parseRepoSelector` and `narrowToQualifiedRepo` (use
+  `selectOwners` with a `PlanSelector`). All of them still work.
+
 ### Fixed
 
 - `properties sync` no longer writes a property schema that already matches,
