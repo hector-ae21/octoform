@@ -116,6 +116,8 @@ function verifyContractDriftWorkflow(workflow, label, source, violations) {
   }
 
   for (const required of [
+    'actions/upload-artifact@',
+    'scripts/github-api-drift-issue.mjs',
     'gh issue create',
     'gh issue edit',
     'gh issue close',

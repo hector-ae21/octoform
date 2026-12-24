@@ -96,21 +96,20 @@ function compareContracts(baseline, current) {
     const after = current.get(key);
     if (JSON.stringify(before) === JSON.stringify(after)) continue;
     const paths = [];
-    collectChangedPaths(before, after, '', paths, 12);
+    collectChangedPaths(before, after, '', paths);
     changed.push({ key, paths });
   }
   return { baseline: baseline.size, current: current.size, added, removed, changed };
 }
 
-function collectChangedPaths(before, after, path, paths, limit) {
-  if (paths.length >= limit || JSON.stringify(before) === JSON.stringify(after)) return;
+function collectChangedPaths(before, after, path, paths) {
+  if (JSON.stringify(before) === JSON.stringify(after)) return;
   if (!isObject(before) || !isObject(after)) {
     paths.push(path || 'value');
     return;
   }
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort();
   for (const key of keys) {
-    if (paths.length >= limit) return;
     const next = path ? `${path}.${key}` : key;
     if (!(key in before) || !(key in after)) {
       paths.push(next);
@@ -120,7 +119,7 @@ function collectChangedPaths(before, after, path, paths, limit) {
       if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) paths.push(next);
       continue;
     }
-    collectChangedPaths(before[key], after[key], next, paths, limit);
+    collectChangedPaths(before[key], after[key], next, paths);
   }
 }
 
@@ -279,10 +278,9 @@ function appendChanges(lines, title, result) {
   appendList(lines, 'Removed', result.removed);
   if (result.changed.length > 0) {
     lines.push('### Changed', '');
-    for (const change of result.changed.slice(0, 50)) {
+    for (const change of result.changed) {
       lines.push(`- \`${change.key}\`: ${change.paths.map((path) => `\`${path}\``).join(', ')}`);
     }
-    if (result.changed.length > 50) lines.push(`- …and ${result.changed.length - 50} more.`);
     lines.push('');
   }
 }
@@ -290,8 +288,7 @@ function appendChanges(lines, title, result) {
 function appendList(lines, title, values) {
   if (values.length === 0) return;
   lines.push(`### ${title}`, '');
-  for (const value of values.slice(0, 50)) lines.push(`- \`${value}\``);
-  if (values.length > 50) lines.push(`- …and ${values.length - 50} more.`);
+  for (const value of values) lines.push(`- \`${value}\``);
   lines.push('');
 }
 
