@@ -165,21 +165,17 @@ export function readProtection(raw: RawProtection): ExistingBranchProtection {
 }
 
 /**
- * The request body that puts protection on a branch, declared keys folded over
- * whatever is already there.
- *
- * The four required members are always present, because GitHub reads a missing
- * one as an instruction to remove it. Where a policy says nothing and there is
- * nothing stored either, they go out as `null`, which is that same instruction
- * said deliberately rather than by omission.
+ * What the branch will hold once the policy is written: declared keys folded
+ * over what is stored, without the settings of a review or check block that
+ * will not be sent.
  *
  * @param policy - The declared protection.
  * @param existing - What is currently in force, when the branch has any.
  */
-export function protectionBody(
+export function mergedProtection(
   policy: BranchProtectionPolicy,
   existing?: ExistingBranchProtection | null,
-): Record<string, unknown> {
+): ExistingBranchProtection {
   const settings: ExistingBranchProtection = { ...existing };
   for (const key of PROTECTION_KEYS) {
     const declared = policy[key];
@@ -198,6 +194,30 @@ export function protectionBody(
     settings.require_pull_request = true;
   }
 
+  if (settings.require_pull_request !== true) {
+    for (const key of REVIEW_KEYS) delete settings[key];
+  }
+  if (!settings.required_checks?.length) delete settings.strict_required_checks;
+  return settings;
+}
+
+/**
+ * The request body that puts protection on a branch, declared keys folded over
+ * whatever is already there.
+ *
+ * The four required members are always present, because GitHub reads a missing
+ * one as an instruction to remove it. Where a policy says nothing and there is
+ * nothing stored either, they go out as `null`, which is that same instruction
+ * said deliberately rather than by omission.
+ *
+ * @param policy - The declared protection.
+ * @param existing - What is currently in force, when the branch has any.
+ */
+export function protectionBody(
+  policy: BranchProtectionPolicy,
+  existing?: ExistingBranchProtection | null,
+): Record<string, unknown> {
+  const settings = mergedProtection(policy, existing);
   const checks = settings.required_checks;
   const reviews = settings.require_pull_request === true ? settings : undefined;
 
@@ -271,6 +291,16 @@ export function sameProtection(
   });
 }
 
+/** Who a restriction names, in one phrase. */
+function actors(restrictions: BranchRestrictions): string {
+  const names = [
+    ...(restrictions.users ?? []),
+    ...(restrictions.teams ?? []).map((team) => `team ${team}`),
+    ...(restrictions.apps ?? []).map((app) => `app ${app}`),
+  ];
+  return names.length > 0 ? names.join(', ') : 'nobody';
+}
+
 /** Protection in one line, for the report. */
 export function describeProtection(settings: BranchProtectionSettings): string {
   const parts: string[] = [];
@@ -279,15 +309,30 @@ export function describeProtection(settings: BranchProtectionSettings): string {
   } else if (settings.require_pull_request) {
     parts.push('pull request required');
   }
+  if (settings.dismiss_stale_reviews) parts.push('stale reviews dismissed');
+  if (settings.require_code_owner_review) parts.push('code owner review');
+  if (settings.require_last_push_approval) parts.push('last push approval');
+  if (settings.dismissal_restrictions) {
+    parts.push(`dismissal restricted to ${actors(settings.dismissal_restrictions)}`);
+  }
+  if (settings.bypass_pull_request_allowances) {
+    parts.push(`reviews bypassed by ${actors(settings.bypass_pull_request_allowances)}`);
+  }
   if (settings.required_checks?.length)
     parts.push(`checks: ${settings.required_checks.join(', ')}`);
+  if (settings.strict_required_checks) parts.push('up-to-date branches');
   if (settings.enforce_admins) parts.push('admins included');
-  if (settings.restrict_pushes) parts.push('push restricted');
+  if (settings.restrict_pushes) {
+    parts.push(`push restricted to ${actors(settings.restrict_pushes)}`);
+  }
   if (settings.require_linear_history) parts.push('linear history');
   if (settings.require_signatures) parts.push('signed commits');
   if (settings.lock_branch) parts.push('locked');
   if (settings.allow_force_pushes) parts.push('force-push allowed');
   if (settings.allow_deletions) parts.push('deletion allowed');
+  if (settings.block_creations) parts.push('creation blocked');
+  if (settings.require_conversation_resolution) parts.push('conversations resolved');
+  if (settings.allow_fork_syncing) parts.push('fork syncing allowed');
   return parts.length > 0 ? parts.join('; ') : 'protected, with nothing octoform manages set';
 }
 

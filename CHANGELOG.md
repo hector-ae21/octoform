@@ -27,6 +27,9 @@ a zero major means. Security fixes are always a patch bump. See
 - A required status check keeps the application it is bound to, on rulesets and
   on classic branch protection. Losing it let any application satisfy the check.
 - Writing a text custom property keeps its `regex`.
+- A planned update of a ruleset or a protected branch describes what will be
+  stored, and names every setting that is on. Kept settings looked removed,
+  and two different states could print the same line.
 - An empty block says nothing instead of cancelling what it inherits. A `null`
   still cancels a single setting, a list that is replaced whole, or one entry of
   a map.

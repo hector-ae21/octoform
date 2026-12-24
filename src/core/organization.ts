@@ -50,7 +50,13 @@ import {
   teamProblems,
 } from './teams.js';
 import type { RuleContext } from './rulesets.js';
-import { describeExistingRuleset, describeRuleset, sameRuleset, targetOf } from './rulesets.js';
+import {
+  describeExistingRuleset,
+  describeRuleset,
+  describeUpdatedRuleset,
+  sameRuleset,
+  targetOf,
+} from './rulesets.js';
 import {
   describeExistingRepositories,
   describeRepositories,
@@ -620,7 +626,7 @@ function planOrganizationRulesets(
     draft(
       key,
       `${describeExistingRuleset(current, context)}; ${describeExistingRepositories(current)}`,
-      shown,
+      `${describeUpdatedRuleset(declared, current, context)}; ${describeRepositories(declared.repositories ?? {})}`,
       {
         operation: 'update',
         risk: 'sensitive',

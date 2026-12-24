@@ -627,6 +627,44 @@ export function describeExistingRuleset(
   return parts.join('; ');
 }
 
+/**
+ * What the ruleset will say once the policy is written over it, in the same
+ * form as {@link describeExistingRuleset}: the body an update sends, read back.
+ */
+export function describeUpdatedRuleset(
+  policy: RulesetPolicy,
+  current: ExistingRuleset,
+  context: RuleContext = NO_CONTEXT,
+): string {
+  const body = rulesetBody(policy, current, context) as Parameters<typeof readRuleset>[0];
+  return describeExistingRuleset(readRuleset({ ...body, id: current.id }), context);
+}
+
+function patternSummary(subject: string, rule: PatternRule | undefined): string[] {
+  if (!rule) return [];
+  const negated = rule.negate ? 'not ' : '';
+  const name = rule.name ? ` (${rule.name})` : '';
+  return [`${subject} ${negated}${rule.operator} "${rule.pattern}"${name}`];
+}
+
+/** A setting object as `key=value` pairs, in a fixed order. */
+function pairs(value: object): string {
+  return Object.entries(value)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, held]) => `${key}=${String(held)}`)
+    .join(', ');
+}
+
+function workflowSummary(workflow: WorkflowRequirement): string {
+  const home = workflow.repository ?? workflow.repository_id;
+  return [
+    workflow.path,
+    home === undefined ? '' : ` in ${home}`,
+    workflow.ref ? ` at ${workflow.ref}` : '',
+    workflow.sha ? ` sha ${workflow.sha}` : '',
+  ].join('');
+}
+
 function ruleSummary(settings: RuleSettings): string[] {
   const parts: string[] = [];
   if (settings.required_approvals !== undefined) {
@@ -634,20 +672,67 @@ function ruleSummary(settings: RuleSettings): string[] {
   } else if (settings.require_pull_request) {
     parts.push('pull request required');
   }
+  if (settings.dismiss_stale_reviews) parts.push('stale reviews dismissed');
+  if (settings.require_code_owner_review) parts.push('code owner review');
+  if (settings.require_last_push_approval) parts.push('last push approval');
+  if (settings.require_thread_resolution) parts.push('conversations resolved');
+  if (settings.allowed_merge_methods) {
+    parts.push(`merge methods: ${settings.allowed_merge_methods.join(', ')}`);
+  }
   if (settings.required_checks?.length)
     parts.push(`checks: ${settings.required_checks.join(', ')}`);
+  if (settings.strict_required_checks) parts.push('up-to-date branches');
+  if (settings.checks_not_enforced_on_create) parts.push('checks skipped on creation');
   if (settings.required_deployments?.length) {
     parts.push(`deployments: ${settings.required_deployments.join(', ')}`);
   }
   if (settings.required_workflows?.length) {
-    parts.push(`workflows: ${settings.required_workflows.map((w) => w.path).join(', ')}`);
+    parts.push(`workflows: ${settings.required_workflows.map(workflowSummary).join(', ')}`);
   }
+  if (settings.workflows_not_enforced_on_create) parts.push('workflows skipped on creation');
   if (settings.block_force_push) parts.push('no force-push');
   if (settings.block_deletion) parts.push('no deletion');
   if (settings.block_creation) parts.push('no creation');
   if (settings.block_update) parts.push('no update');
+  if (settings.allow_fetch_and_merge) parts.push('fetch and merge allowed');
   if (settings.require_linear_history) parts.push('linear history');
   if (settings.require_signatures) parts.push('signed commits');
+  if (settings.require_license_compliance_scanning) {
+    parts.push('license compliance scanning');
+  }
+  if (settings.merge_queue) {
+    const chosen = pairs(settings.merge_queue);
+    parts.push(chosen ? `merge queue: ${chosen}` : 'merge queue');
+  }
+  if (settings.required_code_scanning?.length) {
+    const tools = settings.required_code_scanning.map(
+      (rule) => `${rule.tool} (${rule.alerts_threshold}, ${rule.security_alerts_threshold})`,
+    );
+    parts.push(`code scanning: ${tools.join(', ')}`);
+  }
+  if (settings.copilot_code_review) {
+    const chosen = pairs(settings.copilot_code_review);
+    parts.push(chosen ? `copilot review: ${chosen}` : 'copilot review');
+  }
+  parts.push(
+    ...patternSummary('commit message', settings.commit_message_pattern),
+    ...patternSummary('author email', settings.commit_author_email_pattern),
+    ...patternSummary('committer email', settings.committer_email_pattern),
+    ...patternSummary('branch name', settings.branch_name_pattern),
+    ...patternSummary('tag name', settings.tag_name_pattern),
+  );
+  if (settings.restricted_file_paths?.length) {
+    parts.push(`restricted paths: ${settings.restricted_file_paths.join(', ')}`);
+  }
+  if (settings.restricted_file_extensions?.length) {
+    parts.push(`restricted extensions: ${settings.restricted_file_extensions.join(', ')}`);
+  }
+  if (settings.max_file_size !== undefined) {
+    parts.push(`max file size: ${settings.max_file_size}`);
+  }
+  if (settings.max_file_path_length !== undefined) {
+    parts.push(`max path length: ${settings.max_file_path_length}`);
+  }
   return parts;
 }
 
