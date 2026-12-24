@@ -314,12 +314,12 @@ const POLICY_SET: ObjectShape = {
   },
 };
 
-export { POLICY_SET };
-
 const REPO_ENTRY: ObjectShape = {
   name: 'RepoEntry',
   fields: { ...POLICY_SET.fields, type: scalar },
 };
+
+export { POLICY_SET, REPO_ENTRY };
 
 const CLASSIFY_RULE_CONDITION: ObjectShape = {
   name: 'ClassifyRuleCondition',

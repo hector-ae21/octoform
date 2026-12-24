@@ -7,6 +7,28 @@ breaking change bumps the middle number rather than the first, which is what
 a zero major means. Security fixes are always a patch bump. See
 [SECURITY.md](.github/SECURITY.md) for which versions get them.
 
+## [Unreleased]
+
+### Fixed
+
+- An `organization` block is no longer ignored. `0.5.0` accepted and validated
+  it, then dropped it before planning, whether it was written at the root, under
+  an owner or in an imported file. A configuration that already declares one can
+  plan organization changes for the first time after this upgrade: run
+  `octoform plan` and read them before applying.
+- `access` and `properties` combine key by key across `defaults`, `types`,
+  `repos`, named policies and imports, as the reference documents. A repository
+  that added one grant used to lose every grant it inherited, so inherited
+  grants and values can appear in the next plan.
+- An empty block says nothing instead of cancelling what it inherits. A `null`
+  still cancels a single setting, a list that is replaced whole, or one entry of
+  a map.
+- An owner declared with nothing under it no longer ends the run with a
+  `TypeError`.
+- A key such as `constructor` is reported as unknown instead of being accepted.
+- `config migrate` moves `organization` under its owner with the other
+  owner-level keys.
+
 ## [0.5.0] - 2026-08-16
 
 Octoform now governs the account above the repositories as well as the
