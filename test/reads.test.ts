@@ -157,6 +157,26 @@ test('a collaborator or team without a usable level is kept as unreadable', asyn
   assert.equal(detail.structure?.teamAccess?.core, UNREADABLE);
 });
 
+test('a team entry without an access source is a grant on the repository', async () => {
+  const detail = await detailOf(
+    {
+      [`${root}/teams`]: {
+        data: [
+          { slug: 'old', permission: 'pull' },
+          { slug: 'own', permission: 'pull', access_source: 'direct' },
+          { slug: 'role', permission: 'pull', access_source: 'organization' },
+          { slug: 'wide', permission: 'pull', access_source: 'enterprise' },
+        ],
+      },
+    },
+    { access: { teams: { old: 'none' } } },
+  );
+  assert.deepEqual(detail.structure?.inheritedTeamAccess, {
+    role: 'organization',
+    wide: 'enterprise',
+  });
+});
+
 const workflows = `${root}/contents/.github/workflows`;
 const listing = {
   data: ['a', 'b'].map((name) => ({

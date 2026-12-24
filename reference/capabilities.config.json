@@ -1739,6 +1739,8 @@
       "limitations": [
         "Blocked on a personal repository, which has no teams.",
         "A team the policy does not name keeps whatever access it has; revoking is spelled none.",
+        "Access a team has through an organization role or the enterprise cannot be removed or lowered here; such a change is blocked.",
+        "A child team is listed with the level of its parent when that is higher, so a lower grant of its own is not visible.",
         "A team with admin access is not removed or lowered when the account the run is authenticated as is on it, is on no other team that keeps admin, does not own the organization and has no direct admin, or when that cannot be read.",
         "A grant to a team the same run creates or renames waits for it.",
         "For granting and removing team access, GitHub lists Members read beside Administration write and flags additional permissions, without saying when each applies."

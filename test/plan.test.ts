@@ -954,6 +954,35 @@ test('a team grant is compared and corrected like any other level', () => {
   );
 });
 
+for (const [source, through] of [
+  ['organization', /through an organization role, .* Change the role instead/u],
+  ['enterprise', /through the enterprise, .* Change it in the enterprise instead/u],
+] as const) {
+  test(`a team level from the ${source} is neither removed nor lowered`, () => {
+    const state = repo({
+      structure: {
+        teamAccess: { reviewers: 'write' },
+        inheritedTeamAccess: { reviewers: source },
+      },
+    });
+    const planFor = (level: string) =>
+      planned(state, { access: { teams: { reviewers: level } } }, OPTIONS);
+
+    for (const level of ['none', 'read', 'triage']) {
+      const [change] = planFor(level);
+      assert.equal(change?.blockedCode, 'conflict.state', level);
+      assert.match(String(change?.blocked), through);
+      assert.equal(change?.payload, undefined);
+    }
+    assert.deepEqual(planFor('push'), []);
+    for (const level of ['maintain', 'auditor']) {
+      const [change] = planFor(level);
+      assert.equal(change?.blocked, undefined, level);
+      assert.deepEqual(change?.payload, { slug: 'reviewers', level });
+    }
+  });
+}
+
 test('access that could not be read blocks rather than being planned over', () => {
   const policy: PolicySet = { access: { users: { hector: 'admin' } } };
 

@@ -7,6 +7,7 @@ import { entryNamed } from '../../core/names.js';
 import type {
   ExistingInvitation,
   OnReadError,
+  RepoStructure,
   RunningAccount,
   TeamReach,
 } from '../../types/index.js';
@@ -140,15 +141,24 @@ export async function readTeamReach(
 }
 
 /**
- * Teams with access to this repository: the level of each by slug, and the
- * slugs of those whose level gives admin access.
+ * Teams with access to this repository: the level of each by slug, the slugs
+ * of those whose level gives admin access, and the source of each level that
+ * GitHub says is not a grant on the repository. An entry without
+ * `access_source` is a grant on the repository.
  */
 export async function listRepositoryTeams(
   octokit: Octokit,
   owner: string,
   repo: string,
   onError?: OnReadError,
-): Promise<{ levels: Record<string, string | typeof UNREADABLE>; admins: string[] } | undefined> {
+): Promise<
+  | {
+      levels: Record<string, string | typeof UNREADABLE>;
+      admins: string[];
+      inherited: NonNullable<RepoStructure['inheritedTeamAccess']>;
+    }
+  | undefined
+> {
   try {
     const pages = await octokit.paginate('GET /repos/{owner}/{repo}/teams', {
       owner,
@@ -157,17 +167,22 @@ export async function listRepositoryTeams(
     });
     const levels: Record<string, string | typeof UNREADABLE> = {};
     const admins: string[] = [];
+    const inherited: NonNullable<RepoStructure['inheritedTeamAccess']> = {};
     for (const entry of pages as Array<{
       slug?: string;
       permission?: string;
       permissions?: Record<string, boolean>;
+      access_source?: 'direct' | 'organization' | 'enterprise';
     }>) {
       if (!entry.slug) continue;
+      if (entry.access_source && entry.access_source !== 'direct') {
+        inherited[entry.slug] = entry.access_source;
+      }
       const level = readLevel(entry.permission, entry.permissions);
       levels[entry.slug] = level ?? UNREADABLE;
       if (level === 'admin' || entry.permissions?.admin === true) admins.push(entry.slug);
     }
-    return { levels, admins };
+    return { levels, admins, inherited };
   } catch (error) {
     onError?.(error);
     return undefined;

@@ -17,7 +17,10 @@ import type {
   RunningAccount,
 } from '../../types/index.js';
 
-type Observed = Pick<RepoStructure, 'collaborators' | 'invitations' | 'teamAccess' | 'teamReach'>;
+type Observed = Pick<
+  RepoStructure,
+  'collaborators' | 'invitations' | 'teamAccess' | 'inheritedTeamAccess' | 'teamReach'
+>;
 
 /**
  * Who may work on the repository.
@@ -51,7 +54,7 @@ export const access: ResourceAdapter<'repository', AccessPolicy, Observed, Acces
   declared: (policy) => (policy.access?.users || policy.access?.teams ? policy.access : undefined),
 
   observe: {
-    parts: ['collaborators', 'invitations', 'teamAccess', 'teamReach'],
+    parts: ['collaborators', 'invitations', 'teamAccess', 'inheritedTeamAccess', 'teamReach'],
     async read({ octokit, owner, repo, account, failed }, declared) {
       const observed: Observation<Observed> = {};
       const users = (error: unknown): void => failed?.('access.users.', error);
@@ -65,7 +68,10 @@ export const access: ResourceAdapter<'repository', AccessPolicy, Observed, Acces
       if (declared.teams) {
         const teams = await listRepositoryTeams(octokit, owner, repo.name, reached);
         observed.teamAccess = teams?.levels ?? UNREADABLE;
-        const slugs = teams ? teamsCostingReach(declared.teams, teams.levels, teams.admins) : [];
+        if (teams) observed.inheritedTeamAccess = teams.inherited;
+        const slugs = teams
+          ? teamsCostingReach(declared.teams, teams.levels, teams.admins, teams.inherited)
+          : [];
         if (teams && slugs.length > 0 && (await account?.login()) !== undefined) {
           observed.teamReach = await readTeamReach(
             octokit,
@@ -101,6 +107,7 @@ export const access: ResourceAdapter<'repository', AccessPolicy, Observed, Acces
         declared.teams,
         readable(observed.teamAccess),
         readable(observed.teamReach),
+        readable(observed.inheritedTeamAccess),
         options,
         changes,
       );

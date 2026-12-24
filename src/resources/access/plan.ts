@@ -2,7 +2,7 @@
 
 import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
-import { REVOKED, canonicalLevel, isBuiltIn, sameLevel } from './levels.js';
+import { REVOKED, canonicalLevel, isBuiltIn, lowersLevel, sameLevel } from './levels.js';
 import { entryNamed, sameName } from '../../core/names.js';
 import { blockedBy } from '../diagnostics.js';
 import type {
@@ -150,21 +150,24 @@ export function planCollaborators(
 
 /**
  * The declared teams this run takes admin access from: those whose level gives
- * it and that are removed or set to another one.
+ * it and that are removed or set to another one. A level that does not come
+ * from the repository cannot be removed or lowered, so it is never taken.
  *
  * @param admins - The slugs of the teams whose level gives admin access.
+ * @param inherited - The source of each level not granted on the repository.
  */
 export function teamsCostingReach(
   declared: NonNullable<AccessPolicy['teams']>,
   current: NonNullable<RepoStructure['teamAccess']>,
   admins: readonly string[],
+  inherited: NonNullable<RepoStructure['inheritedTeamAccess']> = {},
 ): string[] {
   return Object.entries(declared).flatMap(([name, wanted]) => {
     const [slug, held] = entryNamed(current, name) ?? [];
     if (slug === undefined || !isManaged(wanted) || !admins.includes(slug)) return [];
-    return typeof held !== 'string' || sameLevel(held, wanted) || canonicalLevel(wanted) === 'admin'
-      ? []
-      : [slug];
+    if (typeof held !== 'string' || sameLevel(held, wanted)) return [];
+    if (inherited[slug] !== undefined && lowersLevel(held, wanted)) return [];
+    return canonicalLevel(wanted) === 'admin' ? [] : [slug];
   });
 }
 
@@ -191,10 +194,27 @@ function reachProblem(
       );
 }
 
+/** Why a level that does not come from the repository is left as it is. */
+function inheritedProblem(
+  slug: string,
+  level: string,
+  source: 'organization' | 'enterprise',
+): Blocked {
+  const [through, instead] =
+    source === 'enterprise'
+      ? ['the enterprise', 'Change it in the enterprise instead']
+      : ['an organization role', 'Change the role instead'];
+  return blockedBy(
+    'conflict.state',
+    `the team "${slug}" has ${level} access through ${through}, not through this repository, so it cannot be removed or lowered here. ${instead}`,
+  );
+}
+
 export function planTeamAccess(
   declared: NonNullable<AccessPolicy['teams']>,
   current: RepoStructure['teamAccess'],
   reach: RepoStructure['teamReach'],
+  inherited: RepoStructure['inheritedTeamAccess'],
   options: PlanOptions,
   changes: ChangeProposal[],
 ): void {
@@ -244,6 +264,11 @@ export function planTeamAccess(
       from: held ?? null,
       to: wanted === REVOKED ? wanted : canonicalLevel(wanted),
     };
+    const source = inherited?.[slug];
+    if (source !== undefined && held !== undefined && lowersLevel(held, wanted)) {
+      changes.push({ ...change, ...inheritedProblem(slug, held, source) });
+      continue;
+    }
     /** A custom role is known to give admin only when it was observed to. */
     const takesAdmin =
       (held === 'admin' && canonicalLevel(wanted) !== 'admin') || reach?.[slug] !== undefined;
