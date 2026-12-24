@@ -1,0 +1,69 @@
+exit 1
+--- stdout
+59 change(s) across 2 repositories:
+
+  alpha
+    features.issues: false -> true
+    features.wiki: true -> false
+    features.projects: true -> false
+    features.discussions: false -> true
+    features.sponsorships: false -> true
+    features.pull_requests: true -> false
+    merge.allow_squash: false -> true
+    merge.allow_merge_commit: true -> false
+    merge.allow_rebase: true -> false
+    merge.allow_auto_merge: false -> true
+    merge.allow_update_branch: false -> true
+    merge.delete_branch_on_merge: false -> true
+    merge.squash_title: COMMIT_OR_PR_TITLE -> PR_TITLE
+    merge.squash_message: COMMIT_MESSAGES -> PR_BODY
+    merge.merge_commit_title: MERGE_MESSAGE -> PR_TITLE
+    merge.merge_commit_message: PR_TITLE -> PR_BODY
+    security.vulnerability_alerts: false -> true
+    security.automated_security_fixes: false -> true
+    security.private_vulnerability_reporting: false -> true
+    security.secret_scanning: false -> true
+    security.secret_scanning_push_protection: false -> true
+    security.code_scanning_default_setup: false -> true
+    security.immutable_releases: false -> true
+    repo.description: Old words -> Governed
+    repo.homepage: (empty) -> https://example.org
+    repo.topics: old -> one, two
+    repo.allow_forking: true -> false
+    repo.web_commit_signoff_required: false -> true
+    repo.issue_creation: ALL -> COLLABORATORS_ONLY
+    repo.pull_request_creation: ALL -> COLLABORATORS_ONLY
+    repo.visibility: public -> private
+    repo.template: false -> true
+
+  beta
+    features.issues: false -> true
+    features.projects: true -> false
+    features.discussions: false -> true
+    features.sponsorships: false -> true
+    features.pull_requests: true -> false
+    merge.allow_squash: false -> true
+    merge.allow_merge_commit: true -> false
+    merge.allow_rebase: true -> false
+    merge.allow_auto_merge: false -> true
+    merge.allow_update_branch: false -> true
+    merge.delete_branch_on_merge: false -> true
+    merge.squash_title: COMMIT_OR_PR_TITLE -> PR_TITLE
+    merge.squash_message: COMMIT_MESSAGES -> PR_BODY
+    merge.merge_commit_title: MERGE_MESSAGE -> PR_TITLE
+    merge.merge_commit_message: PR_TITLE -> PR_BODY
+    security.automated_security_fixes: false -> true
+    security.private_vulnerability_reporting: false -> true
+    security.secret_scanning: false -> true
+    security.secret_scanning_push_protection: false -> true
+    repo.homepage: (empty) -> https://example.org
+    repo.topics: old -> one, two
+    repo.allow_forking: true -> false
+    repo.web_commit_signoff_required: false -> true
+    repo.issue_creation: ALL -> COLLABORATORS_ONLY
+    repo.pull_request_creation: ALL -> COLLABORATORS_ONLY
+    repo.visibility: public -> private
+    repo.template: false -> true
+
+Nothing was changed. This command only reports.
+--- stderr

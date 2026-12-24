@@ -1,0 +1,561 @@
+{
+  "exit": 4,
+  "document": {
+    "schemaVersion": 1,
+    "command": "plan",
+    "data": {
+      "owner": "acme",
+      "changes": [
+        {
+          "repo": "alpha",
+          "key": "rulesets.everything",
+          "from": null,
+          "to": "branch: main, ~DEFAULT_BRANCH; except main-old; evaluate; 2 approval(s); stale reviews dismissed; code owner review; last push approval; conversations resolved; merge methods: squash; checks: build, test; up-to-date branches; checks skipped on creation; deployments: staging; workflows: .github/workflows/gate.yml in acme/shared at main sha abc123, .github/workflows/scan.yml in 42; workflows skipped on creation; no force-push; no deletion; no creation; no update; fetch and merge allowed; linear history; signed commits; license compliance scanning; merge queue: check_response_timeout_minutes=60, grouping_strategy=ALLGREEN, max_entries_to_build=5, max_entries_to_merge=4, merge_method=SQUASH, min_entries_to_merge=1, min_entries_to_merge_wait_minutes=5; code scanning: Scanner (errors, high_or_higher); copilot review: review_draft_pull_requests=true, review_on_push=true; commit message starts_with \"feat\" (prefix); author email ends_with \"@example.org\"; committer email contains \"example\"; branch name not regex \"^[a-z]+$\"; bypass: user:dana (pull_request), team:reviewers (pull_request), app:helper (pull_request), RepositoryRole 5 (pull_request), OrganizationAdmin (pull_request), DeployKey (exempt)",
+          "payload": {
+            "ruleset": {
+              "name": "everything",
+              "target_branches": [
+                "main",
+                "~DEFAULT_BRANCH"
+              ],
+              "exclude": [
+                "main-old"
+              ],
+              "enforcement": "evaluate",
+              "bypass": [
+                {
+                  "mode": "pull_request",
+                  "users": [
+                    "dana"
+                  ],
+                  "teams": [
+                    "reviewers"
+                  ],
+                  "apps": [
+                    "helper"
+                  ],
+                  "roles": [
+                    5
+                  ],
+                  "organization_admins": true
+                },
+                {
+                  "mode": "exempt",
+                  "deploy_keys": true
+                }
+              ],
+              "require_pull_request": true,
+              "required_approvals": 2,
+              "dismiss_stale_reviews": true,
+              "require_code_owner_review": true,
+              "require_last_push_approval": true,
+              "require_thread_resolution": true,
+              "allowed_merge_methods": [
+                "squash"
+              ],
+              "required_checks": [
+                "build",
+                "test"
+              ],
+              "strict_required_checks": true,
+              "checks_not_enforced_on_create": true,
+              "required_deployments": [
+                "staging"
+              ],
+              "block_creation": true,
+              "block_update": true,
+              "allow_fetch_and_merge": true,
+              "block_deletion": true,
+              "block_force_push": true,
+              "require_linear_history": true,
+              "require_signatures": true,
+              "merge_queue": {
+                "merge_method": "SQUASH",
+                "grouping_strategy": "ALLGREEN",
+                "max_entries_to_build": 5,
+                "max_entries_to_merge": 4,
+                "min_entries_to_merge": 1,
+                "min_entries_to_merge_wait_minutes": 5,
+                "check_response_timeout_minutes": 60
+              },
+              "required_code_scanning": [
+                {
+                  "tool": "Scanner",
+                  "alerts_threshold": "errors",
+                  "security_alerts_threshold": "high_or_higher"
+                }
+              ],
+              "require_license_compliance_scanning": true,
+              "copilot_code_review": {
+                "review_draft_pull_requests": true,
+                "review_on_push": true
+              },
+              "commit_message_pattern": {
+                "operator": "starts_with",
+                "pattern": "feat",
+                "negate": false,
+                "name": "prefix"
+              },
+              "commit_author_email_pattern": {
+                "operator": "ends_with",
+                "pattern": "@example.org"
+              },
+              "committer_email_pattern": {
+                "operator": "contains",
+                "pattern": "example"
+              },
+              "branch_name_pattern": {
+                "operator": "regex",
+                "pattern": "^[a-z]+$",
+                "negate": true
+              },
+              "required_workflows": [
+                {
+                  "path": ".github/workflows/gate.yml",
+                  "repository": "acme/shared",
+                  "ref": "main",
+                  "sha": "abc123"
+                },
+                {
+                  "path": ".github/workflows/scan.yml",
+                  "repository_id": 42
+                }
+              ],
+              "workflows_not_enforced_on_create": true
+            },
+            "context": {
+              "resolution": {
+                "user:dana": 600,
+                "team:reviewers": 110,
+                "app:helper": 700,
+                "repository:acme/shared": 900
+              },
+              "repository": "acme/alpha"
+            }
+          },
+          "id": "acme/alpha#rulesets.everything",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "alpha",
+          "key": "rulesets.releases",
+          "from": null,
+          "to": "tag: v*; no deletion; tag name starts_with \"v\"",
+          "payload": {
+            "ruleset": {
+              "name": "releases",
+              "target_tags": [
+                "v*"
+              ],
+              "tag_name_pattern": {
+                "operator": "starts_with",
+                "pattern": "v"
+              },
+              "block_deletion": true
+            },
+            "context": {
+              "resolution": {},
+              "repository": "acme/alpha"
+            }
+          },
+          "id": "acme/alpha#rulesets.releases",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "alpha",
+          "key": "rulesets.pushes",
+          "from": null,
+          "to": "every push; restricted paths: secrets/**; restricted extensions: .pem; max file size: 10; max path length: 200",
+          "payload": {
+            "ruleset": {
+              "name": "pushes",
+              "target_pushes": true,
+              "restricted_file_paths": [
+                "secrets/**"
+              ],
+              "restricted_file_extensions": [
+                ".pem"
+              ],
+              "max_file_size": 10,
+              "max_file_path_length": 200
+            },
+            "context": {
+              "resolution": {},
+              "repository": "acme/alpha"
+            }
+          },
+          "id": "acme/alpha#rulesets.pushes",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "alpha",
+          "key": "rulesets.kept",
+          "from": "branch: main; except skip; disabled; 0 approval(s); checks: build; no force-push; bypass: team:reviewers; 1 unmanaged rule(s); 1 unmanaged parameter(s)",
+          "to": "branch: main; except skip; disabled; 1 approval(s); checks: build; no force-push; bypass: team:reviewers; 1 unmanaged rule(s); 1 unmanaged parameter(s)",
+          "payload": {
+            "ruleset": {
+              "name": "kept",
+              "target_branches": [
+                "main"
+              ],
+              "required_approvals": 1,
+              "required_checks": [
+                "build"
+              ]
+            },
+            "id": 7,
+            "existing": {
+              "id": 7,
+              "name": "kept",
+              "target": "branch",
+              "enforcement": "disabled",
+              "include": [
+                "main"
+              ],
+              "exclude": [
+                "skip"
+              ],
+              "bypass": [
+                {
+                  "actor_type": "Team",
+                  "actor_id": 110,
+                  "bypass_mode": "always"
+                }
+              ],
+              "rules": {
+                "require_pull_request": true,
+                "required_approvals": 0,
+                "dismiss_stale_reviews": false,
+                "require_code_owner_review": false,
+                "require_last_push_approval": false,
+                "require_thread_resolution": false,
+                "required_checks": [
+                  "build"
+                ],
+                "strict_required_checks": false,
+                "checks_not_enforced_on_create": false,
+                "block_force_push": true,
+                "block_creation": false,
+                "block_deletion": false,
+                "require_linear_history": false,
+                "require_signatures": false,
+                "require_license_compliance_scanning": false
+              },
+              "unmodelled": [
+                {
+                  "type": "something_new",
+                  "parameters": {
+                    "depth": 1
+                  }
+                }
+              ],
+              "unmodelledParameters": {
+                "pull_request": {
+                  "required_reviewers": [
+                    {
+                      "minimum_approvals": 1
+                    }
+                  ]
+                }
+              },
+              "checkBindings": [
+                {
+                  "context": "build",
+                  "appId": 15
+                }
+              ]
+            },
+            "context": {
+              "resolution": {},
+              "repository": "acme/alpha"
+            }
+          },
+          "id": "acme/alpha#rulesets.kept",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "shared",
+          "key": "rulesets.everything",
+          "from": null,
+          "to": "branch: main, ~DEFAULT_BRANCH; except main-old; evaluate; 2 approval(s); stale reviews dismissed; code owner review; last push approval; conversations resolved; merge methods: squash; checks: build, test; up-to-date branches; checks skipped on creation; deployments: staging; workflows: .github/workflows/gate.yml in acme/shared at main sha abc123, .github/workflows/scan.yml in 42; workflows skipped on creation; no force-push; no deletion; no creation; no update; fetch and merge allowed; linear history; signed commits; license compliance scanning; merge queue: check_response_timeout_minutes=60, grouping_strategy=ALLGREEN, max_entries_to_build=5, max_entries_to_merge=4, merge_method=SQUASH, min_entries_to_merge=1, min_entries_to_merge_wait_minutes=5; code scanning: Scanner (errors, high_or_higher); copilot review: review_draft_pull_requests=true, review_on_push=true; commit message starts_with \"feat\" (prefix); author email ends_with \"@example.org\"; committer email contains \"example\"; branch name not regex \"^[a-z]+$\"; bypass: user:dana (pull_request), team:reviewers (pull_request), app:helper (pull_request), RepositoryRole 5 (pull_request), OrganizationAdmin (pull_request), DeployKey (exempt)",
+          "payload": {
+            "ruleset": {
+              "name": "everything",
+              "target_branches": [
+                "main",
+                "~DEFAULT_BRANCH"
+              ],
+              "exclude": [
+                "main-old"
+              ],
+              "enforcement": "evaluate",
+              "bypass": [
+                {
+                  "mode": "pull_request",
+                  "users": [
+                    "dana"
+                  ],
+                  "teams": [
+                    "reviewers"
+                  ],
+                  "apps": [
+                    "helper"
+                  ],
+                  "roles": [
+                    5
+                  ],
+                  "organization_admins": true
+                },
+                {
+                  "mode": "exempt",
+                  "deploy_keys": true
+                }
+              ],
+              "require_pull_request": true,
+              "required_approvals": 2,
+              "dismiss_stale_reviews": true,
+              "require_code_owner_review": true,
+              "require_last_push_approval": true,
+              "require_thread_resolution": true,
+              "allowed_merge_methods": [
+                "squash"
+              ],
+              "required_checks": [
+                "build",
+                "test"
+              ],
+              "strict_required_checks": true,
+              "checks_not_enforced_on_create": true,
+              "required_deployments": [
+                "staging"
+              ],
+              "block_creation": true,
+              "block_update": true,
+              "allow_fetch_and_merge": true,
+              "block_deletion": true,
+              "block_force_push": true,
+              "require_linear_history": true,
+              "require_signatures": true,
+              "merge_queue": {
+                "merge_method": "SQUASH",
+                "grouping_strategy": "ALLGREEN",
+                "max_entries_to_build": 5,
+                "max_entries_to_merge": 4,
+                "min_entries_to_merge": 1,
+                "min_entries_to_merge_wait_minutes": 5,
+                "check_response_timeout_minutes": 60
+              },
+              "required_code_scanning": [
+                {
+                  "tool": "Scanner",
+                  "alerts_threshold": "errors",
+                  "security_alerts_threshold": "high_or_higher"
+                }
+              ],
+              "require_license_compliance_scanning": true,
+              "copilot_code_review": {
+                "review_draft_pull_requests": true,
+                "review_on_push": true
+              },
+              "commit_message_pattern": {
+                "operator": "starts_with",
+                "pattern": "feat",
+                "negate": false,
+                "name": "prefix"
+              },
+              "commit_author_email_pattern": {
+                "operator": "ends_with",
+                "pattern": "@example.org"
+              },
+              "committer_email_pattern": {
+                "operator": "contains",
+                "pattern": "example"
+              },
+              "branch_name_pattern": {
+                "operator": "regex",
+                "pattern": "^[a-z]+$",
+                "negate": true
+              },
+              "required_workflows": [
+                {
+                  "path": ".github/workflows/gate.yml",
+                  "repository": "acme/shared",
+                  "ref": "main",
+                  "sha": "abc123"
+                },
+                {
+                  "path": ".github/workflows/scan.yml",
+                  "repository_id": 42
+                }
+              ],
+              "workflows_not_enforced_on_create": true
+            },
+            "context": {
+              "resolution": {
+                "user:dana": 600,
+                "team:reviewers": 110,
+                "app:helper": 700,
+                "repository:acme/shared": 900
+              },
+              "repository": "acme/shared"
+            }
+          },
+          "id": "acme/shared#rulesets.everything",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "shared",
+          "key": "rulesets.releases",
+          "from": null,
+          "to": "tag: v*; no deletion; tag name starts_with \"v\"",
+          "payload": {
+            "ruleset": {
+              "name": "releases",
+              "target_tags": [
+                "v*"
+              ],
+              "tag_name_pattern": {
+                "operator": "starts_with",
+                "pattern": "v"
+              },
+              "block_deletion": true
+            },
+            "context": {
+              "resolution": {},
+              "repository": "acme/shared"
+            }
+          },
+          "id": "acme/shared#rulesets.releases",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "shared",
+          "key": "rulesets.pushes",
+          "from": null,
+          "to": "every push; restricted paths: secrets/**; restricted extensions: .pem; max file size: 10; max path length: 200",
+          "payload": {
+            "ruleset": {
+              "name": "pushes",
+              "target_pushes": true,
+              "restricted_file_paths": [
+                "secrets/**"
+              ],
+              "restricted_file_extensions": [
+                ".pem"
+              ],
+              "max_file_size": 10,
+              "max_file_path_length": 200
+            },
+            "context": {
+              "resolution": {},
+              "repository": "acme/shared"
+            }
+          },
+          "id": "acme/shared#rulesets.pushes",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "shared",
+          "key": "rulesets.kept",
+          "from": null,
+          "to": "branch: main; 1 approval(s); checks: build",
+          "payload": {
+            "ruleset": {
+              "name": "kept",
+              "target_branches": [
+                "main"
+              ],
+              "required_approvals": 1,
+              "required_checks": [
+                "build"
+              ]
+            },
+            "context": {
+              "resolution": {},
+              "repository": "acme/shared"
+            }
+          },
+          "id": "acme/shared#rulesets.kept",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        }
+      ],
+      "blocked": [
+        {
+          "repo": "alpha",
+          "key": "rulesets.unmatched-actor",
+          "from": null,
+          "to": "branch: main; bypass: user:nobody-here, team:missing",
+          "blocked": "no user called \"nobody-here\"; no team called \"missing\"",
+          "id": "acme/alpha#rulesets.unmatched-actor",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "alpha",
+          "key": "rulesets.aimless",
+          "from": null,
+          "to": "aimless",
+          "blocked": "declare exactly one of target_branches, target_tags or target_pushes, so the refs it governs are not a guess",
+          "id": "acme/alpha#rulesets.aimless",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "shared",
+          "key": "rulesets.unmatched-actor",
+          "from": null,
+          "to": "branch: main; bypass: user:nobody-here, team:missing",
+          "blocked": "no user called \"nobody-here\"; no team called \"missing\"",
+          "id": "acme/shared#rulesets.unmatched-actor",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "shared",
+          "key": "rulesets.aimless",
+          "from": null,
+          "to": "aimless",
+          "blocked": "declare exactly one of target_branches, target_tags or target_pushes, so the refs it governs are not a guess",
+          "id": "acme/shared#rulesets.aimless",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        }
+      ],
+      "errors": [],
+      "scanned": 2
+    }
+  },
+  "stderr": ""
+}

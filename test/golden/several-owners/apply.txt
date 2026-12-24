@@ -1,0 +1,48 @@
+exit 0
+--- stdout
+Scope: 2 of 2 declared owner(s): acme, globex
+
+=== acme ===
+
+4 change(s) to apply:
+
+  alpha
+    features.projects: true -> false
+    features.issues: false -> true
+    features.wiki: false -> true
+    merge.delete_branch_on_merge: (unset) -> true
+
+
+  alpha  features.projects: done
+  alpha  features.issues: done
+  alpha  features.wiki: done
+  alpha  merge.delete_branch_on_merge: done
+
+All changes applied.
+
+=== globex ===
+
+5 change(s) to apply:
+
+  (globex: the organisation itself)
+    organization.properties.tier: (unset) -> string
+
+  beta
+    features.wiki: true -> false
+    properties.tier: (unset) -> gold
+
+  gamma
+    features.wiki: true -> false
+    properties.tier: (unset) -> gold
+
+
+  globex  organization.properties.tier: done
+  beta  properties.tier: done
+  gamma  properties.tier: done
+  beta  features.wiki: done
+  gamma  features.wiki: done
+
+All changes applied.
+
+Total — applied: 9, failed: 0, blocked: 0
+--- stderr

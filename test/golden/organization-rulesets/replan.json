@@ -1,0 +1,27 @@
+{
+  "exit": 4,
+  "document": {
+    "schemaVersion": 1,
+    "command": "plan",
+    "data": {
+      "owner": "acme",
+      "changes": [],
+      "blocked": [
+        {
+          "id": "acme#organization.rulesets.unaimed",
+          "owner": "acme",
+          "key": "organization.rulesets.unaimed",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": [],
+          "from": null,
+          "to": "branch: main; no deletion; repositories none",
+          "blocked": "declare repositories.include or repositories.properties, so which repositories it governs is not a guess"
+        }
+      ],
+      "errors": [],
+      "scanned": 0
+    }
+  },
+  "stderr": ""
+}

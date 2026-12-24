@@ -1,0 +1,16 @@
+exit 0
+--- stdout
+3 change(s) to apply:
+
+  alpha
+    environments.production: no required reviewers -> reviewers: dana
+    environments.staging: (unset) -> no required reviewers
+    files.LICENSE: (unset) -> seed from <dir>/seed.txt
+
+
+  alpha  environments.production: done
+  alpha  environments.staging: done
+  alpha  files.LICENSE: done
+
+All changes applied.
+--- stderr

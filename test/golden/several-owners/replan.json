@@ -1,0 +1,24 @@
+{
+  "exit": 0,
+  "document": {
+    "schemaVersion": 1,
+    "command": "plan",
+    "data": [
+      {
+        "owner": "acme",
+        "changes": [],
+        "blocked": [],
+        "errors": [],
+        "scanned": 2
+      },
+      {
+        "owner": "globex",
+        "changes": [],
+        "blocked": [],
+        "errors": [],
+        "scanned": 2
+      }
+    ]
+  },
+  "stderr": "Scope: 2 of 2 declared owner(s): acme, globex\n\n=== acme ===\n\n\n=== globex ===\n\n\nTotal — scanned: 4, changed: 0, blocked: 0, failed: 0, unchanged: 4\n"
+}

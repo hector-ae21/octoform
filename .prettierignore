@@ -4,3 +4,4 @@ node_modules/
 reference/
 package-lock.json
 *.md
+test/golden/

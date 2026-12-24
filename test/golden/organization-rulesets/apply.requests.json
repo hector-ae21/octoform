@@ -1,0 +1,17 @@
+{
+  "writes": [
+    "POST /orgs/acme/rulesets {\"name\":\"by-name\",\"target\":\"branch\",\"enforcement\":\"active\",\"bypass_actors\":[{\"actor_type\":\"Team\",\"actor_id\":110,\"bypass_mode\":\"always\"},{\"actor_type\":\"OrganizationAdmin\",\"actor_id\":null,\"bypass_mode\":\"always\"}],\"conditions\":{\"ref_name\":{\"include\":[\"refs/heads/main\"],\"exclude\":[]},\"repository_name\":{\"include\":[\"~ALL\"],\"exclude\":[\"sandbox\"],\"protected\":true}},\"rules\":[{\"type\":\"pull_request\",\"parameters\":{\"required_approving_review_count\":1,\"dismiss_stale_reviews_on_push\":false,\"require_code_owner_review\":false,\"require_last_push_approval\":false,\"required_review_thread_resolution\":false}}]}",
+    "POST /orgs/acme/rulesets {\"name\":\"by-property\",\"target\":\"branch\",\"enforcement\":\"disabled\",\"bypass_actors\":[],\"conditions\":{\"ref_name\":{\"include\":[\"refs/heads/main\"],\"exclude\":[]},\"repository_property\":{\"include\":[{\"name\":\"tier\",\"property_values\":[\"gold\",\"silver\"],\"source\":\"custom\"}],\"exclude\":[{\"name\":\"visibility\",\"property_values\":[\"public\"],\"source\":\"system\"}]}},\"rules\":[{\"type\":\"non_fast_forward\"}]}",
+    "PUT /orgs/acme/rulesets/5 {\"name\":\"unchanged-selection\",\"target\":\"branch\",\"enforcement\":\"active\",\"bypass_actors\":[],\"conditions\":{\"ref_name\":{\"include\":[\"refs/heads/main\"],\"exclude\":[]},\"repository_name\":{\"include\":[\"alpha\"],\"exclude\":[]}},\"rules\":[{\"type\":\"deletion\"},{\"type\":\"something_new\"}]}"
+  ],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /orgs/acme/rulesets/5",
+    "GET /orgs/acme/rulesets?per_page=100",
+    "GET /orgs/acme/teams/reviewers",
+    "GET /user",
+    "GET /user"
+  ]
+}

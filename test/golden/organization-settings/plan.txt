@@ -1,0 +1,26 @@
+exit 1
+--- stdout
+18 change(s) across 0 repositories:
+
+  (acme: the organisation itself)
+    organization.profile.name: Old -> Acme
+    organization.profile.description: (unset) -> Makes things
+    organization.profile.company: (empty) -> Acme
+    organization.profile.website: (empty) -> https://example.org
+    organization.profile.location: (empty) -> Somewhere
+    organization.profile.email: (empty) -> hello@example.org
+    organization.profile.twitter_username: (unset) -> acme
+    organization.members.base_permission: write -> read
+    organization.members.create_repositories: true -> false
+    organization.members.create_public_repositories: true -> false
+    organization.members.create_internal_repositories: true -> false
+    organization.members.fork_private_repositories: true -> false
+    organization.members.create_pages: true -> false
+    organization.members.create_public_pages: true -> false
+    organization.members.web_commit_signoff_required: false -> true
+    organization.members.deploy_keys_enabled: true -> false
+    organization.members.organization_projects: true -> false
+    organization.members.repository_projects: true -> false
+
+Nothing was changed. This command only reports.
+--- stderr

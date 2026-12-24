@@ -1,0 +1,22 @@
+{
+  "writes": [],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme",
+    "GET /orgs/acme/organization-roles",
+    "GET /orgs/acme/organization-roles/8/teams?per_page=100",
+    "GET /orgs/acme/organization-roles/8/users?per_page=100",
+    "GET /orgs/acme/organization-roles/9/teams?per_page=100",
+    "GET /orgs/acme/organization-roles/9/users?per_page=100",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /orgs/acme/teams/makers/invitations?per_page=100",
+    "GET /orgs/acme/teams/makers/members?role=maintainer&per_page=100",
+    "GET /orgs/acme/teams/makers/members?role=member&per_page=100",
+    "GET /orgs/acme/teams/steady/invitations?per_page=100",
+    "GET /orgs/acme/teams/steady/members?role=maintainer&per_page=100",
+    "GET /orgs/acme/teams/steady/members?role=member&per_page=100",
+    "GET /orgs/acme/teams?per_page=100",
+    "GET /user",
+    "GET /user"
+  ]
+}

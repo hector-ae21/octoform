@@ -1,0 +1,41 @@
+{
+  "writes": [
+    "PUT /orgs/acme/properties/schema/kind {\"value_type\":\"single_select\",\"allowed_values\":[\"service\",\"docs\"]}",
+    "PUT /orgs/acme/properties/schema/tier {\"value_type\":\"single_select\",\"description\":\"How closely it is watched\",\"required\":true,\"default_value\":\"bronze\",\"allowed_values\":[\"bronze\",\"silver\",\"gold\"],\"values_editable_by\":\"org_actors\",\"require_explicit_values\":true}",
+    "PUT /orgs/acme/properties/schema/notes {\"value_type\":\"string\",\"description\":\"Free text\",\"required\":false,\"require_explicit_values\":false,\"regex\":\"^[a-z ]*$\"}",
+    "DELETE /orgs/acme/properties/schema/retired",
+    "PATCH /orgs/acme/properties/values {\"repository_names\":[\"alpha\",\"beta\"],\"properties\":[{\"property_name\":\"tier\",\"value\":\"gold\"}]}",
+    "PATCH /repos/acme/alpha {\"has_wiki\":false}",
+    "PATCH /repos/acme/gamma {\"has_wiki\":true}"
+  ],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme",
+    "GET /orgs/acme/properties/schema?per_page=100",
+    "GET /orgs/acme/properties/values?per_page=100",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /repos/acme/alpha",
+    "GET /repos/acme/alpha/automated-security-fixes",
+    "GET /repos/acme/alpha/code-scanning/default-setup",
+    "GET /repos/acme/alpha/immutable-releases",
+    "GET /repos/acme/alpha/private-vulnerability-reporting",
+    "GET /repos/acme/alpha/properties/values",
+    "GET /repos/acme/alpha/vulnerability-alerts",
+    "GET /repos/acme/beta",
+    "GET /repos/acme/beta/automated-security-fixes",
+    "GET /repos/acme/beta/code-scanning/default-setup",
+    "GET /repos/acme/beta/immutable-releases",
+    "GET /repos/acme/beta/private-vulnerability-reporting",
+    "GET /repos/acme/beta/properties/values",
+    "GET /repos/acme/beta/vulnerability-alerts",
+    "GET /repos/acme/gamma",
+    "GET /repos/acme/gamma/automated-security-fixes",
+    "GET /repos/acme/gamma/code-scanning/default-setup",
+    "GET /repos/acme/gamma/immutable-releases",
+    "GET /repos/acme/gamma/private-vulnerability-reporting",
+    "GET /repos/acme/gamma/properties/values",
+    "GET /repos/acme/gamma/vulnerability-alerts",
+    "GET /user",
+    "GET /user"
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "exit": 1,
+  "document": {
+    "schemaVersion": 1,
+    "command": "plan",
+    "data": {
+      "owner": "acme",
+      "changes": [
+        {
+          "repo": "retiring",
+          "key": "repo.archived",
+          "from": false,
+          "to": true,
+          "id": "acme/retiring#repo.archived",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "sensitive",
+          "prerequisites": [
+            "acme/retiring#repo.description"
+          ]
+        },
+        {
+          "repo": "retiring",
+          "key": "repo.description",
+          "from": "Old",
+          "to": "Last words",
+          "id": "acme/retiring#repo.description",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "normal",
+          "prerequisites": []
+        },
+        {
+          "repo": "reviving",
+          "key": "repo.archived",
+          "from": true,
+          "to": false,
+          "id": "acme/reviving#repo.archived",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "reviving",
+          "key": "repo.description",
+          "from": "Old",
+          "to": "Back again",
+          "id": "acme/reviving#repo.description",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "normal",
+          "prerequisites": [
+            "acme/reviving#repo.archived"
+          ]
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "scanned": 3,
+      "skipped": [
+        {
+          "repo": "dormant",
+          "reason": "archived"
+        }
+      ]
+    }
+  },
+  "stderr": ""
+}

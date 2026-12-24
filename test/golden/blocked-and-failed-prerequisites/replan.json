@@ -1,0 +1,150 @@
+{
+  "exit": 4,
+  "document": {
+    "schemaVersion": 1,
+    "command": "plan",
+    "data": {
+      "owner": "acme",
+      "changes": [
+        {
+          "id": "acme#organization.teams.parent",
+          "owner": "acme",
+          "key": "organization.teams.parent",
+          "operation": "create",
+          "risk": "normal",
+          "prerequisites": [],
+          "from": null,
+          "to": "parent; closed",
+          "payload": {
+            "team": "parent",
+            "body": {
+              "name": "parent",
+              "privacy": "closed"
+            }
+          }
+        },
+        {
+          "id": "acme#organization.teams.child",
+          "owner": "acme",
+          "key": "organization.teams.child",
+          "operation": "create",
+          "risk": "normal",
+          "prerequisites": [
+            "acme#organization.teams.parent"
+          ],
+          "from": null,
+          "to": "child; closed; under parent",
+          "payload": {
+            "team": "child",
+            "body": {
+              "name": "child",
+              "privacy": "closed",
+              "parent_team_slug": "parent"
+            }
+          }
+        },
+        {
+          "id": "acme#organization.membership.child.dana",
+          "owner": "acme",
+          "key": "organization.membership.child.dana",
+          "operation": "attach",
+          "risk": "normal",
+          "prerequisites": [
+            "acme#organization.teams.child"
+          ],
+          "from": null,
+          "to": "member",
+          "payload": {
+            "team": "child",
+            "login": "dana",
+            "role": "member"
+          }
+        },
+        {
+          "id": "acme#organization.roles.Auditor.teams.parent",
+          "owner": "acme",
+          "key": "organization.roles.Auditor.teams.parent",
+          "operation": "attach",
+          "risk": "sensitive",
+          "prerequisites": [
+            "acme#organization.teams.parent"
+          ],
+          "from": null,
+          "to": "Auditor",
+          "payload": {
+            "role": 8,
+            "kind": "teams",
+            "name": "parent"
+          }
+        },
+        {
+          "repo": "partial",
+          "key": "repo.topics",
+          "from": [],
+          "to": [
+            "kept"
+          ],
+          "id": "acme/partial#repo.topics",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "normal",
+          "prerequisites": []
+        },
+        {
+          "repo": "reviving",
+          "key": "features.wiki",
+          "from": true,
+          "to": false,
+          "id": "acme/reviving#features.wiki",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "normal",
+          "prerequisites": [
+            "acme/reviving#repo.archived"
+          ]
+        },
+        {
+          "repo": "reviving",
+          "key": "repo.archived",
+          "from": true,
+          "to": false,
+          "id": "acme/reviving#repo.archived",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "reviving",
+          "key": "repo.description",
+          "from": null,
+          "to": "Back",
+          "id": "acme/reviving#repo.description",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "normal",
+          "prerequisites": [
+            "acme/reviving#repo.archived"
+          ]
+        }
+      ],
+      "blocked": [
+        {
+          "repo": "partial",
+          "key": "merge.squash_message",
+          "from": null,
+          "to": "BLANK",
+          "blocked": "GitHub rejects this unless merge.squash_title is declared alongside it",
+          "id": "acme/partial#merge.squash_message",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "normal",
+          "prerequisites": []
+        }
+      ],
+      "errors": [],
+      "scanned": 2
+    }
+  },
+  "stderr": ""
+}
