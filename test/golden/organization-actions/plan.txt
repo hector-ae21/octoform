@@ -1,0 +1,35 @@
+exit 1
+--- stdout
+27 change(s) across 0 repositories:
+
+  (acme: the organization itself)
+    organization.properties.team: (unset) -> string
+    organization.actions.enabled_repositories: all -> selected
+    organization.actions.allowed_actions: all -> selected
+    organization.actions.sha_pinning_required: false -> true
+    organization.actions.selected_actions.github_owned: (unset) -> true
+    organization.actions.selected_actions.verified: (unset) -> false
+    organization.actions.selected_actions.patterns: (unset) -> acme/*
+    organization.actions.workflow_permissions.default: read -> write
+    organization.actions.fork_pull_requests.approval: first_time_contributors -> all_external_contributors
+    organization.actions.fork_pull_requests.private.run_workflows: false -> true
+    organization.actions.retention_days: 90 -> 30
+    organization.actions.self_hosted_runners.enabled_repositories: all -> selected
+    organization.actions.oidc_subject.claims: repo, context -> repo, context, job_workflow_ref
+    organization.actions.oidc_subject.immutable: (unset) -> true
+    organization.actions.repositories: (unset) -> api, web
+    organization.actions.self_hosted_runners.repositories: (unset) -> api
+    organization.actions.oidc_subject.properties.team: (unset) -> team
+    organization.actions.oidc_subject.properties.legacy: legacy -> (unset)
+    organization.actions.runner_groups.Production: visibility: all; workflows: none -> visibility: selected; workflows: acme/deploy/.github/workflows/deploy.yml@refs/heads/main
+    organization.actions.runner_groups.Production.repositories: (unset) -> api
+    organization.actions.runner_groups.build: (unset) -> visibility: selected; repositories: web
+    organization.actions.runner_groups.open: workflows: acme/x/.github/workflows/x.yml@refs/heads/main -> workflows: none
+    organization.actions.runner_groups.old-group: old-group -> (unset)
+    organization.actions.variables.REGISTRY: (unset) -> ghcr.io (visibility: selected); repositories: api
+    organization.actions.variables.REGION: us-east-1 (visibility: private) -> eu-west-1 (visibility: all)
+    organization.actions.variables.SHARED.repositories: api -> api, web
+    organization.actions.variables.OLD_NAME: gone -> (unset)
+
+Nothing was changed. This command only reports.
+--- stderr

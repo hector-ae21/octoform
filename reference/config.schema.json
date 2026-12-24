@@ -109,6 +109,9 @@
     "OrganizationPolicy": {
       "type": "object",
       "properties": {
+        "actions": {
+          "$ref": "#/definitions/OrganizationActionsPolicy"
+        },
         "profile": {
           "$ref": "#/definitions/OrganizationProfile"
         },
@@ -146,6 +149,454 @@
       },
       "additionalProperties": false,
       "description": "Desired state for the organization itself, rather than for its repositories.\n\nThe security defaults for new repositories are absent on purpose: GitHub documents every one of them as closing down on this endpoint, in favor of code security configurations, and a governance tool has no business writing a setting whose own API says to stop using it."
+    },
+    "OrganizationActionsPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled_repositories": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RepositorySelection"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "repositories": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Complete. Needs `enabled_repositories: selected`."
+        },
+        "allowed_actions": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/AllowedActions"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selected_actions": {
+          "$ref": "#/definitions/SelectedActionsPolicy",
+          "description": "Needs `allowed_actions: selected`."
+        },
+        "sha_pinning_required": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "workflow_permissions": {
+          "$ref": "#/definitions/WorkflowPermissionsPolicy"
+        },
+        "fork_pull_requests": {
+          "$ref": "#/definitions/ForkPullRequestsPolicy"
+        },
+        "retention_days": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PositiveInteger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Days that artifacts and logs are kept."
+        },
+        "self_hosted_runners": {
+          "$ref": "#/definitions/SelfHostedRunnersPolicy"
+        },
+        "oidc_subject": {
+          "$ref": "#/definitions/OrganizationOidcSubjectPolicy"
+        },
+        "runner_groups": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CRunnerGroupPolicy%3E"
+          },
+          "description": "Runner groups by name, which GitHub compares without case."
+        },
+        "variables": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3COrganizationVariableDeclaration%3E"
+          },
+          "description": "Variables by name, which GitHub compares without case."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired GitHub Actions configuration of an organization."
+    },
+    "RepositorySelection": {
+      "type": "string",
+      "enum": [
+        "all",
+        "none",
+        "selected"
+      ],
+      "description": "Which repositories a setting of an organization reaches."
+    },
+    "AllowedActions": {
+      "type": "string",
+      "enum": [
+        "all",
+        "local_only",
+        "selected"
+      ],
+      "description": "Which actions and reusable workflows may run."
+    },
+    "SelectedActionsPolicy": {
+      "type": "object",
+      "properties": {
+        "github_owned": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Actions published by GitHub."
+        },
+        "verified": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Actions by creators GitHub has verified."
+        },
+        "patterns": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Further actions and reusable workflows. The list is complete."
+        }
+      },
+      "additionalProperties": false,
+      "description": "What `allowed_actions: selected` lets through."
+    },
+    "WorkflowPermissionsPolicy": {
+      "type": "object",
+      "properties": {
+        "default": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WorkflowTokenPermission"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "can_approve_pull_requests": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether workflows may approve pull requests."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The defaults of the token handed to workflows."
+    },
+    "WorkflowTokenPermission": {
+      "type": "string",
+      "enum": [
+        "read",
+        "write"
+      ],
+      "description": "What the workflow token may do to the repository by default."
+    },
+    "ForkPullRequestsPolicy": {
+      "type": "object",
+      "properties": {
+        "approval": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ForkApprovalPolicy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "private": {
+          "$ref": "#/definitions/PrivateForkPolicy",
+          "description": "Private and internal repositories only."
+        }
+      },
+      "additionalProperties": false,
+      "description": "How workflows of pull requests from forks are treated."
+    },
+    "ForkApprovalPolicy": {
+      "type": "string",
+      "enum": [
+        "first_time_contributors_new_to_github",
+        "first_time_contributors",
+        "all_external_contributors"
+      ],
+      "description": "Whose pull requests from forks wait for approval before workflows run."
+    },
+    "PrivateForkPolicy": {
+      "type": "object",
+      "properties": {
+        "run_workflows": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "send_write_tokens": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "send_secrets_and_variables": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "require_approval": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "description": "What workflows of pull requests from forks of a private repository may do."
+    },
+    "PositiveInteger": {
+      "type": "integer",
+      "description": "A whole number of at least one.",
+      "minimum": 1
+    },
+    "SelfHostedRunnersPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled_repositories": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RepositorySelection"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "repositories": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Complete. Needs `enabled_repositories: selected`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Which repositories may use self-hosted runners."
+    },
+    "OrganizationOidcSubjectPolicy": {
+      "type": "object",
+      "properties": {
+        "claims": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Claim keys in the order they make up the subject."
+        },
+        "immutable": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the subject identifies repositories by immutable ids."
+        },
+        "properties": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Custom properties added to the token. Complete."
+        }
+      },
+      "additionalProperties": false,
+      "description": "What the OpenID Connect subject of an organization's workflows holds."
+    },
+    "Managed<RunnerGroupPolicy>": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/RunnerGroupPolicy"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "not": {}
+        }
+      ],
+      "description": "A managed setting is tri-state:\n\n  true       enforce it on   false      enforce it off   undefined  not managed at all, leave whatever the repository has\n\n`null` is accepted as an explicit \"stop managing this\", which is how a repository-level entry cancels a policy it would otherwise inherit from its type or from the defaults. Both collapse to `undefined` once resolved."
+    },
+    "RunnerGroupPolicy": {
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/OrganizationVisibility"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "repositories": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Complete. Needs `visibility: selected`."
+        },
+        "allows_public_repositories": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "workflows": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The workflows that may use the group. An empty list lifts the restriction."
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes the group."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired runner group. Only the keys written are managed."
+    },
+    "OrganizationVisibility": {
+      "type": "string",
+      "enum": [
+        "all",
+        "private",
+        "selected"
+      ],
+      "description": "Which repositories of an organization can use a runner group or a variable."
+    },
+    "CollectionMode": {
+      "type": "string",
+      "enum": [
+        "present",
+        "absent"
+      ],
+      "description": "Whether an entry of a collection should exist at all.\n\n`absent` is how a collection entry is removed, because leaving it out of the file means \"not managed\" everywhere else and cannot mean \"delete\" here without making an incomplete file dangerous."
+    },
+    "Managed<OrganizationVariableDeclaration>": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/OrganizationVariableDeclaration"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "not": {}
+        }
+      ],
+      "description": "A managed setting is tri-state:\n\n  true       enforce it on   false      enforce it off   undefined  not managed at all, leave whatever the repository has\n\n`null` is accepted as an explicit \"stop managing this\", which is how a repository-level entry cancels a policy it would otherwise inherit from its type or from the defaults. Both collapse to `undefined` once resolved."
+    },
+    "OrganizationVariableDeclaration": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/definitions/OrganizationVariableSetting"
+        }
+      ],
+      "description": "An organization variable's value, alone or in a mapping."
+    },
+    "OrganizationVariableSetting": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "visibility": {
+          "$ref": "#/definitions/OrganizationVisibility",
+          "description": "Needed to create the variable."
+        },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Complete. Needs `visibility: selected`, which needs it too."
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes the variable."
+        }
+      },
+      "additionalProperties": false,
+      "description": "An organization variable written as a mapping."
     },
     "OrganizationProfile": {
       "type": "object",
@@ -391,14 +842,6 @@
         "org_and_repo_actors"
       ],
       "description": "Who may set a property's value on a repository.\n\nThis is the setting that decides which of GitHub's two endpoints can write the value at all: with `org_actors`, the repository's own endpoint is not open to the repository's admins."
-    },
-    "CollectionMode": {
-      "type": "string",
-      "enum": [
-        "present",
-        "absent"
-      ],
-      "description": "Whether an entry of a collection should exist at all.\n\n`absent` is how a collection entry is removed, because leaving it out of the file means \"not managed\" everywhere else and cannot mean \"delete\" here without making an incomplete file dangerous."
     },
     "OrganizationRulesetPolicy": {
       "type": "object",
@@ -2166,82 +2609,6 @@
       "additionalProperties": false,
       "description": "Desired GitHub Actions configuration of a repository."
     },
-    "AllowedActions": {
-      "type": "string",
-      "enum": [
-        "all",
-        "local_only",
-        "selected"
-      ],
-      "description": "Which actions and reusable workflows may run."
-    },
-    "SelectedActionsPolicy": {
-      "type": "object",
-      "properties": {
-        "github_owned": {
-          "type": [
-            "boolean",
-            "null"
-          ],
-          "description": "Actions published by GitHub."
-        },
-        "verified": {
-          "type": [
-            "boolean",
-            "null"
-          ],
-          "description": "Actions by creators GitHub has verified."
-        },
-        "patterns": {
-          "anyOf": [
-            {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Further actions and reusable workflows. The list is complete."
-        }
-      },
-      "additionalProperties": false,
-      "description": "What `allowed_actions: selected` lets through."
-    },
-    "WorkflowPermissionsPolicy": {
-      "type": "object",
-      "properties": {
-        "default": {
-          "anyOf": [
-            {
-              "$ref": "#/definitions/WorkflowTokenPermission"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "can_approve_pull_requests": {
-          "type": [
-            "boolean",
-            "null"
-          ],
-          "description": "Whether workflows may approve pull requests."
-        }
-      },
-      "additionalProperties": false,
-      "description": "The defaults of the token handed to workflows."
-    },
-    "WorkflowTokenPermission": {
-      "type": "string",
-      "enum": [
-        "read",
-        "write"
-      ],
-      "description": "What the workflow token may do to the repository by default."
-    },
     "ActionsAccessLevel": {
       "type": "string",
       "enum": [
@@ -2250,72 +2617,6 @@
         "organization"
       ],
       "description": "Which other repositories may use the actions and workflows of a private one."
-    },
-    "ForkPullRequestsPolicy": {
-      "type": "object",
-      "properties": {
-        "approval": {
-          "anyOf": [
-            {
-              "$ref": "#/definitions/ForkApprovalPolicy"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "private": {
-          "$ref": "#/definitions/PrivateForkPolicy",
-          "description": "Private and internal repositories only."
-        }
-      },
-      "additionalProperties": false,
-      "description": "How workflows of pull requests from forks are treated."
-    },
-    "ForkApprovalPolicy": {
-      "type": "string",
-      "enum": [
-        "first_time_contributors_new_to_github",
-        "first_time_contributors",
-        "all_external_contributors"
-      ],
-      "description": "Whose pull requests from forks wait for approval before workflows run."
-    },
-    "PrivateForkPolicy": {
-      "type": "object",
-      "properties": {
-        "run_workflows": {
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
-        "send_write_tokens": {
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
-        "send_secrets_and_variables": {
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
-        "require_approval": {
-          "type": [
-            "boolean",
-            "null"
-          ]
-        }
-      },
-      "additionalProperties": false,
-      "description": "What workflows of pull requests from forks of a private repository may do."
-    },
-    "PositiveInteger": {
-      "type": "integer",
-      "description": "A whole number of at least one.",
-      "minimum": 1
     },
     "ActionsCachePolicy": {
       "type": "object",

@@ -6,7 +6,7 @@
 import { entryNamed } from '../core/names.js';
 import { mergeByShape } from './merge.js';
 import { POLICY_SET } from './shape.js';
-import type { OwnerScope, PolicySet } from '../types/index.js';
+import type { OrganizationActionsPolicy, OwnerScope, PolicySet } from '../types/index.js';
 
 /**
  * Check the combinations of layers a repository of one owner can resolve to.
@@ -21,6 +21,8 @@ import type { OwnerScope, PolicySet } from '../types/index.js';
  *   keys, or `undefined` when there is none.
  */
 export function contradictionProblem(scope: OwnerScope, prefix: string): string | undefined {
+  const organization = organizationActionsProblem(scope.organization?.actions);
+  if (organization) return `"${prefix}organization.actions" has ${organization}`;
   const combine = (...layers: Array<PolicySet | undefined>): PolicySet =>
     layers.reduce<PolicySet>((held, layer) => mergeByShape(POLICY_SET, held, layer), {});
   const types = Object.keys(scope.types ?? {});
@@ -43,6 +45,63 @@ export function contradictionProblem(scope: OwnerScope, prefix: string): string 
     }
   }
   return undefined;
+}
+
+function organizationActionsProblem(
+  actions: OrganizationActionsPolicy | undefined,
+): string | undefined {
+  if (!actions) return undefined;
+  const managed = (value: unknown): boolean => value !== undefined && value !== null;
+  const selections: Array<[string, OrganizationActionsPolicy['self_hosted_runners']]> = [
+    ['', actions],
+    ['self_hosted_runners.', actions.self_hosted_runners],
+  ];
+  for (const [at, held] of selections) {
+    if (managed(held?.repositories) && held?.enabled_repositories !== 'selected') {
+      return (
+        `"${at}repositories" without "${at}enabled_repositories: selected". ` +
+        `Declare it, or set "${at}repositories" to null.`
+      );
+    }
+  }
+  if (
+    actions.allowed_actions !== 'selected' &&
+    Object.values(actions.selected_actions ?? {}).some(managed)
+  ) {
+    return (
+      `"selected_actions" with "allowed_actions" ${actions.allowed_actions ?? 'unset'}. ` +
+      'Declare "allowed_actions: selected", or set the keys of "selected_actions" to null.'
+    );
+  }
+
+  const entries: Array<[string, { visibility?: unknown; repositories?: string[] | null }]> = [];
+  for (const [name, group] of Object.entries(actions.runner_groups ?? {})) {
+    if (group && group.mode !== 'absent') entries.push([`runner_groups.${name}`, group]);
+  }
+  for (const [name, variable] of Object.entries(actions.variables ?? {})) {
+    if (!variable || typeof variable === 'string' || variable.mode === 'absent') continue;
+    if (variable.visibility === 'selected' && !variable.repositories) {
+      return `"variables.${name}.visibility: selected" without "repositories". List them.`;
+    }
+    entries.push([`variables.${name}`, variable]);
+  }
+  for (const [at, { visibility, repositories }] of entries) {
+    if (repositories && managed(visibility) && visibility !== 'selected') {
+      return (
+        `"${at}.repositories" with "visibility: ${String(visibility)}". ` +
+        'Declare "visibility: selected", or remove the list.'
+      );
+    }
+  }
+
+  const named = [
+    ...(actions.repositories ?? []),
+    ...(actions.self_hosted_runners?.repositories ?? []),
+    ...entries.flatMap(([, entry]) => entry.repositories ?? []),
+  ].find((name) => String(name).includes('/'));
+  return named === undefined
+    ? undefined
+    : `the repository "${named}". Name repositories without their owner.`;
 }
 
 function policyProblem(policy: PolicySet): string | undefined {

@@ -63,7 +63,35 @@ export interface FakeRepository {
   graphql?: Record<string, unknown>;
 }
 
+export interface FakeRunnerGroup {
+  id: number;
+  name: string;
+  visibility: string;
+  default?: boolean;
+  inherited?: boolean;
+  allows_public_repositories?: boolean;
+  restricted_to_workflows?: boolean;
+  selected_workflows?: string[];
+  workflow_restrictions_read_only?: boolean;
+  /** Ids of the repositories that may use it. */
+  repositories?: number[];
+}
+
+export interface FakeVariable {
+  name: string;
+  value: string;
+  visibility: string;
+  /** Ids of the repositories that may use it. */
+  repositories?: number[];
+}
+
 export interface FakeOwner {
+  /** Actions settings that are not GitHub's defaults, by path under `actions/`. */
+  actions?: Record<string, Record<string, unknown>>;
+  runnerGroups?: FakeRunnerGroup[];
+  variables?: FakeVariable[];
+  /** Custom properties added to the OpenID Connect token. */
+  oidcProperties?: Array<{ custom_property_name: string; inclusion_source: string }>;
   id: number;
   kind: 'org' | 'user';
   settings: Record<string, unknown>;
@@ -129,7 +157,18 @@ function routes(state: FakeState): Array<[string, Handler]> {
     const found = owner(login);
     return found?.kind === 'org' ? answer(found) : missing;
   };
+  const repositoryId = (login: string, name: string): number =>
+    (owner(login)?.id ?? 0) * 1000 +
+    Object.keys(owner(login)?.repos ?? {}).indexOf(keyOf(owner(login)?.repos, name) ?? '');
+  const selection = (held: FakeOwner, login: string, ids: unknown): Answer => {
+    const repositories = ((ids as number[] | undefined) ?? []).map((id) => ({
+      id,
+      name: Object.keys(held.repos).find((name) => repositoryId(login, name) === id),
+    }));
+    return ok({ total_count: repositories.length, repositories });
+  };
   const repository = (login: string, name: string, repo: FakeRepository): unknown => ({
+    id: repositoryId(login, name),
     name,
     owner: { login },
     visibility: 'public',
@@ -968,6 +1007,165 @@ function routes(state: FakeState): Array<[string, Handler]> {
         }),
     ],
     [
+      `(GET|PUT) ${org}/actions/(permissions(?:/(?!repositories|self-hosted-runners/repositories)[a-z-]+)?|oidc/customization/sub)`,
+      ([method = '', o = '', path = ''], body) =>
+        withOrg(o, (held) => organizationSetting(held, method, path, body)),
+    ],
+    [
+      `(GET|PUT) ${org}/actions/(permissions|permissions/self-hosted-runners)/repositories`,
+      ([method = '', o = '', path = ''], body) =>
+        withOrg(o, (held) => {
+          const setting = { ...ORGANIZATION_ACTIONS_DEFAULTS[path], ...held.actions?.[path] };
+          if (setting.enabled_repositories !== 'selected') {
+            return { status: 409, data: { message: 'Conflict' } };
+          }
+          const at = `${path}/repositories`;
+          const stored = (held.actions ??= {});
+          if (method === 'GET') return selection(held, o, stored[at]?.ids);
+          stored[at] = { ids: body.selected_repository_ids };
+          return empty;
+        }),
+    ],
+    [
+      `GET ${org}/actions/oidc/customization/properties/repo`,
+      ([o = '']) => withOrg(o, (held) => ok(held.oidcProperties ?? [])),
+    ],
+    [
+      `POST ${org}/actions/oidc/customization/properties/repo`,
+      ([o = ''], body) =>
+        withOrg(o, (held) => {
+          const added = {
+            custom_property_name: String(body.custom_property_name),
+            inclusion_source: 'organization',
+          };
+          (held.oidcProperties ??= []).push(added);
+          return { status: 201, data: added };
+        }),
+    ],
+    [
+      `DELETE ${org}/actions/oidc/customization/properties/repo/([^/]+)`,
+      ([o = '', name = '']) =>
+        withOrg(o, (held) => {
+          held.oidcProperties = (held.oidcProperties ?? []).filter(
+            (property) => property.custom_property_name !== name,
+          );
+          return empty;
+        }),
+    ],
+    [
+      `GET ${org}/actions/runner-groups`,
+      ([o = '']) =>
+        withOrg(o, (held) => {
+          const groups = (held.runnerGroups ?? []).map(({ repositories: _, ...group }) => group);
+          return ok({ total_count: groups.length, runner_groups: groups });
+        }),
+    ],
+    [
+      `POST ${org}/actions/runner-groups`,
+      ([o = ''], body) =>
+        withOrg(o, (held) => {
+          const { selected_repository_ids: repositories, ...settings } = body;
+          const group = {
+            visibility: 'all',
+            allows_public_repositories: false,
+            restricted_to_workflows: false,
+            selected_workflows: [],
+            ...settings,
+            id: state.nextId++,
+            default: false,
+            inherited: false,
+            ...(repositories ? { repositories } : {}),
+          } as unknown as FakeRunnerGroup;
+          (held.runnerGroups ??= []).push(group);
+          return { status: 201, data: group };
+        }),
+    ],
+    [
+      `(PATCH|DELETE) ${org}/actions/runner-groups/([^/]+)`,
+      ([method = '', o = '', id = ''], body) =>
+        withOrg(o, (held) => {
+          const groups = held.runnerGroups ?? [];
+          const at = groups.findIndex((group) => group.id === Number(id));
+          const found = groups[at];
+          if (!found) return missing;
+          if (method === 'DELETE') {
+            groups.splice(at, 1);
+            return empty;
+          }
+          Object.assign(found, body);
+          return ok(found);
+        }),
+    ],
+    [
+      `(GET|PUT) ${org}/actions/runner-groups/([^/]+)/repositories`,
+      ([method = '', o = '', id = ''], body) =>
+        withOrg(o, (held) => {
+          const found = held.runnerGroups?.find((group) => group.id === Number(id));
+          if (!found) return missing;
+          if (method === 'GET') return selection(held, o, found.repositories);
+          found.repositories = body.selected_repository_ids as number[];
+          return empty;
+        }),
+    ],
+    [
+      `GET ${org}/actions/variables`,
+      ([o = '']) =>
+        withOrg(o, (held) => {
+          const variables = (held.variables ?? []).map(({ repositories: _, ...held }) => held);
+          return ok({ total_count: variables.length, variables });
+        }),
+    ],
+    [
+      `POST ${org}/actions/variables`,
+      ([o = ''], body) =>
+        withOrg(o, (held) => {
+          const list = (held.variables ??= []);
+          list.push({
+            name: String(body.name).toUpperCase(),
+            value: String(body.value),
+            visibility: String(body.visibility),
+            ...(body.selected_repository_ids
+              ? { repositories: body.selected_repository_ids as number[] }
+              : {}),
+          });
+          return { status: 201, data: {} };
+        }),
+    ],
+    [
+      `(PATCH|DELETE) ${org}/actions/variables/([^/]+)`,
+      ([method = '', o = '', name = ''], body) =>
+        withOrg(o, (held) => {
+          const list = held.variables ?? [];
+          const at = list.findIndex((entry) => entry.name === name.toUpperCase());
+          const found = list[at];
+          if (!found) return missing;
+          if (method === 'DELETE') {
+            list.splice(at, 1);
+            return empty;
+          }
+          if (body.value !== undefined) found.value = String(body.value);
+          if (body.visibility !== undefined) found.visibility = String(body.visibility);
+          if (body.selected_repository_ids) {
+            found.repositories = body.selected_repository_ids as number[];
+          }
+          return empty;
+        }),
+    ],
+    [
+      `(GET|PUT) ${org}/actions/variables/([^/]+)/repositories`,
+      ([method = '', o = '', name = ''], body) =>
+        withOrg(o, (held) => {
+          const found = held.variables?.find((entry) => entry.name === name.toUpperCase());
+          if (!found) return missing;
+          if (found.visibility !== 'selected') {
+            return { status: 409, data: { message: 'Conflict' } };
+          }
+          if (method === 'GET') return selection(held, o, found.repositories);
+          found.repositories = body.selected_repository_ids as number[];
+          return empty;
+        }),
+    ],
+    [
       'POST /graphql',
       (_match, body) => {
         const { query, variables } = body as {
@@ -1227,6 +1425,42 @@ const ACTIONS_DEFAULTS: Readonly<Record<string, Record<string, unknown>>> = {
   'oidc/customization/sub': { use_default: true },
 };
 
+/** What GitHub answers for Actions settings of an organization nobody has changed. */
+const ORGANIZATION_ACTIONS_DEFAULTS: Readonly<Record<string, Record<string, unknown>>> = {
+  ...ACTIONS_DEFAULTS,
+  permissions: {
+    enabled_repositories: 'all',
+    allowed_actions: 'all',
+    sha_pinning_required: false,
+  },
+  'permissions/self-hosted-runners': { enabled_repositories: 'all' },
+  'oidc/customization/sub': { include_claim_keys: ['repo', 'context'] },
+};
+
+/** One Actions setting of an organization: read, or replaced whole. */
+function organizationSetting(
+  held: FakeOwner,
+  method: string,
+  path: string,
+  body: Record<string, unknown>,
+): Answer {
+  const read = (at: string): Record<string, unknown> => ({
+    ...ORGANIZATION_ACTIONS_DEFAULTS[at],
+    ...held.actions?.[at],
+  });
+  if (
+    path === 'permissions/selected-actions' &&
+    read('permissions').allowed_actions !== 'selected'
+  ) {
+    return { status: 409, data: { message: 'Conflict' } };
+  }
+  if (method === 'GET') return ok(read(path));
+  const stored = (held.actions ??= {});
+  stored[path] =
+    path === 'permissions/artifact-and-log-retention' ? { ...read(path), ...body } : { ...body };
+  return empty;
+}
+
 /** One Actions setting: read, or replaced whole. */
 function actionsSetting(
   repo: FakeRepository,
@@ -1285,6 +1519,7 @@ const PAGE_SIZES: Readonly<Record<string, readonly [number, number]>> = {
   repositories: [30, 100],
   variables: [10, 30],
   branch_policies: [30, 100],
+  runner_groups: [30, 100],
   available_custom_deployment_protection_rule_integrations: [30, 100],
 };
 

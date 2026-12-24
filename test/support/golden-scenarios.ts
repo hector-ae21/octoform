@@ -702,6 +702,75 @@ owners:
   state: { users: { dana: 600, sam: 700 }, apps: { 'my-gate-app': 8 } },
 };
 
+const organizationActions: Scenario = {
+  name: 'organization-actions',
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      properties:
+        team: { value_type: string }
+      actions:
+        enabled_repositories: selected
+        repositories: [api, web]
+        allowed_actions: selected
+        selected_actions: { github_owned: true, verified: false, patterns: ['acme/*'] }
+        sha_pinning_required: true
+        workflow_permissions: { default: write, can_approve_pull_requests: false }
+        fork_pull_requests:
+          approval: all_external_contributors
+          private: { run_workflows: true }
+        retention_days: 30
+        self_hosted_runners:
+          enabled_repositories: selected
+          repositories: [api]
+        oidc_subject:
+          claims: [repo, context, job_workflow_ref]
+          immutable: true
+          properties: [team]
+        runner_groups:
+          Production:
+            visibility: selected
+            repositories: [api]
+            allows_public_repositories: false
+            workflows: ['acme/deploy/.github/workflows/deploy.yml@refs/heads/main']
+          build:
+            visibility: selected
+            repositories: [web]
+          open: { workflows: [] }
+          old-group: { mode: absent }
+        variables:
+          REGISTRY: { value: ghcr.io, visibility: selected, repositories: [api] }
+          REGION: { value: eu-west-1, visibility: all }
+          SHARED: { repositories: [api, web] }
+          OLD_NAME: { mode: absent }
+`,
+  owners: {
+    acme: {
+      ...organization(11, { api: repository(), web: repository() }),
+      oidcProperties: [{ custom_property_name: 'legacy', inclusion_source: 'organization' }],
+      runnerGroups: [
+        { id: 1, name: 'Default', visibility: 'all', default: true },
+        { id: 2, name: 'production', visibility: 'all' },
+        {
+          id: 3,
+          name: 'open',
+          visibility: 'all',
+          restricted_to_workflows: true,
+          selected_workflows: ['acme/x/.github/workflows/x.yml@refs/heads/main'],
+        },
+        { id: 4, name: 'old-group', visibility: 'all' },
+      ],
+      variables: [
+        { name: 'REGION', value: 'us-east-1', visibility: 'private' },
+        { name: 'SHARED', value: 'x', visibility: 'selected', repositories: [11000] },
+        { name: 'OLD_NAME', value: 'gone', visibility: 'all' },
+        { name: 'UNDECLARED', value: 'kept', visibility: 'all' },
+      ],
+    },
+  },
+};
+
 const missingSeedFile: Scenario = {
   name: 'missing-seed-file',
   config: `version: 1
@@ -1063,6 +1132,7 @@ export const SCENARIOS: readonly Scenario[] = [
   environmentsAndFiles,
   repositoryActions,
   repositoryEnvironments,
+  organizationActions,
   missingSeedFile,
   organizationSettings,
   teamsAndRoles,

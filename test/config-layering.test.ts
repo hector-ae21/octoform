@@ -66,7 +66,7 @@ function sample(shape: ValueShape, tag: string, key = '', references = false): u
   switch (shape.kind) {
     case 'scalar':
       if (key === 'from') return seed;
-      if (key === 'allowed_actions') return 'selected';
+      if (shape.values?.includes('selected')) return 'selected';
       if (key === 'use_default') return false;
       if (shape.type === 'boolean') return tag !== 'over';
       if (shape.type === 'integer') return tag === 'over' ? 2 : 1;
@@ -239,12 +239,16 @@ function at(value: unknown, path: string[]): unknown {
   return path.reduce<unknown>((node, key) => (node as Mapping | undefined)?.[key], value);
 }
 
-/** A selection of actions loads only beside `allowed_actions: selected`. */
+/** A selection of actions, or of repositories, loads only beside the setting that selects it. */
 function nest(path: string[], value: unknown): Mapping {
   return path.reduceRight<unknown>(
-    (child, key) => ({
+    (child, key, index) => ({
       [key]: child,
       ...(key === 'selected_actions' ? { allowed_actions: 'selected' } : {}),
+      ...(key === 'repositories' &&
+      ['actions', 'self_hosted_runners'].includes(path[index - 1] ?? '')
+        ? { enabled_repositories: 'selected' }
+        : {}),
     }),
     value,
   ) as Mapping;

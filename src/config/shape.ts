@@ -589,9 +589,87 @@ const ROLE_HOLDERS: ObjectShape = {
   fields: { users: scalarList, teams: scalarList, authoritative: scalar },
 };
 
+const SELF_HOSTED_RUNNERS_POLICY: ObjectShape = {
+  name: 'SelfHostedRunnersPolicy',
+  fields: {
+    enabled_repositories: enumeration('all', 'none', 'selected'),
+    repositories: scalarList,
+  },
+};
+
+const ORGANIZATION_OIDC_SUBJECT_POLICY: ObjectShape = {
+  name: 'OrganizationOidcSubjectPolicy',
+  fields: { claims: scalarList, immutable: toggle, properties: scalarList },
+};
+
+const RUNNER_GROUP_POLICY: ObjectShape = {
+  name: 'RunnerGroupPolicy',
+  fields: {
+    visibility: enumeration('all', 'private', 'selected'),
+    repositories: scalarList,
+    allows_public_repositories: toggle,
+    workflows: scalarList,
+    mode: enumeration('present', 'absent'),
+  },
+};
+
+/** What is wrong with one declared organization variable. Its value is never repeated. */
+function organizationVariableProblem(name: string, value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return variableProblem(name, value);
+  }
+  const { visibility, repositories, ...plain } = value as Record<string, unknown>;
+  if (
+    visibility !== undefined &&
+    visibility !== null &&
+    !['all', 'private', 'selected'].includes(visibility as string)
+  ) {
+    return 'has a "visibility" that is not one of all, private, selected';
+  }
+  if (
+    repositories !== undefined &&
+    repositories !== null &&
+    !(Array.isArray(repositories) && repositories.every((item) => typeof item === 'string'))
+  ) {
+    return 'has "repositories" that are not a list of names';
+  }
+  const changesAccess = visibility !== undefined || repositories !== undefined;
+  return variableProblem(
+    name,
+    changesAccess && plain.value === undefined ? { ...plain, value: '' } : plain,
+  );
+}
+
+const ORGANIZATION_ACTIONS_POLICY: ObjectShape = {
+  name: 'OrganizationActionsPolicy',
+  fields: {
+    enabled_repositories: enumeration('all', 'none', 'selected'),
+    repositories: scalarList,
+    allowed_actions: enumeration('all', 'local_only', 'selected'),
+    selected_actions: object(() => SELECTED_ACTIONS_POLICY),
+    sha_pinning_required: toggle,
+    workflow_permissions: object(() => WORKFLOW_PERMISSIONS_POLICY),
+    fork_pull_requests: object(() => FORK_PULL_REQUESTS_POLICY),
+    retention_days: count,
+    self_hosted_runners: object(() => SELF_HOSTED_RUNNERS_POLICY),
+    oidc_subject: object(() => ORGANIZATION_OIDC_SUBJECT_POLICY),
+    runner_groups: keyedByName(mapOfObjects(() => RUNNER_GROUP_POLICY)),
+    variables: {
+      shape: {
+        kind: 'map',
+        of: () => ({ kind: 'any' }),
+        foldsCase: true,
+        entryProblem: organizationVariableProblem,
+      },
+      merge: 'merge-by-key',
+    },
+  },
+};
+
 const ORGANIZATION_POLICY: ObjectShape = {
   name: 'OrganizationPolicy',
   fields: {
+    actions: object(() => ORGANIZATION_ACTIONS_POLICY),
     profile: object(() => ORGANIZATION_PROFILE),
     members: object(() => ORGANIZATION_MEMBER_POLICY),
     properties: mapOfObjects(() => PROPERTY_DEFINITION),

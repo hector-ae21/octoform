@@ -301,6 +301,20 @@
         "rationale": "Durable credential-backed state."
       },
       {
+        "id": "actions-single-repository-access",
+        "pathPattern": "/actions/(?:permissions(?:/self-hosted-runners)?|runner-groups/\\{runner_group_id\\}|variables/\\{name\\})/repositories/\\{repository_id\\}$",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Adds or removes one repository of a list octoform writes whole."
+      },
+      {
         "id": "actions-variables",
         "pathPattern": "/actions/variables|/environments/\\{environment_name\\}/variables",
         "methods": [
@@ -470,8 +484,8 @@
         ],
         "disposition": "sensitive-declarative",
         "status": "planned",
-        "target": "0.6.0",
-        "rationale": "Durable Actions execution policy."
+        "target": "0.7.0",
+        "rationale": "Durable Actions execution policy. New in the pinned description, with conditions shared with rulesets; checked again against its preview status."
       },
       {
         "id": "actions-cache-limits",
@@ -528,6 +542,17 @@
         "status": "planned",
         "target": "0.6.0",
         "rationale": "Durable runner group settings and repository access."
+      },
+      {
+        "id": "deployment-branch-policy-rename",
+        "pathPattern": "/deployment-branch-policies/\\{branch_policy_id\\}$",
+        "methods": [
+          "PUT"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Renames a pattern, which octoform covers by creating and deleting."
       },
       {
         "id": "environment-policy",
@@ -1130,7 +1155,42 @@
         "GET /repos/{owner}/{repo}/environments/{environment_name}/variables",
         "POST /repos/{owner}/{repo}/environments/{environment_name}/variables",
         "PATCH /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}",
-        "DELETE /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}"
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}",
+        "GET /orgs/{org}/actions/permissions",
+        "GET /orgs/{org}/actions/permissions/selected-actions",
+        "GET /orgs/{org}/actions/permissions/workflow",
+        "GET /orgs/{org}/actions/permissions/fork-pr-contributor-approval",
+        "GET /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos",
+        "GET /orgs/{org}/actions/permissions/artifact-and-log-retention",
+        "GET /orgs/{org}/actions/permissions/self-hosted-runners",
+        "GET /orgs/{org}/actions/oidc/customization/sub",
+        "GET /orgs/{org}/actions/permissions/repositories",
+        "GET /orgs/{org}/actions/permissions/self-hosted-runners/repositories",
+        "GET /orgs/{org}/actions/oidc/customization/properties/repo",
+        "PUT /orgs/{org}/actions/permissions",
+        "PUT /orgs/{org}/actions/permissions/selected-actions",
+        "PUT /orgs/{org}/actions/permissions/workflow",
+        "PUT /orgs/{org}/actions/permissions/fork-pr-contributor-approval",
+        "PUT /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos",
+        "PUT /orgs/{org}/actions/permissions/artifact-and-log-retention",
+        "PUT /orgs/{org}/actions/permissions/self-hosted-runners",
+        "PUT /orgs/{org}/actions/oidc/customization/sub",
+        "PUT /orgs/{org}/actions/permissions/repositories",
+        "PUT /orgs/{org}/actions/permissions/self-hosted-runners/repositories",
+        "POST /orgs/{org}/actions/oidc/customization/properties/repo",
+        "DELETE /orgs/{org}/actions/oidc/customization/properties/repo/{custom_property_name}",
+        "GET /orgs/{org}/actions/runner-groups",
+        "GET /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories",
+        "POST /orgs/{org}/actions/runner-groups",
+        "PATCH /orgs/{org}/actions/runner-groups/{runner_group_id}",
+        "DELETE /orgs/{org}/actions/runner-groups/{runner_group_id}",
+        "PUT /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories",
+        "GET /orgs/{org}/actions/variables",
+        "GET /orgs/{org}/actions/variables/{name}/repositories",
+        "POST /orgs/{org}/actions/variables",
+        "PATCH /orgs/{org}/actions/variables/{name}",
+        "DELETE /orgs/{org}/actions/variables/{name}",
+        "PUT /orgs/{org}/actions/variables/{name}/repositories"
       ]
     },
     "reviewedOperations": [

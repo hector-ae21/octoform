@@ -10,6 +10,27 @@
     "attribution": "Permission data from github/docs (https://github.com/github/docs), by GitHub, licensed CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/). Reduced to the routes octoform implements."
   },
   "routes": {
+    "DELETE /orgs/{org}/actions/oidc/customization/properties/repo/{custom_property_name}": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /orgs/{org}/actions/runner-groups/{runner_group_id}": [
+      {
+        "permission": "organization_self_hosted_runners",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /orgs/{org}/actions/variables/{name}": [
+      {
+        "permission": "organization_actions_variables",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /orgs/{org}/memberships/{username}": [
       {
         "permission": "members",
@@ -169,6 +190,111 @@
       {
         "permission": "administration",
         "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/oidc/customization/properties/repo": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/oidc/customization/sub": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/permissions": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/permissions/artifact-and-log-retention": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/permissions/fork-pr-contributor-approval": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/permissions/repositories": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/permissions/selected-actions": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/permissions/self-hosted-runners": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/permissions/self-hosted-runners/repositories": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/permissions/workflow": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/runner-groups": [
+      {
+        "permission": "organization_self_hosted_runners",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories": [
+      {
+        "permission": "organization_self_hosted_runners",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/variables": [
+      {
+        "permission": "organization_actions_variables",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/variables/{name}/repositories": [
+      {
+        "permission": "organization_actions_variables",
+        "access": "read",
         "additionalPermissions": false
       }
     ],
@@ -558,6 +684,20 @@
         "additionalPermissions": false
       }
     ],
+    "PATCH /orgs/{org}/actions/runner-groups/{runner_group_id}": [
+      {
+        "permission": "organization_self_hosted_runners",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /orgs/{org}/actions/variables/{name}": [
+      {
+        "permission": "organization_actions_variables",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PATCH /orgs/{org}/properties/values": [
       {
         "permission": "organization_custom_properties",
@@ -634,6 +774,27 @@
     "PATCH /repos/{owner}/{repo}/properties/values": [
       {
         "permission": "repository_custom_properties",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /orgs/{org}/actions/oidc/customization/properties/repo": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /orgs/{org}/actions/runner-groups": [
+      {
+        "permission": "organization_self_hosted_runners",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /orgs/{org}/actions/variables": [
+      {
+        "permission": "organization_actions_variables",
         "access": "write",
         "additionalPermissions": false
       }
@@ -740,6 +901,90 @@
     "POST /repos/{owner}/{repo}/rulesets": [
       {
         "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/actions/oidc/customization/sub": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/actions/permissions": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/actions/permissions/artifact-and-log-retention": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/actions/permissions/fork-pr-contributor-approval": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/actions/permissions/repositories": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/actions/permissions/selected-actions": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/actions/permissions/self-hosted-runners": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/actions/permissions/self-hosted-runners/repositories": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/actions/permissions/workflow": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories": [
+      {
+        "permission": "organization_self_hosted_runners",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/actions/variables/{name}/repositories": [
+      {
+        "permission": "organization_actions_variables",
         "access": "write",
         "additionalPermissions": false
       }

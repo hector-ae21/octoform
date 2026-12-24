@@ -33,6 +33,11 @@ string.
   membership or role does not have to name it. It does not remove or convert an
   organization owner. In the library, `authenticatedLogin` returns the bot login
   for such a token.
+- The block `organization.actions`: which repositories run Actions, allowed
+  actions, workflow token permissions, fork pull requests, retention,
+  self-hosted runner access, the OIDC subject and its custom properties, runner
+  groups and variables. Lists of repositories are complete, and a name that
+  matches no repository blocks the change.
 - Environments manage `team_reviewers`, `prevent_self_review`, `wait_minutes`,
   `deploy_from` (any, protected branches, or branch and tag patterns),
   `protection_apps`, `variables` and `mode: absent`. A team that already

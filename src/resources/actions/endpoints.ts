@@ -9,9 +9,9 @@ import type { RepoStructure } from '../../types/index.js';
 export type ActionsPart = Extract<keyof RepoStructure, `actions${string}`>;
 
 /** One object GitHub reads and replaces whole. */
-export interface ActionsEndpoint {
-  /** The member of the observed state that holds what it answers. */
-  part: ActionsPart;
+export interface ActionsEndpoint<Part extends string = ActionsPart> {
+  /** What holds its answer in the observed state. */
+  part: Part;
   path: string;
   /** Its field for each policy path under `actions`. */
   fields: Readonly<Record<string, string>>;
@@ -130,7 +130,7 @@ export const ENDPOINTS: readonly ActionsEndpoint[] = [
 
 /** The fields of an answer that the endpoint's update takes. */
 export function storedFields(
-  endpoint: ActionsEndpoint,
+  endpoint: Pick<ActionsEndpoint, 'fields'>,
   held: Record<string, unknown>,
 ): Record<string, unknown> {
   return Object.fromEntries(
@@ -152,6 +152,6 @@ export function declaredAt(policy: object, path: string): unknown {
 }
 
 /** Whether a policy manages any key of an endpoint. */
-export function declaresAny(policy: object, endpoint: ActionsEndpoint): boolean {
+export function declaresAny(policy: object, endpoint: Pick<ActionsEndpoint, 'fields'>): boolean {
   return Object.keys(endpoint.fields).some((path) => declaredAt(policy, path) !== undefined);
 }
