@@ -2,16 +2,7 @@ import { isManaged } from '../config/resolve.js';
 import { UNREADABLE } from '../config/sentinels.js';
 import { REVOKED, canonicalLevel, isBuiltIn, sameLevel } from './access.js';
 import { describeProtection, mergedProtection, sameProtection } from './branch-protection.js';
-import {
-  describeLabel,
-  describeMilestone,
-  describePropertyValue,
-  isCleared,
-  matchByName,
-  sameLabel,
-  sameMilestone,
-  samePropertyValue,
-} from './collections.js';
+import { describePropertyValue, isCleared, samePropertyValue } from './collections.js';
 import { bypassProblems, storeContext, workflowProblems } from './identity.js';
 import type { RuleContext } from './rulesets.js';
 import {
@@ -22,7 +13,8 @@ import {
   sameRuleset,
   targetOf,
 } from './rulesets.js';
-import { withPrerequisites } from './dependencies.js';
+import { RESOURCES } from '../resources/index.js';
+import { planResources } from '../resources/engine.js';
 import { entryNamed, includesName, nameKey, sameName } from './names.js';
 import type {
   Change,
@@ -37,9 +29,8 @@ import type {
 export type { PlanOptions } from '../types/index.js';
 
 /**
- * A change before it carries the identity and classification only `planRepo`
- * can compute, because those need the owner and the complete picture of what
- * every other planned change for this repository looks like.
+ * A change before it carries the identity and classification only the whole
+ * plan of a repository can give it.
  */
 type ChangeDraft = Omit<Change, 'id' | 'owner' | 'operation' | 'risk' | 'prerequisites'>;
 
@@ -60,14 +51,10 @@ const RISK_BY_PREFIX: ReadonlyArray<readonly [string, Risk]> = [
   ['properties.', 'sensitive'],
 ];
 
-/** Collections whose entries a policy can ask to be removed entirely. */
-const REMOVABLE_PREFIXES: readonly string[] = ['labels.', 'milestones.'];
-
 /**
  * Taking something away is the one thing whose risk depends on the value
- * rather than the key. Granting somebody `read` and taking away their `admin`
- * are the same setting; so are giving a label a colour and deleting it off
- * every issue that carries it.
+ * rather than the key: granting somebody `read` and taking away their `admin`
+ * are the same setting.
  */
 function riskFor(draft: ChangeDraft): Risk {
   if (removes(draft)) return 'destructive';
@@ -75,15 +62,13 @@ function riskFor(draft: ChangeDraft): Risk {
 }
 
 function removes(draft: ChangeDraft): boolean {
-  if (draft.key.startsWith('access.')) return draft.to === REVOKED;
-  return REMOVABLE_PREFIXES.some((prefix) => draft.key.startsWith(prefix)) && draft.to === null;
+  return draft.key.startsWith('access.') && draft.to === REVOKED;
 }
 
 /**
- * `create` when nothing existed to compare against and `update` otherwise;
+ * `create` when nothing existed to compare against and `update` otherwise, and
  * `attach`/`detach` for access, where the person and the team exist either way
- * and what changes is whether they are linked to this repository; and `delete`
- * for a collection entry that stops existing at all.
+ * and what changes is whether they are linked to this repository.
  *
  * "Nothing existed" covers both a value that is explicitly unset and one the
  * observation never returned at all. The two are kept apart everywhere it
@@ -91,8 +76,7 @@ function removes(draft: ChangeDraft): boolean {
  * neither is a thing to update.
  */
 function operationFor(draft: ChangeDraft): OperationKind {
-  if (draft.key.startsWith('access.')) return draft.to === REVOKED ? 'detach' : 'attach';
-  if (removes(draft)) return 'delete';
+  if (draft.key.startsWith('access.')) return removes(draft) ? 'detach' : 'attach';
   return draft.from === null || draft.from === undefined ? 'create' : 'update';
 }
 
@@ -222,8 +206,6 @@ export function planRepo(
   policy: PolicySet,
   options: PlanOptions,
 ): Change[] {
-  const drafts: ChangeDraft[] = [];
-
   if (policy.manage === false) return [];
 
   /**
@@ -234,29 +216,44 @@ export function planRepo(
    */
   if (repo.archived && policy.repo?.archived !== false) return [];
 
-  planScalars(repo, policy, drafts);
-  planRename(repo, policy, drafts);
-  planDefaultBranch(repo, policy, drafts);
-  planEnsureBranches(repo, policy, drafts);
-  planBranchProtection(repo, policy, drafts);
-  planRulesets(owner, repo, policy, options, drafts);
-  refuseOverlappingProtection(repo, policy, drafts);
-  planAccess(repo, policy, options, drafts);
-  planLabels(repo, policy, drafts);
-  planMilestones(repo, policy, drafts);
-  planProperties(repo, policy, options, drafts);
-  planEnvironments(repo, policy, drafts);
-  planFiles(repo, policy, drafts);
-
-  return withPrerequisites(
-    drafts.map((draft) => ({
+  const classified = (plan: (drafts: ChangeDraft[]) => void) => () => {
+    const drafts: ChangeDraft[] = [];
+    plan(drafts);
+    return drafts.map((draft) => ({
       ...draft,
-      id: `${owner}/${draft.repo}#${draft.key}`,
-      owner,
       operation: operationFor(draft),
       risk: riskFor(draft),
-      prerequisites: [],
-    })),
+    }));
+  };
+
+  return planResources(
+    RESOURCES,
+    'repository',
+    {
+      owner,
+      repo: repo.name,
+      policy,
+      target: repo,
+      held: repo.structure ?? {},
+      options,
+    },
+    {
+      earlier: classified((drafts) => {
+        planScalars(repo, policy, drafts);
+        planRename(repo, policy, drafts);
+        planDefaultBranch(repo, policy, drafts);
+        planEnsureBranches(repo, policy, drafts);
+        planBranchProtection(repo, policy, drafts);
+        planRulesets(owner, repo, policy, options, drafts);
+        refuseOverlappingProtection(repo, policy, drafts);
+        planAccess(repo, policy, options, drafts);
+      }),
+      later: classified((drafts) => {
+        planProperties(repo, policy, options, drafts);
+        planEnvironments(repo, policy, drafts);
+        planFiles(repo, policy, drafts);
+      }),
+    },
   );
 }
 
@@ -936,150 +933,6 @@ function planTeamAccess(
       from: held ?? null,
       to: wanted === REVOKED ? wanted : canonicalLevel(wanted),
       payload: { slug, level: wanted },
-    });
-  }
-}
-
-/**
- * Labels the policy names, and only those.
- *
- * Deleting a label takes it off every issue and pull request it was on, and
- * nothing gives it back, so it happens only where the file says `absent`. That
- * is also why a declared label with no match is checked against `rename_from`
- * first: creating a new one and leaving the old is untidy, but recreating a
- * renamed label under its new name would silently lose every issue it marked.
- */
-function planLabels(repo: RepoDetail, policy: PolicySet, changes: ChangeDraft[]): void {
-  if (!policy.labels?.length) return;
-
-  const existing = repo.structure?.labels;
-
-  for (const declared of policy.labels) {
-    const key = `labels.${declared.name}`;
-
-    if (existing === undefined) {
-      changes.push({
-        repo: repo.name,
-        key,
-        from: UNREADABLE,
-        to: describeLabel(declared),
-        blocked: 'could not read the existing labels',
-      });
-      continue;
-    }
-
-    const found = matchByName(
-      new Map(Object.entries(existing)),
-      declared.name,
-      declared.rename_from,
-    );
-
-    if (declared.mode === 'absent') {
-      if (!found || found.renamedFrom !== undefined) continue;
-      changes.push({
-        repo: repo.name,
-        key,
-        from: describeLabel(found.entry),
-        to: null,
-        payload: { label: declared, name: found.entry.name },
-        warning: `deleting a label removes it from every issue and pull request that carries it${found.entry.default ? ', and this is one GitHub creates with a new repository' : ''}`,
-      });
-      continue;
-    }
-
-    if (!found) {
-      changes.push({
-        repo: repo.name,
-        key,
-        from: null,
-        to: describeLabel(declared),
-        payload: { label: declared },
-      });
-      continue;
-    }
-
-    if (found.renamedFrom === undefined && sameLabel(found.entry, declared)) continue;
-
-    changes.push({
-      repo: repo.name,
-      key,
-      from: describeLabel(found.entry),
-      to: describeLabel(declared),
-      payload: { label: declared, name: found.entry.name },
-      ...(found.renamedFrom === undefined
-        ? {}
-        : { warning: `renaming "${found.renamedFrom}" keeps it on every issue it already marks` }),
-    });
-  }
-}
-
-/**
- * Milestones the policy names, matched by title.
- *
- * GitHub addresses a milestone by number and enforces nothing about titles, so
- * two with the same title can exist side by side. Reading the closed ones as
- * well as the open ones is what keeps this from producing them: the listing
- * endpoint returns only open milestones unless told otherwise, and a retired
- * milestone read as missing would be created again on every run.
- */
-function planMilestones(repo: RepoDetail, policy: PolicySet, changes: ChangeDraft[]): void {
-  if (!policy.milestones?.length) return;
-
-  const existing = repo.structure?.milestones;
-
-  for (const declared of policy.milestones) {
-    const key = `milestones.${declared.title}`;
-
-    if (existing === undefined) {
-      changes.push({
-        repo: repo.name,
-        key,
-        from: UNREADABLE,
-        to: describeMilestone(declared),
-        blocked: 'could not read the existing milestones',
-      });
-      continue;
-    }
-
-    const found = matchByName(
-      new Map(Object.entries(existing)),
-      declared.title,
-      declared.rename_from,
-    );
-
-    if (declared.mode === 'absent') {
-      if (!found || found.renamedFrom !== undefined) continue;
-      changes.push({
-        repo: repo.name,
-        key,
-        from: describeMilestone(found.entry),
-        to: null,
-        payload: { milestone: declared, number: found.entry.number },
-        warning:
-          'deleting a milestone detaches it from every issue in it; closing it instead retires it and keeps the record',
-      });
-      continue;
-    }
-
-    if (!found) {
-      changes.push({
-        repo: repo.name,
-        key,
-        from: null,
-        to: describeMilestone(declared),
-        payload: { milestone: declared },
-      });
-      continue;
-    }
-
-    if (found.renamedFrom === undefined && sameMilestone(found.entry, declared)) continue;
-
-    changes.push({
-      repo: repo.name,
-      key,
-      from: describeMilestone(found.entry),
-      to: describeMilestone(declared),
-      payload: { milestone: declared, number: found.entry.number },
     });
   }
 }

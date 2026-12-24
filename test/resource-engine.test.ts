@@ -1,0 +1,291 @@
+/** What the registry refuses, and what the engine guarantees of any family. */
+
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { UNREADABLE } from '../src/config/sentinels.js';
+import { applyResources, observeResources, planResources } from '../src/resources/engine.js';
+import { createRegistry, isAdapter, registered } from '../src/resources/registry.js';
+import type {
+  Change,
+  ChangeOutcome,
+  RegisteredAdapter,
+  RegistryEntry,
+  ResourceAdapter,
+} from '../src/types/index.js';
+import { OPTIONS, REPOSITORY, stubClient } from './support/resource-stubs.js';
+
+type Adapter = ResourceAdapter<'repository', true, { seen: string }, unknown>;
+
+function family(id: string, over: Partial<Adapter> = {}): RegisteredAdapter<'repository'> {
+  return registered<'repository', true, { seen: string }, unknown>({
+    id,
+    scope: 'repository',
+    keys: [`${id}.`],
+    after: [],
+    requires: [],
+    declared: () => true,
+    observe: { parts: ['seen'], read: async () => ({ seen: UNREADABLE }) },
+    plan: () => [],
+    apply: async (_context, changes) =>
+      changes.map((change) => ({ id: change.id, outcome: 'applied' })),
+    ...over,
+  });
+}
+
+const registry = (...repository: Array<RegistryEntry<'repository'>>) =>
+  createRegistry({ repository, organization: [] });
+
+const names = (entries: ReadonlyArray<RegistryEntry<'repository'>>): string[] =>
+  entries.map((entry) => (isAdapter(entry) ? entry.id : entry.segment));
+
+describe('the registry', () => {
+  test('refuses an id or a segment listed twice', () => {
+    assert.throws(() => registry(family('a'), family('a', { keys: ['b.'] })), /"a" twice/u);
+    assert.throws(() => registry({ segment: 's' }, { segment: 's' }), /segment s" twice/u);
+  });
+
+  for (const [first, second] of [
+    ['a.name', 'a.name'],
+    ['a.', 'a.name'],
+    ['a.name', 'a.'],
+    ['a.', 'a.b.'],
+  ] as const) {
+    test(`refuses ${first} and ${second} under two owners`, () => {
+      assert.throws(
+        () => registry(family('one', { keys: [first] }), family('two', { keys: [second] })),
+        /both own the key/u,
+      );
+    });
+  }
+
+  test('lets two families own keys that only look alike', () => {
+    registry(family('one', { keys: ['a.name'] }), family('two', { keys: ['a.names'] }));
+  });
+
+  test('refuses an unknown name in after, and a cycle', () => {
+    assert.throws(() => registry(family('a', { after: ['b'] })), /"b", which is not registered/u);
+    assert.throws(
+      () => registry(family('a', { after: ['b'] }), family('b', { after: ['a'] })),
+      /wait for each other/u,
+    );
+  });
+
+  test('keeps the listed order, moving a family only as far as after requires', () => {
+    const build = () =>
+      registry(
+        family('a', { after: ['c'] }),
+        { segment: 's' },
+        family('b'),
+        family('c'),
+        family('d'),
+      );
+
+    assert.deepEqual(names(build().scopes.repository), ['s', 'b', 'c', 'a', 'd']);
+    assert.deepEqual(names(build().scopes.repository), names(build().scopes.repository));
+  });
+});
+
+const change = (key: string, prerequisites: string[] = []): Change => ({
+  id: `acme/thing#${key}`,
+  owner: 'acme',
+  repo: 'thing',
+  key,
+  operation: 'update',
+  risk: 'normal',
+  prerequisites: prerequisites.map((held) => `acme/thing#${held}`),
+  from: 'old',
+  to: 'new',
+});
+
+const apply = (
+  entries: Array<RegistryEntry<'repository'>>,
+  changes: Change[],
+  segments: Parameters<typeof applyResources>[4] = {},
+) => {
+  const client = stubClient();
+  return applyResources(
+    registry(...entries),
+    'repository',
+    {
+      repo: 'thing',
+      write: (run) => ({
+        octokit: client.octokit,
+        owner: 'acme',
+        repo: run.repo,
+        renamed: (name) => run.renamed(name),
+      }),
+    },
+    changes,
+    segments,
+  );
+};
+
+describe('the engine answers once for each change', () => {
+  const changes = [change('a.one'), change('a.two')];
+  const summary = async (answer: Adapter['apply']) =>
+    (await apply([family('a', { apply: answer })], changes)).map((result) => [
+      result.key,
+      result.outcome,
+      result.error,
+    ]);
+  const silent =
+    'no outcome was reported for this change, so it cannot be assumed to have happened';
+
+  test('when the adapter throws', async () => {
+    assert.deepEqual(
+      await summary(async () => {
+        throw new Error('broke');
+      }),
+      [
+        ['a.one', 'failed', 'broke'],
+        ['a.two', 'failed', 'broke'],
+      ],
+    );
+  });
+
+  test('when it reports too few', async () => {
+    assert.deepEqual(await summary(async () => [{ id: 'acme/thing#a.one', outcome: 'applied' }]), [
+      ['a.one', 'applied', undefined],
+      ['a.two', 'failed', silent],
+    ]);
+  });
+
+  test('when it reports a change it was not given, or one twice', async () => {
+    const reported: ChangeOutcome[] = [
+      { id: 'acme/thing#other', outcome: 'applied' },
+      { id: 'acme/thing#a.one', outcome: 'applied' },
+      { id: 'acme/thing#a.one', outcome: 'failed', error: 'second thoughts' },
+      { id: 'acme/thing#a.two', outcome: 'applied' },
+    ];
+
+    assert.deepEqual(await summary(async () => reported), [
+      ['a.one', 'failed', 'second thoughts'],
+      ['a.two', 'applied', undefined],
+    ]);
+  });
+});
+
+describe('the order of an apply', () => {
+  const sent: string[][] = [];
+  const recording = (id: string, failing: string[] = []) =>
+    family(id, {
+      apply: async (_context, changes) => {
+        sent.push(changes.map((held) => held.key));
+        return changes.map((held) => ({
+          id: held.id,
+          outcome: failing.includes(held.key) ? 'failed' : 'applied',
+        }));
+      },
+    });
+
+  test('hands a change over only after what it waits for in its own family', async () => {
+    sent.length = 0;
+    const results = await apply(
+      [recording('a', ['a.parent'])],
+      [change('a.parent'), change('a.other'), change('a.child', ['a.parent']), change('a.last')],
+    );
+
+    assert.deepEqual(sent, [['a.parent', 'a.other'], ['a.last']]);
+    assert.deepEqual(
+      results.map((result) => [result.key, result.outcome]),
+      [
+        ['a.parent', 'failed'],
+        ['a.other', 'applied'],
+        ['a.child', 'blocked'],
+        ['a.last', 'applied'],
+      ],
+    );
+  });
+
+  test('holds a change back until a later family has run', async () => {
+    sent.length = 0;
+    await apply(
+      [recording('a'), { segment: 's' }, recording('b')],
+      [change('a.first'), change('a.last', ['b.one']), change('b.one')],
+      {
+        s: async () => {
+          sent.push(['segment']);
+        },
+      },
+    );
+
+    assert.deepEqual(sent, [['a.first'], ['segment'], ['b.one'], ['a.last']]);
+  });
+
+  test('gives later families the name a segment renamed the repository to', async () => {
+    let seen = '';
+    await apply(
+      [
+        { segment: 's' },
+        family('a', {
+          apply: async (context, changes) => {
+            seen = context.repo;
+            return changes.map((held) => ({ id: held.id, outcome: 'applied' }));
+          },
+        }),
+      ],
+      [change('a.one')],
+      { s: async (run) => run.renamed('renamed') },
+    );
+
+    assert.equal(seen, 'renamed');
+  });
+
+  test('refuses to run past a segment nobody handles', async () => {
+    await assert.rejects(apply([{ segment: 's' }], []), /nothing handles the segment "s"/u);
+  });
+});
+
+describe('reading and planning', () => {
+  const subject = {
+    owner: 'acme',
+    repo: 'thing',
+    policy: {},
+    target: REPOSITORY,
+    held: {},
+    options: OPTIONS,
+  };
+
+  test('an unreadable part is left out of the observed state and reaches the plan', async () => {
+    let received: unknown;
+    const adapter = family('a', {
+      plan: ({ observed }) => {
+        received = observed.seen;
+        return [];
+      },
+    });
+    const parts = await observeResources(
+      registry(adapter),
+      'repository',
+      {},
+      { octokit: stubClient().octokit, owner: 'acme', repo: REPOSITORY },
+    );
+    planResources(registry(adapter), 'repository', subject);
+
+    assert.deepEqual(parts, {});
+    assert.equal(received, UNREADABLE);
+  });
+
+  test('a key that is not the family’s own is refused', () => {
+    const adapter = family('a', { plan: () => [{ key: 'b.one', from: null, to: 'x' }] });
+
+    assert.throws(
+      () => planResources(registry(adapter), 'repository', subject),
+      /"a" planned "b.one"/u,
+    );
+  });
+
+  test('a proposal can wait for another change of the same plan', () => {
+    const adapter = family('a', {
+      plan: () => [
+        { key: 'a.parent', from: null, to: 'x' },
+        { key: 'a.child', from: null, to: 'y', waitsFor: ['a.parent', 'a.missing'] },
+      ],
+    });
+
+    const [, child] = planResources(registry(adapter), 'repository', subject);
+
+    assert.deepEqual(child?.prerequisites, ['acme/thing#a.parent']);
+    assert.equal('waitsFor' in (child ?? {}), false);
+  });
+});

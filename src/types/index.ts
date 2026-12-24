@@ -26,3 +26,4 @@ export * from './token.js';
 export * from './inspect.js';
 export * from './members.js';
 export * from './transport.js';
+export * from './resources.js';

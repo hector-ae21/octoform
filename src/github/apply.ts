@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs';
 import type { Octokit } from '@octokit/rest';
 import { graphqlRequest } from '../transports/graphql.js';
 import { blockedByPrerequisite, orderByDependency } from '../core/dependencies.js';
+import { RESOURCES } from '../resources/index.js';
+import { applyResources } from '../resources/engine.js';
+import { attempt, describeError } from '../resources/outcomes.js';
 import { protectionBody } from '../core/branch-protection.js';
 import { REVOKED, grantLevel, invitationLevel } from '../core/access.js';
-import { labelBody, milestoneBody } from '../core/collections.js';
 import { ORGANIZATION_FIELDS } from '../core/organization.js';
 import { batchPropertyValues } from '../core/properties.js';
 import { repositoryConditions } from '../core/organization-rulesets.js';
@@ -18,12 +20,11 @@ import type {
   BranchProtectionPolicy,
   ExistingBranchProtection,
   Change,
+  ApplyRun,
   EnvironmentPolicy,
   EnvironmentProtection,
   ExistingRuleset,
   FilePolicy,
-  LabelPolicy,
-  MilestonePolicy,
   OrganizationRulesetPolicy,
   RulesetPolicy,
   StoredRuleContext,
@@ -131,32 +132,28 @@ export async function applyRepoChanges(
   repo: string,
   planned: Change[],
 ): Promise<AppliedChange[]> {
-  const results: AppliedChange[] = [];
-  const changes = orderByDependency(planned);
-  const failed = new Set<string>();
+  return applyResources(
+    RESOURCES,
+    'repository',
+    {
+      repo,
+      write: (run) => ({ octokit, owner, repo: run.repo, renamed: (name) => run.renamed(name) }),
+    },
+    planned,
+    {
+      earlier: (run) => applyEarlierChanges(octokit, owner, run),
+      later: (run) => applyLaterChanges(octokit, owner, repo, run),
+    },
+  );
+}
+
+/** Everything that is sent before the families with an adapter of their own. */
+async function applyEarlierChanges(octokit: Octokit, owner: string, run: ApplyRun): Promise<void> {
+  const changes = [...run.changes];
+  const record = (result: AppliedChange): void => run.record(result);
+  const stopped = (change: Change): boolean => run.stopped(change);
   /** The name the repository answers to now. */
-  let address = repo;
-
-  /**
-   * Record an outcome, remembering a failure so anything depending on it can
-   * be stopped before it is sent.
-   */
-  const record = (result: AppliedChange): void => {
-    if (result.outcome !== 'applied') failed.add(result.id);
-    results.push(result);
-  };
-
-  /**
-   * Whether this change was stopped by something that already failed. The
-   * blocked result is recorded here so the caller sees one entry per planned
-   * change either way.
-   */
-  const stopped = (change: Change): boolean => {
-    const reason = blockedByPrerequisite(change, failed);
-    if (reason === undefined) return false;
-    record({ ...change, outcome: 'blocked', error: reason });
-    return true;
-  };
+  let address = run.repo;
 
   const archive = changes.find((change) => change.key === ARCHIVE_KEY);
   if (archive?.to === false) {
@@ -209,6 +206,7 @@ export async function applyRepoChanges(
         /** GitHub may give the repository another spelling than the one asked for. */
         const given = (data as { name?: unknown } | undefined)?.name;
         address = typeof given === 'string' ? given : patchBody.name;
+        run.renamed(address);
       }
       for (const change of bundled) record({ ...change, outcome: 'applied' });
     } catch (error) {
@@ -368,73 +366,24 @@ export async function applyRepoChanges(
       }),
     );
   }
+}
 
-  for (const change of changes.filter((c) => c.key.startsWith('labels.'))) {
-    if (stopped(change)) continue;
-    const payload = change.payload as { label: LabelPolicy; name?: string } | undefined;
-    record(
-      await attempt(change, async () => {
-        if (!payload) throw new Error('no label to change');
-        const { label, name } = payload;
-
-        if (label.mode === 'absent') {
-          await octokit.request('DELETE /repos/{owner}/{repo}/labels/{name}', {
-            owner,
-            repo: address,
-            name: name ?? label.name,
-          });
-          return;
-        }
-
-        if (name === undefined) {
-          const create: string = 'POST /repos/{owner}/{repo}/labels';
-          await octokit.request(create, { owner, repo: address, ...labelBody(label) });
-          return;
-        }
-
-        await octokit.request('PATCH /repos/{owner}/{repo}/labels/{name}', {
-          owner,
-          repo: address,
-          name,
-          ...labelBody(label, name),
-        });
-      }),
-    );
-  }
-
-  for (const change of changes.filter((c) => c.key.startsWith('milestones.'))) {
-    if (stopped(change)) continue;
-    const payload = change.payload as { milestone: MilestonePolicy; number?: number } | undefined;
-    record(
-      await attempt(change, async () => {
-        if (!payload) throw new Error('no milestone to change');
-        const { milestone, number } = payload;
-
-        if (milestone.mode === 'absent') {
-          await octokit.request('DELETE /repos/{owner}/{repo}/milestones/{milestone_number}', {
-            owner,
-            repo: address,
-            milestone_number: number ?? 0,
-          });
-          return;
-        }
-
-        const body = milestoneBody(milestone);
-
-        if (number === undefined) {
-          const create: string = 'POST /repos/{owner}/{repo}/milestones';
-          await octokit.request(create, { owner, repo: address, ...body });
-          return;
-        }
-        await octokit.request('PATCH /repos/{owner}/{repo}/milestones/{milestone_number}', {
-          owner,
-          repo: address,
-          milestone_number: number,
-          ...body,
-        });
-      }),
-    );
-  }
+/**
+ * Everything that is sent after the families with an adapter of their own.
+ *
+ * @param repo - The name the changes were planned with.
+ */
+async function applyLaterChanges(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  run: ApplyRun,
+): Promise<void> {
+  const changes = [...run.changes];
+  const record = (result: AppliedChange): void => run.record(result);
+  const stopped = (change: Change): boolean => run.stopped(change);
+  const address = run.repo;
+  const archive = changes.find((change) => change.key === ARCHIVE_KEY);
 
   const propertyChanges = changes.filter((c) => c.key.startsWith('properties.'));
   if (propertyChanges.length > 0) {
@@ -559,8 +508,6 @@ export async function applyRepoChanges(
   if (archive?.to === true && !stopped(archive)) {
     record(await attempt(archive, () => setArchived(octokit, owner, address, true)));
   }
-
-  return results;
 }
 
 function setArchived(
@@ -661,21 +608,6 @@ async function resolveReviewers(
 function companionsOf(change: Change): Record<string, unknown> {
   const requires = (change.payload as { requires?: Record<string, unknown> } | undefined)?.requires;
   return requires ?? {};
-}
-
-async function attempt(change: Change, call: () => Promise<unknown>): Promise<AppliedChange> {
-  try {
-    await call();
-    return { ...change, outcome: 'applied' };
-  } catch (error) {
-    return { ...change, outcome: 'failed', error: describeError(error) };
-  }
-}
-
-function describeError(error: unknown): string {
-  const status = (error as { status?: number }).status;
-  const message = error instanceof Error ? error.message : String(error);
-  return status ? `${status}: ${message}` : message;
 }
 
 /**

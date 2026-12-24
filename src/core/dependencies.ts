@@ -20,17 +20,9 @@
  * existing. Nothing depends on another account.
  */
 
-import type { Change } from '../types/index.js';
+import type { Change, DependencyRule } from '../types/index.js';
 
-/** One reason an operation cannot be attempted before another. */
-export interface DependencyRule {
-  /** Key, or key prefix, of the operation that has to wait. */
-  dependent: string;
-  /** Key of the operation it waits for. */
-  requires: string;
-  /** Why, phrased to be read as the blocked reason when the prerequisite fails. */
-  because: string;
-}
+export type { DependencyRule } from '../types/index.js';
 
 /**
  * Every edge octoform can currently draw.
@@ -82,16 +74,20 @@ const WOULD_FREEZE_A_FAILURE =
  * state one of its own failed changes left behind.
  *
  * @param changes - Every change planned for one repository.
+ * @param rules - The edges to draw between them.
  */
-export function withPrerequisites(changes: readonly Change[]): Change[] {
+export function withPrerequisites(
+  changes: readonly Change[],
+  rules: readonly DependencyRule[] = DEPENDENCY_RULES,
+): Change[] {
   const byKey = new Map(changes.map((change) => [change.key, change.id]));
   const archive = changes.find((change) => change.key === ARCHIVE_KEY);
   const others = changes.filter((change) => change.key !== ARCHIVE_KEY).map((change) => change.id);
 
   return changes.map((change) => {
-    const prerequisites = DEPENDENCY_RULES.filter(
-      (rule) => matches(change.key, rule.dependent) && byKey.has(rule.requires),
-    ).map((rule) => byKey.get(rule.requires) as string);
+    const prerequisites = rules
+      .filter((rule) => matches(change.key, rule.dependent) && byKey.has(rule.requires))
+      .map((rule) => byKey.get(rule.requires) as string);
 
     if (archive?.to === true && change.key === ARCHIVE_KEY) prerequisites.push(...others);
     if (archive?.to === false && change.key !== ARCHIVE_KEY) prerequisites.push(archive.id);
@@ -143,10 +139,12 @@ export function orderByDependency(changes: readonly Change[]): Change[] {
  *
  * @param change - The change about to be attempted.
  * @param failed - Ids of changes that were attempted and did not succeed.
+ * @param rules - The edges that explain why it waited.
  */
 export function blockedByPrerequisite(
   change: Change,
   failed: ReadonlySet<string>,
+  rules: readonly DependencyRule[] = DEPENDENCY_RULES,
 ): string | undefined {
   const unmet = change.prerequisites.find((id) => failed.has(id));
   if (unmet === undefined) return undefined;
@@ -154,7 +152,7 @@ export function blockedByPrerequisite(
   if (change.key === ARCHIVE_KEY) return `not attempted: ${WOULD_FREEZE_A_FAILURE}`;
   if (unmet.endsWith(`#${ARCHIVE_KEY}`)) return `not attempted: ${STILL_ARCHIVED}`;
 
-  const rule = DEPENDENCY_RULES.find(
+  const rule = rules.find(
     (candidate) => matches(change.key, candidate.dependent) && unmet.endsWith(candidate.requires),
   );
   const because = rule?.because ?? 'an operation it depends on failed';
