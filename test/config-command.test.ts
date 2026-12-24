@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { migrateConfig, validateConfig } from '../src/commands/config.js';
 import { ConfigError, loadConfig } from '../src/config/resolve.js';
+import { fixture } from './support/cli-harness.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'octoform-config-command-'));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -140,4 +141,27 @@ test('a dirty file anywhere in the set stops the whole migration', () => {
     rootBefore,
     'the clean root must not be converted while an import cannot be',
   );
+});
+
+test('inspect config prints each selected owner under its name with the resolved configuration, and asks GitHub nothing', async () => {
+  const target = fixture(
+    'version: 1\ndefaults: { features: { wiki: false } }\nowners:\n  acme:\n  globex:\n',
+    {},
+  );
+
+  const run = await target.run(['inspect', 'config']);
+
+  assert.equal(run.status, 0, run.stderr);
+  const printed = run.stdout.split(/^=== (.+) ===$/mu);
+  assert.deepEqual([printed[1], printed[3]], ['acme', 'globex']);
+  for (const [owner, resolved] of [
+    ['acme', printed[2]],
+    ['globex', printed[4]],
+  ]) {
+    assert.partialDeepStrictEqual(JSON.parse(resolved ?? ''), {
+      owner,
+      defaults: { features: { wiki: false } },
+    });
+  }
+  assert.deepEqual(run.requests, []);
 });

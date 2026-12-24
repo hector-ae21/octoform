@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, test } from 'node:test';
 import {
   notInTheOrganization,
   peopleNamedBy,
@@ -7,6 +9,9 @@ import {
   removalProblems,
 } from '../src/core/members.js';
 import type { OwnerScope } from '../src/types/index.js';
+import { fixture } from './support/cli-harness.js';
+import type { Fixture } from './support/cli-harness.js';
+import type { FakeOwner } from './support/fake-github.js';
 
 const scope: OwnerScope = {
   owner: 'acme',
@@ -154,4 +159,136 @@ test('both refusals can apply to the same person at once', () => {
 
 test('removing somebody who is neither the last owner nor the caller is allowed', () => {
   assert.deepEqual(removalProblems('luis', ['ana', 'nuria'], 'ana'), []);
+});
+
+const invitee = 'nuria';
+
+/** An organization with two owners, one member and one person who has not answered. */
+const staffed = (over: Partial<FakeOwner> = {}): Fixture =>
+  fixture('version: 1\nowners:\n  acme:\n', {
+    acme: {
+      id: 11,
+      kind: 'org',
+      settings: {},
+      repos: {},
+      properties: {},
+      rulesets: [],
+      teams: {},
+      roles: [],
+      admins: ['admin', 'ana'],
+      members: ['luis'],
+      invitations: [{ login: 'eva', role: 'direct_member', created_at: '2026-08-01T00:00:00Z' }],
+      ...over,
+    },
+  });
+
+const membershipWrites = [
+  {
+    action: 'invite',
+    person: invitee,
+    question: 'Send the invitation?',
+    write: {
+      method: 'POST',
+      path: '/orgs/acme/invitations',
+      body: { invitee_id: 500, role: 'direct_member' },
+    },
+  },
+  {
+    action: 'remove',
+    person: 'luis',
+    question: 'Do it?',
+    write: { method: 'DELETE', path: '/orgs/acme/memberships/luis' },
+  },
+  {
+    action: 'convert',
+    person: 'luis',
+    question: 'Do it?',
+    write: { method: 'PUT', path: '/orgs/acme/outside_collaborators/luis' },
+  },
+];
+
+describe('membership questions', { concurrency: true }, () => {
+  for (const { action, person, question, write } of membershipWrites) {
+    const command = ['members', action, '--user', person];
+
+    test(`members ${action} sends nothing until y is answered, then sends exactly its one request`, async () => {
+      const run = await staffed().run(command, undefined, {
+        answerWhenAsked: { question, reply: 'y\n' },
+      });
+
+      assert.equal(run.status, 0, run.stdout + run.stderr);
+      assert.ok(run.sentBeforeAnswer, 'the question was not asked');
+      assert.deepEqual(
+        run.sentBeforeAnswer.filter((request) => request.method !== 'GET'),
+        [],
+      );
+      assert.deepEqual(run.writes, [write]);
+    });
+
+    test(`members ${action} answered n writes nothing and exits 1`, async () => {
+      const run = await staffed().run(command, undefined, {
+        answerWhenAsked: { question, reply: 'n\n' },
+      });
+
+      assert.equal(run.status, 1, run.stdout + run.stderr);
+      assert.ok(run.sentBeforeAnswer, 'the question was not asked');
+      assert.deepEqual(run.writes, []);
+    });
+  }
+
+  test('members remove of a person who only has a pending invitation says it withdraws the invitation and sends the request', async () => {
+    const run = await staffed().run(['members', 'remove', '--user', 'eva'], 'y\n');
+
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.match(run.stdout, /Withdraw the invitation to eva\./u);
+    assert.match(run.stdout, /Invitation withdrawn\./u);
+    assert.deepEqual(run.writes, [{ method: 'DELETE', path: '/orgs/acme/memberships/eva' }]);
+  });
+});
+
+const named = `version: 1
+owners:
+  acme:
+    organization:
+      teams:
+        platform:
+          membership: { members: [luis, marta] }
+    defaults:
+      access: { users: { nuria: read } }
+`;
+
+const report = (over: Partial<FakeOwner>): Fixture => {
+  const target = staffed(over);
+  writeFileSync(join(target.dir, 'octoform.yml'), named, 'utf8');
+  return target;
+};
+
+test('inspect members prints owners, members, outside collaborators, waiting invitations, the configured people who are not in the organization and who has no two-factor authentication', async () => {
+  const run = await report({
+    outsideCollaborators: ['nuria'],
+    withoutTwoFactor: ['luis'],
+  }).run(['inspect', 'members']);
+
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.match(run.stdout, /^Organization: acme$/mu);
+  assert.match(run.stdout, /^ {2}owners: admin, ana$/mu);
+  assert.match(run.stdout, /^ {2}members: luis$/mu);
+  assert.match(run.stdout, /^ {2}outside collaborators: nuria$/mu);
+  assert.match(run.stdout, /^ {2}without two-factor authentication: luis$/mu);
+  assert.match(
+    run.stdout,
+    /^ {2}invited and waiting:\r?\n {4}eva as direct_member, \d+ day\(s\)$/mu,
+  );
+  assert.match(
+    run.stdout,
+    /^ {2}named by the configuration but not in the organization:\r?\n {4}marta: organization\.teams\.platform\.membership\.members$/mu,
+  );
+  assert.deepEqual(run.writes, []);
+});
+
+test('inspect members says that the two-factor list is not visible to this token when GitHub refuses it', async () => {
+  const run = await report({ twoFactorHidden: true }).run(['inspect', 'members']);
+
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.match(run.stdout, /^ {2}without two-factor authentication: not visible to this token$/mu);
 });
