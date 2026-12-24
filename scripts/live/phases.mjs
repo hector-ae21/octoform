@@ -322,6 +322,22 @@ function organizationActions(context) {
   ];
 }
 
+/**
+ * A role the test team was given keeps its access to the repository after its
+ * own grant is removed, so the next plan has to block removing it. The entry
+ * counts only once the run has applied the assignment named by `onceApplied`.
+ */
+function keptByRole(context) {
+  if (!context.role) return [];
+  return [
+    {
+      key: `access.teams.${TEST_NAME}`,
+      code: 'conflict.state',
+      onceApplied: `organization.roles.${context.role}.teams.${TEST_NAME}`,
+    },
+  ];
+}
+
 function removeSteps(context) {
   const repository = {
     repo: { topics: [] },
@@ -342,6 +358,7 @@ function removeSteps(context) {
       kind: 'converge',
       name: 'remove from the repository',
       policy: document(context, membership, repository),
+      expectBlockedAfter: keptByRole(context),
     },
     {
       kind: 'converge',
@@ -390,7 +407,9 @@ function restoreSteps(context) {
 
 /**
  * The phases in the order they run. Each step holds the policy it applies as a
- * configuration document.
+ * configuration document. `expectBlocked` lists the key prefixes that may be
+ * blocked, and `expectBlockedAfter` the changes that have to be blocked in the
+ * plan that follows the apply.
  */
 export const PHASES = [
   {

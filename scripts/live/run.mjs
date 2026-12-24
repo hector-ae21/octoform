@@ -42,7 +42,8 @@ export async function runSuite({
   log('Reading the organization before the run.');
   const before = await takeSnapshot(github, owner);
   const ledger = createLedger();
-  const run = { github, cli, context, ledger, directory, interrupted, wait };
+  const appliedKeys = new Set();
+  const run = { github, cli, context, ledger, appliedKeys, directory, interrupted, wait };
   const results = [];
   let failed = false;
 
@@ -122,10 +123,13 @@ async function runStep(run, step, result) {
       );
     }
     requireExpected(unapplied, step);
+    for (const { key, outcome } of applied.outcomes) {
+      if (outcome === 'applied') run.appliedKeys.add(key);
+    }
   }
 
   const pending = await converged(run, config, record);
-  requireExpected(pending.blocked, step);
+  requireBlockedAfter(run, step, pending.blocked);
 
   const now = await readSurvivors(run.github, step.survivors ?? []);
   record.uncompared = [...held].filter(([, value]) => value === undefined).map(([label]) => label);
@@ -212,6 +216,26 @@ function requireExpected(blocked, step) {
         .map((change) => `${change.key}: ${change.blocked ?? change.error}`)
         .join('; ')}`,
     );
+  }
+}
+
+/**
+ * Check the plan that follows an apply: every entry of
+ * `step.expectBlockedAfter` that applies to this run has to be blocked with its
+ * code, and nothing else may be blocked beyond what the step accepts.
+ */
+function requireBlockedAfter(run, step, blocked) {
+  const expected = (step.expectBlockedAfter ?? []).filter(({ onceApplied }) =>
+    run.appliedKeys.has(onceApplied),
+  );
+  const matches = (entry, change) => change.key === entry.key && change.blockedCode === entry.code;
+  requireExpected(
+    blocked.filter((change) => !expected.some((entry) => matches(entry, change))),
+    step,
+  );
+  const missing = expected.filter((entry) => !blocked.some((change) => matches(entry, change)));
+  if (missing.length > 0) {
+    throw new Error(`not blocked as expected: ${missing.map(({ key }) => key).join(', ')}`);
   }
 }
 

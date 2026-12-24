@@ -128,9 +128,9 @@ Ctrl+C, and reads everything again. It exits with 1 when a phase fails, when
 something could not be cleaned up, or when the two readings differ. Changes
 still pending after an apply are planned again after 5, 10 and 20 seconds, since
 GitHub can answer with the old value just after a write; the report says when a
-step needed that. `--only
-<phase>` runs one of `create`, `update`, `saved-plan`, `organization-actions`,
-`remove` or `restore`. Do not change the organization while it runs.
+step needed that. `--only <phase>` runs one of `create`, `update`,
+`saved-plan`, `organization-actions`, `remove` or `restore`. Do not change the
+organization while it runs.
 
 ## Project layout
 

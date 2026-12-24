@@ -121,6 +121,16 @@ test('a change GitHub never shows fails naming it, and is cleaned up', async () 
   assertRestored(before, after);
 });
 
+test('a removal the role should keep blocked fails the run when it is not', async () => {
+  const { run } = await runLive({ plan: 'team', private: false }, {}, 0, (state) => {
+    for (const role of (state.owners[OWNER] as FakeOwner).roles) delete role.base_role;
+  });
+  assert.equal(
+    run.phases.find(({ id }) => id === 'remove')?.error,
+    'not blocked as expected: access.teams.octoform-live-test',
+  );
+});
+
 /**
  * Run the suite against the fake. After the first apply, that many readings
  * answer with the plan made before it, as a late GitHub read would.
@@ -129,6 +139,7 @@ async function runLive(
   account: { plan: string; private: boolean },
   failures: Record<string, number> = {},
   staleReadings = 0,
+  arrange: (state: FakeState) => void = () => undefined,
 ) {
   const waits: number[] = [];
   let planned: { status: number; document: unknown } | undefined;
@@ -138,6 +149,7 @@ async function runLive(
   target.edit((state) => {
     state.users = { admin: 1 };
     state.failures = { ...failures, ...refusedByPlan(account) };
+    arrange(state);
   });
   const before = target.state();
   const github = await load<Client>('github.mjs');
@@ -232,7 +244,7 @@ function organization(account: { plan: string; private: boolean }): FakeOwner {
     properties: {},
     rulesets: [],
     teams: {},
-    roles: [{ id: 9, name: 'all_repo_read', users: [], teams: [] }],
+    roles: [{ id: 9, name: 'all_repo_read', users: [], teams: [], base_role: 'read' }],
     admins: ['admin'],
   };
 }
