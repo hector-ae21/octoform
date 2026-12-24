@@ -83,8 +83,11 @@ function sample(shape: ValueShape, tag: string, key = '', references = false): u
       return sampleObject(shape.of(), tag, references);
     case 'object-list':
       return [sampleObject(shape.of(), tag, references)];
-    case 'map':
-      return { [tag]: sample(shape.of(), tag, '', references) };
+    case 'map': {
+      const entry = sample(shape.of(), tag, '', references);
+      /** A map that refuses a text, as secrets do, takes a removal. */
+      return { [tag]: shape.entryProblem?.(tag, entry) ? { mode: 'absent' } : entry };
+    }
   }
 }
 

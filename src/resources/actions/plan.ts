@@ -3,12 +3,14 @@
 import { UNREADABLE } from '../../config/sentinels.js';
 import { drafted } from '../drafts.js';
 import { blockedBy } from '../diagnostics.js';
+import { planSecrets } from '../secrets.js';
 import { planVariables } from '../variables.js';
 import {
   ARTIFACT_RETENTION,
   ENDPOINTS,
   OIDC_SUBJECT,
   PERMISSIONS,
+  SECRETS_PATH,
   SELECTED_ACTIONS,
   VARIABLE_PATH,
   declaredAt,
@@ -50,6 +52,13 @@ export function planActions(
       observed.actionsVariables,
       'actions.variables.',
       (variable) => ({ path: VARIABLE_PATH, variable }),
+      draft,
+    );
+    planSecrets(
+      declared.secrets,
+      observed.actionsSecrets,
+      'actions.secrets.',
+      (secret) => ({ path: SECRETS_PATH, secret }),
       draft,
     );
   });

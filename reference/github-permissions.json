@@ -85,6 +85,13 @@
         "additionalPermissions": true
       }
     ],
+    "DELETE /repos/{owner}/{repo}/actions/secrets/{secret_name}": [
+      {
+        "permission": "secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /repos/{owner}/{repo}/actions/variables/{name}": [
       {
         "permission": "actions_variables",
@@ -130,6 +137,13 @@
     "DELETE /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/{protection_rule_id}": [
       {
         "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}": [
+      {
+        "permission": "environments",
         "access": "write",
         "additionalPermissions": false
       }
@@ -501,6 +515,20 @@
         "additionalPermissions": false
       }
     ],
+    "GET /repos/{owner}/{repo}/actions/secrets": [
+      {
+        "permission": "secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/secrets/public-key": [
+      {
+        "permission": "secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /repos/{owner}/{repo}/actions/variables": [
       {
         "permission": "actions_variables",
@@ -574,6 +602,20 @@
     "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/apps": [
       {
         "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets": [
+      {
+        "permission": "environments",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key": [
+      {
+        "permission": "environments",
         "access": "read",
         "additionalPermissions": false
       }
@@ -1113,6 +1155,13 @@
         "additionalPermissions": false
       }
     ],
+    "PUT /repos/{owner}/{repo}/actions/secrets/{secret_name}": [
+      {
+        "permission": "secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PUT /repos/{owner}/{repo}/automated-security-fixes": [
       {
         "permission": "administration",
@@ -1149,6 +1198,13 @@
     "PUT /repos/{owner}/{repo}/environments/{environment_name}": [
       {
         "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}": [
+      {
+        "permission": "environments",
         "access": "write",
         "additionalPermissions": false
       }

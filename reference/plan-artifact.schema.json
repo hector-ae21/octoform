@@ -132,6 +132,10 @@
         },
         "from": {},
         "to": {},
+        "valueFrom": {
+          "type": "string",
+          "description": "The environment variable whose value the change sends. A change that carries it cannot be applied where the variable is missing or empty. The value itself is never part of a change."
+        },
         "blocked": {
           "type": "string",
           "description": "Set when the change cannot be applied; explains why, in plain words."
@@ -207,6 +211,7 @@
         "reference.not-found",
         "dependency.blocked",
         "dependency.failed",
+        "secret.unavailable",
         "conflict.current-name",
         "conflict.state"
       ],

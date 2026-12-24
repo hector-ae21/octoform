@@ -252,6 +252,25 @@ test('a change not attempted because another failed says so with a code', async 
   assert.equal(results[1]?.blockedCode, 'dependency.failed');
 });
 
+test('a change whose value is not in the environment says so with a code', async () => {
+  const changes = repositoryPlan(
+    { actions: { secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_NEVER_SET' } } } },
+    { structure: { actionsSecrets: [] } },
+  );
+  const client = stubClient();
+
+  const [result] = await applyRepository(
+    RESOURCES,
+    { octokit: client.octokit, owner: 'acme' },
+    'thing',
+    changes,
+  );
+
+  assert.equal(result?.outcome, 'blocked');
+  assert.equal(result?.blockedCode, 'secret.unavailable');
+  assert.deepEqual(client.calls, []);
+});
+
 /** Every change and outcome anywhere in a document. */
 function changesIn(value: unknown): Array<Record<string, unknown>> {
   if (value === null || typeof value !== 'object') return [];

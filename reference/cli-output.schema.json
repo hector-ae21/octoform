@@ -262,6 +262,10 @@
           },
           "description": "Other operations'  {@link  Change.id }  values this one cannot be applied before, so that a change whose prerequisite failed is not attempted against state its prerequisite was supposed to have produced."
         },
+        "valueFrom": {
+          "type": "string",
+          "description": "The environment variable whose value the change sends. A change that carries it cannot be applied where the variable is missing or empty. The value itself is never part of a change."
+        },
         "blocked": {
           "type": "string",
           "description": "Set when the change cannot be applied; explains why, in plain words."
@@ -334,6 +338,7 @@
         "reference.not-found",
         "dependency.blocked",
         "dependency.failed",
+        "secret.unavailable",
         "conflict.current-name",
         "conflict.state"
       ],
@@ -523,7 +528,7 @@
         },
         "blocked": {
           "type": "number",
-          "description": "Carried over from planning; never attempted."
+          "description": "Blocked before anything was sent; never attempted."
         },
         "unread": {
           "type": "number",
@@ -589,6 +594,10 @@
             "type": "string"
           },
           "description": "Other operations'  {@link  Change.id }  values this one cannot be applied before, so that a change whose prerequisite failed is not attempted against state its prerequisite was supposed to have produced."
+        },
+        "valueFrom": {
+          "type": "string",
+          "description": "The environment variable whose value the change sends. A change that carries it cannot be applied where the variable is missing or empty. The value itself is never part of a change."
         },
         "blocked": {
           "type": "string",
@@ -3653,6 +3662,13 @@
           },
           "description": "Variables by name, which GitHub compares without case."
         },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CSecretDeclaration%3E"
+          },
+          "description": "Secrets by name, which GitHub compares without case."
+        },
         "mode": {
           "$ref": "#/definitions/CollectionMode",
           "description": "`absent` removes the environment, with its secrets and variables."
@@ -3744,6 +3760,39 @@
       "additionalProperties": false,
       "description": "A variable written as a mapping."
     },
+    "Managed<SecretDeclaration>": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/SecretDeclaration"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "not": {}
+        }
+      ],
+      "description": "A managed setting is tri-state:\n\n  true       enforce it on   false      enforce it off   undefined  not managed at all, leave whatever the repository has\n\n`null` is accepted as an explicit \"stop managing this\", which is how a repository-level entry cancels a policy it would otherwise inherit from its type or from the defaults. Both collapse to `undefined` once resolved."
+    },
+    "SecretDeclaration": {
+      "type": "object",
+      "properties": {
+        "from_env": {
+          "type": "string",
+          "description": "The environment variable that holds the value, named `OCTOFORM_SECRET_*`. Required unless `mode` is `absent`."
+        },
+        "updated_since": {
+          "type": "string",
+          "description": "Send the value again when the secret was last updated before this moment: `YYYY-MM-DD`, meaning midnight UTC, or `YYYY-MM-DDTHH:MM:SSZ`."
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes the secret."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A secret of a repository or an environment. GitHub never gives a value back, so the configuration names where it comes from and never holds it."
+    },
     "ActionsPolicy": {
       "type": "object",
       "properties": {
@@ -3813,6 +3862,13 @@
             "$ref": "#/definitions/Managed%3CVariableDeclaration%3E"
           },
           "description": "Variables by name, which GitHub compares without case."
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CSecretDeclaration%3E"
+          },
+          "description": "Secrets by name, which GitHub compares without case."
         }
       },
       "additionalProperties": false,

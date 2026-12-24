@@ -80,6 +80,7 @@
         "code-scanning-default-setup",
         "create-if-missing-files",
         "default-branch-rename",
+        "deployment-environment-secrets",
         "deployment-environment-team-reviewers",
         "deployment-environment-variables",
         "deployment-environments",
@@ -92,6 +93,7 @@
         "repository-actions",
         "repository-actions-cache-storage",
         "repository-actions-oidc",
+        "repository-actions-secrets",
         "repository-actions-variables",
         "repository-classification",
         "repository-collaborators",
@@ -410,8 +412,9 @@
       "scope": "repository",
       "name": "Environments",
       "access": "read",
-      "description": "Reading the variables of the environments of one repository.",
+      "description": "Reading the variables and secrets of the environments of one repository.",
       "capabilityIds": [
+        "deployment-environment-secrets",
         "deployment-environment-variables"
       ]
     },
@@ -422,8 +425,9 @@
       "scope": "repository",
       "name": "Environments",
       "access": "write",
-      "description": "Creating, changing and removing the variables of the environments of one repository.",
+      "description": "Creating, changing and removing the variables and secrets of the environments of one repository.",
       "capabilityIds": [
+        "deployment-environment-secrets",
         "deployment-environment-variables"
       ]
     },
@@ -504,6 +508,30 @@
       "capabilityIds": [
         "repository-labels",
         "repository-milestones"
+      ]
+    },
+    {
+      "id": "repository-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "secrets",
+      "scope": "repository",
+      "name": "Secrets",
+      "access": "read",
+      "description": "Reading the names of the Actions secrets of one repository and its public key.",
+      "capabilityIds": [
+        "repository-actions-secrets"
+      ]
+    },
+    {
+      "id": "repository-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "secrets",
+      "scope": "repository",
+      "name": "Secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Actions secrets of one repository.",
+      "capabilityIds": [
+        "repository-actions-secrets"
       ]
     },
     {
@@ -659,6 +687,17 @@
       "additionalPermissions": true
     },
     {
+      "route": "DELETE /repos/{owner}/{repo}/actions/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-secrets-write"
+      ]
+    },
+    {
       "route": "DELETE /repos/{owner}/{repo}/actions/variables/{name}",
       "access": "write",
       "capabilityIds": [
@@ -733,6 +772,17 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-administration-write"
+      ]
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environment-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-environments-write"
       ]
     },
     {
@@ -1373,6 +1423,28 @@
       ]
     },
     {
+      "route": "GET /repos/{owner}/{repo}/actions/secrets",
+      "access": "read",
+      "capabilityIds": [
+        "repository-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-secrets-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/actions/secrets/public-key",
+      "access": "read",
+      "capabilityIds": [
+        "repository-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-secrets-read"
+      ]
+    },
+    {
       "route": "GET /repos/{owner}/{repo}/actions/variables",
       "access": "read",
       "capabilityIds": [
@@ -1496,6 +1568,28 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-administration-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets",
+      "access": "read",
+      "capabilityIds": [
+        "deployment-environment-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-environments-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key",
+      "access": "read",
+      "capabilityIds": [
+        "deployment-environment-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-environments-read"
       ]
     },
     {
@@ -2376,6 +2470,17 @@
       ]
     },
     {
+      "route": "PUT /repos/{owner}/{repo}/actions/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-secrets-write"
+      ]
+    },
+    {
       "route": "PUT /repos/{owner}/{repo}/automated-security-fixes",
       "access": "write",
       "capabilityIds": [
@@ -2431,6 +2536,17 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environment-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-environments-write"
       ]
     },
     {

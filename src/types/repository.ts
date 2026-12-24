@@ -130,6 +130,8 @@ export interface ExistingEnvironment {
   available_apps?: DeploymentApp[] | typeof UNREADABLE;
   /** Read when the policy declares variables for it. */
   variables?: ExistingVariable[] | typeof UNREADABLE;
+  /** Read when the policy declares secrets for it. */
+  secrets?: ExistingSecret[] | typeof UNREADABLE;
 }
 
 /** One branch or tag pattern that may deploy to an environment. */
@@ -242,6 +244,13 @@ export interface ExistingOidcSubject {
 export interface ExistingVariable {
   name: string;
   value: string;
+}
+
+/** What GitHub tells of a secret. It never tells its value. */
+export interface ExistingSecret {
+  name: string;
+  /** When its value was last set, as GitHub writes it. */
+  updated_at: string;
 }
 
 /** A label as it exists on GitHub right now. */
@@ -491,6 +500,7 @@ export interface RepoStructure {
   actionsCacheStorage?: ExistingCacheStorage;
   actionsOidc?: ExistingOidcSubject;
   actionsVariables?: ExistingVariable[];
+  actionsSecrets?: ExistingSecret[];
   /** Environments that exist, each with its current required reviewers. */
   environments?: ExistingEnvironment[];
   /** What the declared names of reviewers and protection apps resolved to. */
@@ -664,6 +674,12 @@ export interface Change {
   prerequisites: string[];
   from: unknown;
   to: unknown;
+  /**
+   * The environment variable whose value the change sends. A change that
+   * carries it cannot be applied where the variable is missing or empty. The
+   * value itself is never part of a change.
+   */
+  valueFrom?: string;
   /** Set when the change cannot be applied; explains why, in plain words. */
   blocked?: string;
   /** Present exactly when {@link Change.blocked} is. */

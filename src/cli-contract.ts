@@ -78,6 +78,7 @@ export const BLOCKED_CODES = {
   'reference.not-found': 'A declared name matches nothing that exists or can be seen.',
   'dependency.blocked': 'It waits for a change that is blocked.',
   'dependency.failed': 'A change it depends on was not applied.',
+  'secret.unavailable': 'The environment variable that holds the value is not set or is empty.',
   'conflict.current-name': 'The current name is not one the configuration renames from.',
   'conflict.state': 'What GitHub holds makes the change impossible as it stands.',
 } as const;

@@ -22,6 +22,17 @@ import type {
 import { fixture } from './support/cli-harness.js';
 import type { FakeOwner, FakeRepository } from './support/fake-github.js';
 import { OPTIONS, REPOSITORY, frozen, stubClient } from './support/resource-stubs.js';
+import { KEY_ID, PUBLIC_KEY } from './support/secret-public-key.js';
+
+process.env.OCTOFORM_SECRET_CONFORMANCE = 'conformance-secret-value';
+
+const SECRET_KEY = { key_id: KEY_ID, key: PUBLIC_KEY };
+const STORED_SECRETS = ['STALE', 'GONE'].map((name) => ({
+  name,
+  updated_at: '2019-01-01T00:00:00Z',
+  encrypted_value: '',
+  key_id: KEY_ID,
+}));
 
 /** A policy under which a family deletes or detaches something. */
 interface Deletion<Policy> {
@@ -50,6 +61,8 @@ interface Case {
   target?: Partial<RepoDetail>;
   /** How many requests the writes take, when it is not one for each change. */
   requests?: number;
+  /** How many public keys successful writes ask for. */
+  publicKeys?: number;
   /**
    * What an unreadable state looks like, for a family that plans from the
    * observed repository instead of from parts of its own.
@@ -163,13 +176,20 @@ const CASES: Record<string, Case> = {
     listings: { 'GET /repos/{owner}/{repo}/properties/values': [] },
   },
   actions: {
-    deletes: { risks: { 'actions.variables.OLD': 'destructive' } },
+    deletes: {
+      risks: { 'actions.variables.OLD': 'destructive', 'actions.secrets.GONE': 'destructive' },
+    },
     policy: {
       actions: {
         allowed_actions: 'selected',
         selected_actions: { github_owned: true, patterns: ['acme/*'] },
         workflow_permissions: { default: 'read' },
         variables: { NEW: '1', CHANGED: '2', OLD: { mode: 'absent' } },
+        secrets: {
+          FRESH: { from_env: 'OCTOFORM_SECRET_CONFORMANCE' },
+          STALE: { from_env: 'OCTOFORM_SECRET_CONFORMANCE', updated_since: '2020-06-01' },
+          GONE: { mode: 'absent' },
+        },
       },
     },
     repository: {
@@ -181,8 +201,11 @@ const CASES: Record<string, Case> = {
         { name: 'CHANGED', value: '1' },
         { name: 'OLD', value: '1' },
       ],
+      secrets: STORED_SECRETS,
     },
     listings: {
+      'GET /repos/{owner}/{repo}/actions/secrets': STORED_SECRETS,
+      'GET /repos/{owner}/{repo}/actions/secrets/public-key': SECRET_KEY,
       'GET /repos/{owner}/{repo}/actions/permissions': {
         enabled: true,
         allowed_actions: 'selected',
@@ -197,7 +220,7 @@ const CASES: Record<string, Case> = {
         { name: 'OLD', value: '1' },
       ],
     },
-    requests: 5,
+    requests: 9,
   },
   environments: {
     deletes: {
@@ -208,6 +231,7 @@ const CASES: Record<string, Case> = {
             deploy_from: { branches: ['main'] },
             protection_apps: ['gate'],
             variables: { OLD: { mode: 'absent' } },
+            secrets: { GONE: { mode: 'absent' } },
           },
           { name: 'staging', mode: 'absent' },
         ],
@@ -224,11 +248,13 @@ const CASES: Record<string, Case> = {
         'GET /repos/{owner}/{repo}/environments/{environment_name}/variables': [
           { name: 'OLD', value: '1' },
         ],
+        'GET /repos/{owner}/{repo}/environments/{environment_name}/secrets': STORED_SECRETS,
       },
       risks: {
         'environments.production.branches.old': 'sensitive',
         'environments.production.protection_apps.other': 'sensitive',
         'environments.production.variables.OLD': 'destructive',
+        'environments.production.secrets.GONE': 'destructive',
         'environments.staging': 'destructive',
       },
     },
@@ -241,9 +267,11 @@ const CASES: Record<string, Case> = {
           deploy_from: { branches: ['main'] },
           protection_apps: ['gate'],
           variables: { REGION: 'eu' },
+          secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_CONFORMANCE' } },
         },
       ],
     },
+    publicKeys: 1,
     repository: {},
     listings: {
       'GET /repos/{owner}/{repo}/environments': [
@@ -263,6 +291,8 @@ const CASES: Record<string, Case> = {
       'GET /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/apps':
         [{ id: 3, slug: 'gate' }],
       'GET /repos/{owner}/{repo}/environments/{environment_name}/variables': [],
+      'GET /repos/{owner}/{repo}/environments/{environment_name}/secrets': [],
+      'GET /repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key': SECRET_KEY,
     },
   },
   protection: {
@@ -407,7 +437,10 @@ for (const adapter of adapters) {
         const expected = failing ? undefined : example.requests;
         if (expected !== undefined) assert.equal(client.calls.length, expected);
         else if (example.requests === undefined) {
-          assert.equal(client.calls.length, changes.length);
+          assert.equal(
+            client.calls.length,
+            changes.length + (failing ? 0 : (example.publicKeys ?? 0)),
+          );
         }
       });
     }

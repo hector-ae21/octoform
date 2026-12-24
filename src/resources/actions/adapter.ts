@@ -5,6 +5,7 @@ import { applyActions } from './apply.js';
 import {
   ENDPOINTS,
   PERMISSIONS,
+  SECRETS_PATH,
   SELECTED_ACTIONS,
   VARIABLES_PATH,
   declaresAny,
@@ -12,6 +13,7 @@ import {
 import { planActions } from './plan.js';
 import { readVariables } from '../variables.js';
 import { readEndpoint } from './read.js';
+import { readSecrets } from '../secrets.js';
 import type { ActionsPayload } from './apply.js';
 import type { ActionsEndpoint, ActionsPart } from './endpoints.js';
 import type {
@@ -24,13 +26,13 @@ import type {
 
 type Observed = Required<Pick<RepoStructure, ActionsPart>>;
 
-const declaresVariables = (declared: ActionsPolicy): boolean =>
-  Object.values(declared.variables ?? {}).some((entry) => entry !== null && entry !== undefined);
+const declaresEntries = (entries: Readonly<Record<string, unknown>> | undefined): boolean =>
+  Object.values(entries ?? {}).some((entry) => entry !== null && entry !== undefined);
 
 /**
  * Only the keys the policy writes are read and changed. The family comes before
  * the ones that create branches and files, so that the workflows those writes
- * set off run under the declared permissions and variables.
+ * set off run under the declared permissions, variables and secrets.
  */
 export const actions: ResourceAdapter<'repository', ActionsPolicy, Observed, ActionsPayload> = {
   id: 'actions',
@@ -46,12 +48,14 @@ export const actions: ResourceAdapter<'repository', ActionsPolicy, Observed, Act
   declared({ actions: declared }) {
     if (!declared) return undefined;
     const managed =
-      ENDPOINTS.some((endpoint) => declaresAny(declared, endpoint)) || declaresVariables(declared);
+      ENDPOINTS.some((endpoint) => declaresAny(declared, endpoint)) ||
+      declaresEntries(declared.variables) ||
+      declaresEntries(declared.secrets);
     return managed ? declared : undefined;
   },
 
   observe: {
-    parts: [...ENDPOINTS.map((endpoint) => endpoint.part), 'actionsVariables'],
+    parts: [...ENDPOINTS.map((endpoint) => endpoint.part), 'actionsVariables', 'actionsSecrets'],
     async read({ octokit, owner, repo, failed }, declared) {
       const held: Partial<Record<ActionsPart, unknown>> = {};
       const unreadFor =
@@ -79,7 +83,16 @@ export const actions: ResourceAdapter<'repository', ActionsPolicy, Observed, Act
             unreadFor(...needing),
           );
         }),
-        ...(declaresVariables(declared)
+        ...(declaresEntries(declared.secrets)
+          ? [
+              readSecrets(octokit, SECRETS_PATH, { owner, repo: repo.name }, (error) =>
+                failed?.('actions.secrets.', error),
+              ).then((secrets) => {
+                held.actionsSecrets = secrets;
+              }),
+            ]
+          : []),
+        ...(declaresEntries(declared.variables)
           ? [
               readVariables(octokit, VARIABLES_PATH, { owner, repo: repo.name }, (error) =>
                 failed?.('actions.variables.', error),

@@ -37,6 +37,11 @@
     },
     {
       "shape": "ActionsPolicy",
+      "field": "secrets",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "ActionsPolicy",
       "field": "selected_actions",
       "merge": "merge-by-key"
     },
@@ -174,6 +179,11 @@
       "shape": "EnvironmentPolicy",
       "field": "reviewers",
       "merge": "replace"
+    },
+    {
+      "shape": "EnvironmentPolicy",
+      "field": "secrets",
+      "merge": "merge-by-key"
     },
     {
       "shape": "EnvironmentPolicy",

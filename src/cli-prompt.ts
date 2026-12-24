@@ -1,4 +1,5 @@
 import { terminalSafe } from './report/format.js';
+import { redact } from './secrets/redaction.js';
 import { createInterface } from 'node:readline/promises';
 import type { Answer } from './types/index.js';
 
@@ -51,7 +52,7 @@ async function ask(
   const rl = createInterface({ input: process.stdin, output: asks });
   const ended = new Promise<undefined>((resolve) => rl.once('close', () => resolve(undefined)));
   try {
-    const typed = await Promise.race([rl.question(terminalSafe(prompt)), ended]);
+    const typed = await Promise.race([rl.question(terminalSafe(redact(prompt))), ended]);
     if (typed === undefined) return 'unanswered';
     return accepts(typed.trim()) ? 'yes' : 'no';
   } finally {

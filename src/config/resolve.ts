@@ -96,14 +96,7 @@ function resolveFile(absolutePath: string, stack: string[], sources: Map<string,
   }
   sources.set(absolutePath, sourceDigest(raw));
 
-  let parsed: unknown;
-  try {
-    parsed = parse(raw);
-  } catch (error) {
-    throw new ConfigError(
-      `${external(absolutePath)} is not valid YAML: ${(error as Error).message}`,
-    );
-  }
+  const parsed = parseYaml(raw, absolutePath);
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new ConfigError(`${external(absolutePath)} is empty or is not a YAML mapping`);
   }
@@ -158,6 +151,23 @@ function refuseOtherThanConfiguration(written: string, path: string, importer: s
     `${external(importer)}: imports "${external(written)}"${target} is not a .yml, .yaml or .json ` +
       `file, so it was not read.`,
   );
+}
+
+/**
+ * Parse one file. The parser quotes the line it fails on, and warns with it, so
+ * neither is let through for a file that declares secrets.
+ */
+function parseYaml(raw: string, path: string): unknown {
+  const guarded = /\bsecrets\b/.test(raw);
+  try {
+    return parse(raw, guarded ? { logLevel: 'error' } : {});
+  } catch (error) {
+    const line = (error as { linePos?: Array<{ line: number }> }).linePos?.[0]?.line;
+    const said = guarded
+      ? `${line === undefined ? '' : ` at line ${line}`}. The text is not shown, since the file declares secrets`
+      : `: ${(error as Error).message}`;
+    throw new ConfigError(`${external(path)} is not valid YAML${said}`);
+  }
 }
 
 /** An owner declared with nothing under it is an owner with an empty block. */
