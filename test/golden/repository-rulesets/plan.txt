@@ -17,11 +17,11 @@ exit 4
 4 not applied:
 
   alpha
-    rulesets.unmatched-actor: (unset) -> branch: main; bypass: User, Team  [skipped: no user called "nobody-here"; no team called "missing"]
+    rulesets.unmatched-actor: (unset) -> branch: main; bypass: user:nobody-here, team:missing  [skipped: no user called "nobody-here"; no team called "missing"]
     rulesets.aimless: (unset) -> aimless  [skipped: declare exactly one of target_branches, target_tags or target_pushes, so the refs it governs are not a guess]
 
   shared
-    rulesets.unmatched-actor: (unset) -> branch: main; bypass: User, Team  [skipped: no user called "nobody-here"; no team called "missing"]
+    rulesets.unmatched-actor: (unset) -> branch: main; bypass: user:nobody-here, team:missing  [skipped: no user called "nobody-here"; no team called "missing"]
     rulesets.aimless: (unset) -> aimless  [skipped: declare exactly one of target_branches, target_tags or target_pushes, so the refs it governs are not a guess]
 
 Nothing was changed. This command only reports.
