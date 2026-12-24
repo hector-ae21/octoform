@@ -3,7 +3,7 @@ import { resolve as resolvePath } from 'node:path';
 import { ConfigError, loadConfig, loadConfigWithSources } from './config/resolve.js';
 import { describeNotApplicable, notApplicable } from './config/applicability.js';
 import { sameName } from './core/names.js';
-import { isUserlessTokenRefusal } from './github/capabilities.js';
+import { isUserlessTokenRefusal } from './transports/errors.js';
 import { narrowToQualifiedRepo, parseRepoSelector, selectOwners } from './config/selectors.js';
 import { validateConfig, migrateConfig } from './commands/config.js';
 import {
@@ -15,15 +15,8 @@ import {
   reportInspectedMembers,
 } from './commands/inspect.js';
 import { buildPlanArtifact } from './config/plan-artifact.js';
-import {
-  authenticatedLogin,
-  createClient,
-  detectOwnerKind,
-  discoverOwner,
-  listRepos,
-  rateLimitWarning,
-  requireScopes,
-} from './github/client.js';
+import { authenticatedLogin, detectOwnerKind, discoverOwner, listRepos } from './github/client.js';
+import { createClient, rateLimitWarning, requireScopes } from './transports/rest.js';
 import { auditOwner } from './commands/audit.js';
 import { plan, summarizePlan } from './commands/plan.js';
 import { apply } from './commands/apply.js';

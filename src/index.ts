@@ -28,9 +28,6 @@ export {
   verifyPlanArtifact,
 } from './config/plan-artifact.js';
 export {
-  createClient,
-  requireScopes,
-  rateLimitWarning,
   listRepos,
   getRepoDetail,
   readRepoFile,
@@ -51,9 +48,14 @@ export {
   authenticatedLogin,
   detectRulesetCapability,
   getOrganizationDetail,
+} from './github/client.js';
+export {
+  createClient,
+  requireScopes,
+  rateLimitWarning,
   REST_API_VERSION,
   AuthError,
-} from './github/client.js';
+} from './transports/rest.js';
 export { capability } from './github/capabilities.js';
 export { planRepo } from './core/plan.js';
 export { planOrganization } from './core/organization.js';

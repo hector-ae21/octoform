@@ -9,8 +9,8 @@ import {
   EXIT_USAGE_ERROR,
 } from './cli-exit-codes.js';
 import { ConfigError } from './config/resolve.js';
-import { errorMessage, errorStatus } from './github/capabilities.js';
-import { AuthError } from './github/client.js';
+import { errorMessage, errorStatus } from './transports/errors.js';
+import { AuthError } from './transports/rest.js';
 
 /**
  * From least to most severe. A failure is never hidden by anything else, a

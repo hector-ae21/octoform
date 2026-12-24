@@ -1,7 +1,9 @@
-import { Octokit } from '@octokit/rest';
+import type { Octokit } from '@octokit/rest';
 import { UNREADABLE } from '../config/sentinels.js';
-import { capability, errorMessage, errorStatus, isUserlessTokenRefusal } from './capabilities.js';
-import { graphqlRequest, valueOrUnreadable } from './graphql.js';
+import { capability } from './capabilities.js';
+import { errorMessage, errorStatus, isUserlessTokenRefusal } from '../transports/errors.js';
+import { graphqlRequest, valueOrUnreadable } from '../transports/graphql.js';
+import { paginateAll } from '../transports/rest.js';
 import { readProtection } from '../core/branch-protection.js';
 import { readRuleset } from '../core/rulesets.js';
 import { canonicalLevel, readLevel } from '../core/access.js';
@@ -31,7 +33,6 @@ import type {
   OwnerKind,
   PlanLimits,
   PolicySet,
-  RateLimitStatus,
   RepoDetail,
   RepoState,
   RepoStructure,
@@ -40,109 +41,9 @@ import type {
   SettingValue,
   TeamMembers,
   TeamRole,
-  TokenProvider,
 } from '../types/index.js';
 
-export type {
-  CapabilityResult,
-  OwnerDiscovery,
-  PlanLimits,
-  RateLimitStatus,
-} from '../types/index.js';
-
-/** The GitHub REST API version octoform is written against. */
-export const REST_API_VERSION = '2022-11-28';
-
-/** Authentication or token-scope error that can be corrected by the operator. */
-export class AuthError extends Error {}
-
-/** Create an authenticated GitHub client from `GITHUB_TOKEN` or `GH_TOKEN`. */
-/**
- * Resolves in order: a token or {@link TokenProvider} passed explicitly,
- * `GITHUB_TOKEN`, then `GH_TOKEN`. Nothing else is searched — not shell
- * history, not a git credential store, not an unrelated environment
- * variable — so where the token came from is always one of these three
- * places, never a guess.
- */
-export function createClient(token?: string | TokenProvider): Octokit {
-  const supplied = typeof token === 'function' ? token() : token;
-  const resolved = supplied ?? process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
-  if (!resolved) {
-    throw new AuthError(
-      'No token found. Pass one explicitly, or set GITHUB_TOKEN or GH_TOKEN, to a token with ' +
-        '"repo" and, for organisation custom properties and rulesets, "admin:org".',
-    );
-  }
-  return new Octokit({
-    auth: resolved,
-    userAgent: 'octoform',
-    log: { debug: () => {}, info: () => {}, warn: () => {}, error: () => {} },
-    request: { headers: { 'x-github-api-version': REST_API_VERSION } },
-  });
-}
-
-/**
- * Fail early and legibly on a missing scope, and return the core rate-limit
- * budget this same response already carried.
- *
- * Without the scope check, the first call that needs `admin:org` returns a
- * bare 403 whose message says nothing about which scope is missing, which is
- * the single most common way to get stuck when setting this up. The rate
- * limit is read from this request's own headers rather than a dedicated one:
- * every authenticated GitHub response carries it for free, so a second
- * request to ask the same question would only spend more of the budget it is
- * trying to report on.
- */
-export async function requireScopes(octokit: Octokit, needed: string[]): Promise<RateLimitStatus> {
-  const res = await octokit.request('GET /user');
-  const header = res.headers['x-oauth-scopes'];
-
-  if (typeof header === 'string') {
-    const granted = header
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const missing = needed.filter((scope) => !granted.includes(scope));
-    if (missing.length > 0) {
-      throw new AuthError(
-        `Token is missing the ${missing.join(', ')} scope(s). ` +
-          `Run: gh auth refresh -h github.com -s ${missing.join(',')}`,
-      );
-    }
-  }
-
-  return rateLimitFromHeaders(res.headers);
-}
-
-function rateLimitFromHeaders(headers: Record<string, unknown>): RateLimitStatus {
-  const asNumber = (value: unknown): number | undefined => {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : undefined;
-  };
-  return {
-    remaining: asNumber(headers['x-ratelimit-remaining']),
-    limit: asNumber(headers['x-ratelimit-limit']),
-    reset: asNumber(headers['x-ratelimit-reset']),
-  };
-}
-
-/**
- * A one-line warning when the core rate-limit budget is low enough to
- * threaten the rest of the run, or `undefined` when there is nothing to say.
- *
- * A run against several owners can spend its budget on the first few and fail
- * partway through the rest with a bare `403`; surfacing the remaining budget
- * up front, while there is still time to wait for the reset or narrow the
- * selection, is more useful than discovering it from a failure later.
- */
-export function rateLimitWarning(status: RateLimitStatus): string | undefined {
-  if (status.remaining === undefined || !status.limit) return undefined;
-  if (status.remaining > status.limit * 0.1) return undefined;
-
-  const resetAt =
-    status.reset !== undefined ? new Date(status.reset * 1000).toISOString() : 'an unknown time';
-  return `only ${status.remaining}/${status.limit} API requests remain; resets at ${resetAt}`;
-}
+export type { CapabilityResult, OwnerDiscovery, PlanLimits } from '../types/index.js';
 
 const ownerDiscoveries = new WeakMap<Octokit, Map<string, Promise<OwnerDiscovery>>>();
 
@@ -208,27 +109,6 @@ export async function authenticatedLogin(octokit: Octokit): Promise<string | und
     if (isUserlessTokenRefusal(error)) return undefined;
     throw error;
   }
-}
-
-/**
- * Every page of a listing. A page without the list it should carry raises,
- * so that it is never read as an empty one.
- */
-async function paginateAll(
-  octokit: Octokit,
-  route: string,
-  parameters: Record<string, unknown>,
-): Promise<unknown[]> {
-  /** The typed overloads need a literal route, which a shared helper does not have. */
-  const paginate = octokit.paginate as unknown as (
-    route: string,
-    parameters: Record<string, unknown>,
-    map: (response: { data: unknown }) => unknown[],
-  ) => Promise<unknown[]>;
-  return await paginate(route, { ...parameters, per_page: 100 }, (response) => {
-    if (!Array.isArray(response.data)) throw new Error(`${route} answered without its list`);
-    return response.data as unknown[];
-  });
 }
 
 /** List repositories owned by an organization or personal account. */
