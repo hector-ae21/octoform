@@ -40,6 +40,17 @@ test('new operations and structural contract changes require review', async () =
   assert.match(result.report, /createRepository/);
 });
 
+test('a change in the permissions GitHub lists for an implemented route requires review', async () => {
+  const unchanged = await runAudit(baselineRest(), [graphqlField('updateRepository')], 'read');
+  assert.equal(unchanged.status, 0, unchanged.report);
+  assert.match(unchanged.report, /Route permissions \| 1 \| 1 \| 0 \| 0 \| 0/);
+
+  const changed = await runAudit(baselineRest(), [graphqlField('updateRepository')], 'write');
+  assert.equal(changed.status, 1, changed.report);
+  assert.match(changed.report, /Route permissions \| 1 \| 1 \| 0 \| 0 \| 1/);
+  assert.match(changed.report, /GET \/repos\/\{owner\}\/\{repo\}/);
+});
+
 test('reports only through stdout and rejects caller-controlled output paths', async () => {
   const directory = await mkdtemp(resolve(tmpdir(), 'octoform-api-drift-output-'));
   try {
@@ -118,7 +129,11 @@ async function issueBody(report: string | undefined): Promise<string> {
   }
 }
 
-async function runAudit(currentRest: RestDescription, graphql: GraphqlField[]) {
+async function runAudit(
+  currentRest: RestDescription,
+  graphql: GraphqlField[],
+  currentAccess?: string,
+) {
   const directory = await mkdtemp(resolve(tmpdir(), 'octoform-api-drift-'));
   try {
     const baselinePath = resolve(directory, 'baseline.json');
@@ -129,10 +144,28 @@ async function runAudit(currentRest: RestDescription, graphql: GraphqlField[]) {
     await writeFile(baselinePath, baseline);
     await writeFile(currentPath, JSON.stringify(currentRest));
     await writeFile(graphqlPath, JSON.stringify(graphql));
+    const permissionsPath = resolve(directory, 'permissions.json');
+    const currentPermissionsPath = resolve(directory, 'permissions-current.json');
+    const permissions = Buffer.from(JSON.stringify(permissionData('read')));
+    await writeFile(permissionsPath, permissions);
+    await writeFile(
+      currentPermissionsPath,
+      JSON.stringify(permissionData(currentAccess ?? 'read')),
+    );
     await writeFile(
       configPath,
       JSON.stringify({
+        ...(currentAccess
+          ? {
+              permissionSource: {
+                url: permissionsPath,
+                driftUrl: currentPermissionsPath,
+                sha256: createHash('sha256').update(permissions).digest('hex'),
+              },
+            }
+          : {}),
         rest: {
+          implementedRoutes: { repository: ['GET /repos/{owner}/{repo}'] },
           source: {
             apiVersion: '2026-03-10',
             url: baselinePath,
@@ -195,6 +228,14 @@ function baselineRest(): RestDescription {
           properties: { id: { type: 'integer' } },
         },
       },
+    },
+  };
+}
+
+function permissionData(access: string) {
+  return {
+    metadata: {
+      permissions: [{ verb: 'get', requestPath: '/repos/{owner}/{repo}', access }],
     },
   };
 }

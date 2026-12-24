@@ -1,5 +1,15 @@
 {
   "schemaVersion": 2,
+  "permissionSource": {
+    "repository": "github/docs",
+    "apiVersion": "2026-03-10",
+    "commit": "4810584fb4e8cbac9a162cda0bdcad0b35de0dea",
+    "url": "https://raw.githubusercontent.com/github/docs/4810584fb4e8cbac9a162cda0bdcad0b35de0dea/src/github-apps/data/fpt-2026-03-10/fine-grained-pat-permissions.json",
+    "driftUrl": "https://raw.githubusercontent.com/github/docs/main/src/github-apps/data/fpt-2026-03-10/fine-grained-pat-permissions.json",
+    "sha256": "f388e9a76489a68903445ba16c360a208a4f93688ddd1db7cb459d29c9cf78ca",
+    "license": "CC-BY-4.0",
+    "attribution": "Permission data from github/docs (https://github.com/github/docs), by GitHub, licensed CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/). Reduced to the routes octoform implements."
+  },
   "rest": {
     "source": {
       "apiVersion": "2026-03-10",

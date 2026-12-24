@@ -29,7 +29,8 @@ interface Capability {
 }
 
 interface Register {
-  permissions: Array<{ id: string }>;
+  permissions: Array<{ id: string; tokenType: string; githubPermission?: string; access: string }>;
+  unlistedRoutes: Record<string, string>;
   routePermissions: Record<string, string[]>;
   capabilities: Capability[];
 }
@@ -123,6 +124,56 @@ test('nothing octoform writes through is documented as needing no permission', (
     [],
     'an empty list here reads as "no permission required", which is never true of a write',
   );
+});
+
+const snapshot = JSON.parse(
+  readFileSync(resolve(process.cwd(), 'reference/github-permissions.json'), 'utf8'),
+) as { routes: Record<string, Array<{ permission: string; access: string }>> };
+
+test('every published route states what GitHub lists for it, or why GitHub lists nothing', () => {
+  const profiles = new Map(config.permissions.map((profile) => [profile.id, profile]));
+  for (const operation of published.operations) {
+    const listed = snapshot.routes[operation.route];
+    if (!listed) {
+      assert.ok(config.unlistedRoutes[operation.route], `${operation.route} gives no reason`);
+      continue;
+    }
+    const stated = operation.permissionProfiles
+      .map((id) => profiles.get(id))
+      .filter((profile) => profile?.tokenType === 'fine-grained')
+      .map((profile) => `${profile?.githubPermission}:${profile?.access}`);
+    assert.deepEqual(
+      stated.sort(),
+      listed.map((entry) => `${entry.permission}:${entry.access}`).sort(),
+      operation.route,
+    );
+  }
+});
+
+test('a capability asks for every fine-grained profile its routes state', () => {
+  const fineGrained = new Set(
+    config.permissions
+      .filter((profile) => profile.tokenType === 'fine-grained')
+      .map((profile) => profile.id),
+  );
+  const routes = new Map(published.operations.map((operation) => [operation.route, operation]));
+  const missing: string[] = [];
+  for (const capability of config.capabilities) {
+    for (const [used, declared] of [
+      [capability.readRoutes, capability.readPermissions],
+      [capability.writeRoutes, capability.writePermissions],
+    ] as const) {
+      for (const route of used) {
+        for (const id of routes.get(route)?.permissionProfiles ?? []) {
+          if (fineGrained.has(id) && !declared.includes(id)) {
+            missing.push(`${capability.id} lacks ${id} for ${route}`);
+          }
+        }
+      }
+    }
+  }
+
+  assert.deepEqual(missing, []);
 });
 
 test('every published profile names the capabilities that need it', () => {
