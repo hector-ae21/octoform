@@ -169,6 +169,23 @@ const CASES: Record<string, Case> = {
     repository: { milestones },
     listings: { 'GET /repos/{owner}/{repo}/milestones': milestones },
   },
+  dependabot: {
+    deletes: { risks: { 'dependabot.secrets.GONE': 'destructive' } },
+    policy: {
+      dependabot: {
+        secrets: {
+          FRESH: { from_env: 'OCTOFORM_SECRET_CONFORMANCE' },
+          GONE: { mode: 'absent' },
+        },
+      },
+    },
+    repository: { dependabotSecrets: STORED_SECRETS },
+    listings: {
+      'GET /repos/{owner}/{repo}/dependabot/secrets': STORED_SECRETS,
+      'GET /repos/{owner}/{repo}/dependabot/secrets/public-key': SECRET_KEY,
+    },
+    publicKeys: 1,
+  },
   properties: {
     deletes: false,
     policy: { properties: { tier: 'gold' } },
@@ -584,6 +601,31 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
       'GET /orgs/{org}/actions/variables': [],
       'GET /orgs/{org}/actions/secrets': [],
       'GET /orgs/{org}/actions/secrets/public-key': SECRET_KEY,
+      'GET /repos/{owner}/{repo}': { id: 1 },
+    },
+  },
+  organization_dependabot: {
+    deletes: {
+      policy: { dependabot: { secrets: { GONE: { mode: 'absent' } } } },
+      listings: { 'GET /orgs/{org}/dependabot/secrets': STORED_SECRETS },
+      risks: { 'organization.dependabot.secrets.GONE': 'destructive' },
+    },
+    policy: {
+      dependabot: {
+        default_level: 'internal',
+        repositories: ['api'],
+        secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_CONFORMANCE', visibility: 'all' } },
+      },
+    },
+    publicKeys: 1,
+    owner: { repos: { api: { settings: {}, properties: {}, rulesets: [] } } },
+    listings: {
+      'GET /orgs/{org}/dependabot/repository-access': {
+        default_level: null,
+        accessible_repositories: [],
+      },
+      'GET /orgs/{org}/dependabot/secrets': [],
+      'GET /orgs/{org}/dependabot/secrets/public-key': SECRET_KEY,
       'GET /repos/{owner}/{repo}': { id: 1 },
     },
   },

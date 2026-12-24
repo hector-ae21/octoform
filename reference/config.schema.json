@@ -112,6 +112,9 @@
         "actions": {
           "$ref": "#/definitions/OrganizationActionsPolicy"
         },
+        "dependabot": {
+          "$ref": "#/definitions/OrganizationDependabotPolicy"
+        },
         "profile": {
           "$ref": "#/definitions/OrganizationProfile"
         },
@@ -648,6 +651,53 @@
       },
       "additionalProperties": false,
       "description": "A secret of an organization."
+    },
+    "OrganizationDependabotPolicy": {
+      "type": "object",
+      "properties": {
+        "default_level": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/DependabotDefaultLevel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "GitHub has no way to clear it once set."
+        },
+        "repositories": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The private or internal repositories Dependabot may read for updates. Complete."
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3COrganizationSecretDeclaration%3E"
+          },
+          "description": "Secrets by name, which GitHub compares without case."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Dependabot configuration of an organization."
+    },
+    "DependabotDefaultLevel": {
+      "type": "string",
+      "enum": [
+        "public",
+        "internal"
+      ],
+      "description": "What Dependabot may read of an organization without a repository listed."
     },
     "OrganizationProfile": {
       "type": "object",
@@ -1644,6 +1694,9 @@
         },
         "actions": {
           "$ref": "#/definitions/ActionsPolicy"
+        },
+        "dependabot": {
+          "$ref": "#/definitions/DependabotPolicy"
         },
         "files": {
           "type": "array",
@@ -2777,6 +2830,20 @@
       "additionalProperties": false,
       "description": "The subject claim of the OpenID Connect token issued to workflows."
     },
+    "DependabotPolicy": {
+      "type": "object",
+      "properties": {
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CSecretDeclaration%3E"
+          },
+          "description": "Secrets by name, which GitHub compares without case."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Dependabot configuration of a repository."
+    },
     "FilePolicy": {
       "type": "object",
       "properties": {
@@ -2893,6 +2960,9 @@
         },
         "actions": {
           "$ref": "#/definitions/ActionsPolicy"
+        },
+        "dependabot": {
+          "$ref": "#/definitions/DependabotPolicy"
         },
         "files": {
           "type": "array",

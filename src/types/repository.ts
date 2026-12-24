@@ -407,6 +407,10 @@ export interface OrganizationState {
   actionsSecrets?: ExistingOrganizationSecret[];
   /** What declared repository names resolved to, by the name in lower case. */
   actionsRepositoryIds?: Record<string, NameLookup>;
+  dependabotAccess?: ExistingDependabotAccess;
+  dependabotSecrets?: ExistingOrganizationSecret[];
+  /** What the repository names of the Dependabot policy resolved to. */
+  dependabotRepositoryIds?: Record<string, NameLookup>;
   /** Scalar settings, keyed the way a change names them. */
   settings?: Record<string, SettingValue>;
   /** Custom property definitions, by name. */
@@ -471,6 +475,13 @@ export interface ExistingOrganizationVariable extends ExistingVariable {
   repositories?: ExistingRepositoryRef[] | typeof UNREADABLE;
 }
 
+/** What Dependabot may read of an organization's repositories. */
+export interface ExistingDependabotAccess {
+  default_level: 'public' | 'internal' | null;
+  /** Absent when GitHub answered without the list. */
+  repositories?: ExistingRepositoryRef[];
+}
+
 /** An organization secret as GitHub answers it. */
 export interface ExistingOrganizationSecret extends ExistingSecret {
   visibility: string;
@@ -528,6 +539,7 @@ export interface RepoStructure {
   actionsOidc?: ExistingOidcSubject;
   actionsVariables?: ExistingVariable[];
   actionsSecrets?: ExistingSecret[];
+  dependabotSecrets?: ExistingSecret[];
   /** Environments that exist, each with its current required reviewers. */
   environments?: ExistingEnvironment[];
   /** What the declared names of reviewers and protection apps resolved to. */

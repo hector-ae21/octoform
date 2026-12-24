@@ -41,6 +41,7 @@ export interface FakeRepository {
   environments?: Array<Record<string, unknown>>;
   /** Actions secrets. An environment keeps its own under the same member. */
   secrets?: FakeSecret[];
+  dependabotSecrets?: FakeSecret[];
   /** Text files by path. */
   files?: Record<string, string>;
   /** Branches besides the default one. */
@@ -124,6 +125,14 @@ export interface FakeOwner {
   runnerGroups?: FakeRunnerGroup[];
   variables?: FakeVariable[];
   secrets?: FakeOrganizationSecret[];
+  dependabotSecrets?: FakeOrganizationSecret[];
+  /** The default level, and the ids of the repositories Dependabot may read. */
+  dependabotAccess?: {
+    default_level?: string | null;
+    repositories?: number[];
+    /** Every page number is answered with the first page. */
+    ignoresPage?: boolean;
+  };
   /** Custom properties added to the OpenID Connect token. */
   oidcProperties?: Array<{ custom_property_name: string; inclusion_source: string }>;
   id: number;
@@ -338,6 +347,10 @@ function routes(state: FakeState): Array<[string, Handler]> {
     });
   const listOf = <T>(held: Record<string, unknown>, key: string): T[] => (held[key] ??= []) as T[];
   /** Neither the list nor the single answer of GitHub holds a value. */
+  const secretStores = [
+    ['actions', 'secrets'],
+    ['dependabot', 'dependabotSecrets'],
+  ] as const;
   const listedSecrets = (held: FakeSecret[] = []): Answer => {
     const secrets = held.map(({ name, updated_at }) => ({ name, updated_at }));
     return ok({ total_count: secrets.length, secrets });
@@ -702,16 +715,18 @@ function routes(state: FakeState): Array<[string, Handler]> {
           return empty;
         }),
     ],
-    [
-      `GET ${repo}/actions/secrets`,
-      ([o = '', r = '']) => withRepo(o, r, (held) => listedSecrets(held.secrets)),
-    ],
-    [`GET ${repo}/actions/secrets/public-key`, publicKey],
-    [
-      `(PUT|DELETE) ${repo}/actions/secrets/([^/]+)`,
-      ([method = '', o = '', r = '', name = ''], body) =>
-        withRepo(o, r, (held) => writtenSecret((held.secrets ??= []), method, name, body)),
-    ],
+    ...secretStores.flatMap(([product, member]): Array<[string, Handler]> => [
+      [
+        `GET ${repo}/${product}/secrets`,
+        ([o = '', r = '']) => withRepo(o, r, (held) => listedSecrets(held[member])),
+      ],
+      [`GET ${repo}/${product}/secrets/public-key`, publicKey],
+      [
+        `(PUT|DELETE) ${repo}/${product}/secrets/([^/]+)`,
+        ([method = '', o = '', r = '', name = ''], body) =>
+          withRepo(o, r, (held) => writtenSecret((held[member] ??= []), method, name, body)),
+      ],
+    ]),
     [
       `GET ${repo}/environments/(.+)/secrets`,
       ([o = '', r = '', e = '']) =>
@@ -1356,53 +1371,91 @@ function routes(state: FakeState): Array<[string, Handler]> {
           return empty;
         }),
     ],
-    [
-      `GET ${org}/actions/secrets`,
-      ([o = '']) =>
-        withOrg(o, (held) => {
-          const secrets = (held.secrets ?? []).map(({ name, updated_at, visibility }) => ({
-            name,
-            updated_at,
-            visibility,
-          }));
-          return ok({ total_count: secrets.length, secrets });
-        }),
-    ],
-    [`GET ${org}/actions/secrets/public-key`, ([o = '']) => withOrg(o, publicKey)],
-    [
-      `(PUT|DELETE) ${org}/actions/secrets/([^/]+)`,
-      ([method = '', o = '', name = ''], body) =>
-        withOrg(o, (held) => {
-          const list = (held.secrets ??= []);
-          if (
-            method === 'PUT' &&
-            !['all', 'private', 'selected'].includes(String(body.visibility))
-          ) {
-            return { status: 422, data: { message: 'visibility is required' } };
-          }
-          const answer = writtenSecret(list, method, name, body);
-          const written = list.find((entry) => entry.name === name.toUpperCase());
-          if (method === 'PUT' && written && answer.status < 300) {
-            written.visibility = String(body.visibility);
-            delete written.repositories;
-            if (body.selected_repository_ids) {
-              written.repositories = body.selected_repository_ids as number[];
+    ...secretStores.flatMap(([product, member]): Array<[string, Handler]> => [
+      [
+        `GET ${org}/${product}/secrets`,
+        ([o = '']) =>
+          withOrg(o, (held) => {
+            const secrets = (held[member] ?? []).map(({ name, updated_at, visibility }) => ({
+              name,
+              updated_at,
+              visibility,
+            }));
+            return ok({ total_count: secrets.length, secrets });
+          }),
+      ],
+      [`GET ${org}/${product}/secrets/public-key`, ([o = '']) => withOrg(o, publicKey)],
+      [
+        `(PUT|DELETE) ${org}/${product}/secrets/([^/]+)`,
+        ([method = '', o = '', name = ''], body) =>
+          withOrg(o, (held) => {
+            const list = (held[member] ??= []);
+            if (
+              method === 'PUT' &&
+              !['all', 'private', 'selected'].includes(String(body.visibility))
+            ) {
+              return { status: 422, data: { message: 'visibility is required' } };
             }
-          }
-          return answer;
+            const answer = writtenSecret(list, method, name, body);
+            const written = list.find((entry) => entry.name === name.toUpperCase());
+            if (method === 'PUT' && written && answer.status < 300) {
+              written.visibility = String(body.visibility);
+              delete written.repositories;
+              if (body.selected_repository_ids) {
+                written.repositories = body.selected_repository_ids as number[];
+              }
+            }
+            return answer;
+          }),
+      ],
+      [
+        `(GET|PUT) ${org}/${product}/secrets/([^/]+)/repositories`,
+        ([method = '', o = '', name = ''], body) =>
+          withOrg(o, (held) => {
+            const found = held[member]?.find((entry) => entry.name === name.toUpperCase());
+            if (!found) return missing;
+            if (found.visibility !== 'selected') {
+              return { status: 409, data: { message: 'Conflict' } };
+            }
+            if (method === 'GET') return selection(held, o, found.repositories);
+            found.repositories = body.selected_repository_ids as number[];
+            return empty;
+          }),
+      ],
+    ]),
+    [
+      `GET ${org}/dependabot/repository-access`,
+      ([o = ''], _body, query) =>
+        withOrg(o, (held) => {
+          const access = held.dependabotAccess;
+          const size = Math.min(Number(query.get('per_page') ?? 30), 100);
+          const page = access?.ignoresPage ? 1 : Number(query.get('page') ?? 1);
+          const ids = (access?.repositories ?? []).slice((page - 1) * size, page * size);
+          const { repositories } = selection(held, o, ids).data as { repositories: unknown[] };
+          return ok({
+            default_level: access?.default_level ?? null,
+            accessible_repositories: repositories,
+          });
         }),
     ],
     [
-      `(GET|PUT) ${org}/actions/secrets/([^/]+)/repositories`,
-      ([method = '', o = '', name = ''], body) =>
+      `PUT ${org}/dependabot/repository-access/default-level`,
+      ([o = ''], body) =>
         withOrg(o, (held) => {
-          const found = held.secrets?.find((entry) => entry.name === name.toUpperCase());
-          if (!found) return missing;
-          if (found.visibility !== 'selected') {
-            return { status: 409, data: { message: 'Conflict' } };
-          }
-          if (method === 'GET') return selection(held, o, found.repositories);
-          found.repositories = body.selected_repository_ids as number[];
+          (held.dependabotAccess ??= {}).default_level = String(body.default_level);
+          return empty;
+        }),
+    ],
+    [
+      `PATCH ${org}/dependabot/repository-access`,
+      ([o = ''], body) =>
+        withOrg(o, (held) => {
+          const access = (held.dependabotAccess ??= {});
+          const removed = body.repository_ids_to_remove as number[];
+          access.repositories = [
+            ...(access.repositories ?? []).filter((id) => !removed.includes(id)),
+            ...(body.repository_ids_to_add as number[]),
+          ];
           return empty;
         }),
     ],

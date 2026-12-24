@@ -1,9 +1,8 @@
 /** Sending the Actions configuration of a repository. */
 
 import type { Octokit } from '@octokit/rest';
-import { errorMessage, errorStatus } from '../../transports/errors.js';
-import { describeError } from '../outcomes.js';
-import { SecretUnavailable, secretSender } from '../secrets.js';
+import { unmadeInRepository } from '../refusals.js';
+import { secretSender } from '../secrets.js';
 import type { SecretSender } from '../secrets.js';
 import { sendVariable } from '../variables.js';
 import {
@@ -58,35 +57,11 @@ export async function applyActions(
       await send(octokit, sendSecret, owner, repo, group);
       outcomes.push(...group.map(({ id }) => ({ id, outcome: 'applied' as const })));
     } catch (error) {
-      const result = unmade(error);
+      const result = unmadeInRepository(error);
       outcomes.push(...group.map(({ id }) => ({ id, ...result })));
     }
   }
   return outcomes;
-}
-
-/** What became of the changes of a request that was not made. */
-function unmade(error: unknown) {
-  if (error instanceof SecretUnavailable) {
-    return {
-      outcome: 'blocked' as const,
-      error: describeError(error),
-      blockedCode: 'secret.unavailable' as const,
-    };
-  }
-  return refusedByOwner(error)
-    ? {
-        outcome: 'blocked' as const,
-        error: `GitHub does not let this repository set it: ${describeError(error)}`,
-        blockedCode: 'unsupported.enforced' as const,
-      }
-    : { outcome: 'failed' as const, error: describeError(error) };
-}
-
-/** A setting an organization or enterprise fixes is refused with a conflict or says so. */
-function refusedByOwner(error: unknown): boolean {
-  const status = errorStatus(error);
-  return status === 409 || (status === 403 && /organization|enterprise/i.test(errorMessage(error)));
 }
 
 async function send(

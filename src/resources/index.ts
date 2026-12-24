@@ -2,6 +2,7 @@
 
 import { access } from './access/adapter.js';
 import { actions } from './actions/adapter.js';
+import { dependabot } from './dependabot/adapter.js';
 import { defaultBranch } from './default-branch/adapter.js';
 import { ensureBranches } from './ensure-branches/adapter.js';
 import { environments } from './environments/adapter.js';
@@ -9,6 +10,7 @@ import { files } from './files/adapter.js';
 import { labels } from './labels/adapter.js';
 import { milestones } from './milestones/adapter.js';
 import { organizationActions } from './organization-actions/adapter.js';
+import { organizationDependabot } from './organization-dependabot/adapter.js';
 import { organizationRulesets } from './organization-rulesets/adapter.js';
 import { organizationSettings } from './organization-settings/adapter.js';
 import { propertyDefinitions } from './property-definitions/adapter.js';
@@ -23,6 +25,7 @@ export const RESOURCES = createRegistry({
   repository: [
     registered(settings),
     registered(actions),
+    registered(dependabot),
     registered(defaultBranch),
     registered(ensureBranches),
     registered(access),
@@ -37,6 +40,7 @@ export const RESOURCES = createRegistry({
     registered(organizationSettings),
     registered(propertyDefinitions),
     registered(organizationActions),
+    registered(organizationDependabot),
     registered(teams),
     registered(roles),
     registered(organizationRulesets),

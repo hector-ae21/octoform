@@ -23,6 +23,9 @@ import type { OrganizationActionsPolicy, OwnerScope, PolicySet } from '../types/
 export function contradictionProblem(scope: OwnerScope, prefix: string): string | undefined {
   const organization = organizationActionsProblem(scope.organization?.actions);
   if (organization) return `"${prefix}organization.actions" has ${organization}`;
+  const { repositories, secrets } = scope.organization?.dependabot ?? {};
+  const dependabot = accessProblem([], [['secrets', secrets]], repositories ?? []);
+  if (dependabot) return `"${prefix}organization.dependabot" has ${dependabot}`;
   const combine = (...layers: Array<PolicySet | undefined>): PolicySet =>
     layers.reduce<PolicySet>((held, layer) => mergeByShape(POLICY_SET, held, layer), {});
   const types = Object.keys(scope.types ?? {});
@@ -74,16 +77,39 @@ function organizationActionsProblem(
     );
   }
 
-  const entries: Array<[string, { visibility?: unknown; repositories?: string[] | null }]> = [];
+  const groups: AccessEntry[] = [];
   for (const [name, group] of Object.entries(actions.runner_groups ?? {})) {
-    if (group && group.mode !== 'absent') entries.push([`runner_groups.${name}`, group]);
+    if (group && group.mode !== 'absent') groups.push([`runner_groups.${name}`, group]);
   }
-  for (const [kind, held] of [
-    ['variables', actions.variables],
-    ['secrets', actions.secrets],
-  ] as const) {
-    for (const [name, entry] of Object.entries(held ?? {})) {
-      if (!entry || typeof entry === 'string' || entry.mode === 'absent') continue;
+  return accessProblem(
+    groups,
+    [
+      ['variables', actions.variables],
+      ['secrets', actions.secrets],
+    ],
+    [...(actions.repositories ?? []), ...(actions.self_hosted_runners?.repositories ?? [])],
+  );
+}
+
+type AccessEntry = [string, { visibility?: unknown; repositories?: string[] | null }];
+
+/**
+ * What is wrong with who the organization lets use something.
+ *
+ * @param entries - What takes a visibility and a list, by its key.
+ * @param kinds - Maps of named entries, where `selected` needs a list.
+ * @param listed - Every other repository name the settings list.
+ */
+function accessProblem(
+  entries: AccessEntry[],
+  kinds: ReadonlyArray<readonly [string, Readonly<Record<string, unknown>> | undefined]>,
+  listed: readonly string[],
+): string | undefined {
+  for (const [kind, held] of kinds) {
+    for (const [name, value] of Object.entries(held ?? {})) {
+      if (!value || typeof value === 'string') continue;
+      const entry = value as AccessEntry[1] & { mode?: string };
+      if (entry.mode === 'absent') continue;
       if (entry.visibility === 'selected' && !entry.repositories) {
         return `"${kind}.${name}.visibility: selected" without "repositories". List them.`;
       }
@@ -91,7 +117,12 @@ function organizationActionsProblem(
     }
   }
   for (const [at, { visibility, repositories }] of entries) {
-    if (repositories && managed(visibility) && visibility !== 'selected') {
+    if (
+      repositories &&
+      visibility !== undefined &&
+      visibility !== null &&
+      visibility !== 'selected'
+    ) {
       return (
         `"${at}.repositories" with "visibility: ${String(visibility)}". ` +
         'Declare "visibility: selected", or remove the list.'
@@ -99,11 +130,9 @@ function organizationActionsProblem(
     }
   }
 
-  const named = [
-    ...(actions.repositories ?? []),
-    ...(actions.self_hosted_runners?.repositories ?? []),
-    ...entries.flatMap(([, entry]) => entry.repositories ?? []),
-  ].find((name) => String(name).includes('/'));
+  const named = [...listed, ...entries.flatMap(([, entry]) => entry.repositories ?? [])].find(
+    (name) => String(name).includes('/'),
+  );
   return named === undefined
     ? undefined
     : `the repository "${named}". Name repositories without their owner.`;

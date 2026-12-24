@@ -1,8 +1,7 @@
 /** The GitHub Actions configuration of an organization. */
 
 import { UNREADABLE } from '../../config/sentinels.js';
-import { isManaged } from '../../config/resolve.js';
-import { blockedBy } from '../diagnostics.js';
+import { blockedForPersonalAccount, manages } from '../organization-family.js';
 import { applyOrganizationActions } from './apply.js';
 import { planOrganizationActions } from './plan.js';
 import { readOrganizationActions } from './read.js';
@@ -22,13 +21,6 @@ interface Declared {
   actions: OrganizationActionsPolicy;
   /** Names of the custom properties the same policy defines. */
   properties: string[];
-}
-
-/** Whether a value of the policy manages anything. */
-function manages(value: unknown): boolean {
-  if (!isManaged(value)) return false;
-  if (typeof value !== 'object' || Array.isArray(value)) return true;
-  return Object.values(value as Record<string, unknown>).some(manages);
 }
 
 const PREFIX = 'organization.actions.';
@@ -90,16 +82,11 @@ export const organizationActions: ResourceAdapter<
     if (options.ownerKind !== 'user') {
       return planOrganizationActions(actions, held, properties);
     }
-    return planOrganizationActions(actions, {}, properties).map((change) => {
-      const { payload: _, waitsFor: __, ...rest } = change;
-      return {
-        ...rest,
-        ...blockedBy(
-          'unsupported.owner-kind',
-          `"${owner}" is a personal account, which has no organization Actions settings`,
-        ),
-      };
-    });
+    return blockedForPersonalAccount(
+      planOrganizationActions(actions, {}, properties),
+      owner,
+      'Actions',
+    );
   },
 
   apply: applyOrganizationActions,

@@ -1137,7 +1137,16 @@ owners:
             repositories: [alpha]
           FRESH: { from_env: OCTOFORM_SECRET_API, visibility: all }
           OLD: { mode: absent }
+      dependabot:
+        default_level: internal
+        repositories: [alpha]
+        secrets:
+          REGISTRY_TOKEN: { from_env: OCTOFORM_SECRET_API, visibility: private }
     defaults:
+      dependabot:
+        secrets:
+          REGISTRY_TOKEN: { from_env: OCTOFORM_SECRET_API }
+          GONE: { mode: absent }
       actions:
         secrets:
           DEPLOY_KEY: { from_env: OCTOFORM_SECRET_DEPLOY }
@@ -1160,6 +1169,14 @@ owners:
             encrypted_value: '',
             key_id: 'old',
           })),
+          dependabotSecrets: [
+            {
+              name: 'GONE',
+              updated_at: '2019-01-01T00:00:00Z',
+              encrypted_value: '',
+              key_id: 'old',
+            },
+          ],
         }),
       },
       {

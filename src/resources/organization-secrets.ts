@@ -35,6 +35,12 @@ export const ACTIONS_SECRETS: OrganizationSecretStore = {
   prefix: 'organization.actions.secrets.',
 };
 
+/** The Dependabot secrets of an organization. */
+export const DEPENDABOT_SECRETS: OrganizationSecretStore = {
+  path: '/orgs/{org}/dependabot/secrets',
+  prefix: 'organization.dependabot.secrets.',
+};
+
 type Declared = Readonly<Record<string, Managed<OrganizationSecretDeclaration>>>;
 
 type Failed = (claim: string, error: unknown) => void;
@@ -210,6 +216,11 @@ function planValue(
       }),
     },
   );
+}
+
+/** Whether a payload is that of an organization secret. */
+export function isSecretPayload(payload: { kind: string }): payload is OrganizationSecretPayload {
+  return payload.kind === 'secret' || payload.kind === 'secretRepositories';
 }
 
 /** Send one secret change of a store. */

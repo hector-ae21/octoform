@@ -38,6 +38,13 @@
         "additionalPermissions": false
       }
     ],
+    "DELETE /orgs/{org}/dependabot/secrets/{secret_name}": [
+      {
+        "permission": "organization_dependabot_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /orgs/{org}/memberships/{username}": [
       {
         "permission": "members",
@@ -123,6 +130,13 @@
     "DELETE /repos/{owner}/{repo}/collaborators/{username}": [
       {
         "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/dependabot/secrets/{secret_name}": [
+      {
+        "permission": "dependabot_secrets",
         "access": "write",
         "additionalPermissions": false
       }
@@ -336,6 +350,34 @@
     "GET /orgs/{org}/actions/variables/{name}/repositories": [
       {
         "permission": "organization_actions_variables",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/dependabot/repository-access": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/dependabot/secrets": [
+      {
+        "permission": "organization_dependabot_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/dependabot/secrets/public-key": [
+      {
+        "permission": "organization_dependabot_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/dependabot/secrets/{secret_name}/repositories": [
+      {
+        "permission": "organization_dependabot_secrets",
         "access": "read",
         "additionalPermissions": false
       }
@@ -606,6 +648,20 @@
         "additionalPermissions": false
       }
     ],
+    "GET /repos/{owner}/{repo}/dependabot/secrets": [
+      {
+        "permission": "dependabot_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/dependabot/secrets/public-key": [
+      {
+        "permission": "dependabot_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /repos/{owner}/{repo}/environments": [
       {
         "permission": "actions",
@@ -764,6 +820,13 @@
     "PATCH /orgs/{org}/actions/variables/{name}": [
       {
         "permission": "organization_actions_variables",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /orgs/{org}/dependabot/repository-access": [
+      {
+        "permission": "organization_administration",
         "access": "write",
         "additionalPermissions": false
       }
@@ -1073,6 +1136,27 @@
         "additionalPermissions": false
       }
     ],
+    "PUT /orgs/{org}/dependabot/repository-access/default-level": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/dependabot/secrets/{secret_name}": [
+      {
+        "permission": "organization_dependabot_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/dependabot/secrets/{secret_name}/repositories": [
+      {
+        "permission": "organization_dependabot_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PUT /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}": [
       {
         "permission": "members",
@@ -1235,6 +1319,13 @@
         "permission": "workflows",
         "access": "write",
         "additionalPermissions": true
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/dependabot/secrets/{secret_name}": [
+      {
+        "permission": "dependabot_secrets",
+        "access": "write",
+        "additionalPermissions": false
       }
     ],
     "PUT /repos/{owner}/{repo}/environments/{environment_name}": [

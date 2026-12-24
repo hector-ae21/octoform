@@ -157,6 +157,11 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
   for (const [name, secret] of Object.entries(actions?.secrets ?? {})) {
     refuse(secret?.repositories, `${at}.secrets.${name}.repositories`);
   }
+  const dependabot = scope.organization?.dependabot;
+  refuse(dependabot?.repositories ?? undefined, 'organization.dependabot.repositories');
+  for (const [name, secret] of Object.entries(dependabot?.secrets ?? {})) {
+    refuse(secret?.repositories, `organization.dependabot.secrets.${name}.repositories`);
+  }
   for (const [slug, team] of Object.entries(scope.organization?.teams ?? {})) {
     for (const role of ['maintainers', 'members'] as const) {
       refuse(team?.membership?.[role], `organization.teams.${slug}.membership.${role}`);

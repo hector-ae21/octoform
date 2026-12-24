@@ -43,6 +43,8 @@
         "organization-actions-secrets",
         "organization-actions-variables",
         "organization-custom-properties",
+        "organization-dependabot-repository-access",
+        "organization-dependabot-secrets",
         "organization-member-policies",
         "organization-membership-commands",
         "organization-profile",
@@ -98,6 +100,7 @@
         "repository-actions-variables",
         "repository-classification",
         "repository-collaborators",
+        "repository-dependabot-secrets",
         "repository-discussions",
         "repository-features",
         "repository-graphql-settings",
@@ -123,9 +126,10 @@
       "scope": "organization",
       "name": "Administration",
       "access": "read",
-      "description": "Reading the organization's own profile and member policies.",
+      "description": "Reading the organization's own profile and member policies, and what Dependabot may read.",
       "capabilityIds": [
         "organization-actions",
+        "organization-dependabot-repository-access",
         "organization-member-policies",
         "organization-profile",
         "owner-kind"
@@ -138,9 +142,10 @@
       "scope": "organization",
       "name": "Administration",
       "access": "write",
-      "description": "Organization ruleset capability discovery, and writing the organization's own profile and member policies.",
+      "description": "Organization ruleset capability discovery, and writing the organization's own profile, member policies and what Dependabot may read.",
       "capabilityIds": [
         "organization-actions",
+        "organization-dependabot-repository-access",
         "organization-member-policies",
         "organization-profile",
         "organization-rulesets",
@@ -196,6 +201,30 @@
       "description": "Reading the organization roles of an organization.",
       "capabilityIds": [
         "organization-role-assignment"
+      ]
+    },
+    {
+      "id": "organization-dependabot-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_dependabot_secrets",
+      "scope": "organization",
+      "name": "Dependabot secrets",
+      "access": "read",
+      "description": "Reading the names of the Dependabot secrets of an organization, their repositories and its public key.",
+      "capabilityIds": [
+        "organization-dependabot-secrets"
+      ]
+    },
+    {
+      "id": "organization-dependabot-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_dependabot_secrets",
+      "scope": "organization",
+      "name": "Dependabot secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Dependabot secrets of an organization.",
+      "capabilityIds": [
+        "organization-dependabot-secrets"
       ]
     },
     {
@@ -431,6 +460,30 @@
       ]
     },
     {
+      "id": "repository-dependabot-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "dependabot_secrets",
+      "scope": "repository",
+      "name": "Dependabot secrets",
+      "access": "read",
+      "description": "Reading the names of the Dependabot secrets of one repository and its public key.",
+      "capabilityIds": [
+        "repository-dependabot-secrets"
+      ]
+    },
+    {
+      "id": "repository-dependabot-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "dependabot_secrets",
+      "scope": "repository",
+      "name": "Dependabot secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Dependabot secrets of one repository.",
+      "capabilityIds": [
+        "repository-dependabot-secrets"
+      ]
+    },
+    {
       "id": "repository-environments-read",
       "tokenType": "fine-grained",
       "githubPermission": "environments",
@@ -643,6 +696,17 @@
       ]
     },
     {
+      "route": "DELETE /orgs/{org}/dependabot/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-write"
+      ]
+    },
+    {
       "route": "DELETE /orgs/{org}/memberships/{username}",
       "access": "write",
       "capabilityIds": [
@@ -775,6 +839,17 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-administration-write"
+      ]
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/dependabot/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-dependabot-secrets-write"
       ]
     },
     {
@@ -1144,6 +1219,50 @@
       "permissionProfiles": [
         "classic-admin-org",
         "organization-variables-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/dependabot/repository-access",
+      "access": "read",
+      "capabilityIds": [
+        "organization-dependabot-repository-access"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/dependabot/secrets",
+      "access": "read",
+      "capabilityIds": [
+        "organization-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/dependabot/secrets/public-key",
+      "access": "read",
+      "capabilityIds": [
+        "organization-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/dependabot/secrets/{secret_name}/repositories",
+      "access": "read",
+      "capabilityIds": [
+        "organization-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-read"
       ]
     },
     {
@@ -1596,6 +1715,28 @@
       ]
     },
     {
+      "route": "GET /repos/{owner}/{repo}/dependabot/secrets",
+      "access": "read",
+      "capabilityIds": [
+        "repository-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-dependabot-secrets-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/dependabot/secrets/public-key",
+      "access": "read",
+      "capabilityIds": [
+        "repository-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-dependabot-secrets-read"
+      ]
+    },
+    {
       "route": "GET /repos/{owner}/{repo}/environments",
       "access": "read",
       "capabilityIds": [
@@ -1891,6 +2032,17 @@
       "permissionProfiles": [
         "classic-admin-org",
         "organization-variables-write"
+      ]
+    },
+    {
+      "route": "PATCH /orgs/{org}/dependabot/repository-access",
+      "access": "write",
+      "capabilityIds": [
+        "organization-dependabot-repository-access"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
       ]
     },
     {
@@ -2369,6 +2521,39 @@
       ]
     },
     {
+      "route": "PUT /orgs/{org}/dependabot/repository-access/default-level",
+      "access": "write",
+      "capabilityIds": [
+        "organization-dependabot-repository-access"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/dependabot/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/dependabot/secrets/{secret_name}/repositories",
+      "access": "write",
+      "capabilityIds": [
+        "organization-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-write"
+      ]
+    },
+    {
       "route": "PUT /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}",
       "access": "write",
       "capabilityIds": [
@@ -2616,6 +2801,17 @@
         "repository-workflows-write"
       ],
       "additionalPermissions": true
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/dependabot/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-dependabot-secrets-write"
+      ]
     },
     {
       "route": "PUT /repos/{owner}/{repo}/environments/{environment_name}",

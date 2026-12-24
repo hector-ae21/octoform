@@ -171,6 +171,11 @@
       "merge": "replace"
     },
     {
+      "shape": "DependabotPolicy",
+      "field": "secrets",
+      "merge": "merge-by-key"
+    },
+    {
       "shape": "EnvironmentPolicy",
       "field": "protection_apps",
       "merge": "replace"
@@ -266,6 +271,16 @@
       "merge": "merge-by-key"
     },
     {
+      "shape": "OrganizationDependabotPolicy",
+      "field": "repositories",
+      "merge": "replace"
+    },
+    {
+      "shape": "OrganizationDependabotPolicy",
+      "field": "secrets",
+      "merge": "merge-by-key"
+    },
+    {
       "shape": "OrganizationOidcSubjectPolicy",
       "field": "claims",
       "merge": "replace"
@@ -278,6 +293,11 @@
     {
       "shape": "OrganizationPolicy",
       "field": "actions",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationPolicy",
+      "field": "dependabot",
       "merge": "merge-by-key"
     },
     {
@@ -462,6 +482,11 @@
     },
     {
       "shape": "PolicySet",
+      "field": "dependabot",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "PolicySet",
       "field": "ensure_branches",
       "merge": "replace"
     },
@@ -543,6 +568,11 @@
     {
       "shape": "RepoEntry",
       "field": "default_branch",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "RepoEntry",
+      "field": "dependabot",
       "merge": "merge-by-key"
     },
     {

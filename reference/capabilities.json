@@ -702,6 +702,82 @@
       ]
     },
     {
+      "id": "organization-dependabot-repository-access",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.dependabot.default_level",
+        "organization.dependabot.repositories"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/dependabot/repository-access"
+      ],
+      "writeRoutes": [
+        "PATCH /orgs/{org}/dependabot/repository-access",
+        "PUT /orgs/{org}/dependabot/repository-access/default-level"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "GitHub has no way to clear the default level once it is set.",
+        "The list of repositories is complete: one that is not listed loses the access."
+      ]
+    },
+    {
+      "id": "organization-dependabot-secrets",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.dependabot.secrets"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/dependabot/secrets",
+        "GET /orgs/{org}/dependabot/secrets/public-key",
+        "GET /orgs/{org}/dependabot/secrets/{secret_name}/repositories"
+      ],
+      "writeRoutes": [
+        "DELETE /orgs/{org}/dependabot/secrets/{secret_name}",
+        "PUT /orgs/{org}/dependabot/secrets/{secret_name}",
+        "PUT /orgs/{org}/dependabot/secrets/{secret_name}/repositories"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-write"
+      ],
+      "limitations": [
+        "GitHub never returns the value of a secret, so a change made by hand cannot be noticed. updated_since sends the value again.",
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "Changing who can use a secret through visibility sends its value again.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
       "id": "organization-member-inventory",
       "area": "discovery",
       "support": "organization-only",
@@ -1425,6 +1501,44 @@
         "The account octoform authenticates as cannot revoke its own admin access.",
         "A login the policy does not name is never revoked; revoking is spelled none.",
         "For reading invitations, GitHub lists a Private repository invitations permission beside Administration read and flags additional permissions."
+      ]
+    },
+    {
+      "id": "repository-dependabot-secrets",
+      "area": "security",
+      "support": "supported",
+      "configPaths": [
+        "dependabot.secrets"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/dependabot/secrets",
+        "GET /repos/{owner}/{repo}/dependabot/secrets/public-key"
+      ],
+      "writeRoutes": [
+        "DELETE /repos/{owner}/{repo}/dependabot/secrets/{secret_name}",
+        "PUT /repos/{owner}/{repo}/dependabot/secrets/{secret_name}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-dependabot-secrets-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-dependabot-secrets-write"
+      ],
+      "limitations": [
+        "GitHub never returns the value of a secret, so a change made by hand cannot be noticed. updated_since sends the value again.",
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent."
       ]
     },
     {

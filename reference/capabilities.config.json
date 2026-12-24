@@ -159,6 +159,24 @@
       "description": "Creating, changing and removing the Actions variables of one repository."
     },
     {
+      "id": "repository-dependabot-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "dependabot_secrets",
+      "scope": "repository",
+      "name": "Dependabot secrets",
+      "access": "read",
+      "description": "Reading the names of the Dependabot secrets of one repository and its public key."
+    },
+    {
+      "id": "repository-dependabot-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "dependabot_secrets",
+      "scope": "repository",
+      "name": "Dependabot secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Dependabot secrets of one repository."
+    },
+    {
       "id": "repository-secrets-read",
       "tokenType": "fine-grained",
       "githubPermission": "secrets",
@@ -213,6 +231,24 @@
       "description": "Creating, changing and removing the Actions secrets of an organization."
     },
     {
+      "id": "organization-dependabot-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_dependabot_secrets",
+      "scope": "organization",
+      "name": "Dependabot secrets",
+      "access": "read",
+      "description": "Reading the names of the Dependabot secrets of an organization, their repositories and its public key."
+    },
+    {
+      "id": "organization-dependabot-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_dependabot_secrets",
+      "scope": "organization",
+      "name": "Dependabot secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Dependabot secrets of an organization."
+    },
+    {
       "id": "organization-variables-read",
       "tokenType": "fine-grained",
       "githubPermission": "organization_actions_variables",
@@ -264,7 +300,7 @@
       "scope": "organization",
       "name": "Administration",
       "access": "read",
-      "description": "Reading the organization's own profile and member policies."
+      "description": "Reading the organization's own profile and member policies, and what Dependabot may read."
     },
     {
       "id": "organization-administration-write",
@@ -273,7 +309,7 @@
       "scope": "organization",
       "name": "Administration",
       "access": "write",
-      "description": "Organization ruleset capability discovery, and writing the organization's own profile and member policies."
+      "description": "Organization ruleset capability discovery, and writing the organization's own profile, member policies and what Dependabot may read."
     },
     {
       "id": "organization-members-read",
@@ -356,6 +392,10 @@
       "classic-admin-org",
       "organization-variables-write"
     ],
+    "DELETE /orgs/{org}/dependabot/secrets/{secret_name}": [
+      "classic-admin-org",
+      "organization-dependabot-secrets-write"
+    ],
     "DELETE /orgs/{org}/memberships/{username}": [
       "classic-admin-org",
       "organization-members-write"
@@ -405,6 +445,10 @@
     "DELETE /repos/{owner}/{repo}/collaborators/{username}": [
       "classic-repo",
       "repository-administration-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/dependabot/secrets/{secret_name}": [
+      "classic-repo",
+      "repository-dependabot-secrets-write"
     ],
     "DELETE /repos/{owner}/{repo}/environments/{environment_name}": [
       "classic-repo",
@@ -530,6 +574,22 @@
     "GET /orgs/{org}/actions/variables/{name}/repositories": [
       "classic-admin-org",
       "organization-variables-read"
+    ],
+    "GET /orgs/{org}/dependabot/repository-access": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /orgs/{org}/dependabot/secrets": [
+      "classic-admin-org",
+      "organization-dependabot-secrets-read"
+    ],
+    "GET /orgs/{org}/dependabot/secrets/public-key": [
+      "classic-admin-org",
+      "organization-dependabot-secrets-read"
+    ],
+    "GET /orgs/{org}/dependabot/secrets/{secret_name}/repositories": [
+      "classic-admin-org",
+      "organization-dependabot-secrets-read"
     ],
     "GET /orgs/{org}/failed_invitations": [
       "classic-read-org",
@@ -687,6 +747,14 @@
       "classic-repo",
       "repository-contents-read"
     ],
+    "GET /repos/{owner}/{repo}/dependabot/secrets": [
+      "classic-repo",
+      "repository-dependabot-secrets-read"
+    ],
+    "GET /repos/{owner}/{repo}/dependabot/secrets/public-key": [
+      "classic-repo",
+      "repository-dependabot-secrets-read"
+    ],
     "GET /repos/{owner}/{repo}/environments": [
       "classic-repo",
       "repository-actions-read"
@@ -784,6 +852,10 @@
     "PATCH /orgs/{org}/actions/variables/{name}": [
       "classic-admin-org",
       "organization-variables-write"
+    ],
+    "PATCH /orgs/{org}/dependabot/repository-access": [
+      "classic-admin-org",
+      "organization-administration-write"
     ],
     "PATCH /orgs/{org}/properties/values": [
       "classic-repo",
@@ -944,6 +1016,18 @@
       "classic-admin-org",
       "organization-variables-write"
     ],
+    "PUT /orgs/{org}/dependabot/repository-access/default-level": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "PUT /orgs/{org}/dependabot/secrets/{secret_name}": [
+      "classic-admin-org",
+      "organization-dependabot-secrets-write"
+    ],
+    "PUT /orgs/{org}/dependabot/secrets/{secret_name}/repositories": [
+      "classic-admin-org",
+      "organization-dependabot-secrets-write"
+    ],
     "PUT /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}": [
       "classic-admin-org",
       "organization-members-write"
@@ -1035,6 +1119,10 @@
       "classic-repo",
       "repository-contents-write",
       "repository-workflows-write"
+    ],
+    "PUT /repos/{owner}/{repo}/dependabot/secrets/{secret_name}": [
+      "classic-repo",
+      "repository-dependabot-secrets-write"
     ],
     "PUT /repos/{owner}/{repo}/environments/{environment_name}": [
       "classic-repo",
@@ -2272,6 +2360,120 @@
         "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
         "Changing who can use a secret through visibility sends its value again.",
         "A secret the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
+      "id": "repository-dependabot-secrets",
+      "area": "security",
+      "support": "supported",
+      "configPaths": [
+        "dependabot.secrets"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/dependabot/secrets",
+        "GET /repos/{owner}/{repo}/dependabot/secrets/public-key"
+      ],
+      "writeRoutes": [
+        "PUT /repos/{owner}/{repo}/dependabot/secrets/{secret_name}",
+        "DELETE /repos/{owner}/{repo}/dependabot/secrets/{secret_name}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-dependabot-secrets-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-dependabot-secrets-write"
+      ],
+      "limitations": [
+        "GitHub never returns the value of a secret, so a change made by hand cannot be noticed. updated_since sends the value again.",
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
+      "id": "organization-dependabot-secrets",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.dependabot.secrets"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/dependabot/secrets",
+        "GET /orgs/{org}/dependabot/secrets/public-key",
+        "GET /orgs/{org}/dependabot/secrets/{secret_name}/repositories"
+      ],
+      "writeRoutes": [
+        "PUT /orgs/{org}/dependabot/secrets/{secret_name}",
+        "DELETE /orgs/{org}/dependabot/secrets/{secret_name}",
+        "PUT /orgs/{org}/dependabot/secrets/{secret_name}/repositories"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-write"
+      ],
+      "limitations": [
+        "GitHub never returns the value of a secret, so a change made by hand cannot be noticed. updated_since sends the value again.",
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "Changing who can use a secret through visibility sends its value again.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
+      "id": "organization-dependabot-repository-access",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.dependabot.default_level",
+        "organization.dependabot.repositories"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/dependabot/repository-access"
+      ],
+      "writeRoutes": [
+        "PUT /orgs/{org}/dependabot/repository-access/default-level",
+        "PATCH /orgs/{org}/dependabot/repository-access"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "GitHub has no way to clear the default level once it is set.",
+        "The list of repositories is complete: one that is not listed loses the access."
       ]
     },
     {
