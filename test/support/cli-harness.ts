@@ -2,7 +2,15 @@
 
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,11 +20,18 @@ import type { FakeOwner, FakeRequest, FakeState } from './fake-github.js';
 /**
  * The CLI reads its version from the `package.json` one directory above its
  * compiled sources, which for the test build is the build directory itself.
+ * Test files run in parallel, so another one may be putting the same manifest
+ * in place, which Windows reports as a refused rename.
  */
 const buildManifest = new URL('../../package.json', import.meta.url);
 const staged = new URL(`../../package.${process.pid}.tmp`, import.meta.url);
 copyFileSync('package.json', staged);
-renameSync(staged, buildManifest);
+try {
+  renameSync(staged, buildManifest);
+} catch (error) {
+  if (!existsSync(buildManifest)) throw error;
+  rmSync(staged);
+}
 
 export interface CliRun {
   status: number;

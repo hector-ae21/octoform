@@ -200,8 +200,16 @@ export async function applyRepoChanges(
 
   if (bundled.length > 0) {
     try {
-      await octokit.request('PATCH /repos/{owner}/{repo}', { owner, repo: address, ...patchBody });
-      if (typeof patchBody.name === 'string') address = patchBody.name;
+      const { data } = await octokit.request('PATCH /repos/{owner}/{repo}', {
+        owner,
+        repo: address,
+        ...patchBody,
+      });
+      if (typeof patchBody.name === 'string') {
+        /** GitHub may give the repository another spelling than the one asked for. */
+        const given = (data as { name?: unknown } | undefined)?.name;
+        address = typeof given === 'string' ? given : patchBody.name;
+      }
       for (const change of bundled) record({ ...change, outcome: 'applied' });
     } catch (error) {
       const message = describeError(error);

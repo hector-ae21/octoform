@@ -72,7 +72,12 @@ function resolveFile(absolutePath: string, stack: string[], sources: Map<string,
   }
   sources.set(absolutePath, sourceDigest(raw));
 
-  const parsed: unknown = parse(raw);
+  let parsed: unknown;
+  try {
+    parsed = parse(raw);
+  } catch (error) {
+    throw new ConfigError(`${absolutePath} is not valid YAML: ${(error as Error).message}`);
+  }
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new ConfigError(`${absolutePath} is empty or is not a YAML mapping`);
   }

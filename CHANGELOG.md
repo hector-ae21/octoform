@@ -63,6 +63,20 @@ a zero major means. Security fixes are always a patch bump. See
 - `audit`, `plan`, `classify` without `--apply` and `inspect members` run with a
   GitHub Actions token, which has no user behind it. They used to stop with a
   `403`.
+- Exit codes follow their published meaning. An unexpected error exits with `5`
+  instead of `1`, which means pending changes. `apply` no longer exits with `0`
+  when it could not read a repository, and names it. Invalid YAML exits with
+  `2`.
+- With `--format json`, standard output is exactly one JSON document. Notes,
+  headings and totals go to standard error. For several owners `data` is a list
+  with one entry each, including the owners that failed.
+- `--fail-fast` stops after an owner whose changes failed, not only after one
+  that could not be reached, and names the owners it did not run.
+- `audit` honours `--repo`.
+- A team declared with `rename_from` has its members read under the slug it still
+  has.
+- A confirmation prompt whose input ends without an answer counts as a no
+  instead of waiting forever.
 
 ### Changed
 
@@ -80,11 +94,21 @@ a zero major means. Security fixes are always a patch bump. See
   converting an owner.
 - Two entries of the same map that differ only in case, such as the owners
   `Acme` and `acme`, are a configuration error that names both.
-- `classify` exits with `5` when something it needed could not be read.
+- What could not be read exits with `4` in `plan`, `apply`, `audit` and
+  `classify`. A token refused for one owner exits with `3`. When owners end
+  differently, the most severe status wins: `5`, `3`, `2`, `4`, `1`, `0`.
+- A `--repo` that does not exist, a `--type` the configuration never mentions, and
+  `--format json` on a command without JSON output exit with `2`.
+- `plan`, `apply` and `audit` report archived repositories as skipped. `plan` no
+  longer reads one unless its policy unarchives it.
+- Lowering the admin access of the account octoform runs as is blocked, as
+  removing it already was.
 - Library: `readPropertyValues` returns `undefined` when the values are refused,
   `readRepoFile` and `authenticatedLogin` raise on a failure that is not an
   answer, access levels and classification results can be `UNREADABLE`,
   `orgRulesets` can be `null`, and `ExistingEnvironment` carries `protection`.
+  `classify` and `propertiesSync` return the exit codes above instead of `0` or
+  `1`, and plan and apply results can carry `skipped` and `unread`.
 
 ## [0.5.0] - 2026-08-16
 

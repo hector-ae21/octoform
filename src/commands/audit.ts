@@ -1,8 +1,17 @@
 import type { Octokit } from '@octokit/rest';
 import { isExcluded, repoType } from '../config/resolve.js';
+import { reportSkipped } from './plan.js';
 import { detectLimits, detectOwnerKind, listRepos, readPropertyValues } from '../github/client.js';
+import { sameName } from '../core/names.js';
 import { printable } from '../report/format.js';
-import type { AuditConfig, Finding, OwnerKind, OwnerScope, RepoState } from '../types/index.js';
+import type {
+  AuditConfig,
+  AuditResult,
+  Finding,
+  OwnerKind,
+  OwnerScope,
+  RepoState,
+} from '../types/index.js';
 
 export type { Finding } from '../types/index.js';
 
@@ -14,9 +23,24 @@ export type { Finding } from '../types/index.js';
  * recorded types had to be checked and could not be read.
  */
 export async function audit(octokit: Octokit, scope: OwnerScope): Promise<number> {
+  const { findings, unchecked } = await auditOwner(octokit, scope);
+  return findings.length + (unchecked ? 1 : 0);
+}
+
+/**
+ * {@link audit}, telling apart what was found from what could not be checked.
+ *
+ * @param only - The one repository to look at.
+ */
+export async function auditOwner(
+  octokit: Octokit,
+  scope: OwnerScope,
+  only?: string,
+): Promise<AuditResult> {
   const kind = await detectOwnerKind(octokit, scope.owner);
   const limits = await detectLimits(octokit, scope.owner, kind);
-  const all = await listRepos(octokit, scope.owner, kind);
+  const listed = await listRepos(octokit, scope.owner, kind);
+  const all = only === undefined ? listed : listed.filter((r) => sameName(r.name, only));
 
   const property = scope.classify?.property;
   const types =
@@ -52,7 +76,9 @@ export async function audit(octokit: Octokit, scope: OwnerScope): Promise<number
     considered.some((repo) => !repo.archived && !repoType(scope, repo));
 
   report(scope, kind, considered, excluded, findings, limits.plan, limits.orgRulesets);
-  return findings.length + (unchecked ? 1 : 0);
+  const skipped = considered.filter((repo) => repo.archived).map((repo) => repo.name);
+  reportSkipped(skipped.map((repo) => ({ repo, reason: 'archived' })));
+  return { findings, unchecked, skipped };
 }
 
 function inspect(repo: RepoState, scope: OwnerScope, typesRead: boolean): Finding[] {
@@ -130,7 +156,7 @@ function report(
 
   console.log('');
   if (findings.length === 0) {
-    console.log('No findings.');
+    console.log('No findings.\n');
     return;
   }
 
@@ -138,6 +164,7 @@ function report(
   for (const finding of findings) {
     console.log(`  ${printable(finding.repo).padEnd(width)}  ${printable(finding.issue)}`);
   }
+  console.log('');
 }
 
 function sortByTypeThenName(scope: OwnerScope) {

@@ -259,7 +259,7 @@ export const CLI_CONTRACT: CliContract = {
     },
     {
       code: 4,
-      meaning: 'At least one operation could not be planned or applied.',
+      meaning: 'At least one operation was blocked, or something could not be read.',
     },
     {
       code: 5,
@@ -272,11 +272,14 @@ export const CLI_CONTRACT: CliContract = {
     'Fine-grained tokens are authorized by GitHub per endpoint because they do not expose classic scope headers.',
     'A configuration that names several owners runs each of them in turn, in the order it names them.',
     'config validate and config migrate never contact GitHub.',
-    'By default a failed owner is reported and the rest of the selection continues; --fail-fast stops at the first one.',
+    'By default a failed owner is reported and the rest of the selection continues; --fail-fast stops after the first one that fails or is refused, and names those not run.',
+    'With several owners the exit status is the most severe one: 5, then 3, 2, 4, 1 and 0.',
+    '--repo has to name a repository a selected owner has, and --type a type the configuration declares or uses.',
+    'Archived repositories are reported as skipped, unless the policy unarchives them.',
     'A run against more than one owner prints a total across every owner it reached.',
     'apply --plan verifies the octoform version, actor, owner identity, source and configuration digests, expiry and the current state on GitHub before applying anything; a stale or altered plan is refused, never repaired. It cannot be combined with --owner, --repo or --type.',
     'Exit codes are frozen for the v0 line: their meaning never changes once published here.',
-    '--format json wraps output in a versioned envelope. Currently supported by plan, inspect config, inspect capabilities, and inspect members; other commands remain text-only.',
+    '--format json prints one versioned envelope on stdout and everything else on stderr. With several owners, data is an array with one entry per owner. Supported by plan, inspect config, inspect capabilities, and inspect members; other commands refuse it.',
   ],
 };
 

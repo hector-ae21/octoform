@@ -37,7 +37,13 @@ export function validateConfig(path: string): number {
  * asked for explicitly.
  */
 export function migrateConfig(path: string, options: MigrateOptions = {}): number {
-  const migrated = migrateToMultiOwner(readFileSync(path, 'utf8'), path);
+  let raw: string;
+  try {
+    raw = readFileSync(path, 'utf8');
+  } catch {
+    throw new ConfigError(`Cannot read configuration file: ${path}`);
+  }
+  const migrated = migrateToMultiOwner(raw, path);
   const stranded = strandedImports(path).map((source) => ({
     path: source,
     // Shown the way the root file declares it, rather than as the absolute

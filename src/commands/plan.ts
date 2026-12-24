@@ -31,6 +31,7 @@ import type {
   PlanSelector,
   PlanSummary,
   RepoState,
+  SkippedRepository,
 } from '../types/index.js';
 
 export type { PlanResult } from '../types/index.js';
@@ -111,10 +112,18 @@ export async function plan(
       )
     : [];
 
+  const skipped: SkippedRepository[] = targets
+    .filter(
+      (repo) =>
+        repo.archived && !unresolved(repo) && resolvePolicy(scope, repo).repo?.archived !== false,
+    )
+    .map((repo) => ({ repo: repo.name, reason: 'archived' }));
+  const examined = targets.filter((repo) => !skipped.some((entry) => entry.repo === repo.name));
+
   const perRepo = await mapWithConcurrency<
     (typeof targets)[number],
     { repo: string; changes: Change[] } | { repo: string; error: string }
-  >(targets, only?.concurrency ?? DEFAULT_CONCURRENCY, async (repo) => {
+  >(examined, only?.concurrency ?? DEFAULT_CONCURRENCY, async (repo) => {
     if (unresolved(repo)) {
       return {
         repo: repo.name,
@@ -159,8 +168,15 @@ export async function plan(
     for (const change of result.changes) (change.blocked ? blocked : changes).push(change);
   }
 
-  if (!opts?.quiet) report(changes, blocked, errors, targets.length);
-  return { changes, blocked, errors, scanned: targets.length };
+  const result: PlanResult = {
+    changes,
+    blocked,
+    errors,
+    scanned: targets.length,
+    ...(skipped.length === 0 ? {} : { skipped }),
+  };
+  if (!opts?.quiet) report(result);
+  return result;
 }
 
 /**
@@ -190,7 +206,10 @@ async function readOrganization(
    */
   for (const [slug, declared] of Object.entries(policy.teams ?? {})) {
     if (!declared || declared.membership === undefined) continue;
-    const team = entryNamed(teams, slug)?.[1];
+    /** A team about to be renamed is still found under its old slug. */
+    const team = [slug, ...(declared.rename_from ?? [])]
+      .map((name) => entryNamed(teams, name)?.[1])
+      .find((found) => found !== undefined);
     if (team === undefined) continue;
     team.members = await readTeamMembers(octokit, owner, team.slug);
   }
@@ -230,7 +249,8 @@ export function summarizePlan(result: PlanResult): PlanSummary {
   const changed = changedRepos.size;
   const blockedOnly = [...blockedRepos].filter((repo) => !changedRepos.has(repo)).length;
   const failed = failedRepos.size;
-  const unchanged = Math.max(0, result.scanned - changed - blockedOnly - failed);
+  const skipped = result.skipped?.length ?? 0;
+  const unchanged = Math.max(0, result.scanned - changed - blockedOnly - failed - skipped);
   return {
     scanned: result.scanned,
     changed,
@@ -238,17 +258,17 @@ export function summarizePlan(result: PlanResult): PlanSummary {
     blockedRepositories: blockedRepos.size,
     failed,
     unchanged,
+    ...(skipped === 0 ? {} : { skipped }),
   };
 }
 
-function report(
-  changes: Change[],
-  blocked: Change[],
-  errors: PlanResult['errors'],
-  scanned: number,
-): void {
+function report(result: PlanResult): void {
+  const { changes, blocked, errors, skipped = [] } = result;
   if (changes.length === 0 && blocked.length === 0 && errors.length === 0) {
-    console.log(`${scanned} repositories match the configuration. Nothing to do.`);
+    reportSkipped(skipped);
+    console.log(
+      `${result.scanned - skipped.length} repositories match the configuration. Nothing to do.`,
+    );
     return;
   }
 
@@ -270,15 +290,27 @@ function report(
     }
   }
 
-  if (errors.length > 0) {
-    console.log(`${errors.length} repositories could not be examined:\n`);
-    for (const error of [...errors].sort((a, b) => a.repo.localeCompare(b.repo))) {
-      console.log(`  ${printable(error.repo)}: ${printable(error.message)}`);
-    }
-    console.log('');
-  }
-
+  reportUnexamined(errors);
+  reportSkipped(skipped);
   console.log('Nothing was changed. This command only reports.');
+}
+
+/** Name the repositories planning could not examine, when there are any. */
+export function reportUnexamined(errors: PlanResult['errors']): void {
+  if (errors.length === 0) return;
+  console.log(`${errors.length} repositories could not be examined:\n`);
+  for (const error of [...errors].sort((a, b) => a.repo.localeCompare(b.repo))) {
+    console.log(`  ${printable(error.repo)}: ${printable(error.message)}`);
+  }
+  console.log('');
+}
+
+/** Say how many repositories were skipped for being archived, and which. */
+export function reportSkipped(skipped: readonly SkippedRepository[]): void {
+  if (skipped.length === 0) return;
+  const noun = skipped.length === 1 ? 'repository' : 'repositories';
+  const names = skipped.map((entry) => printable(entry.repo)).join(', ');
+  console.log(`${skipped.length} archived ${noun} skipped: ${names}\n`);
 }
 
 /**

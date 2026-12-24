@@ -16,7 +16,6 @@ import {
 } from './commands/inspect.js';
 import { buildPlanArtifact } from './config/plan-artifact.js';
 import {
-  AuthError,
   authenticatedLogin,
   createClient,
   detectOwnerKind,
@@ -25,7 +24,7 @@ import {
   rateLimitWarning,
   requireScopes,
 } from './github/client.js';
-import { audit } from './commands/audit.js';
+import { auditOwner } from './commands/audit.js';
 import { plan, summarizePlan } from './commands/plan.js';
 import { apply } from './commands/apply.js';
 import { applyPlan } from './commands/apply-plan.js';
@@ -33,7 +32,9 @@ import { classify } from './commands/classify.js';
 import { propertiesSync } from './commands/properties.js';
 import { convertMember, inviteMember, removeMember } from './commands/members.js';
 import { printable } from './report/format.js';
-import { renderUsage } from './cli-contract.js';
+import { CLI_CONTRACT, renderUsage } from './cli-contract.js';
+import { errorExitStatus, worstStatus } from './exit-status.js';
+import { isExcluded } from './config/resolve.js';
 import {
   EXIT_AUTH_ERROR,
   EXIT_BLOCKED,
@@ -184,25 +185,29 @@ export async function main(argv: string[]): Promise<number> {
     return args.help ? EXIT_SUCCESS : EXIT_USAGE_ERROR;
   }
 
-  if (args.command === 'config') {
-    return runConfigCommand(args);
-  }
-
-  if (args.command === 'inspect' && args.subcommand === 'config') {
-    return runInspectConfigCommand(args);
+  if (args.format === 'json' && refusesJson(args)) {
+    console.error(
+      `${[args.command, args.subcommand].filter(Boolean).join(' ')} has no --format json output.`,
+    );
+    return EXIT_USAGE_ERROR;
   }
 
   try {
+    if (args.command === 'config') return runConfigCommand(args);
+    if (args.command === 'inspect' && args.subcommand === 'config') {
+      return runInspectConfigCommand(args);
+    }
     if (args.command === 'apply' && args.planFile) return await runApplyPlan(args, args.planFile);
 
     const { config, sourceDigests } = loadConfigWithSources(args.config);
+    refuseUnknownType(config, args);
     const octokit = createClient();
     const selection = await resolveSelection(octokit, config, args);
     printScopeSummary(config, selection, args);
     if (args.command === 'plan' || args.command === 'apply')
       noteOrganizationLeftOut(selection, args);
     const each = async (run: (scope: OwnerScope) => Promise<CommandOutcome>): Promise<number> =>
-      await forEachOwner(octokit, selection, args.strict, args.failFast, run);
+      await forEachOwner(octokit, selection, args, run);
     /**
      * A command that only reads also runs with a token that has no user behind
      * it, whose scopes cannot be checked. A command that writes does not.
@@ -220,13 +225,20 @@ export async function main(argv: string[]): Promise<number> {
     switch (args.command) {
       case 'audit': {
         await enter(['repo'], 'read');
+        await checkRepository(octokit, selection);
         return await each(async (scope) => {
-          const findings = await audit(octokit, scope);
-          return { status: findings > 0 ? EXIT_CHANGES_PENDING : EXIT_SUCCESS };
+          const { findings, unchecked } = await auditOwner(octokit, scope, selection.repoName);
+          return {
+            status: worstStatus(
+              findings.length > 0 ? EXIT_CHANGES_PENDING : EXIT_SUCCESS,
+              unchecked ? EXIT_BLOCKED : EXIT_SUCCESS,
+            ),
+          };
         });
       }
       case 'plan': {
         await enter(['repo'], 'read');
+        await checkRepository(octokit, selection);
         const planResults = new Map<string, PlanResult>();
         const ownerIds = new Map<string, number>();
         const status = await each(async (scope) => {
@@ -236,16 +248,15 @@ export async function main(argv: string[]): Promise<number> {
             { repo: selection.repoName, type: args.type, concurrency: args.concurrency },
             { quiet: args.format === 'json' },
           );
-          if (args.format === 'json') {
-            console.log(
-              JSON.stringify(envelope('plan', { owner: scope.owner, ...result }), null, 2),
-            );
-          }
           if (args.out) {
             ownerIds.set(scope.owner, (await discoverOwner(octokit, scope.owner)).id);
             planResults.set(scope.owner, result);
           }
-          return { status: planExitStatus(result), summary: toRecord(summarizePlan(result)) };
+          return {
+            status: planExitStatus(result),
+            summary: toRecord(summarizePlan(result)),
+            data: { owner: scope.owner, ...result },
+          };
         });
         if (args.out && selection.owners.length > 0) {
           const unplanned = selection.owners
@@ -285,6 +296,7 @@ export async function main(argv: string[]): Promise<number> {
       }
       case 'apply': {
         await enter(['repo'], 'write');
+        await checkRepository(octokit, selection);
         return await each(async (scope) => {
           const result = await apply(octokit, scope, {
             repo: selection.repoName,
@@ -298,10 +310,7 @@ export async function main(argv: string[]): Promise<number> {
       case 'classify': {
         await enter(args.apply ? ['repo', 'admin:org'] : ['repo'], args.apply ? 'write' : 'read');
         return await each(async (scope) => ({
-          status:
-            (await classify(octokit, scope, { apply: args.apply })) === 0
-              ? EXIT_SUCCESS
-              : EXIT_FAILED,
+          status: await classify(octokit, scope, { apply: args.apply }),
         }));
       }
       case 'properties': {
@@ -316,7 +325,7 @@ export async function main(argv: string[]): Promise<number> {
         }
         await enter(['repo', 'admin:org'], 'write');
         return await each(async (scope) => ({
-          status: (await propertiesSync(octokit, scope)) === 0 ? EXIT_SUCCESS : EXIT_FAILED,
+          status: await propertiesSync(octokit, scope),
         }));
       }
       case 'members': {
@@ -373,18 +382,13 @@ export async function main(argv: string[]): Promise<number> {
              * an answer rather than a category error.
              */
             if ((await detectOwnerKind(octokit, scope.owner)) !== 'org') {
-              console.error(
-                `"${printable(scope.owner)}" is a personal account, which has no members to inspect.`,
-              );
-              return { status: EXIT_USAGE_ERROR };
+              const error = `"${printable(scope.owner)}" is a personal account, which has no members to inspect.`;
+              console.error(error);
+              return { status: EXIT_USAGE_ERROR, error };
             }
             const report = await inspectMembers(octokit, scope);
-            if (args.format === 'json') {
-              console.log(JSON.stringify(envelope('inspect members', report), null, 2));
-            } else {
-              reportInspectedMembers(report);
-            }
-            return { status: EXIT_SUCCESS };
+            if (args.format !== 'json') reportInspectedMembers(report);
+            return { status: EXIT_SUCCESS, data: report };
           });
         }
         if (args.subcommand !== 'capabilities') {
@@ -396,14 +400,14 @@ export async function main(argv: string[]): Promise<number> {
           console.error(USAGE);
           return EXIT_USAGE_ERROR;
         }
+        await checkRepository(octokit, selection, { noteArchived: true });
         return await each(async (scope) => {
           const report = await inspectCapabilities(octokit, scope, selection.repoName);
-          if (args.format === 'json') {
-            console.log(JSON.stringify(envelope('inspect capabilities', report), null, 2));
-          } else {
-            reportInspectedCapabilities(scope.owner, report);
-          }
-          return { status: EXIT_SUCCESS };
+          if (args.format !== 'json') reportInspectedCapabilities(scope.owner, report);
+          return {
+            status: EXIT_SUCCESS,
+            data: selection.owners.length === 1 ? report : { owner: scope.owner, ...report },
+          };
         });
       }
       default:
@@ -412,34 +416,54 @@ export async function main(argv: string[]): Promise<number> {
         return EXIT_USAGE_ERROR;
     }
   } catch (error) {
-    if (error instanceof AuthError) {
-      console.error(`${error.message}`);
-      return EXIT_AUTH_ERROR;
-    }
-    if (error instanceof ConfigError) {
-      console.error(`${error.message}`);
-      return EXIT_USAGE_ERROR;
-    }
+    const exit = errorExitStatus(error);
+    const message = error instanceof Error ? error.message : String(error);
     const status = (error as { status?: number }).status;
-    if (status === 401 || status === 403) {
-      console.error(`GitHub API error ${status}: ${(error as Error).message}`);
-      return EXIT_AUTH_ERROR;
-    }
     if (status) {
-      console.error(`GitHub API error ${status}: ${(error as Error).message}`);
-      return EXIT_FAILED;
+      console.error(`GitHub API error ${status}: ${message}`);
+    } else {
+      console.error(message);
+      if (exit === EXIT_FAILED) console.error('This is an unexpected error.');
     }
-    throw error;
+    return exit;
   }
 }
 
+/** Whether the command exists and has no machine-readable output. */
+function refusesJson(args: Args): boolean {
+  const command = CLI_CONTRACT.commands.find(
+    ({ path }) => path[0] === args.command && (path[1] ?? args.subcommand) === args.subcommand,
+  );
+  return command !== undefined && !command.options.includes('format');
+}
+
 /**
- * `5` (failed) beats `4` (blocked) beats `1` (changes pending): the worst
- * thing that happened to this owner's plan is what its exit class reports.
+ * A type nothing in the configuration declares or uses is a mistake, not an
+ * empty selection.
+ */
+function refuseUnknownType(config: ResolvedConfig, args: Args): void {
+  if (args.type === undefined) return;
+  const known = new Set(
+    config.owners.flatMap((scope) => [
+      ...Object.keys(scope.types ?? {}),
+      ...Object.values(scope.repos ?? {}).flatMap((entry) => entry?.type ?? []),
+      ...(scope.classify?.rules ?? []).map((rule) => rule.type),
+    ]),
+  );
+  if (known.has(args.type)) return;
+  throw new ConfigError(
+    `--type "${args.type}" is not declared or used anywhere in this configuration` +
+      (known.size > 0 ? ` (known: ${[...known].sort().join(', ')}).` : '.'),
+  );
+}
+
+/**
+ * `5` (failed) beats `4` (blocked, or a repository that could not be read)
+ * beats `1` (changes pending): the worst thing that happened to this owner's
+ * plan is what its exit class reports.
  */
 function planExitStatus(result: PlanResult): number {
-  if (result.errors.length > 0) return EXIT_FAILED;
-  if (result.blocked.length > 0) return EXIT_BLOCKED;
+  if (result.errors.length > 0 || result.blocked.length > 0) return EXIT_BLOCKED;
   if (result.changes.length > 0) return EXIT_CHANGES_PENDING;
   return EXIT_SUCCESS;
 }
@@ -527,6 +551,10 @@ interface CommandOutcome {
   status: number;
   /** Present for plan and apply, whose results reduce to stable named counts. */
   summary?: Record<string, number>;
+  /** What this owner contributes to the `--format json` document. */
+  data?: object;
+  /** Why there is no `data` to contribute. */
+  error?: string;
 }
 
 function toRecord(value: object): Record<string, number> {
@@ -575,6 +603,43 @@ async function resolveSelection(
   return { owners, repoName };
 }
 
+function unknownRepository(owners: OwnerScope[], name: string): ConfigError {
+  return new ConfigError(
+    `--repo "${name}": no repository by that name in ${owners.map((scope) => scope.owner).join(', ')}.`,
+  );
+}
+
+/**
+ * Refuse a `--repo` the selected owner does not have, and say when it is one
+ * the run will leave alone. An owner that cannot be listed is left for its own
+ * run to report.
+ */
+async function checkRepository(
+  octokit: Octokit,
+  selection: Selection,
+  options: { noteArchived?: boolean } = {},
+): Promise<void> {
+  const name = selection.repoName;
+  const [scope] = selection.owners;
+  if (name === undefined || !scope) return;
+
+  let repos;
+  try {
+    repos = await listRepos(octokit, scope.owner, await detectOwnerKind(octokit, scope.owner));
+  } catch {
+    return;
+  }
+  const found = repos.find((repo) => sameName(repo.name, name));
+  if (!found) throw unknownRepository(selection.owners, name);
+
+  const where = `"${printable(found.name)}" of ${printable(scope.owner)}`;
+  if (isExcluded(scope, found.name)) {
+    console.error(`Note: ${where} is excluded by the configuration.`);
+  } else if (options.noteArchived && found.archived) {
+    console.error(`Note: ${where} is archived.`);
+  }
+}
+
 /** Say once that a userless token sees only what is public of a personal account. */
 async function noteOnlyPublicVisible(octokit: Octokit, selection: Selection): Promise<void> {
   for (const scope of selection.owners) {
@@ -607,6 +672,7 @@ async function disambiguateRepo(
     if (repos.some((repo) => sameName(repo.name, name))) matches.push(scope);
   }
 
+  if (matches.length === 0) throw unknownRepository(owners, name);
   if (matches.length > 1) {
     throw new ConfigError(
       `--repo "${name}" matches more than one selected owner: ${matches
@@ -636,12 +702,13 @@ function printScopeSummary(config: ResolvedConfig, selection: Selection, args: A
 
   const repo = selection.repoName ? `, repo "${selection.repoName}"` : '';
   const type = args.type ? `, type "${args.type}"` : '';
-  console.log(
+  const say = args.format === 'json' ? console.error : console.log;
+  say(
     `Scope: ${selected.length} of ${config.owners.length} declared owner(s): ` +
       `${selected.join(', ') || '(none)'}${repo}${type}` +
       (excluded.length > 0 ? ` — excluded: ${excluded.join(', ')}` : ''),
   );
-  console.log('');
+  say('');
 }
 
 /**
@@ -666,14 +733,18 @@ function noteOrganizationLeftOut(selection: Selection, args: Args): void {
  *
  * A failure inside one owner never stops another: by default this continues
  * to the rest of the selection and reports every owner's outcome, isolated
- * from the others, at the end. `--fail-fast` stops at the first one instead.
- * Either way, the worst status among the owners actually run wins.
+ * from the others, at the end. `--fail-fast` stops after the first owner that
+ * fails or is refused, and names the ones not run. Either way, the most severe
+ * status among the owners actually run wins.
+ *
+ * With `--format json`, stdout gets one document once every owner is done,
+ * holding what each contributed or why it did not, and everything else goes to
+ * stderr.
  */
 async function forEachOwner(
   octokit: Octokit,
   selection: Selection,
-  strict: boolean,
-  failFast: boolean,
+  args: Args,
   run: (scope: OwnerScope) => Promise<CommandOutcome>,
 ): Promise<number> {
   if (selection.owners.length === 0) {
@@ -681,34 +752,53 @@ async function forEachOwner(
     return EXIT_USAGE_ERROR;
   }
 
-  const notes = await preflight(octokit, selection.owners, strict);
+  const notes = await preflight(octokit, selection.owners, args.strict);
   const heading = selection.owners.length > 1;
+  const json = args.format === 'json';
+  const say = json ? console.error : console.log;
   let status = EXIT_SUCCESS;
   const totals: Record<string, number> = {};
+  const entries: object[] = [];
   let ownerFailures = 0;
 
   for (const [index, scope] of selection.owners.entries()) {
     if (heading) {
-      if (index > 0) console.log('');
-      console.log(`=== ${scope.owner} ===\n`);
+      if (index > 0) say('');
+      say(`=== ${scope.owner} ===\n`);
     }
-    for (const note of notes.get(scope.owner) ?? []) console.log(`Note: ${note}`);
-    if (notes.get(scope.owner)?.length) console.log('');
+    for (const note of notes.get(scope.owner) ?? []) say(`Note: ${note}`);
+    if (notes.get(scope.owner)?.length) say('');
 
+    let ownerStatus: number;
     try {
       const outcome = await run(scope);
-      status = Math.max(status, outcome.status);
+      ownerStatus = outcome.status;
+      entries.push(outcome.data ?? { owner: scope.owner, error: outcome.error });
       if (outcome.summary) mergeInto(totals, outcome.summary);
     } catch (error) {
       ownerFailures++;
-      status = Math.max(status, EXIT_FAILED);
+      ownerStatus = errorExitStatus(error);
       const message = error instanceof Error ? error.message : String(error);
+      entries.push({ owner: scope.owner, error: message });
       console.error(`  ${scope.owner}: FAILED — ${message}`);
-      if (failFast) break;
     }
+    status = worstStatus(status, ownerStatus);
+
+    if (!args.failFast || (ownerStatus !== EXIT_FAILED && ownerStatus !== EXIT_AUTH_ERROR)) {
+      continue;
+    }
+    const rest = selection.owners.slice(index + 1).map((left) => left.owner);
+    if (rest.length > 0) console.error(`Not run because of --fail-fast: ${rest.join(', ')}.`);
+    entries.push(...rest.map((owner) => ({ owner, error: 'not run because of --fail-fast' })));
+    break;
   }
 
-  if (heading) printTotals(totals, ownerFailures);
+  if (heading) printTotals(totals, ownerFailures, say);
+  if (json) {
+    const command = [args.command, args.subcommand].filter(Boolean).join(' ');
+    const data = heading ? entries : entries[0];
+    console.log(JSON.stringify(envelope(command, data), null, 2));
+  }
   return status;
 }
 
@@ -724,15 +814,19 @@ function mergeInto(totals: Record<string, number>, summary: Record<string, numbe
  * there, the total would understate how much of the run cannot be applied, so
  * the wider count is reported alongside it rather than folded into it.
  */
-function printTotals(totals: Record<string, number>, ownerFailures: number): void {
+function printTotals(
+  totals: Record<string, number>,
+  ownerFailures: number,
+  say: (line: string) => void,
+): void {
   const { blockedRepositories, ...buckets } = totals;
   const parts = Object.entries(buckets).map(([key, value]) => `${key}: ${value}`);
   if (ownerFailures > 0) parts.push(`owners unreachable: ${ownerFailures}`);
   if (parts.length === 0) return;
-  console.log(`\nTotal — ${parts.join(', ')}`);
+  say(`\nTotal — ${parts.join(', ')}`);
   const alsoChanged = (blockedRepositories ?? 0) - (buckets.blocked ?? 0);
   if (alsoChanged > 0) {
-    console.log(
+    say(
       `${blockedRepositories} repositories carry blocked work; ${alsoChanged} of them are ` +
         'counted above as changed because they also have changes to apply.',
     );

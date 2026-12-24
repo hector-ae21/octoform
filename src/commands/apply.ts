@@ -1,7 +1,8 @@
 import type { Octokit } from '@octokit/rest';
 import { confirm } from '../cli-prompt.js';
 import { EXIT_BLOCKED, EXIT_CHANGES_PENDING, EXIT_SUCCESS } from '../cli-exit-codes.js';
-import { plan } from './plan.js';
+import { plan, reportSkipped, reportUnexamined } from './plan.js';
+import { worstStatus } from '../exit-status.js';
 import { executeChanges, outcomeStatus, reportOutcomes } from './execute.js';
 import { formatChange, groupByRepo, printable } from '../report/format.js';
 import type {
@@ -20,28 +21,51 @@ export type { ApplyOptions, ApplyRunResult } from '../types/index.js';
  *
  * Reuses `plan` for the diff itself rather than recomputing it, so `apply`
  * can never disagree with what `octoform plan` just told you it would do.
+ *
+ * A repository that could not be examined is named and counted, and keeps the
+ * status from being a success.
  */
 export async function apply(
   octokit: Octokit,
   scope: OwnerScope,
   options: ApplyOptions = {},
 ): Promise<ApplyRunResult> {
-  const { changes, blocked } = await plan(
+  const {
+    changes,
+    blocked,
+    errors,
+    skipped = [],
+    scanned,
+  } = await plan(
     octokit,
     scope,
     { repo: options.repo, type: options.type, concurrency: options.concurrency },
     { quiet: true },
   );
 
+  reportUnexamined(errors);
+  reportSkipped(skipped);
+  const unread = errors.length > 0 ? EXIT_BLOCKED : EXIT_SUCCESS;
+  const leftAlone = {
+    ...(errors.length === 0 ? {} : { unread: errors.length }),
+    ...(skipped.length === 0 ? {} : { skipped: skipped.length }),
+  };
+  const nothingDone = { applied: 0, failed: 0, blocked: blocked.length, ...leftAlone };
+
   if (changes.length === 0) {
+    const narrowed = options.repo !== undefined || options.type !== undefined;
     console.log(
       blocked.length > 0
         ? `Nothing to apply. ${blocked.length} change(s) are blocked — run 'octoform plan' to see why.`
-        : 'Nothing to apply. Every matching repository already matches the configuration.',
+        : errors.length > 0
+          ? 'Nothing to apply to what could be examined.'
+          : scanned === 0 && (narrowed || !scope.organization)
+            ? 'No repositories match.'
+            : 'Nothing to apply. Every matching repository already matches the configuration.',
     );
     return {
-      status: blocked.length > 0 ? EXIT_BLOCKED : EXIT_SUCCESS,
-      summary: { applied: 0, failed: 0, blocked: blocked.length },
+      status: worstStatus(unread, blocked.length > 0 ? EXIT_BLOCKED : EXIT_SUCCESS),
+      summary: nothingDone,
     };
   }
 
@@ -59,10 +83,7 @@ export async function apply(
 
   if (!options.yes && !(await confirm(`Apply ${changes.length} change(s)?`))) {
     console.log('Aborted. Nothing was changed.');
-    return {
-      status: EXIT_CHANGES_PENDING,
-      summary: { applied: 0, failed: 0, blocked: blocked.length },
-    };
+    return { status: worstStatus(unread, EXIT_CHANGES_PENDING), summary: nothingDone };
   }
 
   console.log('');
@@ -71,8 +92,8 @@ export async function apply(
   });
   reportOutcomes(results, (result) => result.repo ?? scope.owner);
   return {
-    status: outcomeStatus(results, blocked.length),
-    summary: summarizeApply(results, blocked.length),
+    status: worstStatus(unread, outcomeStatus(results, blocked.length)),
+    summary: { ...summarizeApply(results, blocked.length), ...leftAlone },
   };
 }
 
