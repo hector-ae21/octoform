@@ -750,6 +750,17 @@
       "unlistedReason": "GitHub's permission data does not list this route, so no fine-grained permission is stated."
     },
     {
+      "route": "GET /installation/repositories",
+      "access": "read",
+      "capabilityIds": [
+        "repository-inventory"
+      ],
+      "permissionProfiles": [
+        "repository-metadata-read"
+      ],
+      "unlistedReason": "GitHub's permission data does not list this route, which answers only to a token of an app installation. Repository Metadata read is stated by octoform, not by GitHub."
+    },
+    {
       "route": "GET /orgs/{org}",
       "access": "read",
       "capabilityIds": [

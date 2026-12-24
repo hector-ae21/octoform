@@ -201,7 +201,7 @@ export const CLI_CONTRACT: CliContract = {
       usage:
         'octoform members remove  --user <login> [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]',
       summary:
-        'Remove one person from the organization, or withdraw the invitation they never answered. Refused for the last owner and for the account running it.',
+        'Remove one person from the organization, or withdraw the invitation they never answered. Refused for the last owner, for the account running it and, when that is a GitHub App, for any owner.',
       mode: 'confirmed-write',
       options: ['config', 'owner', 'user', 'yes', 'strict', 'fail-fast', 'format', 'help'],
       classicScopes: ['admin:org'],

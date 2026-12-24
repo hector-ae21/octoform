@@ -355,6 +355,9 @@
     "GET /apps/{app_slug}": [
       "classic-repo"
     ],
+    "GET /installation/repositories": [
+      "repository-metadata-read"
+    ],
     "GET /orgs/{org}": [
       "classic-repo",
       "classic-admin-org",
@@ -830,6 +833,7 @@
   },
   "unlistedRoutes": {
     "GET /apps/{app_slug}": "GitHub's permission data does not list this route, so no fine-grained permission is stated.",
+    "GET /installation/repositories": "GitHub's permission data does not list this route, which answers only to a token of an app installation. Repository Metadata read is stated by octoform, not by GitHub.",
     "GET /orgs/{org}": "GitHub's permission data does not list this route. Organization Administration read is stated by octoform, not by GitHub.",
     "GET /repos/{owner}/{repo}/rulesets": "GitHub's permission data does not list this route. Repository Administration read is stated by octoform, not by GitHub.",
     "GET /repos/{owner}/{repo}/rulesets/{ruleset_id}": "GitHub's permission data does not list this route. Repository Administration read is stated by octoform, not by GitHub.",
@@ -849,7 +853,7 @@
       "writeMutations": [],
       "readPermissions": ["classic-repo"],
       "writePermissions": [],
-      "limitations": ["Some token types do not expose an authenticated user login or classic scope headers."]
+      "limitations": ["A token of an app installation has no user and no classic scope headers; the bot account of the app is read over GraphQL."]
     },
     {
       "id": "owner-kind",
@@ -873,6 +877,7 @@
       "commands": ["audit", "plan", "apply", "classify", "properties sync"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": [
+        "GET /installation/repositories",
         "GET /orgs/{org}/repos",
         "GET /user/repos",
         "GET /users/{username}/repos",
@@ -882,7 +887,8 @@
       "writeMutations": [],
       "readPermissions": ["classic-repo", "repository-metadata-read"],
       "writePermissions": [],
-      "limitations": ["Another personal account exposes public repositories only; the authenticated owner can expose repositories granted to the token."]
+      "limitations": ["Another personal account exposes public repositories only; the authenticated owner can expose repositories granted to the token.",
+        "A token of an app installation sees, of a personal account, only the repositories the installation covers."]
     },
     {
       "id": "audit-expectations",

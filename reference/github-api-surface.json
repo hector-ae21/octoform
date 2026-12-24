@@ -15,30 +15,30 @@
     }
   },
   "summary": {
-    "total": 1428,
-    "implemented": 131,
+    "total": 1429,
+    "implemented": 132,
     "deprecated": 48,
     "byTransport": {
       "graphql": 288,
-      "rest": 1140
+      "rest": 1141
     },
     "byDisposition": {
       "declarative": 75,
       "excluded": 12,
-      "observational": 572,
+      "observational": 573,
       "operational": 468,
       "sensitive-declarative": 301
     },
     "byStatus": {
       "excluded": 12,
-      "implemented": 131,
+      "implemented": 132,
       "not-planned": 1126,
       "planned": 159
     },
     "byTarget": {
       "0.3.1": 37,
       "0.5.0": 57,
-      "0.6.0": 72,
+      "0.6.0": 73,
       "0.7.0": 55,
       "0.8.0": 69,
       "none": 1138
@@ -46,7 +46,7 @@
     "byImplementedIn": {
       "0.3.1": 37,
       "0.5.0": 57,
-      "0.6.0": 37
+      "0.6.0": 38
     }
   },
   "operations": [
@@ -65,6 +65,22 @@
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/apps/apps#get-an-app"
+    },
+    {
+      "transport": "rest",
+      "operation": "apps/list-repos-accessible-to-installation",
+      "method": "GET",
+      "path": "/installation/repositories",
+      "tag": "apps",
+      "summary": "List repositories accessible to the app installation",
+      "disposition": "observational",
+      "target": "0.6.0",
+      "status": "implemented-v0.6.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
+      "deprecated": false,
+      "githubApps": true,
+      "documentation": "https://docs.github.com/rest/apps/installations#list-repositories-accessible-to-the-app-installation"
     },
     {
       "transport": "rest",

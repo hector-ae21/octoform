@@ -6901,138 +6901,6 @@
 			]
 		},
 		{
-			"id": 216,
-			"name": "authenticatedLogin",
-			"variant": "declaration",
-			"kind": 64,
-			"flags": {},
-			"signatures": [
-				{
-					"id": 217,
-					"name": "authenticatedLogin",
-					"variant": "signature",
-					"kind": 4096,
-					"flags": {},
-					"comment": {
-						"summary": [
-							{
-								"kind": "text",
-								"text": "The authenticated token's own login, or undefined for a token type that\ndoes not expose one. Used to tell \"manage my own account\" (which can see\nprivate repositories, via /user/repos) apart from \"look at someone else's\npublic profile\" (which never can, no matter whose token is used)."
-							}
-						]
-					},
-					"parameters": [
-						{
-							"id": 218,
-							"name": "octokit",
-							"variant": "param",
-							"kind": 32768,
-							"flags": {},
-							"type": {
-								"type": "intersection",
-								"types": [
-									{
-										"type": "reference",
-										"target": {
-											"packageName": "@octokit/core",
-											"packagePath": "dist-types/index.d.ts",
-											"qualifiedName": "Octokit"
-										},
-										"name": "Octokit",
-										"package": "@octokit/core"
-									},
-									{
-										"type": "reference",
-										"target": {
-											"packageName": "@octokit/plugin-rest-endpoint-methods",
-											"packagePath": "dist-types/generated/method-types.d.ts",
-											"qualifiedName": "RestEndpointMethods"
-										},
-										"name": "RestEndpointMethods",
-										"package": "@octokit/plugin-rest-endpoint-methods"
-									},
-									{
-										"type": "reference",
-										"target": {
-											"packageName": "@octokit/plugin-rest-endpoint-methods",
-											"packagePath": "dist-types/types.d.ts",
-											"qualifiedName": "Api"
-										},
-										"name": "Api",
-										"package": "@octokit/plugin-rest-endpoint-methods"
-									},
-									{
-										"type": "reflection",
-										"declaration": {
-											"id": 219,
-											"name": "__type",
-											"variant": "declaration",
-											"kind": 65536,
-											"flags": {},
-											"children": [
-												{
-													"id": 220,
-													"name": "paginate",
-													"variant": "declaration",
-													"kind": 1024,
-													"flags": {
-														"isExternal": true
-													},
-													"type": {
-														"type": "reference",
-														"target": {
-															"packageName": "@octokit/plugin-paginate-rest",
-															"packagePath": "dist-types/types.d.ts",
-															"qualifiedName": "PaginateInterface"
-														},
-														"name": "PaginateInterface",
-														"package": "@octokit/plugin-paginate-rest"
-													}
-												}
-											],
-											"groups": [
-												{
-													"title": "Properties",
-													"children": [
-														220
-													]
-												}
-											]
-										}
-									}
-								]
-							}
-						}
-					],
-					"type": {
-						"type": "reference",
-						"target": {
-							"packageName": "typescript",
-							"packagePath": "lib/lib.es5.d.ts",
-							"qualifiedName": "Promise"
-						},
-						"typeArguments": [
-							{
-								"type": "union",
-								"types": [
-									{
-										"type": "intrinsic",
-										"name": "string"
-									},
-									{
-										"type": "intrinsic",
-										"name": "undefined"
-									}
-								]
-							}
-						],
-						"name": "Promise",
-						"package": "typescript"
-					}
-				}
-			]
-		},
-		{
 			"id": 96,
 			"name": "listRepos",
 			"variant": "declaration",
@@ -7049,7 +6917,18 @@
 						"summary": [
 							{
 								"kind": "text",
-								"text": "List repositories owned by an organization or personal account."
+								"text": "List repositories owned by an organization or personal account.\n\nPrivate repositories of a personal account are listed only for that account's\nown token, or for the token of an app installation, which lists the\nrepositories the installation covers."
+							}
+						],
+						"blockTags": [
+							{
+								"tag": "@throws",
+								"content": [
+									{
+										"kind": "text",
+										"text": "When GitHub refuses the listing, so that it is never read as empty."
+									}
+								]
 							}
 						]
 					},
@@ -10656,6 +10535,146 @@
 			]
 		},
 		{
+			"id": 216,
+			"name": "authenticatedLogin",
+			"variant": "declaration",
+			"kind": 64,
+			"flags": {},
+			"signatures": [
+				{
+					"id": 217,
+					"name": "authenticatedLogin",
+					"variant": "signature",
+					"kind": 4096,
+					"flags": {},
+					"comment": {
+						"summary": [
+							{
+								"kind": "text",
+								"text": "The login the token acts as: its user, or for a token of an app installation\nthe bot account of the app, such as "
+							},
+							{
+								"kind": "code",
+								"text": "`my-app[bot]`"
+							},
+							{
+								"kind": "text",
+								"text": ". Undefined when the token\nhas no user and GitHub names no bot account for it. Asked once per client."
+							}
+						]
+					},
+					"parameters": [
+						{
+							"id": 218,
+							"name": "octokit",
+							"variant": "param",
+							"kind": 32768,
+							"flags": {},
+							"type": {
+								"type": "intersection",
+								"types": [
+									{
+										"type": "reference",
+										"target": {
+											"packageName": "@octokit/core",
+											"packagePath": "dist-types/index.d.ts",
+											"qualifiedName": "Octokit"
+										},
+										"name": "Octokit",
+										"package": "@octokit/core"
+									},
+									{
+										"type": "reference",
+										"target": {
+											"packageName": "@octokit/plugin-rest-endpoint-methods",
+											"packagePath": "dist-types/generated/method-types.d.ts",
+											"qualifiedName": "RestEndpointMethods"
+										},
+										"name": "RestEndpointMethods",
+										"package": "@octokit/plugin-rest-endpoint-methods"
+									},
+									{
+										"type": "reference",
+										"target": {
+											"packageName": "@octokit/plugin-rest-endpoint-methods",
+											"packagePath": "dist-types/types.d.ts",
+											"qualifiedName": "Api"
+										},
+										"name": "Api",
+										"package": "@octokit/plugin-rest-endpoint-methods"
+									},
+									{
+										"type": "reflection",
+										"declaration": {
+											"id": 219,
+											"name": "__type",
+											"variant": "declaration",
+											"kind": 65536,
+											"flags": {},
+											"children": [
+												{
+													"id": 220,
+													"name": "paginate",
+													"variant": "declaration",
+													"kind": 1024,
+													"flags": {
+														"isExternal": true
+													},
+													"type": {
+														"type": "reference",
+														"target": {
+															"packageName": "@octokit/plugin-paginate-rest",
+															"packagePath": "dist-types/types.d.ts",
+															"qualifiedName": "PaginateInterface"
+														},
+														"name": "PaginateInterface",
+														"package": "@octokit/plugin-paginate-rest"
+													}
+												}
+											],
+											"groups": [
+												{
+													"title": "Properties",
+													"children": [
+														220
+													]
+												}
+											]
+										}
+									}
+								]
+							}
+						}
+					],
+					"type": {
+						"type": "reference",
+						"target": {
+							"packageName": "typescript",
+							"packagePath": "lib/lib.es5.d.ts",
+							"qualifiedName": "Promise"
+						},
+						"typeArguments": [
+							{
+								"type": "union",
+								"types": [
+									{
+										"type": "intrinsic",
+										"name": "string"
+									},
+									{
+										"type": "intrinsic",
+										"name": "undefined"
+									}
+								]
+							}
+						],
+						"name": "Promise",
+						"package": "typescript"
+					}
+				}
+			]
+		},
+		{
 			"id": 250,
 			"name": "REST_API_VERSION",
 			"variant": "declaration",
@@ -11753,7 +11772,18 @@
 							},
 							{
 								"kind": "text",
-								"text": " returns a\nbare 403 whose message says nothing about which scope is missing, which is\nthe single most common way to get stuck when setting this up. The rate\nlimit is read from this request's own headers rather than a dedicated one:\nevery authenticated GitHub response carries it for free, so a second\nrequest to ask the same question would only spend more of the budget it is\ntrying to report on."
+								"text": " returns a\nbare 403 whose message says nothing about which scope is missing, which is\nthe single most common way to get stuck when setting this up. The rate\nlimit is read from this request's own headers rather than a dedicated one:\nevery authenticated GitHub response carries it for free, so a second\nrequest to ask the same question would only spend more of the budget it is\ntrying to report on.\n\nA token of an app installation has no classic scopes, so it passes when\nGitHub names the bot account it acts as."
+							}
+						],
+						"blockTags": [
+							{
+								"tag": "@throws",
+								"content": [
+									{
+										"kind": "text",
+										"text": "When the token has no user and no bot account can be named for it."
+									}
+								]
 							}
 						]
 					},
@@ -39846,7 +39876,6 @@
 				270,
 				210,
 				204,
-				216,
 				96,
 				103,
 				221,
@@ -39871,6 +39900,7 @@
 				172,
 				166,
 				159,
+				216,
 				235,
 				241,
 				247
@@ -40961,17 +40991,17 @@
 		},
 		"216": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/github/client.ts",
+			"packagePath": "src/transports/identity.ts",
 			"qualifiedName": "authenticatedLogin"
 		},
 		"217": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/github/client.ts",
+			"packagePath": "src/transports/identity.ts",
 			"qualifiedName": "authenticatedLogin"
 		},
 		"218": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/github/client.ts",
+			"packagePath": "src/transports/identity.ts",
 			"qualifiedName": "octokit"
 		},
 		"219": {

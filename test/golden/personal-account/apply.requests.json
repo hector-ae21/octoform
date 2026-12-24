@@ -65,7 +65,6 @@
     "GET /repos/solo/tool/vulnerability-alerts",
     "GET /user",
     "GET /user",
-    "GET /user",
     "GET /user/repos?per_page=100&affiliation=owner",
     "GET /users/solo",
     "GET /users/solo",

@@ -13,6 +13,11 @@ export function sameName(left: string, right: string): boolean {
   return nameKey(left) === nameKey(right);
 }
 
+/** Whether a login is the bot account of an app, which no person can hold. */
+export function isBotLogin(login: string): boolean {
+  return nameKey(login).endsWith('[bot]');
+}
+
 /** The spelling a list holds for a name, when it holds the name at all. */
 export function findName(names: Iterable<string>, name: string): string | undefined {
   for (const candidate of names) {

@@ -946,6 +946,7 @@
   },
   "unlisted": [
     "GET /apps/{app_slug}",
+    "GET /installation/repositories",
     "GET /orgs/{org}",
     "GET /repos/{owner}/{repo}/rulesets",
     "GET /repos/{owner}/{repo}/rulesets/{ruleset_id}",

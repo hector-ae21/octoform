@@ -16,7 +16,7 @@
  */
 
 import type { ExistingRole, RoleHolders } from '../../types/index.js';
-import { entryNamed, includesName } from '../../core/names.js';
+import { entryNamed, includesName, isBotLogin } from '../../core/names.js';
 
 /** A role as GitHub returns it, reduced to what octoform compares. */
 export function readRole(raw: {
@@ -42,7 +42,8 @@ export function readRole(raw: {
  *
  * A block that names users has to include that account. One that names only
  * teams is refused when the account holds the role directly today, since that
- * grant would be revoked.
+ * grant would be revoked. The bot account of an app cannot be given a role, so
+ * it loses none it does not hold.
  *
  * @param holders - The declared holders.
  * @param actor - The login this run is authenticated as, when it is known.
@@ -65,6 +66,7 @@ export function holderProblems(
     }
     const revokesActor =
       actor !== undefined &&
+      (!isBotLogin(actor) || includesName(heldBy, actor)) &&
       !includesName(users, actor) &&
       (users.length > 0 || (teams.length > 0 && includesName(heldBy, actor)));
     if (revokesActor) {

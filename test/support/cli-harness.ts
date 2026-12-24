@@ -36,6 +36,12 @@ export interface Fixture {
   edit(change: (state: FakeState) => void): void;
 }
 
+/** The GraphQL query for the account a token acts as, which changes nothing. */
+function asksWhoActs(request: FakeRequest): boolean {
+  const query = (request.body as { query?: unknown } | undefined)?.query;
+  return typeof query === 'string' && query.startsWith('query { viewer ');
+}
+
 export function fixture(config: string, owners: Record<string, FakeOwner>): Fixture {
   const dir = mkdtempSync(join(tmpdir(), 'octoform-e2e-'));
   const statePath = join(dir, 'github.json');
@@ -85,7 +91,7 @@ export function fixture(config: string, owners: Record<string, FakeOwner>): Fixt
           stdout,
           stderr,
           requests,
-          writes: requests.filter((request) => request.method !== 'GET'),
+          writes: requests.filter((request) => request.method !== 'GET' && !asksWhoActs(request)),
         });
       });
     });

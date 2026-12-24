@@ -40,7 +40,6 @@
     "GET /repos/globex/gamma/properties/values",
     "GET /repos/globex/gamma/vulnerability-alerts",
     "GET /user",
-    "GET /user",
     "GET /user"
   ]
 }

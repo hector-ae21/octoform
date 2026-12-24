@@ -74,6 +74,8 @@ export interface FakeOwner {
   roles: Array<{ id: number; name: string; users: string[]; teams: string[] }>;
   /** Logins a collaborator grant invites instead of adding. */
   outsiders?: string[];
+  /** Logins of the members who do not own the organization. */
+  members?: string[];
   /** Logins of the organization owners. */
   admins?: string[];
   /** Custom repository roles that give admin access. */
@@ -84,6 +86,8 @@ export interface FakeState {
   actor: string;
   /** No user is behind the token, as with one issued to an app installation. */
   installationToken?: boolean;
+  /** Bot account GraphQL names for an installation token; refused when absent. */
+  viewer?: string;
   owners: Record<string, FakeOwner>;
   /** Account ids by login. Any other account has id 500. */
   users?: Record<string, number>;
@@ -363,7 +367,23 @@ function routes(state: FakeState): Array<[string, Handler]> {
           ? { status: 403, data: { message: 'Resource not accessible by integration' } }
           : ok({ login: state.actor, id: 1 }),
     ],
-    ['GET /user/repos', () => listed(state.actor)],
+    [
+      'GET /user/repos',
+      () =>
+        state.installationToken
+          ? { status: 403, data: { message: 'Resource not accessible by integration' } }
+          : listed(state.actor),
+    ],
+    [
+      'GET /installation/repositories',
+      () => {
+        if (!state.installationToken) return { status: 403, data: { message: 'Forbidden' } };
+        const repositories = Object.entries(state.owners).flatMap(([login, held]) =>
+          Object.entries(held.repos).map(([name, held]) => repository(login, name, held)),
+        );
+        return ok({ total_count: repositories.length, repositories });
+      },
+    ],
     ['GET /users/([^/]+)/repos', ([login = '']) => listed(login, true)],
     [
       'GET /users/([^/]+)',
@@ -829,7 +849,11 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `GET ${org}/members`,
       ([o = ''], _body, query) =>
         withOrg(o, (held) =>
-          ok(query.get('role') === 'admin' ? (held.admins ?? []).map((login) => ({ login })) : []),
+          ok(
+            (query.get('role') === 'admin' ? (held.admins ?? []) : (held.members ?? [])).map(
+              (login) => ({ login }),
+            ),
+          ),
         ),
     ],
     [
@@ -847,6 +871,14 @@ function routes(state: FakeState): Array<[string, Handler]> {
         withOrg(o, (held) => {
           const found = roleOnTeam(held, slug, login);
           return found === undefined ? missing : ok({ state: 'active', role: found });
+        }),
+    ],
+    [
+      `DELETE ${org}/memberships/([^/]+)`,
+      ([o = '', login = '']) =>
+        withOrg(o, (held) => {
+          held.members = without(held.members ?? [], login);
+          return empty;
         }),
     ],
     [`GET ${org}/outside_collaborators`, () => ok([])],
@@ -942,6 +974,11 @@ function routes(state: FakeState): Array<[string, Handler]> {
           query: string;
           variables: { owner?: string; name?: string; input?: Record<string, unknown> };
         };
+        if (query.includes('viewer {')) {
+          return state.viewer === undefined
+            ? ok({ errors: [{ type: 'FORBIDDEN', message: 'Resource not accessible' }] })
+            : ok({ data: { viewer: { login: state.viewer, databaseId: 2 } } });
+        }
         if (query.includes('query RepositorySettings')) {
           const login = String(variables.owner);
           const name = String(variables.name);
@@ -1245,6 +1282,7 @@ function named<T>(record: Record<string, T> | undefined, name: string): T | unde
 /** The usual and the largest page of each listing that answers inside an object. */
 const PAGE_SIZES: Readonly<Record<string, readonly [number, number]>> = {
   environments: [30, 100],
+  repositories: [30, 100],
   variables: [10, 30],
   branch_policies: [30, 100],
   available_custom_deployment_protection_rule_integrations: [30, 100],

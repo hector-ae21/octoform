@@ -1,18 +1,14 @@
-import type { Octokit } from '@octokit/rest';
+import type { Octokit, RestEndpointMethodTypes } from '@octokit/rest';
 import { UNREADABLE } from '../config/sentinels.js';
 import { capability } from './capabilities.js';
-import {
-  RateLimitError,
-  errorMessage,
-  errorStatus,
-  isUserlessTokenRefusal,
-} from '../transports/errors.js';
+import { RateLimitError, errorMessage, errorStatus } from '../transports/errors.js';
 import { graphqlRequest, valueOrUnreadable } from '../transports/graphql.js';
 import { paginateAll } from '../transports/rest.js';
+import { authenticatedLogin } from '../transports/identity.js';
 import { readProtection } from '../resources/protection/branch-model.js';
 import { readRuleset } from '../resources/rules/rulesets.js';
 import { canonicalLevel, readLevel } from '../resources/access/levels.js';
-import { sameName } from '../core/names.js';
+import { isBotLogin, sameName } from '../core/names.js';
 import { RESOURCES } from '../resources/index.js';
 import { runningAccount } from '../resources/account.js';
 import { decodeContent } from '../resources/reads.js';
@@ -49,6 +45,7 @@ import type {
   TeamRole,
 } from '../types/index.js';
 
+export { authenticatedLogin } from '../transports/identity.js';
 export { getOrganizationDetail } from '../resources/organization-settings/read.js';
 export { readOrganizationRulesets } from '../resources/organization-rulesets/read.js';
 export { readPropertyValues } from '../resources/properties/read.js';
@@ -114,22 +111,14 @@ async function requestOwnerDiscovery(octokit: Octokit, owner: string): Promise<O
 }
 
 /**
- * The authenticated token's own login, or undefined for a token type that
- * does not expose one. Used to tell "manage my own account" (which can see
- * private repositories, via /user/repos) apart from "look at someone else's
- * public profile" (which never can, no matter whose token is used).
+ * List repositories owned by an organization or personal account.
+ *
+ * Private repositories of a personal account are listed only for that account's
+ * own token, or for the token of an app installation, which lists the
+ * repositories the installation covers.
+ *
+ * @throws When GitHub refuses the listing, so that it is never read as empty.
  */
-export async function authenticatedLogin(octokit: Octokit): Promise<string | undefined> {
-  try {
-    const { data } = await octokit.users.getAuthenticated();
-    return data.login;
-  } catch (error) {
-    if (isUserlessTokenRefusal(error)) return undefined;
-    throw error;
-  }
-}
-
-/** List repositories owned by an organization or personal account. */
 export async function listRepos(
   octokit: Octokit,
   owner: string,
@@ -154,17 +143,21 @@ export async function listRepos(
     });
   } else {
     const me = await authenticatedLogin(octokit);
-    raw =
-      me && sameName(me, owner)
-        ? await octokit.paginate(octokit.repos.listForAuthenticatedUser, {
-            per_page: 100,
-            affiliation: 'owner',
-          })
-        : await octokit.paginate(octokit.repos.listForUser, {
-            username: owner,
-            per_page: 100,
-            type: 'owner',
-          });
+    if (me && isBotLogin(me)) {
+      raw = await listInstallationRepos(octokit, owner);
+    } else {
+      raw =
+        me && sameName(me, owner)
+          ? await octokit.paginate(octokit.repos.listForAuthenticatedUser, {
+              per_page: 100,
+              affiliation: 'owner',
+            })
+          : await octokit.paginate(octokit.repos.listForUser, {
+              username: owner,
+              per_page: 100,
+              type: 'owner',
+            });
+    }
   }
 
   return raw.map((r) => ({
@@ -176,6 +169,16 @@ export async function listRepos(
     homepage: r.homepage ?? null,
     topics: r.topics ?? [],
   }));
+}
+
+/** The repositories of one owner that the token's app installation covers. */
+async function listInstallationRepos(octokit: Octokit, owner: string) {
+  const covered = (await paginateAll(
+    octokit,
+    'GET /installation/repositories',
+    {},
+  )) as RestEndpointMethodTypes['apps']['listReposAccessibleToInstallation']['response']['data']['repositories'];
+  return covered.filter((repo) => sameName(repo.owner.login, owner));
 }
 
 /**

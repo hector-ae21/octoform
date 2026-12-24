@@ -63,7 +63,7 @@
       ],
       "writePermissions": [],
       "limitations": [
-        "Some token types do not expose an authenticated user login or classic scope headers."
+        "A token of an app installation has no user and no classic scope headers; the bot account of the app is read over GraphQL."
       ]
     },
     {
@@ -1327,6 +1327,7 @@
         "personal"
       ],
       "readRoutes": [
+        "GET /installation/repositories",
         "GET /orgs/{org}/repos",
         "GET /repos/{owner}/{repo}",
         "GET /user/repos",
@@ -1340,7 +1341,8 @@
       ],
       "writePermissions": [],
       "limitations": [
-        "Another personal account exposes public repositories only; the authenticated owner can expose repositories granted to the token."
+        "Another personal account exposes public repositories only; the authenticated owner can expose repositories granted to the token.",
+        "A token of an app installation sees, of a personal account, only the repositories the installation covers."
       ]
     },
     {

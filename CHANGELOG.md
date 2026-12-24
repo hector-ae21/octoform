@@ -24,6 +24,15 @@ string.
 
 ### Added
 
+- Every command that writes works with the token of a GitHub App installation,
+  and with the one GitHub Actions provides, within their permissions. Such a
+  token acts as the bot account of its app, such as `my-app[bot]`, and a saved
+  plan can be applied by a later token of the same app. Of a personal account it
+  lists the repositories the installation covers, private ones included. A bot
+  account cannot be on a team or hold an organization role, so an authoritative
+  membership or role does not have to name it. It does not remove or convert an
+  organization owner. In the library, `authenticatedLogin` returns the bot login
+  for such a token.
 - Environments manage `team_reviewers`, `prevent_self_review`, `wait_minutes`,
   `deploy_from` (any, protected branches, or branch and tag patterns),
   `protection_apps`, `variables` and `mode: absent`. A team that already
