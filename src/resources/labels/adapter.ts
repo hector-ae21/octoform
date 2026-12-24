@@ -1,0 +1,153 @@
+/** The labels of a repository. */
+
+import { UNREADABLE } from '../../config/sentinels.js';
+import { matchByName } from '../../core/collections.js';
+import { attempt } from '../outcomes.js';
+import { describeLabel, labelBody, readLabel, sameLabel } from './model.js';
+import type {
+  ChangeProposal,
+  ExistingLabel,
+  LabelPolicy,
+  ResourceAdapter,
+} from '../../types/index.js';
+
+interface Observed {
+  labels: Record<string, ExistingLabel>;
+}
+
+interface Payload {
+  label: LabelPolicy;
+  /** The name the label has now, absent when it has to be created. */
+  name?: string;
+}
+
+/**
+ * Labels the policy names, and only those.
+ *
+ * Deleting a label takes it off every issue and pull request it was on, and
+ * nothing gives it back, so it happens only where the file says `absent`. That
+ * is also why a declared label with no match is checked against `rename_from`
+ * first: creating a new one and leaving the old is untidy, but recreating a
+ * renamed label under its new name would silently lose every issue it marked.
+ */
+export const labels: ResourceAdapter<'repository', LabelPolicy[], Observed, Payload> = {
+  id: 'labels',
+  scope: 'repository',
+  keys: ['labels.'],
+  after: [],
+  requires: [],
+
+  declared: (policy) => (policy.labels?.length ? policy.labels : undefined),
+
+  observe: {
+    parts: ['labels'],
+    async read({ octokit, owner, repo }) {
+      try {
+        const pages = await octokit.paginate('GET /repos/{owner}/{repo}/labels', {
+          owner,
+          repo: repo.name,
+          per_page: 100,
+        });
+        const found: Record<string, ExistingLabel> = {};
+        for (const entry of pages as Array<Parameters<typeof readLabel>[0]>) {
+          const label = readLabel(entry);
+          if (label) found[label.name] = label;
+        }
+        return { labels: found };
+      } catch {
+        return { labels: UNREADABLE };
+      }
+    },
+  },
+
+  plan({ declared, observed }) {
+    const changes: Array<ChangeProposal<Payload>> = [];
+    const existing = observed.labels;
+
+    for (const wanted of declared) {
+      const key = `labels.${wanted.name}`;
+
+      if (existing === UNREADABLE) {
+        changes.push({
+          key,
+          from: UNREADABLE,
+          to: describeLabel(wanted),
+          blocked: 'could not read the existing labels',
+        });
+        continue;
+      }
+
+      const found = matchByName(new Map(Object.entries(existing)), wanted.name, wanted.rename_from);
+
+      if (wanted.mode === 'absent') {
+        if (!found || found.renamedFrom !== undefined) continue;
+        changes.push({
+          key,
+          from: describeLabel(found.entry),
+          to: null,
+          payload: { label: wanted, name: found.entry.name },
+          warning: `deleting a label removes it from every issue and pull request that carries it${found.entry.default ? ', and this is one GitHub creates with a new repository' : ''}`,
+          operation: 'delete',
+          risk: 'destructive',
+        });
+        continue;
+      }
+
+      if (!found) {
+        changes.push({ key, from: null, to: describeLabel(wanted), payload: { label: wanted } });
+        continue;
+      }
+
+      if (found.renamedFrom === undefined && sameLabel(found.entry, wanted)) continue;
+
+      changes.push({
+        key,
+        from: describeLabel(found.entry),
+        to: describeLabel(wanted),
+        payload: { label: wanted, name: found.entry.name },
+        ...(found.renamedFrom === undefined
+          ? {}
+          : {
+              warning: `renaming "${found.renamedFrom}" keeps it on every issue it already marks`,
+            }),
+      });
+    }
+
+    return changes;
+  },
+
+  async apply({ octokit, owner, repo }, changes) {
+    const outcomes = [];
+    for (const change of changes) {
+      outcomes.push(
+        await attempt(change, async () => {
+          if (!change.payload) throw new Error('no label to change');
+          const { label, name } = change.payload;
+
+          if (label.mode === 'absent') {
+            await octokit.request('DELETE /repos/{owner}/{repo}/labels/{name}', {
+              owner,
+              repo,
+              name: name ?? label.name,
+            });
+            return;
+          }
+
+          if (name === undefined) {
+            const create: string = 'POST /repos/{owner}/{repo}/labels';
+            await octokit.request(create, { owner, repo, ...labelBody(label) });
+            return;
+          }
+
+          await octokit.request('PATCH /repos/{owner}/{repo}/labels/{name}', {
+            owner,
+            repo,
+            name,
+            ...labelBody(label, name),
+          });
+        }),
+      );
+    }
+    return outcomes;
+  },
+};

@@ -1,15 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  dueDate,
-  dueTimestamp,
-  isCleared,
-  matchByName,
-  normalizeColor,
-  sameLabel,
-  sameMilestone,
-  samePropertyValue,
-} from '../src/core/collections.js';
+import { isCleared, matchByName, samePropertyValue } from '../src/core/collections.js';
+import { normalizeColor, sameLabel } from '../src/resources/labels/model.js';
+import { dueDate, dueTimestamp, sameMilestone } from '../src/resources/milestones/model.js';
 import type { ExistingLabel, ExistingMilestone } from '../src/types/index.js';
 
 const label = (over: Partial<ExistingLabel> = {}): ExistingLabel => ({

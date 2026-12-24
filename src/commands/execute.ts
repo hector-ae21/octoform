@@ -6,16 +6,10 @@ import {
   applyRepoChanges,
 } from '../github/apply.js';
 import { separateValues } from '../core/properties.js';
+import { oneOutcomeEach } from '../resources/outcomes.js';
 import { DEFAULT_CONCURRENCY, mapWithConcurrency } from '../core/concurrency.js';
 import { groupByRepo, printable } from '../report/format.js';
 import type { AppliedChange, Change } from '../types/index.js';
-
-/** Which outcome stands when a change was reported more than once. */
-const SEVERITY: Readonly<Record<AppliedChange['outcome'], number>> = {
-  applied: 0,
-  blocked: 1,
-  failed: 2,
-};
 
 /**
  * Carry out every planned change of one owner.
@@ -75,27 +69,6 @@ async function attemptStage(
     const message = error instanceof Error ? error.message : String(error);
     return changes.map((change) => ({ ...change, outcome: 'failed', error: message }));
   }
-}
-
-function oneOutcomeEach(planned: Change[], reported: AppliedChange[]): AppliedChange[] {
-  const ids = new Set(planned.map((change) => change.id));
-  const outcomes = new Map<string, AppliedChange>();
-  for (const result of reported) {
-    const held = outcomes.get(result.id);
-    if (!ids.has(result.id) || (held && SEVERITY[held.outcome] >= SEVERITY[result.outcome])) {
-      continue;
-    }
-    outcomes.set(result.id, result);
-  }
-  for (const change of planned) {
-    if (outcomes.has(change.id)) continue;
-    outcomes.set(change.id, {
-      ...change,
-      outcome: 'failed',
-      error: 'no outcome was reported for this change, so it cannot be assumed to have happened',
-    });
-  }
-  return [...outcomes.values()];
 }
 
 /**

@@ -13,7 +13,8 @@ import { readProtection } from '../core/branch-protection.js';
 import { readRuleset } from '../core/rulesets.js';
 import { canonicalLevel, readLevel } from '../core/access.js';
 import { sameName } from '../core/names.js';
-import { readLabel, readMilestone } from '../core/collections.js';
+import { RESOURCES } from '../resources/index.js';
+import { observeResources } from '../resources/engine.js';
 import { readDefinition } from '../core/properties.js';
 import { readTeam } from '../core/teams.js';
 import { readRole } from '../core/roles.js';
@@ -27,8 +28,6 @@ import type {
   EnvironmentProtection,
   ExistingEnvironment,
   ExistingInvitation,
-  ExistingLabel,
-  ExistingMilestone,
   ExistingProperty,
   ExistingRole,
   ExistingRuleset,
@@ -343,6 +342,25 @@ async function getRepoStructure(
   base: RepoState,
   policy: PolicySet,
 ): Promise<RepoStructure | undefined> {
+  const read = await observeResources(
+    RESOURCES,
+    'repository',
+    policy,
+    { octokit, owner, repo: base },
+    {
+      earlier: () => readEarlierStructure(octokit, owner, base, policy),
+      later: () => readLaterStructure(octokit, owner, base, policy),
+    },
+  );
+  return read;
+}
+
+async function readEarlierStructure(
+  octokit: Octokit,
+  owner: string,
+  base: RepoState,
+  policy: PolicySet,
+): Promise<RepoStructure | undefined> {
   const structure: RepoStructure = {};
   let asked = false;
 
@@ -372,17 +390,17 @@ async function getRepoStructure(
     if (teams !== undefined) structure.teamAccess = teams;
   }
 
-  if (policy.labels?.length) {
-    asked = true;
-    const labels = await listLabels(octokit, owner, base.name);
-    if (labels !== undefined) structure.labels = labels;
-  }
+  return asked ? structure : undefined;
+}
 
-  if (policy.milestones?.length) {
-    asked = true;
-    const milestones = await listMilestones(octokit, owner, base.name);
-    if (milestones !== undefined) structure.milestones = milestones;
-  }
+async function readLaterStructure(
+  octokit: Octokit,
+  owner: string,
+  base: RepoState,
+  policy: PolicySet,
+): Promise<RepoStructure | undefined> {
+  const structure: RepoStructure = {};
+  let asked = false;
 
   if (policy.properties) {
     asked = true;
@@ -636,60 +654,6 @@ async function listRulesets(
       }),
     );
     return full;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Every label the repository has, by name. */
-async function listLabels(
-  octokit: Octokit,
-  owner: string,
-  repo: string,
-): Promise<Record<string, ExistingLabel> | undefined> {
-  try {
-    const pages = await octokit.paginate('GET /repos/{owner}/{repo}/labels', {
-      owner,
-      repo,
-      per_page: 100,
-    });
-    const labels: Record<string, ExistingLabel> = {};
-    for (const entry of pages as Array<Parameters<typeof readLabel>[0]>) {
-      const label = readLabel(entry);
-      if (label) labels[label.name] = label;
-    }
-    return labels;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * Every milestone the repository has, by title.
- *
- * `state: all` is the whole point of the call: the endpoint returns only open
- * milestones by default, and GitHub does not refuse a second milestone with a
- * title another one already has. Reading only the open ones would make a
- * closed milestone look missing and produce a duplicate on every run.
- */
-async function listMilestones(
-  octokit: Octokit,
-  owner: string,
-  repo: string,
-): Promise<Record<string, ExistingMilestone> | undefined> {
-  try {
-    const pages = await octokit.paginate('GET /repos/{owner}/{repo}/milestones', {
-      owner,
-      repo,
-      state: 'all',
-      per_page: 100,
-    });
-    const milestones: Record<string, ExistingMilestone> = {};
-    for (const entry of pages as Array<Parameters<typeof readMilestone>[0]>) {
-      const milestone = readMilestone(entry);
-      if (milestone) milestones[milestone.title] = milestone;
-    }
-    return milestones;
   } catch {
     return undefined;
   }
