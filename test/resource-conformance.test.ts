@@ -209,7 +209,7 @@ for (const adapter of adapters) {
         },
       );
 
-      const applied = await github.run(['apply', '--yes']);
+      const applied = await github.run(['apply', '--yes', '--allow-destructive']);
       assert.equal(applied.status, 0, applied.stdout + applied.stderr);
       assert.ok(applied.writes.length > 0);
 

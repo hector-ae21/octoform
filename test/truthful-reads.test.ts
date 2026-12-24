@@ -104,7 +104,7 @@ describe('truthful reads', { concurrency: true }, () => {
       state.failures['GET /repos/acme/alpha/contents/package.json'] = 500;
     });
 
-    const run = await target.run(['classify', '--apply']);
+    const run = await target.run(['classify', '--apply', '--yes']);
 
     assert.equal(run.status, 4, run.stdout + run.stderr);
     assert.deepEqual(
@@ -121,7 +121,7 @@ describe('truthful reads', { concurrency: true }, () => {
       state.failures[PROPERTY_VALUES] = 403;
     });
 
-    const run = await target.run(['classify', '--apply']);
+    const run = await target.run(['classify', '--apply', '--yes']);
 
     assert.equal(run.status, 4, run.stdout + run.stderr);
     assert.deepEqual(run.writes, []);

@@ -1,10 +1,16 @@
 import type { Octokit } from '@octokit/rest';
-import { confirm } from '../cli-prompt.js';
 import { EXIT_BLOCKED, EXIT_CHANGES_PENDING, EXIT_SUCCESS } from '../cli-exit-codes.js';
 import { plan, reportSkipped, reportUnexamined } from './plan.js';
 import { worstStatus } from '../exit-status.js';
 import { executeChanges, outcomeStatus, reportOutcomes } from './execute.js';
-import { formatChange, groupByRepo, printable } from '../report/format.js';
+import {
+  confirmChanges,
+  formatListed,
+  recapDestructive,
+  refuseUnauthorized,
+  riskSummary,
+} from './confirmation.js';
+import { groupByRepo, printable } from '../report/format.js';
 import type {
   AppliedChange,
   ApplyOptions,
@@ -21,6 +27,9 @@ export type { ApplyOptions, ApplyRunResult } from '../types/index.js';
  *
  * Reuses `plan` for the diff itself rather than recomputing it, so `apply`
  * can never disagree with what `octoform plan` just told you it would do.
+ *
+ * Destructive changes need the owner login typed, or `allowDestructive`; with
+ * `yes` and without it nothing is applied for the owner and the status is 4.
  *
  * A repository that could not be examined is named and counted, and keeps the
  * status from being a success.
@@ -69,10 +78,11 @@ export async function apply(
     };
   }
 
-  console.log(`${changes.length} change(s) to apply:\n`);
+  console.log(`${changes.length} change(s) to apply:`);
+  console.log(`${riskSummary(changes)}\n`);
   for (const [repoName, group] of groupByRepo(changes)) {
     console.log(`  ${printable(repoName)}`);
-    for (const change of group) console.log(`    ${formatChange(change)}`);
+    for (const change of group) console.log(`    ${formatListed(change)}`);
     console.log('');
   }
   if (blocked.length > 0) {
@@ -81,8 +91,15 @@ export async function apply(
     );
   }
 
-  if (!options.yes && !(await confirm(`Apply ${changes.length} change(s)?`))) {
-    console.log('Aborted. Nothing was changed.');
+  recapDestructive(changes);
+
+  if (refuseUnauthorized(changes, options, `nothing was applied for ${printable(scope.owner)}`)) {
+    return {
+      status: worstStatus(unread, EXIT_BLOCKED),
+      summary: { ...nothingDone, blocked: blocked.length + changes.length },
+    };
+  }
+  if (!(await confirmChanges([{ owner: scope.owner, changes }], options))) {
     return { status: worstStatus(unread, EXIT_CHANGES_PENDING), summary: nothingDone };
   }
 

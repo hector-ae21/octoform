@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
-import { ConfigError, loadConfig, loadConfigWithSources } from './config/resolve.js';
+import { ConfigError, loadConfigWithSources } from './config/resolve.js';
 import { describeNotApplicable, notApplicable } from './config/applicability.js';
 import { sameName } from './core/names.js';
 import { isUserlessTokenRefusal } from './transports/errors.js';
@@ -26,6 +26,7 @@ import { propertiesSync } from './commands/properties.js';
 import { convertMember, inviteMember, removeMember } from './commands/members.js';
 import { printable } from './report/format.js';
 import { CLI_CONTRACT, renderUsage } from './cli-contract.js';
+import { noteSingleOwnerForm } from './cli-notes.js';
 import { errorExitStatus, worstStatus } from './exit-status.js';
 import { isExcluded } from './config/resolve.js';
 import {
@@ -61,6 +62,7 @@ interface Args {
   repo?: string;
   type?: string;
   yes: boolean;
+  allowDestructive: boolean;
   apply: boolean;
   strict: boolean;
   write: boolean;
@@ -72,6 +74,8 @@ interface Args {
   user?: string;
   role?: string;
   format: 'text' | 'json';
+  /** The options given, by their id in the CLI contract. */
+  flags: string[];
 }
 
 export function parseArgs(argv: string[]): Args {
@@ -80,21 +84,28 @@ export function parseArgs(argv: string[]): Args {
     help: false,
     owners: [],
     yes: false,
+    allowDestructive: false,
     apply: false,
     strict: false,
     write: false,
     failFast: false,
     format: 'text',
+    flags: [],
   };
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === undefined) continue;
+    if (arg.startsWith('-')) {
+      args.flags.push(arg === '-y' ? 'yes' : arg === '-h' ? 'help' : arg.slice(2));
+    }
 
     if (arg === '--help' || arg === '-h') {
       args.help = true;
     } else if (arg === '--yes' || arg === '-y') {
       args.yes = true;
+    } else if (arg === '--allow-destructive') {
+      args.allowDestructive = true;
     } else if (arg === '--apply') {
       args.apply = true;
     } else if (arg === '--strict') {
@@ -178,10 +189,9 @@ export async function main(argv: string[]): Promise<number> {
     return args.help ? EXIT_SUCCESS : EXIT_USAGE_ERROR;
   }
 
-  if (args.format === 'json' && refusesJson(args)) {
-    console.error(
-      `${[args.command, args.subcommand].filter(Boolean).join(' ')} has no --format json output.`,
-    );
+  const ignored = ignoredFlags(args);
+  if (ignored) {
+    console.error(ignored);
     return EXIT_USAGE_ERROR;
   }
 
@@ -192,7 +202,8 @@ export async function main(argv: string[]): Promise<number> {
     }
     if (args.command === 'apply' && args.planFile) return await runApplyPlan(args, args.planFile);
 
-    const { config, sourceDigests } = loadConfigWithSources(args.config);
+    const { config, sourceDigests, singleOwnerForm } = loadConfigWithSources(args.config);
+    noteSingleOwnerForm(singleOwnerForm);
     refuseUnknownType(config, args);
     const octokit = createClient();
     const selection = await resolveSelection(octokit, config, args);
@@ -295,6 +306,7 @@ export async function main(argv: string[]): Promise<number> {
             repo: selection.repoName,
             type: args.type,
             yes: args.yes,
+            allowDestructive: args.allowDestructive,
             concurrency: args.concurrency,
           });
           return { status: result.status, summary: toRecord(result.summary) };
@@ -303,7 +315,7 @@ export async function main(argv: string[]): Promise<number> {
       case 'classify': {
         await enter(args.apply ? ['repo', 'admin:org'] : ['repo'], args.apply ? 'write' : 'read');
         return await each(async (scope) => ({
-          status: await classify(octokit, scope, { apply: args.apply }),
+          status: await classify(octokit, scope, { apply: args.apply, yes: args.yes }),
         }));
       }
       case 'properties': {
@@ -318,7 +330,7 @@ export async function main(argv: string[]): Promise<number> {
         }
         await enter(['repo', 'admin:org'], 'write');
         return await each(async (scope) => ({
-          status: await propertiesSync(octokit, scope),
+          status: await propertiesSync(octokit, scope, { yes: args.yes }),
         }));
       }
       case 'members': {
@@ -422,12 +434,34 @@ export async function main(argv: string[]): Promise<number> {
   }
 }
 
-/** Whether the command exists and has no machine-readable output. */
-function refusesJson(args: Args): boolean {
+/**
+ * Why some option given would be ignored by the command, as the CLI contract
+ * declares it. Nothing for a command the contract does not know.
+ */
+function ignoredFlags(args: Args): string | undefined {
   const command = CLI_CONTRACT.commands.find(
     ({ path }) => path[0] === args.command && (path[1] ?? args.subcommand) === args.subcommand,
   );
-  return command !== undefined && !command.options.includes('format');
+  if (!command) return undefined;
+  const name = command.path.join(' ');
+  const outside = (used: readonly string[]): string =>
+    [...new Set(args.flags.filter((flag) => !used.includes(flag)))]
+      .map((flag) => `--${flag}`)
+      .join(', ');
+
+  const unused = outside(command.options);
+  if (unused) return `${name} does not use ${unused}.`;
+  for (const [option, used] of Object.entries(command.forms ?? {})) {
+    if (!args.flags.includes(option)) continue;
+    const beside = outside(used);
+    if (beside) return `${name} --${option} does not use ${beside}.`;
+  }
+  for (const [option, needed] of Object.entries(command.requires ?? {})) {
+    if (args.flags.includes(option) && !args.flags.includes(needed)) {
+      return `${name} does not use --${option} without --${needed}.`;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -461,23 +495,11 @@ function planExitStatus(result: PlanResult): number {
   return EXIT_SUCCESS;
 }
 
-/**
- * `apply --plan`: the saved file already says which owners and changes it is
- * about, so a selector beside it is a mistake rather than something to ignore.
- */
+/** `apply --plan`: the saved file already says which owners and changes it is about. */
 async function runApplyPlan(args: Args, planFile: string): Promise<number> {
-  const selectors = [
-    args.owners.length > 0 ? '--owner' : undefined,
-    args.repo === undefined ? undefined : '--repo',
-    args.type === undefined ? undefined : '--type',
-  ].filter(Boolean);
-  if (selectors.length > 0) {
-    throw new ConfigError(
-      `--plan cannot be combined with ${selectors.join(', ')}: a saved plan is applied as it is.`,
-    );
-  }
   return await applyPlan(planFile, {
     yes: args.yes,
+    allowDestructive: args.allowDestructive,
     concurrency: args.concurrency,
     octoformVersion: packageVersion(),
   });
@@ -485,7 +507,11 @@ async function runApplyPlan(args: Args, planFile: string): Promise<number> {
 
 function runConfigCommand(args: Args): number {
   try {
-    if (args.subcommand === 'validate') return validateConfig(args.config);
+    if (args.subcommand === 'validate') {
+      const status = validateConfig(args.config);
+      noteSingleOwnerForm(loadConfigWithSources(args.config).singleOwnerForm);
+      return status;
+    }
     if (args.subcommand === 'migrate') return migrateConfig(args.config, { write: args.write });
 
     console.error(
@@ -511,7 +537,8 @@ function runConfigCommand(args: Args): number {
  */
 function runInspectConfigCommand(args: Args): number {
   try {
-    const config = loadConfig(args.config);
+    const { config, singleOwnerForm } = loadConfigWithSources(args.config);
+    noteSingleOwnerForm(singleOwnerForm);
     const scopes = selectOwners(config, args.owners);
     if (scopes.length === 0) {
       console.error('No owner matches the current selection. Nothing was done.');

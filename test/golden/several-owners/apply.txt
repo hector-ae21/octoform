@@ -5,6 +5,7 @@ Scope: 2 of 2 declared owner(s): acme, globex
 === acme ===
 
 4 change(s) to apply:
+Risk: 4 normal, 0 sensitive, 0 destructive.
 
   alpha
     features.projects: true -> false
@@ -23,17 +24,18 @@ All changes applied.
 === globex ===
 
 5 change(s) to apply:
+Risk: 3 normal, 2 sensitive, 0 destructive.
 
   (globex: the organisation itself)
     organization.properties.tier: (unset) -> string
 
   beta
     features.wiki: true -> false
-    properties.tier: (unset) -> gold
+    [sensitive] properties.tier: (unset) -> gold
 
   gamma
     features.wiki: true -> false
-    properties.tier: (unset) -> gold
+    [sensitive] properties.tier: (unset) -> gold
 
 
   globex  organization.properties.tier: done

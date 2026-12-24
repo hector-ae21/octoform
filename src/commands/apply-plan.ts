@@ -1,5 +1,5 @@
 import type { Octokit } from '@octokit/rest';
-import { confirm } from '../cli-prompt.js';
+import { noteSingleOwnerForm } from '../cli-notes.js';
 import {
   EXIT_BLOCKED,
   EXIT_CHANGES_PENDING,
@@ -13,6 +13,14 @@ import { authenticatedLogin, discoverOwner } from '../github/client.js';
 import { createClient } from '../transports/rest.js';
 import { sameName } from '../core/names.js';
 import { formatChange, groupByRepo, printable } from '../report/format.js';
+import {
+  confirmChanges,
+  formatListed,
+  placeOf,
+  recapDestructive,
+  refuseUnauthorized,
+  riskSummary,
+} from './confirmation.js';
 import { summarizeApply } from './apply.js';
 import { executeChanges, outcomeStatus, reportOutcomes } from './execute.js';
 import { plan } from './plan.js';
@@ -20,8 +28,13 @@ import type { AppliedChange, Change, PlanArtifact } from '../types/index.js';
 
 /** How a saved plan is applied. */
 export interface ApplyPlanOptions {
-  /** Skip the confirmation prompt. */
+  /** Skip the confirmation prompt. Does not authorize destructive changes. */
   yes: boolean;
+  /**
+   * Authorize destructive changes. With `yes`, without it nothing in the file
+   * is applied when any owner has one.
+   */
+  allowDestructive?: boolean;
   /** Repositories read or applied to at once. */
   concurrency?: number;
   /** The running version, which has to be the one that saved the plan. */
@@ -33,7 +46,8 @@ export interface ApplyPlanOptions {
  *
  * Every check in {@link verifyPlanArtifact} must pass, and every change must
  * still be what planning GitHub again would produce, before anything is
- * written for any owner.
+ * written for any owner. With `yes` and without `allowDestructive`, a
+ * destructive change for any owner refuses the whole file.
  *
  * @param planFile - Path of the file `plan --out` wrote.
  * @returns The exit status of the run.
@@ -57,6 +71,7 @@ export async function applyPlan(planFile: string, options: ApplyPlanOptions): Pr
     );
     return EXIT_USAGE_ERROR;
   }
+  noteSingleOwnerForm(loadConfigWithSources(artifact.configPath).singleOwnerForm);
 
   const changeCount = artifact.owners.reduce((sum, owner) => sum + owner.changes.length, 0);
   const blockedCount = artifact.owners.reduce((sum, owner) => sum + owner.blocked.length, 0);
@@ -66,10 +81,13 @@ export async function applyPlan(planFile: string, options: ApplyPlanOptions): Pr
   }
 
   show(artifact, planFile, changeCount);
-  if (!options.yes && !(await confirm(`Apply ${changeCount} change(s)?`))) {
-    console.log('Aborted. Nothing was changed.');
-    return EXIT_CHANGES_PENDING;
-  }
+  const changes = artifact.owners.flatMap((owner) => owner.changes);
+  if (refuseUnauthorized(changes, options, 'nothing was applied')) return EXIT_BLOCKED;
+  const confirmed = await confirmChanges(
+    artifact.owners.map((owner) => ({ owner: owner.login, changes: owner.changes })),
+    options,
+  );
+  if (!confirmed) return EXIT_CHANGES_PENDING;
 
   const moved = await movedSince(octokit, artifact, options.concurrency);
   if (moved.length > 0) {
@@ -97,16 +115,19 @@ export async function applyPlan(planFile: string, options: ApplyPlanOptions): Pr
 }
 
 function show(artifact: PlanArtifact, planFile: string, changeCount: number): void {
-  console.log(`${changeCount} change(s) to apply from ${planFile}:\n`);
+  const changes = artifact.owners.flatMap((owner) => owner.changes);
+  console.log(`${changeCount} change(s) to apply from ${planFile}:`);
+  console.log(`${riskSummary(changes)}\n`);
   for (const owner of artifact.owners) {
     if (owner.changes.length === 0) continue;
     console.log(`=== ${printable(owner.login)} ===`);
     for (const [repoName, group] of groupByRepo(owner.changes)) {
       console.log(`  ${printable(repoName)}`);
-      for (const change of group) console.log(`    ${formatChange(change)}`);
+      for (const change of group) console.log(`    ${formatListed(change)}`);
     }
     console.log('');
   }
+  recapDestructive(changes);
 }
 
 /**
@@ -175,9 +196,4 @@ function difference(planned: Change, found?: Change, refused?: Change): string {
   const now = formatChange(found);
   if (before === now) return 'what would be sent has changed since the plan was saved';
   return `was planned as "${before}", and is now "${now}"`;
-}
-
-/** `owner/repo`, or the owner alone for a change to the organisation itself. */
-function placeOf(change: Change): string {
-  return change.repo === undefined ? change.owner : `${change.owner}/${change.repo}`;
 }

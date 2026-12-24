@@ -49,10 +49,16 @@ export function loadConfig(path: string): ResolvedConfig {
 export function loadConfigWithSources(path: string): {
   config: ResolvedConfig;
   sourceDigests: Record<string, string>;
+  /** Whether the file names its account with `owner` rather than `owners`. */
+  singleOwnerForm: boolean;
 } {
   const sources = new Map<string, string>();
   const draft = resolveFile(resolvePath(path), [], sources);
-  return { config: normalize(draft, path), sourceDigests: Object.fromEntries(sources) };
+  return {
+    config: normalize(draft, path),
+    sourceDigests: Object.fromEntries(sources),
+    singleOwnerForm: !draft.owners,
+  };
 }
 
 /** Read, parse, validate and fold in this file's own imports, most general first. */
@@ -357,7 +363,7 @@ function normalize(draft: Config, path: string): ResolvedConfig {
     }
   } else if (!draft.owner) {
     throw new ConfigError(
-      `${path} must declare an "owner" (a GitHub organisation or personal account) or an ` +
+      `${path} must declare an "owner" (a GitHub organization or personal account) or an ` +
         `"owners" mapping, either directly or through one of its imports.`,
     );
   }

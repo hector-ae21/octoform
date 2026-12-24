@@ -15,6 +15,13 @@ export interface CliCommandContract {
   summary: string;
   mode: 'read-only' | 'confirmed-write' | 'conditional-write' | 'write';
   options: string[];
+  /** Options that have an effect only beside another one, by option id. */
+  requires?: Record<string, string>;
+  /**
+   * By the id of an option that switches the command to another form, the only
+   * options that form uses.
+   */
+  forms?: Record<string, string[]>;
   classicScopes: string[];
   mutationClassicScopes?: string[];
 }

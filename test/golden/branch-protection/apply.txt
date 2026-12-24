@@ -1,12 +1,13 @@
 exit 4
 --- stdout
 2 change(s) to apply:
+Risk: 0 normal, 2 sensitive, 0 destructive.
 
   alpha
-    branch_protection.main: (unset) -> 2 approval(s); stale reviews dismissed; code owner review; last push approval; dismissal restricted to dana, team reviewers, app helper; reviews bypassed by dana; checks: build, lint; up-to-date branches; admins included; push restricted to team reviewers; linear history; signed commits; creation blocked; conversations resolved; fork syncing allowed
+    [sensitive] branch_protection.main: (unset) -> 2 approval(s); stale reviews dismissed; code owner review; last push approval; dismissal restricted to dana, team reviewers, app helper; reviews bypassed by dana; checks: build, lint; up-to-date branches; admins included; push restricted to team reviewers; linear history; signed commits; creation blocked; conversations resolved; fork syncing allowed
 
   beta
-    branch_protection.main: checks: build -> 2 approval(s); stale reviews dismissed; code owner review; last push approval; dismissal restricted to dana, team reviewers, app helper; reviews bypassed by dana; checks: build, lint; up-to-date branches; admins included; push restricted to team reviewers; linear history; signed commits; creation blocked; conversations resolved; fork syncing allowed
+    [sensitive] branch_protection.main: checks: build -> 2 approval(s); stale reviews dismissed; code owner review; last push approval; dismissal restricted to dana, team reviewers, app helper; reviews bypassed by dana; checks: build, lint; up-to-date branches; admins included; push restricted to team reviewers; linear history; signed commits; creation blocked; conversations resolved; fork syncing allowed
 
 (2 more are blocked and will not be attempted — see 'octoform plan')
 
