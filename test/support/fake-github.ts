@@ -960,7 +960,7 @@ function serve(state: FakeState): typeof fetch {
 
     const { data, link } = paged(answer, url);
 
-    return new Response(answer.status === 204 ? null : JSON.stringify(data), {
+    const response = new Response(answer.status === 204 ? null : JSON.stringify(data), {
       status: answer.status,
       headers: {
         ...(answer.status === 204 ? {} : { 'content-type': 'application/json; charset=utf-8' }),
@@ -968,11 +968,22 @@ function serve(state: FakeState): typeof fetch {
         'x-oauth-scopes': 'repo, admin:org, read:org',
       },
     });
+    return Object.defineProperty(response, 'url', { value: url.href });
   };
+}
+
+/**
+ * Fire every timer at once, so that the waits before a request is sent again
+ * cost an end-to-end run no time.
+ */
+function skipWaits(): void {
+  const timer = globalThis.setTimeout;
+  globalThis.setTimeout = ((callback: () => void) => timer(callback, 0)) as typeof setTimeout;
 }
 
 const statePath = process.env.FAKE_GITHUB_STATE;
 if (statePath) {
+  skipWaits();
   const state = JSON.parse(readFileSync(statePath, 'utf8')) as FakeState;
   globalThis.fetch = serve(state);
   process.on('exit', () => writeFileSync(statePath, JSON.stringify(state), 'utf8'));

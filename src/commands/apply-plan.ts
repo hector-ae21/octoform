@@ -9,7 +9,8 @@ import {
 import { structuralDigest } from '../config/digest.js';
 import { readPlanArtifact, toPlainChange, verifyPlanArtifact } from '../config/plan-artifact.js';
 import { loadConfigWithSources } from '../config/resolve.js';
-import { authenticatedLogin, createClient, discoverOwner } from '../github/client.js';
+import { authenticatedLogin, discoverOwner } from '../github/client.js';
+import { createClient } from '../transports/rest.js';
 import { sameName } from '../core/names.js';
 import { formatChange, groupByRepo, printable } from '../report/format.js';
 import { summarizeApply } from './apply.js';

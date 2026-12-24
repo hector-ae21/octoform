@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  detectOwnerKind,
-  discoverOwner,
-  rateLimitWarning,
-  requireScopes,
-} from '../src/github/client.js';
+import { detectOwnerKind, discoverOwner } from '../src/github/client.js';
+import { rateLimitWarning, requireScopes } from '../src/transports/rest.js';
 
 function apiError(status: number): Error {
   return Object.assign(new Error('error'), { status });

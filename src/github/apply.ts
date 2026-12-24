@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Octokit } from '@octokit/rest';
-import { graphqlRequest } from './graphql.js';
+import { graphqlRequest } from '../transports/graphql.js';
 import { blockedByPrerequisite, orderByDependency } from '../core/dependencies.js';
 import { protectionBody } from '../core/branch-protection.js';
 import { REVOKED, grantLevel, invitationLevel } from '../core/access.js';
@@ -9,7 +9,7 @@ import { ORGANIZATION_FIELDS } from '../core/organization.js';
 import { batchPropertyValues } from '../core/properties.js';
 import { repositoryConditions } from '../core/organization-rulesets.js';
 import { restoreContext } from '../core/identity.js';
-import { errorStatus } from './capabilities.js';
+import { errorStatus } from '../transports/errors.js';
 import { deletePropertySchema, putPropertySchema, setPropertyValues } from './client.js';
 import type { RuleContext } from '../core/rulesets.js';
 import { rulesetBody } from '../core/rulesets.js';

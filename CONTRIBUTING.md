@@ -87,7 +87,8 @@ runs against `dist/`, so `npm run build` first if you have not already.)
 ```
 src/
   config/     the configuration model: types, loading, imports, precedence
-  github/     the Octokit client: reading GitHub and carrying out changes
+  github/     reading GitHub and carrying out changes
+  transports/ how requests reach GitHub: client, credential, pagination, GraphQL
   core/       the diff engine (plan), pure logic, no I/O
   commands/   what the CLI commands do, composed from the above; the member
               commands send their one request from here

@@ -112,14 +112,23 @@ const ADVANCED_SECURITY_KEYS: ReadonlySet<string> = new Set([
 
 /**
  * Explain an unreadable value from evidence already in hand instead of
- * guessing at a commercial plan. Repository visibility is observed, so where
+ * guessing at a commercial plan. A known cause, such as a rate limit, is stated
+ * as it is. Repository visibility is observed, so where
  * it settles the question the reason is stated outright; where it does not,
  * the report says only what it knows.
  *
  * @param key - Fully qualified setting key, such as `security.secret_scanning`.
  * @param visibility - Observed repository visibility.
+ * @param cause - Why the read failed, when that is known.
  */
-function unreadableReason(key: string, visibility: RepoDetail['visibility']): string {
+function unreadableReason(
+  key: string,
+  visibility: RepoDetail['visibility'],
+  cause: string | undefined,
+): string {
+  if (cause !== undefined) {
+    return `current value could not be read, so the change was not attempted: ${cause}`;
+  }
   if (visibility !== 'public' && ADVANCED_SECURITY_KEYS.has(key)) {
     const setting = key.slice(key.indexOf('.') + 1).replaceAll('_', ' ');
     return `${setting} is not available on a ${visibility} repository without Advanced Security`;
@@ -279,7 +288,7 @@ function planScalars(repo: RepoDetail, policy: PolicySet, changes: ChangeDraft[]
           key,
           from: current,
           to: wanted,
-          blocked: unreadableReason(key, repo.visibility),
+          blocked: unreadableReason(key, repo.visibility, repo.unreadableReasons?.[key]),
         });
         continue;
       }

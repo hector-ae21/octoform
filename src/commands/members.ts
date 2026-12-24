@@ -27,7 +27,7 @@ import { errorExitStatus } from '../exit-status.js';
 import { readOrganizationPeople } from '../github/client.js';
 import { readInvitation, removalProblems } from '../core/members.js';
 import { findName, includesName, sameName } from '../core/names.js';
-import { errorStatus } from '../github/capabilities.js';
+import { errorStatus } from '../transports/errors.js';
 import { printable } from '../report/format.js';
 import type { MembershipOptions, OrganizationPeople, OwnerScope } from '../types/index.js';
 

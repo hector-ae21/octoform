@@ -9,8 +9,19 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+### Added
+
+- Reads are sent again after a network failure or a `500`, `502`, `503` or
+  `504`, up to three more times with increasing delays. A change is never sent
+  twice after such a failure, since it may already have taken effect.
+- A rate limit is waited out, for any request, when GitHub asks for a minute or
+  less, at most twice, with a note on standard error. A longer one fails at once
+  and says when it resets. A `403` for a missing permission is not repeated.
+
 ### Changed
 
+- `@octokit/rest` is updated to version 22. The REST API version sent is the
+  same, `2022-11-28`.
 - The GitHub API register tells planned work from work nobody promised. An
   operation is `planned` only with a release still to come, `not-planned` with
   no target and a reason otherwise, or `excluded`. It used to report reads,
