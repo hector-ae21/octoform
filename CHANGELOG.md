@@ -116,6 +116,9 @@ a zero major means. Security fixes are always a patch bump. See
   `orgRulesets` can be `null`, and `ExistingEnvironment` carries `protection`.
   `classify` and `propertiesSync` return the exit codes above instead of `0` or
   `1`, and plan and apply results can carry `skipped` and `unread`.
+- The reviewed GitHub API surface moves to the REST description of 2026-12-22 and
+  the GraphQL mutations of 2026-12-24: 1,428 operations, 91 of them new. Nothing
+  octoform calls was removed.
 
 ## [0.5.0] - 2026-08-16
 
