@@ -9,6 +9,11 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-24
+
+A corrective release for organizations. Upgrade if a configuration gives an
+organization role to teams with `authoritative: true`.
+
 ### Fixed
 
 - An authoritative organization role that lists only `teams` no longer revokes
