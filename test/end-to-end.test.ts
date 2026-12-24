@@ -66,11 +66,10 @@ interface PlanData {
   blocked: Array<{ id: string; blocked?: string }>;
 }
 
-/** Every JSON document a `plan --format json` run printed. */
+/** The plan of each owner in the document a `plan --format json` run printed. */
 function plans(run: CliRun): PlanData[] {
-  return [...run.stdout.matchAll(/^\{$[\s\S]*?^\}$/gm)].map(
-    (match) => (JSON.parse(match[0]) as { data: PlanData }).data,
-  );
+  const { data } = JSON.parse(run.stdout) as { data: PlanData | PlanData[] };
+  return [data].flat();
 }
 
 async function save(target: Fixture): Promise<void> {
@@ -308,7 +307,7 @@ owners:
       state.failures['GET /repos/acme/beta'] = 500;
     });
     const run = await target.run(['plan', '--out', 'plan.json', '--format', 'json']);
-    assert.equal(run.status, 5, run.stderr);
+    assert.equal(run.status, 4, run.stderr);
     assert.ok(existsSync(join(target.dir, 'plan.json')));
     assert.match(run.stderr, /acme\/beta/);
     assert.match(run.stderr, /Saved plan to plan\.json/);

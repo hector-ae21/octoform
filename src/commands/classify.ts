@@ -11,6 +11,8 @@ import {
   setPropertyValues,
 } from '../github/client.js';
 import { printable } from '../report/format.js';
+import { EXIT_BLOCKED, EXIT_FAILED, EXIT_SUCCESS, EXIT_USAGE_ERROR } from '../cli-exit-codes.js';
+import { worstStatus } from '../exit-status.js';
 import type { ClassifyOptions, OwnerScope, Proposal } from '../types/index.js';
 
 export type { ClassifyOptions, Proposal } from '../types/index.js';
@@ -28,8 +30,10 @@ export type { ClassifyOptions, Proposal } from '../types/index.js';
  * already made — including one made by hand, against the rules.
  *
  * Nothing is proposed for a repository when a file its rules need cannot be
- * read, and nothing at all when the recorded types cannot be read. Either
- * makes the return value a failure.
+ * read, and nothing at all when the recorded types cannot be read.
+ *
+ * @returns The exit class: `0`, `2` when proposals cannot be recorded for this
+ *   owner, `4` when something could not be read, or `5` when a write failed.
  */
 export async function classify(
   octokit: Octokit,
@@ -41,7 +45,7 @@ export async function classify(
     console.log(
       'No classify rules declared. Add classify.rules to the configuration to use this command.',
     );
-    return 0;
+    return EXIT_SUCCESS;
   }
 
   const property = scope.classify?.property;
@@ -58,7 +62,7 @@ export async function classify(
         `${printable(scope.owner)}, so which repositories already have a type is unknown. ` +
         `Nothing was proposed or written.`,
     );
-    return 1;
+    return EXIT_BLOCKED;
   }
   for (const repo of all) repo.type = recorded.get(repo.name);
 
@@ -68,7 +72,7 @@ export async function classify(
 
   if (unclassified.length === 0) {
     console.log('Every repository already has a type. Nothing to propose.');
-    return 0;
+    return EXIT_SUCCESS;
   }
 
   const paths = pathsUsedBy(rules);
@@ -101,7 +105,7 @@ export async function classify(
         unread.map((entry) => printable(entry)).join(', '),
     );
   }
-  const status = unread.length === 0 ? 0 : 1;
+  const status = unread.length === 0 ? EXIT_SUCCESS : EXIT_BLOCKED;
 
   if (proposals.length === 0) return status;
 
@@ -118,10 +122,10 @@ export async function classify(
           : `"${scope.owner}" is a personal account, which has no custom properties`
       }. Copy them into the configuration as repos.<name>.type instead.`,
     );
-    return 1;
+    return EXIT_USAGE_ERROR;
   }
 
-  return Math.max(status, await write(octokit, scope.owner, property, proposals));
+  return worstStatus(status, await write(octokit, scope.owner, property, proposals));
 }
 
 async function write(
@@ -159,7 +163,7 @@ async function write(
       ? 'All proposals recorded.'
       : `${failures} type(s) failed — see above. Run 'octoform properties sync' first if the property does not exist yet.`,
   );
-  return failures === 0 ? 0 : 1;
+  return failures === 0 ? EXIT_SUCCESS : EXIT_FAILED;
 }
 
 function report(proposals: Proposal[], undecided: string[]): void {

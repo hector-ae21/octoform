@@ -172,6 +172,7 @@ export type {
   PlanResult,
   PlanSelector,
   PlanSummary,
+  SkippedRepository,
   PlanVerification,
   PolicySet,
   PropertyDefinition,

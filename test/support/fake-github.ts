@@ -186,8 +186,11 @@ function routes(state: FakeState): Array<[string, Handler]> {
           Object.assign(held.settings, settings);
           const repos = owner(o)?.repos;
           if (repos && typeof name === 'string') {
+            /** GitHub replaces what a repository name cannot hold. */
+            const given = name.replace(/[^\w.-]+/g, '-');
             delete repos[keyOf(repos, r) ?? r];
-            repos[name] = held;
+            repos[given] = held;
+            return ok({ name: given });
           }
           return ok();
         }),
@@ -259,6 +262,10 @@ function routes(state: FakeState): Array<[string, Handler]> {
           ),
         ),
     ],
+    [`GET ${org}/members`, ([o = '']) => withOrg(o, () => ok([]))],
+    [`GET ${org}/outside_collaborators`, () => ok([])],
+    [`GET ${org}/invitations`, () => ok([])],
+    [`GET ${org}/failed_invitations`, () => ok([])],
     [`GET ${repo}/vulnerability-alerts`, () => missing],
     [`GET ${repo}/automated-security-fixes`, () => ok({ enabled: false })],
     [`GET ${repo}/private-vulnerability-reporting`, () => ok({ enabled: false })],

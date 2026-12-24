@@ -31,6 +31,10 @@ export interface ApplySummary {
   failed: number;
   /** Carried over from planning; never attempted. */
   blocked: number;
+  /** Repositories planning could not examine. Absent when none. */
+  unread?: number;
+  /** Repositories skipped by design. Absent when none. */
+  skipped?: number;
 }
 
 /** What {@link apply} reports for one owner. */

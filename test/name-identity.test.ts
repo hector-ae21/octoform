@@ -78,6 +78,15 @@ test('revoking the own admin grant is blocked in any case', () => {
   assert.equal(change?.key, 'access.users.Ana');
 });
 
+test('lowering the own admin access is blocked like removing it', () => {
+  const [change] = planned(
+    { access: { users: { ana: 'write' } } },
+    { collaborators: { ana: 'admin' }, invitations: {} },
+    'Ana',
+  );
+  assert.match(change?.blocked ?? '', /authenticated as/);
+});
+
 test('an unknown actor blocks removing or lowering admin access', () => {
   for (const level of ['none', 'write']) {
     const [change] = planned(

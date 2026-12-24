@@ -16,11 +16,14 @@
 import type { Octokit } from '@octokit/rest';
 import { confirm } from '../cli-prompt.js';
 import {
+  EXIT_AUTH_ERROR,
   EXIT_BLOCKED,
   EXIT_CHANGES_PENDING,
   EXIT_FAILED,
   EXIT_SUCCESS,
+  EXIT_USAGE_ERROR,
 } from '../cli-exit-codes.js';
+import { errorExitStatus } from '../exit-status.js';
 import { readOrganizationPeople } from '../github/client.js';
 import { readInvitation, removalProblems } from '../core/members.js';
 import { findName, includesName, sameName } from '../core/names.js';
@@ -77,7 +80,7 @@ export async function inviteMember(
     console.error(
       `"${printable(role)}" is not an invitation role. Use one of: ${INVITATION_ROLES.join(', ')}.`,
     );
-    return EXIT_BLOCKED;
+    return EXIT_USAGE_ERROR;
   }
 
   const people = await readOrganizationPeople(octokit, scope.owner);
@@ -105,7 +108,7 @@ export async function inviteMember(
       console.error(
         `Could not read the account "${printable(login)}", so nothing was sent: ${printable((error as Error).message)}`,
       );
-      return EXIT_FAILED;
+      return errorExitStatus(error) === EXIT_AUTH_ERROR ? EXIT_AUTH_ERROR : EXIT_BLOCKED;
     }
     console.error(
       `No GitHub account called "${printable(login)}". The invitation endpoint takes a user id rather than a login, so there is nothing to invite.`,

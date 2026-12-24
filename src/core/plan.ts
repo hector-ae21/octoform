@@ -796,8 +796,8 @@ function planCollaborators(
       const blocked =
         options.actor === undefined
           ? 'the account this run is authenticated as is unknown, so nobody has admin access removed or lowered'
-          : wanted === REVOKED && sameName(options.actor, login)
-            ? 'this is the account octoform is authenticated as, and removing its own admin access would lock the run out of the repository'
+          : sameName(options.actor, login)
+            ? 'this is the account octoform is authenticated as, and removing or lowering its own admin access would lock the run out of the repository'
             : undefined;
       if (blocked !== undefined) {
         changes.push({ repo: repo.name, key, from: held, to: wanted, blocked });

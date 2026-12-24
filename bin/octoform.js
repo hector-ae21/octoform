@@ -1,9 +1,16 @@
 #!/usr/bin/env node
-import { readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+/**
+ * The published exit classes this file can reach on its own. They are written
+ * out because the build that defines them is what may be missing.
+ */
+const EXIT_USAGE_ERROR = 2;
+const EXIT_FAILED = 5;
 
 /**
  * Refuse to run a build that is older than the source it was built from.
@@ -32,24 +39,25 @@ function newestMtime(dir) {
 
 try {
   const source = newestMtime(join(root, 'src'));
-  const built = newestMtime(join(root, 'dist'));
+  const dist = join(root, 'dist');
+  const built = existsSync(dist) ? newestMtime(dist) : 0;
   if (source > built) {
     console.error(
       'src/ is newer than dist/, and this command runs dist/.\n' +
         'Run `npm run build` first — otherwise you are testing the previous build,\n' +
         'which fails by quietly doing less than you asked for rather than by erroring.',
     );
-    process.exit(1);
+    process.exit(EXIT_USAGE_ERROR);
   }
 } catch {}
 
-const { main } = await import('../dist/cli.js');
-
-main(process.argv.slice(2))
+import('../dist/cli.js')
+  .then(({ main }) => main(process.argv.slice(2)))
   .then((code) => {
     process.exitCode = code;
   })
   .catch((error) => {
-    console.error(error);
-    process.exitCode = 1;
+    console.error(error instanceof Error ? error.message : String(error));
+    console.error('This is an unexpected error.');
+    process.exitCode = EXIT_FAILED;
   });

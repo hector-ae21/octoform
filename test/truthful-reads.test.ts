@@ -106,7 +106,7 @@ describe('truthful reads', { concurrency: true }, () => {
 
     const run = await target.run(['classify', '--apply']);
 
-    assert.equal(run.status, 5, run.stdout + run.stderr);
+    assert.equal(run.status, 4, run.stdout + run.stderr);
     assert.deepEqual(
       run.writes.map((write) => (write.body as { repository_names: string[] }).repository_names),
       [['beta']],
@@ -123,7 +123,7 @@ describe('truthful reads', { concurrency: true }, () => {
 
     const run = await target.run(['classify', '--apply']);
 
-    assert.equal(run.status, 5, run.stdout + run.stderr);
+    assert.equal(run.status, 4, run.stdout + run.stderr);
     assert.deepEqual(run.writes, []);
     assert.doesNotMatch(run.stdout, /proposal/);
     assert.match(run.stdout + run.stderr, /could not read/i);
@@ -143,7 +143,7 @@ describe('truthful reads', { concurrency: true }, () => {
 
     const run = await target.run(['plan']);
 
-    assert.equal(run.status, 5, run.stdout + run.stderr);
+    assert.equal(run.status, 4, run.stdout + run.stderr);
     assert.match(run.stdout, /alpha: could not read/);
     assert.doesNotMatch(run.stdout, /^ {2}alpha$/m);
     assert.match(run.stdout, /^ {2}beta$/m);
@@ -173,7 +173,7 @@ describe('truthful reads', { concurrency: true }, () => {
 
     assert.match(run.stdout, /could not read/i);
     assert.doesNotMatch(run.stdout, /no type recorded/);
-    assert.equal(run.status, 1, run.stdout + run.stderr);
+    assert.equal(run.status, 4, run.stdout + run.stderr);
   });
 
   test('audit runs with a token that has no user behind it, on what is public', async () => {
