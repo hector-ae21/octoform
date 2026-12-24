@@ -404,6 +404,7 @@ export interface OrganizationState {
   actionsOidcProperties?: ExistingOidcProperty[];
   actionsRunnerGroups?: ExistingRunnerGroup[];
   actionsVariables?: ExistingOrganizationVariable[];
+  actionsSecrets?: ExistingOrganizationSecret[];
   /** What declared repository names resolved to, by the name in lower case. */
   actionsRepositoryIds?: Record<string, NameLookup>;
   /** Scalar settings, keyed the way a change names them. */
@@ -469,6 +470,32 @@ export interface ExistingOrganizationVariable extends ExistingVariable {
   /** Read when the policy lists the repositories of a variable that selects them. */
   repositories?: ExistingRepositoryRef[] | typeof UNREADABLE;
 }
+
+/** An organization secret as GitHub answers it. */
+export interface ExistingOrganizationSecret extends ExistingSecret {
+  visibility: string;
+  /** Read when the secret selects repositories and the policy keeps a selection. */
+  repositories?: ExistingRepositoryRef[] | typeof UNREADABLE;
+}
+
+/** Where an organization keeps one kind of secret. */
+export interface OrganizationSecretStore {
+  /** The route of the collection, under `/orgs/{org}`. */
+  path: string;
+  /** The plan key a secret's name follows. */
+  prefix: string;
+}
+
+/** What a change of an organization secret carries. */
+export type OrganizationSecretPayload =
+  | {
+      kind: 'secret';
+      name: string;
+      /** Absent for a removal. */
+      visibility?: string;
+      ids?: number[];
+    }
+  | { kind: 'secretRepositories'; name: string; ids: number[] };
 
 /** A repository invitation that has been sent and not yet answered. */
 export interface ExistingInvitation {

@@ -242,6 +242,11 @@
     },
     {
       "shape": "OrganizationActionsPolicy",
+      "field": "secrets",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationActionsPolicy",
       "field": "selected_actions",
       "merge": "merge-by-key"
     },

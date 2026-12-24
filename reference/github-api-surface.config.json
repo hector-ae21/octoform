@@ -1200,7 +1200,13 @@
         "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets",
         "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key",
         "PUT /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}",
-        "DELETE /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}"
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}",
+        "GET /orgs/{org}/actions/secrets",
+        "GET /orgs/{org}/actions/secrets/public-key",
+        "GET /orgs/{org}/actions/secrets/{secret_name}/repositories",
+        "PUT /orgs/{org}/actions/secrets/{secret_name}",
+        "DELETE /orgs/{org}/actions/secrets/{secret_name}",
+        "PUT /orgs/{org}/actions/secrets/{secret_name}/repositories"
       ]
     },
     "reviewedOperations": [

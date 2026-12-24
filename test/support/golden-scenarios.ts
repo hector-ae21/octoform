@@ -1127,6 +1127,16 @@ const secrets: Scenario = {
   config: `version: 1
 owners:
   acme:
+    organization:
+      actions:
+        secrets:
+          NPM_TOKEN:
+            from_env: OCTOFORM_SECRET_DEPLOY
+            updated_since: 2020-06-01
+            visibility: selected
+            repositories: [alpha]
+          FRESH: { from_env: OCTOFORM_SECRET_API, visibility: all }
+          OLD: { mode: absent }
     defaults:
       actions:
         secrets:
@@ -1140,16 +1150,28 @@ owners:
             DATABASE_URL: { from_env: OCTOFORM_SECRET_DEPLOY }
 `,
   owners: {
-    acme: organization(11, {
-      alpha: repository({
-        secrets: ['API_TOKEN', 'OLD_TOKEN', 'UNDECLARED'].map((name) => ({
+    acme: organization(
+      11,
+      {
+        alpha: repository({
+          secrets: ['API_TOKEN', 'OLD_TOKEN', 'UNDECLARED'].map((name) => ({
+            name,
+            updated_at: '2019-01-01T00:00:00Z',
+            encrypted_value: '',
+            key_id: 'old',
+          })),
+        }),
+      },
+      {
+        secrets: ['NPM_TOKEN', 'OLD'].map((name) => ({
           name,
           updated_at: '2019-01-01T00:00:00Z',
+          visibility: 'all',
           encrypted_value: '',
           key_id: 'old',
         })),
-      }),
-    }),
+      },
+    ),
   },
 };
 

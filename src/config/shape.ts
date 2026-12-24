@@ -407,6 +407,31 @@ function secretProblem(name: string, value: unknown): string | undefined {
   return problem === undefined ? undefined : `${problem}. ${SECRET_FORM}`;
 }
 
+const ORGANIZATION_SECRET_FORM =
+  'Write { from_env: OCTOFORM_SECRET_NAME, visibility: all }, with repositories for visibility: selected, adding updated_since: YYYY-MM-DD to send it again, or { mode: absent }';
+
+/** The rules of a secret, with who can use it. Nothing written in it is repeated. */
+function organizationSecretProblem(name: string, value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return secretProblem(name, value);
+  }
+  const misnamed = nameProblem(name, 'secret');
+  if (misnamed !== undefined) return misnamed;
+  const { visibility, repositories, from_env, updated_since, mode, ...rest } = value as Record<
+    string,
+    unknown
+  >;
+  const written = (held: unknown): boolean => held !== undefined && held !== null;
+  const problem =
+    Object.keys(rest).length > 0
+      ? 'has a key other than from_env, updated_since, visibility, repositories and mode'
+      : mode === 'absent' && [visibility, repositories, from_env, updated_since].some(written)
+        ? 'is removed with "mode: absent", which takes no other key'
+        : (accessProblem(visibility, repositories) ??
+          secretSettingProblem({ from_env, updated_since, mode }));
+  return problem === undefined ? undefined : `${problem}. ${ORGANIZATION_SECRET_FORM}`;
+}
+
 function secretSettingProblem(value: unknown): string | undefined {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return 'must be a mapping, and never holds the value itself';
@@ -709,12 +734,8 @@ const RUNNER_GROUP_POLICY: ObjectShape = {
   },
 };
 
-/** What is wrong with one declared organization variable. Its value is never repeated. */
-function organizationVariableProblem(name: string, value: unknown): string | undefined {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return variableProblem(name, value);
-  }
-  const { visibility, repositories, ...plain } = value as Record<string, unknown>;
+/** What is wrong with who can use a variable or a secret of an organization. */
+function accessProblem(visibility: unknown, repositories: unknown): string | undefined {
   if (
     visibility !== undefined &&
     visibility !== null &&
@@ -729,6 +750,17 @@ function organizationVariableProblem(name: string, value: unknown): string | und
   ) {
     return 'has "repositories" that are not a list of names';
   }
+  return undefined;
+}
+
+/** What is wrong with one declared organization variable. Its value is never repeated. */
+function organizationVariableProblem(name: string, value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return variableProblem(name, value);
+  }
+  const { visibility, repositories, ...plain } = value as Record<string, unknown>;
+  const refused = accessProblem(visibility, repositories);
+  if (refused !== undefined) return refused;
   const changesAccess = visibility !== undefined || repositories !== undefined;
   return variableProblem(
     name,
@@ -756,6 +788,15 @@ const ORGANIZATION_ACTIONS_POLICY: ObjectShape = {
         of: () => ({ kind: 'any' }),
         foldsCase: true,
         entryProblem: organizationVariableProblem,
+      },
+      merge: 'merge-by-key',
+    },
+    secrets: {
+      shape: {
+        kind: 'map',
+        of: () => ({ kind: 'any' }),
+        foldsCase: true,
+        entryProblem: organizationSecretProblem,
       },
       merge: 'merge-by-key',
     },

@@ -530,6 +530,8 @@ interface OrganizationCase {
   listings: Record<string, unknown>;
   /** How many requests the writes take, when it is not one for each change. */
   requests?: number;
+  /** Public keys the writes ask for, each with a request of its own. */
+  publicKeys?: number;
   /** The family reads for any organization policy, whatever it is about. */
   readsWhenSilent?: boolean;
 }
@@ -542,9 +544,11 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
           oidc_subject: { properties: [] },
           runner_groups: { build: { mode: 'absent' } },
           variables: { OLD: { mode: 'absent' } },
+          secrets: { GONE: { mode: 'absent' } },
         },
       },
       listings: {
+        'GET /orgs/{org}/actions/secrets': STORED_SECRETS,
         'GET /orgs/{org}/actions/oidc/customization/properties/repo': [
           { custom_property_name: 'tier' },
         ],
@@ -555,6 +559,7 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
         'organization.actions.oidc_subject.properties.tier': 'sensitive',
         'organization.actions.runner_groups.build': 'destructive',
         'organization.actions.variables.OLD': 'destructive',
+        'organization.actions.secrets.GONE': 'destructive',
       },
     },
     policy: {
@@ -564,8 +569,10 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
         workflow_permissions: { default: 'write' },
         runner_groups: { build: { visibility: 'selected', repositories: ['api'] } },
         variables: { REGION: { value: 'eu', visibility: 'all' } },
+        secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_CONFORMANCE', visibility: 'all' } },
       },
     },
+    publicKeys: 1,
     owner: { repos: { api: { settings: {}, properties: {}, rulesets: [] } } },
     listings: {
       'GET /orgs/{org}/actions/permissions': { enabled_repositories: 'all' },
@@ -575,6 +582,8 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
       },
       'GET /orgs/{org}/actions/runner-groups': [],
       'GET /orgs/{org}/actions/variables': [],
+      'GET /orgs/{org}/actions/secrets': [],
+      'GET /orgs/{org}/actions/secrets/public-key': SECRET_KEY,
       'GET /repos/{owner}/{repo}': { id: 1 },
     },
   },
@@ -742,7 +751,10 @@ for (const adapter of RESOURCES.scopes.organization) {
         for (const outcome of outcomes) {
           assert.equal(outcome.outcome, failing ? 'failed' : 'applied', outcome.error);
         }
-        assert.equal(client.calls.length, example.requests ?? changes.length);
+        assert.equal(
+          client.calls.length,
+          example.requests ?? changes.length + (failing ? 0 : (example.publicKeys ?? 0)),
+        );
       });
     }
 

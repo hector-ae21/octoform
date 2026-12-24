@@ -16,7 +16,7 @@
   },
   "summary": {
     "total": 1429,
-    "implemented": 175,
+    "implemented": 181,
     "deprecated": 48,
     "byTransport": {
       "graphql": 288,
@@ -31,23 +31,23 @@
     },
     "byStatus": {
       "excluded": 12,
-      "implemented": 175,
-      "not-planned": 1116,
-      "planned": 126
+      "implemented": 181,
+      "not-planned": 1113,
+      "planned": 123
     },
     "byTarget": {
       "0.3.1": 37,
       "0.5.0": 57,
       "0.6.0": 73,
-      "0.7.0": 65,
+      "0.7.0": 68,
       "0.8.0": 69,
-      "none": 1128
+      "none": 1125
     },
     "byImplementedIn": {
       "0.3.1": 37,
       "0.5.0": 57,
       "0.6.0": 73,
-      "0.7.0": 8
+      "0.7.0": 14
     }
   },
   "operations": [
@@ -1387,10 +1387,10 @@
       "tag": "actions",
       "summary": "List organization secrets",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.7.0",
+      "status": "implemented-v0.7.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/actions/secrets#list-organization-secrets"
@@ -1404,7 +1404,7 @@
       "summary": "Delete an organization secret",
       "disposition": "sensitive-declarative",
       "target": "0.7.0",
-      "status": "planned",
+      "status": "implemented-v0.7.0",
       "rationale": "Durable credential-backed state.",
       "rule": "secrets",
       "deprecated": false,
@@ -1436,7 +1436,7 @@
       "summary": "Create or update an organization secret",
       "disposition": "sensitive-declarative",
       "target": "0.7.0",
-      "status": "planned",
+      "status": "implemented-v0.7.0",
       "rationale": "Durable credential-backed state.",
       "rule": "secrets",
       "deprecated": false,
@@ -1451,10 +1451,10 @@
       "tag": "actions",
       "summary": "List selected repositories for an organization secret",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.7.0",
+      "status": "implemented-v0.7.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/actions/secrets#list-selected-repositories-for-an-organization-secret"
@@ -1468,7 +1468,7 @@
       "summary": "Set selected repositories for an organization secret",
       "disposition": "sensitive-declarative",
       "target": "0.7.0",
-      "status": "planned",
+      "status": "implemented-v0.7.0",
       "rationale": "Durable credential-backed state.",
       "rule": "secrets",
       "deprecated": false,
@@ -1515,10 +1515,10 @@
       "tag": "actions",
       "summary": "Get an organization public key",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.7.0",
+      "status": "implemented-v0.7.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/actions/secrets#get-an-organization-public-key"

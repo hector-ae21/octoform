@@ -2,12 +2,11 @@
 
 import type { Octokit } from '@octokit/rest';
 import { UNREADABLE } from '../../config/sentinels.js';
-import { findName, includesName, movedTo, nameKey, sameName } from '../../core/names.js';
-import { external } from '../../report/format.js';
-import { errorStatus } from '../../transports/errors.js';
+import { findName } from '../../core/names.js';
 import { paginateAll } from '../../transports/rest.js';
 import { declaredAt, declaresAny } from '../actions/endpoints.js';
-import { readFailure } from '../diagnostics.js';
+import { ACTIONS_SECRETS, readOrganizationSecrets } from '../organization-secrets.js';
+import { lookUpRepositories, readRepositories } from '../selected-repositories.js';
 import { readVariables } from '../variables.js';
 import {
   ENDPOINTS,
@@ -26,7 +25,6 @@ import type {
   ExistingOrganizationVariable,
   ExistingRepositoryRef,
   ExistingRunnerGroup,
-  NameLookup,
   OnReadError,
   OrganizationActionsPolicy,
   OrganizationState,
@@ -73,7 +71,23 @@ export async function readOrganizationActions(
     if (variables !== UNREADABLE) state.actionsVariables = variables;
   }
 
-  const ids = await lookUpRepositories(octokit, org, declared, state);
+  if (Object.values(declared.secrets ?? {}).some((entry) => entry !== null)) {
+    const secrets = await readOrganizationSecrets(
+      octokit,
+      org,
+      ACTIONS_SECRETS,
+      declared.secrets ?? {},
+      failed,
+    );
+    if (secrets !== UNREADABLE) state.actionsSecrets = secrets;
+  }
+
+  const ids = await lookUpRepositories(
+    octokit,
+    org,
+    declaredRepositories(declared),
+    storedRepositories(state),
+  );
   if (ids) state.actionsRepositoryIds = ids;
   return state;
 }
@@ -134,21 +148,6 @@ function pathsNeeding(endpoint: OrganizationEndpoint): string[] {
       (selection) => selection.path,
     ),
   ];
-}
-
-async function readRepositories(
-  octokit: Octokit,
-  path: string,
-  params: Record<string, string | number>,
-  onError: OnReadError,
-): Promise<ExistingRepositoryRef[] | typeof UNREADABLE> {
-  try {
-    const list = (await paginateAll(octokit, `GET ${path}`, params)) as ExistingRepositoryRef[];
-    return list.map(({ id, name }) => ({ id, name }));
-  } catch (error) {
-    onError(error);
-    return UNREADABLE;
-  }
 }
 
 async function readOidcProperties(
@@ -251,59 +250,18 @@ function declaredRepositories(declared: OrganizationActionsPolicy): string[] {
     ...Object.values(declared.variables ?? {}).flatMap((variable) =>
       typeof variable === 'object' ? (variable?.repositories ?? []) : [],
     ),
+    ...Object.values(declared.secrets ?? {}).flatMap((secret) => secret?.repositories ?? []),
   ];
 }
 
-/** Look up the declared names no selection that was read already holds. */
-async function lookUpRepositories(
-  octokit: Octokit,
-  org: string,
-  declared: OrganizationActionsPolicy,
-  state: OrganizationState,
-): Promise<Record<string, NameLookup> | undefined> {
-  const stored = [
+/** Every repository a selection that was read holds. */
+function storedRepositories(state: OrganizationState): ExistingRepositoryRef[] {
+  return [
     ...Object.values(state.actionsRepositories ?? {}),
-    ...[...(state.actionsRunnerGroups ?? []), ...(state.actionsVariables ?? [])].map(
-      ({ repositories }) => (Array.isArray(repositories) ? repositories : []),
-    ),
+    ...[
+      ...(state.actionsRunnerGroups ?? []),
+      ...(state.actionsVariables ?? []),
+      ...(state.actionsSecrets ?? []),
+    ].map(({ repositories }) => (Array.isArray(repositories) ? repositories : [])),
   ].flat();
-  const found: Record<string, NameLookup> = {};
-  const unknown: string[] = [];
-  for (const name of declaredRepositories(declared)) {
-    const held = stored.find((repository) => sameName(repository.name, name));
-    if (held) found[nameKey(name)] = { id: held.id };
-    else if (!includesName(unknown, name)) unknown.push(name);
-  }
-  await Promise.all(
-    unknown.map(async (name) => {
-      try {
-        const { data } = await octokit.request('GET /repos/{owner}/{repo}', {
-          owner: org,
-          repo: name,
-        });
-        const now = movedTo(data, org, name);
-        found[nameKey(name)] =
-          now === undefined
-            ? { id: (data as { id: number }).id }
-            : {
-                problem: `"${external(name)}" is now "${external(now)}"`,
-                code: 'reference.not-found',
-              };
-      } catch (error) {
-        if (errorStatus(error) === 404) {
-          found[nameKey(name)] = {
-            problem: `there is no repository "${external(name)}" in ${external(org)}`,
-            code: 'reference.not-found',
-          };
-          return;
-        }
-        const { code, reason } = readFailure(error);
-        found[nameKey(name)] = {
-          problem: `could not read repository "${external(name)}": ${reason}`,
-          code,
-        };
-      }
-    }),
-  );
-  return Object.keys(found).length > 0 ? found : undefined;
 }

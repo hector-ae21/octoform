@@ -40,6 +40,7 @@
       "description": "Additional classic scope required before organization custom-property writes.",
       "capabilityIds": [
         "organization-actions",
+        "organization-actions-secrets",
         "organization-actions-variables",
         "organization-custom-properties",
         "organization-member-policies",
@@ -253,6 +254,30 @@
       "description": "Creating, changing and removing the runner groups of an organization.",
       "capabilityIds": [
         "organization-runner-groups"
+      ]
+    },
+    {
+      "id": "organization-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_secrets",
+      "scope": "organization",
+      "name": "Secrets",
+      "access": "read",
+      "description": "Reading the names of the Actions secrets of an organization, their repositories and its public key.",
+      "capabilityIds": [
+        "organization-actions-secrets"
+      ]
+    },
+    {
+      "id": "organization-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_secrets",
+      "scope": "organization",
+      "name": "Secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Actions secrets of an organization.",
+      "capabilityIds": [
+        "organization-actions-secrets"
       ]
     },
     {
@@ -593,6 +618,17 @@
       "permissionProfiles": [
         "classic-admin-org",
         "organization-runners-write"
+      ]
+    },
+    {
+      "route": "DELETE /orgs/{org}/actions/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-secrets-write"
       ]
     },
     {
@@ -1053,6 +1089,39 @@
       "permissionProfiles": [
         "classic-admin-org",
         "organization-runners-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/secrets",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-secrets-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/secrets/public-key",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-secrets-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/secrets/{secret_name}/repositories",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-secrets-read"
       ]
     },
     {
@@ -2264,6 +2333,28 @@
       "permissionProfiles": [
         "classic-admin-org",
         "organization-runners-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/actions/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-secrets-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/actions/secrets/{secret_name}/repositories",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-secrets-write"
       ]
     },
     {

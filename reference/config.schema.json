@@ -233,6 +233,13 @@
             "$ref": "#/definitions/Managed%3COrganizationVariableDeclaration%3E"
           },
           "description": "Variables by name, which GitHub compares without case."
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3COrganizationSecretDeclaration%3E"
+          },
+          "description": "Secrets by name, which GitHub compares without case."
         }
       },
       "additionalProperties": false,
@@ -597,6 +604,50 @@
       },
       "additionalProperties": false,
       "description": "An organization variable written as a mapping."
+    },
+    "Managed<OrganizationSecretDeclaration>": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/OrganizationSecretDeclaration"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "not": {}
+        }
+      ],
+      "description": "A managed setting is tri-state:\n\n  true       enforce it on   false      enforce it off   undefined  not managed at all, leave whatever the repository has\n\n`null` is accepted as an explicit \"stop managing this\", which is how a repository-level entry cancels a policy it would otherwise inherit from its type or from the defaults. Both collapse to `undefined` once resolved."
+    },
+    "OrganizationSecretDeclaration": {
+      "type": "object",
+      "properties": {
+        "from_env": {
+          "type": "string",
+          "description": "The environment variable that holds the value, named `OCTOFORM_SECRET_*`. Required unless `mode` is `absent`."
+        },
+        "updated_since": {
+          "type": "string",
+          "description": "Send the value again when the secret was last updated before this moment: `YYYY-MM-DD`, meaning midnight UTC, or `YYYY-MM-DDTHH:MM:SSZ`."
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes the secret."
+        },
+        "visibility": {
+          "$ref": "#/definitions/OrganizationVisibility",
+          "description": "Needed to create the secret. A change sends the value again."
+        },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Complete. Needs `visibility: selected`, which needs it too."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A secret of an organization."
     },
     "OrganizationProfile": {
       "type": "object",
