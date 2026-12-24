@@ -14,7 +14,7 @@ export function formatChange(change: Change): string {
     : change.warning
       ? `  [warning: ${printable(change.warning)}]`
       : '';
-  return `${change.key}: ${display(change.from)} -> ${display(change.to)}${suffix}`;
+  return `${printable(change.key)}: ${display(change.from)} -> ${display(change.to)}${suffix}`;
 }
 
 /**
@@ -40,6 +40,41 @@ export function printable(value: string): string {
 }
 
 /**
+ * {@link printable} for text whose line breaks and tabs are layout: every
+ * other control character is replaced by its escaped form.
+ */
+export function terminalSafe(text: string): string {
+  return text
+    .split(/(\r?\n|\t)/)
+    .map((part, index) => (index % 2 === 1 ? part : printable(part)))
+    .join('');
+}
+
+/** Stand for a tab or line break that came from outside, inside a message. */
+const marks = /[\ufdd9\ufdda\ufddd]/g;
+
+const unmarked = (mark: string): string => String.fromCharCode(mark.charCodeAt(0) - 0xfdd0);
+
+/**
+ * Mark a value from outside before it is put in a message, so that its line
+ * breaks and tabs are not taken for layout when the message is printed.
+ * Read the message with {@link asWritten} or {@link asShown}.
+ */
+export function external(value: string): string {
+  return value.replace(/[\t\n\r]/g, (found) => String.fromCharCode(0xfdd0 + found.charCodeAt(0)));
+}
+
+/** A message holding marked values, with the text as it is. */
+export function asWritten(message: string): string {
+  return message.replace(marks, unmarked);
+}
+
+/** A message holding marked values, safe to print. */
+export function asShown(message: string): string {
+  return terminalSafe(message.replace(marks, (mark) => printable(unmarked(mark))));
+}
+
+/**
  * GitHub represents "not set" as null, undefined or an empty string depending
  * on the field, and an empty topic list as an empty array. Spelling each out
  * beats printing a blank where a value should be.
@@ -58,13 +93,13 @@ export function display(value: unknown): string {
  *
  * A change with no repository belongs to the owner itself, and is grouped
  * under a heading that cannot be mistaken for a repository name — a
- * repository really can be called the same thing as the organisation that
+ * repository really can be called the same thing as the organization that
  * owns it.
  */
 export function groupByRepo(changes: Change[]): Array<[string, Change[]]> {
   const map = new Map<string, Change[]>();
   for (const change of changes) {
-    const group = change.repo ?? `(${change.owner}: the organisation itself)`;
+    const group = change.repo ?? `(${change.owner}: the organization itself)`;
     const list = map.get(group) ?? [];
     list.push(change);
     map.set(group, list);

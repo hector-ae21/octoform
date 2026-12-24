@@ -16,12 +16,12 @@ interface Observed {
 }
 
 /**
- * Settings that decide something about every repository the organisation owns,
+ * Settings that decide something about every repository the organization owns,
  * including the ones the configuration says nothing about.
  *
  * Lowering the base permission takes access away from people who never
  * appeared in any repository's policy, and turning creation off changes what
- * the whole organisation can do tomorrow. Neither belongs in the same bucket
+ * the whole organization can do tomorrow. Neither belongs in the same bucket
  * as a description.
  */
 const REACHES_EVERY_REPOSITORY: ReadonlySet<string> = new Set([
@@ -69,7 +69,7 @@ export const organizationSettings: ResourceAdapter<
         if (options.ownerKind === 'user') {
           draft(key, null, wanted, {
             risk,
-            blocked: `"${owner}" is a personal account, which has none of the organisation settings`,
+            blocked: `"${owner}" is a personal account, which has none of the organization settings`,
           });
           continue;
         }
@@ -78,7 +78,7 @@ export const organizationSettings: ResourceAdapter<
         if (held === undefined) {
           draft(key, UNREADABLE, wanted, {
             risk,
-            blocked: 'could not read the current organisation settings',
+            blocked: 'could not read the current organization settings',
           });
           continue;
         }

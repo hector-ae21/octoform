@@ -3,7 +3,7 @@ exit 4
 3 change(s) to apply:
 Risk: 0 normal, 3 sensitive, 0 destructive.
 
-  (acme: the organisation itself)
+  (acme: the organization itself)
     [sensitive] organization.rulesets.by-name: (unset) -> branch: main; 1 approval(s); bypass: team:reviewers, OrganizationAdmin; repositories ~ALL, except sandbox, which cannot be renamed
     [sensitive] organization.rulesets.by-property: (unset) -> branch: main; disabled; no force-push; repositories where tier is gold or silver and except visibility is public
     [sensitive] organization.rulesets.unchanged-selection: branch: main; no deletion; 1 unmanaged rule(s); repositories beta -> branch: main; no deletion; 1 unmanaged rule(s); repositories alpha

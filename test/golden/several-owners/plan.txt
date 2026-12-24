@@ -18,7 +18,7 @@ Nothing was changed. This command only reports.
 
 5 change(s) across 2 repositories:
 
-  (globex: the organisation itself)
+  (globex: the organization itself)
     organization.properties.tier: (unset) -> string
 
   beta

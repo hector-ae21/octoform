@@ -2,7 +2,7 @@ exit 1
 --- stdout
 Note: no values found for the "kind" custom property. Either none are set yet, or no repository is visible. Types declared in the configuration file are still used.
 
-Organisation: acme
+Organization: acme
 
 REPO   TYPE            VISIBILITY
 beta   -               public

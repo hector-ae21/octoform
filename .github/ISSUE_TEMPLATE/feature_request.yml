@@ -1,5 +1,5 @@
 name: Feature request
-description: A policy, command or piece of behaviour octoform does not have yet.
+description: A policy, command or piece of behavior octoform does not have yet.
 labels: [enhancement]
 body:
   - type: textarea
@@ -13,7 +13,7 @@ body:
   - type: textarea
     id: missing
     attributes:
-      label: What policy or behaviour is missing?
+      label: What policy or behavior is missing?
     validations:
       required: true
 

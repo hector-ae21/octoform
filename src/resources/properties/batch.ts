@@ -3,10 +3,10 @@
 import { canonical } from '../property-definitions/model.js';
 import type { Change, PropertyValue } from '../../types/index.js';
 
-/** How many repositories the organisation-wide value endpoint takes at once. */
+/** How many repositories the organization-wide value endpoint takes at once. */
 export const MAX_REPOSITORIES_PER_BATCH = 30;
 
-/** One organisation-wide write: the repositories it covers and why. */
+/** One organization-wide write: the repositories it covers and why. */
 export interface ValueBatch {
   repositories: string[];
   properties: Array<{ property_name: string; value: PropertyValue | null }>;

@@ -10,7 +10,7 @@ import type { ExistingTeam, TeamMembers, TeamRole } from '../../types/index.js';
  * GitHub's listing is what is "visible to the authenticated user", so a secret
  * team a token cannot see is simply not here. That is why this returns nothing
  * on failure rather than an empty map: the two answers lead to opposite
- * behaviour, and reading a failure as "the organisation has no teams" would
+ * behavior, and reading a failure as "the organization has no teams" would
  * plan to create every one of them.
  */
 export async function readTeams(

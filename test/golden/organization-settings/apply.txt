@@ -3,7 +3,7 @@ exit 0
 18 change(s) to apply:
 Risk: 11 normal, 7 sensitive, 0 destructive.
 
-  (acme: the organisation itself)
+  (acme: the organization itself)
     organization.profile.name: Old -> Acme
     organization.profile.description: (unset) -> Makes things
     organization.profile.company: (empty) -> Acme

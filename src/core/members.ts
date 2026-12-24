@@ -1,11 +1,11 @@
 /**
  * Reading a configuration for the people it names, and comparing that list
- * against who is actually in the organisation.
+ * against who is actually in the organization.
  *
  * The listings on their own are things GitHub will show anybody. What a
  * configuration file adds is the question nobody can answer from either side
  * alone: of the people this file grants things to, which ones are not in the
- * organisation at all? Those are the grants that will turn into invitations,
+ * organization at all? Those are the grants that will turn into invitations,
  * and an invitation nobody accepts is access that never arrives while the file
  * goes on claiming it does.
  */
@@ -27,7 +27,7 @@ const DAY = 24 * 60 * 60 * 1000;
  *
  * The paths are the point: a login that appears once because somebody typed it
  * into one repository's access list is a different finding from one that three
- * teams and an organisation role all depend on.
+ * teams and an organization role all depend on.
  *
  * @param scope - One owner's resolved configuration.
  */
@@ -64,14 +64,14 @@ export function peopleNamedBy(scope: OwnerScope): Map<string, string[]> {
 }
 
 /**
- * The people a configuration names who are in no part of the organisation.
+ * The people a configuration names who are in no part of the organization.
  *
  * An outside collaborator counts as known: having repository access without
  * being a member is a legitimate arrangement, not an omission. So does someone
  * already invited — they have been asked, and asking again is not the finding.
  *
  * @param named - Logins the configuration names, with where.
- * @param known - Every login the organisation knows, in any capacity.
+ * @param known - Every login the organization knows, in any capacity.
  */
 export function notInTheOrganization(
   named: ReadonlyMap<string, string[]>,
@@ -111,10 +111,10 @@ export function readInvitation(raw: RawInvitation, now: Date = new Date()): Insp
 }
 
 /**
- * Why somebody must not be taken out of the organisation.
+ * Why somebody must not be taken out of the organization.
  *
  * Both refusals are about leaving nobody able to undo the change. An
- * organisation with no owners cannot be administered by anyone, including the
+ * organization with no owners cannot be administered by anyone, including the
  * people trying to fix it; and an account that removes itself cannot put
  * itself back, whatever it was allowed to do a moment earlier.
  *
@@ -123,7 +123,7 @@ export function readInvitation(raw: RawInvitation, now: Date = new Date()): Insp
  * whoever is calling it.
  *
  * @param login - The person being removed or converted.
- * @param admins - Every organisation owner, as read.
+ * @param admins - Every organization owner, as read.
  * @param actor - The login this run is authenticated as, when it is known.
  */
 export function removalProblems(
@@ -135,7 +135,7 @@ export function removalProblems(
 
   if (includesName(admins, login) && admins.length === 1) {
     problems.push(
-      `"${login}" is the only owner of this organisation, and an organisation with no owners cannot be administered by anybody`,
+      `"${login}" is the only owner of this organization, and an organization with no owners cannot be administered by anybody`,
     );
   }
   if (actor !== undefined && sameName(login, actor)) {

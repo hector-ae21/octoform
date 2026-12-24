@@ -82,6 +82,8 @@ export interface FakeState {
   apps?: Record<string, number>;
   /** Status to answer with, by `METHOD /path`. */
   failures: Record<string, number>;
+  /** What a forced failure says, by route, in place of its status. */
+  messages?: Record<string, string>;
   nextId: number;
   requests: FakeRequest[];
 }
@@ -944,7 +946,10 @@ function serve(state: FakeState): typeof fetch {
     let answer: Answer | undefined;
     const failure = state.failures[line];
     if (failure !== undefined) {
-      answer = { status: failure, data: { message: `forced ${failure}` } };
+      answer = {
+        status: failure,
+        data: { message: state.messages?.[line] ?? `forced ${failure}` },
+      };
     } else {
       for (const [pattern, handler] of table) {
         const match = pattern.exec(line);

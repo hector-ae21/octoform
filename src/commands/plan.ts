@@ -93,7 +93,7 @@ export async function plan(
   }
 
   /**
-   * The organisation itself is planned before its repositories, and only when
+   * The organization itself is planned before its repositories, and only when
    * a policy asks about it: reading it otherwise would spend a request to
    * compare nothing.
    */
@@ -176,7 +176,7 @@ export async function plan(
   return result;
 }
 
-/** Gather the organisation, asking only about what the policy declares. */
+/** Gather the organization, asking only about what the policy declares. */
 async function readOrganization(
   octokit: Octokit,
   owner: string,

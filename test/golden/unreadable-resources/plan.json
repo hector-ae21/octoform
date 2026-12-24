@@ -52,7 +52,7 @@
               "risk": "normal",
               "prerequisites": [],
               "to": "core; Core",
-              "blocked": "could not read the organisation teams"
+              "blocked": "could not read the organization teams"
             },
             {
               "id": "acme#organization.roles.Auditor.users.dana",
@@ -63,7 +63,7 @@
               "prerequisites": [],
               "from": null,
               "to": "Auditor",
-              "blocked": "could not read the organisation roles"
+              "blocked": "could not read the organization roles"
             },
             {
               "id": "acme#organization.rulesets.org",
@@ -73,7 +73,7 @@
               "risk": "sensitive",
               "prerequisites": [],
               "to": "branch: main; repositories ~ALL",
-              "blocked": "could not read the existing organisation rulesets"
+              "blocked": "could not read the existing organization rulesets"
             },
             {
               "repo": "alpha",

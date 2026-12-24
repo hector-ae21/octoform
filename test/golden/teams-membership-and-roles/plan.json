@@ -283,7 +283,7 @@
               "prerequisites": [],
               "from": null,
               "to": "Unknown",
-              "blocked": "no organisation role called \"Unknown\", and there is no endpoint that creates one, so this is a name rather than a definition"
+              "blocked": "no organization role called \"Unknown\", and there is no endpoint that creates one, so this is a name rather than a definition"
             }
           ],
           "errors": [],

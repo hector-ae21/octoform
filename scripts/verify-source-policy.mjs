@@ -14,12 +14,26 @@ const privateMarkers = [
   ['.codex', 'personal', 'octoform', 'proposal'].join('/'),
 ];
 const allowedDirectives = new Set();
+/** British forms that printed and published text spells the American way. */
+const britishSpelling =
+  /\b(?:organis(?:ation|ations|e|ed|es|ing)|(?:behavi|col|fav|hon|neighb)our(?:s|al|ed|ing)?|catalogue[sd]?|(?:un)?recognis(?:e|ed|es|ing)|(?:un)?(?:labell|cancell)(?:ed|ing)|modell(?:ed|ing)|unmodelling|normalis(?:e|ed|es|ing|ation)|artefacts?|licence[sd]?|analys(?:ed|ing))\b/i;
+/** History keeps its words, and tests hold the words this rule rejects. */
+const spellingExempt = /^(?:CHANGELOG\.md|package-lock\.json|test\/)/;
+const textKinds = new Set([
+  ts.SyntaxKind.StringLiteral,
+  ts.SyntaxKind.NoSubstitutionTemplateLiteral,
+  ts.SyntaxKind.TemplateHead,
+  ts.SyntaxKind.TemplateMiddle,
+  ts.SyntaxKind.TemplateTail,
+]);
 const parser = new TSDocParser();
 const violations = [];
 
 for (const directory of codeRoots) {
   for (const path of await files(resolve(root, directory))) {
-    if (codeExtensions.has(extname(path))) await verifyComments(path);
+    if (!codeExtensions.has(extname(path))) continue;
+    await verifyComments(path);
+    await verifyStringSpelling(path);
   }
 }
 
@@ -27,7 +41,10 @@ for (const path of await files(root)) {
   const extension = extname(path);
   if (!codeExtensions.has(extension) && !['.json', '.md', '.yml', '.yaml'].includes(extension))
     continue;
-  const source = (await readFile(path, 'utf8')).replaceAll('\\', '/');
+  const text = await readFile(path, 'utf8');
+  if (!codeExtensions.has(extension) && !spellingExempt.test(name(path)))
+    verifySpelling(path, text);
+  const source = text.replaceAll('\\', '/');
   for (const marker of privateMarkers) {
     if (source.includes(marker))
       violations.push(`${name(path)}: references private planning material`);
@@ -70,6 +87,33 @@ async function verifyComments(path) {
       violations.push(`${name(path)}:${location}: ${message.text}`);
     }
   }
+}
+
+async function verifyStringSpelling(path) {
+  const source = ts.createSourceFile(
+    path,
+    await readFile(path, 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const visit = (node) => {
+    if (textKinds.has(node.kind) && britishSpelling.test(node.text)) {
+      const location = lineAndColumn(source.text, node.getStart(source));
+      violations.push(
+        `${name(path)}:${location}: British spelling "${britishSpelling.exec(node.text)[0]}"`,
+      );
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+}
+
+/** Escaped line breaks, as JSON writes them, do not join a word to the one before. */
+function verifySpelling(path, text) {
+  text.split('\n').forEach((line, index) => {
+    const found = britishSpelling.exec(line.replace(/\\[nrt]/g, ' '));
+    if (found) violations.push(`${name(path)}:${index + 1}: British spelling "${found[0]}"`);
+  });
 }
 
 async function files(directory) {

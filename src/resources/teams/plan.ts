@@ -68,7 +68,7 @@ export function planTeams(
     }
 
     if (existing === undefined) {
-      draft(key, UNREADABLE, shown, { blocked: 'could not read the organisation teams' });
+      draft(key, UNREADABLE, shown, { blocked: 'could not read the organization teams' });
       continue;
     }
 

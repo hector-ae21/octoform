@@ -7,11 +7,11 @@ import type { AppliedChange, Change } from '../types/index.js';
 /**
  * Carry out every planned change of one owner.
  *
- * The organisation goes first: its base permission is a floor under every
+ * The organization goes first: its base permission is a floor under every
  * repository, so lowering it before the per-repository grants run means the
  * run never briefly grants more than the policy asks for. Changes several
  * repositories can share a request for go next, as property values do, because
- * a value decides which organisation rules govern a repository, and the
+ * a value decides which organization rules govern a repository, and the
  * repositories follow.
  *
  * Never rejects on a failed request: every planned change id ends with exactly

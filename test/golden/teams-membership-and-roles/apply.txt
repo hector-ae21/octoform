@@ -3,7 +3,7 @@ exit 4
 16 change(s) to apply:
 Risk: 6 normal, 8 sensitive, 2 destructive.
 
-  (acme: the organisation itself)
+  (acme: the organization itself)
     organization.teams.platform: (unset) -> platform; closed; notifications off; Platform
     organization.membership.platform.eli: (unset) -> member
     [sensitive] organization.membership.platform.dana: (unset) -> maintainer

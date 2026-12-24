@@ -3,7 +3,7 @@ exit 0
 5 change(s) to apply:
 Risk: 5 normal, 0 sensitive, 0 destructive.
 
-  (acme: the organisation itself)
+  (acme: the organization itself)
     organization.profile.description: Old -> Governed
 
   alpha

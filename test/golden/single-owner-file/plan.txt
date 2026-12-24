@@ -2,7 +2,7 @@ exit 1
 --- stdout
 5 change(s) across 2 repositories:
 
-  (acme: the organisation itself)
+  (acme: the organization itself)
     organization.profile.description: Old -> Governed
 
   alpha

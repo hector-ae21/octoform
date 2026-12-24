@@ -12,11 +12,11 @@ code path.
 
 A useful test: could someone using octoform for, say, a fleet of WordPress
 plugin repositories adopt your change without reading its source? If the
-answer depends on octoform recognising WordPress, the change is in the wrong
+answer depends on octoform recognizing WordPress, the change is in the wrong
 place.
 
 This is not a style preference. It is the reason a personal project and an
-organisation's fleet can both run the same binary with nothing but a
+organization's fleet can both run the same binary with nothing but a
 different YAML file, and it is the property most worth protecting here.
 
 ## Setting up
@@ -154,7 +154,7 @@ absolute filesystem paths, and recognizable credential material.
    a type, an optional scope, an imperative summary, and a body that explains
    *why* when it is not obvious from the diff.
 3. Add or update tests. `core/` and `config/` are pure functions with no
-   network calls — most new behaviour belongs there and should be tested
+   network calls — most new behavior belongs there and should be tested
    there, not by hitting the real API.
 4. Changes to customer-facing documentation and validated examples belong in
    [octoform-docs](https://github.com/hector-ae21/octoform-docs). Run every

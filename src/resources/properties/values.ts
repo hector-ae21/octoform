@@ -8,9 +8,9 @@ import type { AppliedChange, Change } from '../../types/index.js';
 /**
  * Set the same property values on a group of repositories in one request.
  *
- * The organisation endpoint takes up to thirty repositories at a time, which
+ * The organization endpoint takes up to thirty repositories at a time, which
  * is what makes a run over a whole type cost one request rather than one per
- * repository. It also needs organisation permission, where the repository's
+ * repository. It also needs organization permission, where the repository's
  * own endpoint needs only the repository's — so the caller decides which is
  * worth using, and only spends the larger permission when it buys something.
  *
@@ -33,7 +33,7 @@ export async function setPropertyValues(
  * Set custom property values, spending as few requests as the endpoints allow.
  *
  * A group of repositories asking for the same values goes through the
- * organisation's endpoint, which takes thirty at a time. A single repository
+ * organization's endpoint, which takes thirty at a time. A single repository
  * goes through its own, which needs only that repository's permission — there
  * is nothing to save by reaching for the wider one when the request count is
  * the same either way.

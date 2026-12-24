@@ -1,3 +1,4 @@
+import { external } from '../report/format.js';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
@@ -57,7 +58,7 @@ export function migration(path: string, options: MigrateOptions = {}): Migration
   try {
     raw = readFileSync(path, 'utf8');
   } catch {
-    throw new ConfigError(`Cannot read configuration file: ${path}`, 'config.not-found');
+    throw new ConfigError(`Cannot read configuration file: ${external(path)}`, 'config.not-found');
   }
   const migrated = migrateToMultiOwner(raw, path);
   const stranded = strandedImports(path).map((source) => ({
@@ -81,7 +82,7 @@ export function migration(path: string, options: MigrateOptions = {}): Migration
   const blocked = states.filter((file) => file.dirty === true);
   if (blocked.length > 0) {
     throw new ConfigError(
-      `${blocked.map((file) => file.shown).join(', ')} ${blocked.length === 1 ? 'has' : 'have'} ` +
+      `${blocked.map((file) => external(file.shown)).join(', ')} ${blocked.length === 1 ? 'has' : 'have'} ` +
         `uncommitted changes. Commit or stash them first, so the migration can be reviewed as ` +
         `its own diff. Nothing was written.`,
       'run.refused',

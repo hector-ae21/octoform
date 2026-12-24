@@ -21,7 +21,7 @@ export function reportOutcomes(
       result.outcome === 'applied'
         ? 'done'
         : `${result.outcome.toUpperCase()} — ${printable(result.error ?? '')}`;
-    say(`  ${printable(label(result))}  ${result.key}: ${outcome}`);
+    say(`  ${printable(label(result))}  ${printable(result.key)}: ${outcome}`);
   }
 
   const failed = results.filter((result) => result.outcome === 'failed').length;

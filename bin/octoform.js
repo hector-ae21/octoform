@@ -19,7 +19,7 @@ const MINIMUM_NODE_MAJOR = 22;
  * End a run that cannot reach the command line itself, keeping the one document
  * `--format json` promises on stdout.
  */
-function refuse(message, exitCode) {
+function refuse(message, exitCode, code) {
   console.error(message);
   const argv = process.argv.slice(2);
   if (
@@ -35,7 +35,7 @@ function refuse(message, exitCode) {
           octoformVersion: JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version,
           command: argv.slice(0, Math.min(option < 0 ? argv.length : option, 2)).join(' '),
           exitCode,
-          error: { code: 'run.unexpected', message },
+          error: { code, message },
         },
         null,
         2,
@@ -85,6 +85,7 @@ if (Number(process.versions.node.split('.')[0]) < MINIMUM_NODE_MAJOR) {
   refuse(
     `octoform requires Node.js ${MINIMUM_NODE_MAJOR} or newer. This is Node.js ${process.versions.node}.`,
     EXIT_USAGE_ERROR,
+    'run.unsupported-node',
   );
 } else if (isStale()) {
   refuse(
@@ -92,6 +93,7 @@ if (Number(process.versions.node.split('.')[0]) < MINIMUM_NODE_MAJOR) {
       'Run `npm run build` first — otherwise you are testing the previous build,\n' +
       'which fails by quietly doing less than you asked for rather than by erroring.',
     EXIT_USAGE_ERROR,
+    'run.stale-build',
   );
 } else {
   import('../dist/cli.js')
@@ -103,6 +105,7 @@ if (Number(process.versions.node.split('.')[0]) < MINIMUM_NODE_MAJOR) {
       refuse(
         `${error instanceof Error ? error.message : String(error)}\nThis is an unexpected error.`,
         EXIT_FAILED,
+        'run.unexpected',
       );
     });
 }

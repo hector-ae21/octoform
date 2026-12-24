@@ -31,12 +31,12 @@ export async function readRepositoryProperties(
 }
 
 /**
- * Read one custom property for every repository in the organisation.
+ * Read one custom property for every repository in the organization.
  *
- * Custom properties are an organisation-only feature: callers should not
+ * Custom properties are an organization-only feature: callers should not
  * invoke this for a personal account at all, since there is nothing to read
  * there, not even an empty result. `undefined` means the values could not be
- * read, because the token or the organisation's plan does not allow it, which
+ * read, because the token or the organization's plan does not allow it, which
  * is not the same as no repository having one.
  */
 export async function readPropertyValues(

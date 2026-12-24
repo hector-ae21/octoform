@@ -1,5 +1,5 @@
 /**
- * Custom properties: the definitions an organisation writes, and the values
+ * Custom properties: the definitions an organization writes, and the values
  * its repositories answer with.
  *
  * The two are one subject because GitHub keeps them on one feature, but they
@@ -33,7 +33,7 @@ const DEFINITION_FIELDS = [
  * A definition as GitHub returns it, reduced to what octoform compares.
  *
  * `source_type` is kept although nothing is compared against it: a property an
- * enterprise defined is visible to the organisation and refuses to be changed
+ * enterprise defined is visible to the organization and refuses to be changed
  * by it, and the difference is not otherwise in the payload.
  */
 export function readDefinition(raw: {
@@ -66,7 +66,7 @@ export function readDefinition(raw: {
 /**
  * The body that creates or replaces a definition.
  *
- * A field the policy does not state takes the value the organisation already
+ * A field the policy does not state takes the value the organization already
  * has, since GitHub does not document what an omitted one becomes. The stored
  * pattern goes with it while the property is still a `string`.
  *

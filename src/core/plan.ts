@@ -8,7 +8,7 @@ export type { PlanOptions } from '../types/index.js';
  * Compare one repository against its resolved policy.
  *
  * Only settings the policy actually manages are considered: an absent or
- * cancelled value is not a difference, it is an instruction to look away.
+ * canceled value is not a difference, it is an instruction to look away.
  */
 export function planRepo(
   owner: string,

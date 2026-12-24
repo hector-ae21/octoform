@@ -1,7 +1,6 @@
 /** The commands that ask GitHub, once a configuration and a client exist. */
 
-import { writeFileSync } from 'node:fs';
-import { resolve as resolvePath } from 'node:path';
+import { complain } from '../report/io.js';
 import {
   EXIT_BLOCKED,
   EXIT_CHANGES_PENDING,
@@ -15,12 +14,12 @@ import { inspectCapabilities, inspectMembers } from '../commands/inspect.js';
 import { runConvert, runInvite, runRemove } from '../commands/members.js';
 import { plan, summarizePlan } from '../commands/plan.js';
 import { syncProperties } from '../commands/properties.js';
-import { buildPlanArtifact } from '../config/plan-artifact.js';
+import { buildPlanArtifact, checkPlanTarget, writePlanArtifact } from '../config/plan-artifact.js';
 import { loadConfigWithSources } from '../config/resolve.js';
 import { worstStatus } from '../exit-status.js';
 import { authenticatedLogin, detectOwnerKind, discoverOwner } from '../github/client.js';
 import { renderAudit } from '../report/audit.js';
-import { printable } from '../report/format.js';
+import { external, printable } from '../report/format.js';
 import { reportInspectedCapabilities, reportInspectedMembers } from '../report/inspect.js';
 import { isUserlessTokenRefusal } from '../transports/errors.js';
 import { rateLimitWarning, requireScopes } from '../transports/rest.js';
@@ -75,6 +74,7 @@ export async function runOnline(
   const { config, sourceDigests, singleOwnerForm } = loadConfigWithSources(args.config);
   run.configurationLoaded(singleOwnerForm);
   refuseUnknownType(config, args);
+  if (args.command === 'plan' && args.out !== undefined) checkPlanTarget(args.out);
   const octokit = run.client();
   const selection = await resolveSelection(octokit, config, args);
   printScopeSummary(run, config, selection, args);
@@ -94,7 +94,7 @@ export async function runOnline(
       try {
         const note = rateLimitWarning(await requireScopes(octokit, scopes));
         if (note) {
-          console.error(`Note: ${note}.`);
+          complain(`Note: ${note}.`);
           run.warn({ code: 'github.rate-limit', message: `${note}.` });
         }
       } catch (error) {
@@ -123,7 +123,7 @@ export async function runOnline(
       if (args.subcommand !== 'sync') {
         return usage(
           args.subcommand
-            ? `Unknown subcommand: properties ${args.subcommand}`
+            ? `Unknown subcommand: properties ${external(args.subcommand)}`
             : 'properties needs a subcommand: properties sync',
           'usage.unknown-command',
         );
@@ -137,7 +137,7 @@ export async function runOnline(
       if (action !== 'invite' && action !== 'remove' && action !== 'convert') {
         return usage(
           action
-            ? `Unknown subcommand: members ${action}`
+            ? `Unknown subcommand: members ${external(action)}`
             : 'members needs a subcommand: members invite | members remove | members convert',
           'usage.unknown-command',
         );
@@ -155,14 +155,14 @@ export async function runOnline(
       if (args.subcommand !== 'capabilities') {
         return usage(
           args.subcommand
-            ? `Unknown subcommand: inspect ${args.subcommand}`
+            ? `Unknown subcommand: inspect ${external(args.subcommand)}`
             : 'inspect needs a subcommand: inspect config | inspect capabilities | inspect members',
           'usage.unknown-command',
         );
       }
       return await runInspectCapabilities(session);
     default:
-      return usage(`Unknown command: ${args.command}`, 'usage.unknown-command');
+      return usage(`Unknown command: ${external(args.command ?? '')}`, 'usage.unknown-command');
   }
 }
 
@@ -251,7 +251,7 @@ async function savePlan(
     .filter((owner) => !planResults.has(owner));
   if (unplanned.length > 0) {
     const message = `No plan was saved: could not plan ${unplanned.join(', ')}.`;
-    console.error(message);
+    complain(message);
     run.warn({ code: 'plan.not-saved', message });
     return;
   }
@@ -261,7 +261,7 @@ async function savePlan(
   if (unread.length > 0) {
     const message = (names: string[]): string =>
       `The saved plan has no changes for what could not be read: ${names.join(', ')}.`;
-    console.error(message(unread.map(printable)));
+    complain(message(unread.map(printable)));
     run.warn({ code: 'plan.incomplete', message: message(unread) });
   }
   const artifact = buildPlanArtifact(
@@ -274,11 +274,8 @@ async function savePlan(
     version(),
     args.expiresIn,
   );
-  writeFileSync(resolvePath(out), `${JSON.stringify(artifact, null, 2)}\n`, {
-    encoding: 'utf8',
-    mode: 0o600,
-  });
-  const saved = `Saved plan to ${out} (expires ${artifact.expiresAt}).`;
+  writePlanArtifact(out, artifact);
+  const saved = `Saved plan to ${printable(out)} (expires ${artifact.expiresAt}).`;
   run.io.say(run.machine ? saved : `\n${saved}`);
 }
 
@@ -336,7 +333,7 @@ async function runMembers(
     if ((await detectOwnerKind(octokit, scope.owner)) !== 'org') {
       const message = (owner: string): string =>
         `"${owner}" is a personal account, which has no members.`;
-      console.error(message(printable(scope.owner)));
+      complain(message(printable(scope.owner)));
       return {
         status: EXIT_USAGE_ERROR,
         error: { code: 'config.not-applicable', message: message(scope.owner) },
@@ -362,7 +359,7 @@ async function runInspectMembers({ run, octokit, each, enter }: Session): Promis
     if ((await detectOwnerKind(octokit, scope.owner)) !== 'org') {
       const message = (owner: string): string =>
         `"${owner}" is a personal account, which has no members to inspect.`;
-      console.error(message(printable(scope.owner)));
+      complain(message(printable(scope.owner)));
       return {
         status: EXIT_USAGE_ERROR,
         error: { code: 'config.not-applicable', message: message(scope.owner) },

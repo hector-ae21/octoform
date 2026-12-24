@@ -95,8 +95,23 @@ octoform plan --config octoform.yml
 ```
 
 For a fine-grained personal access token, select only the repositories and
-permission families needed by the declared policy. GitHub App installation
-tokens are preferred for automation. Never put a token in the YAML file.
+permission families needed by the declared policy. Never put a token in the
+YAML file.
+
+Which token a command accepts depends on whether it writes:
+
+| Command | Personal access token | Installation token (GitHub App, or Actions `GITHUB_TOKEN`) |
+| --- | --- | --- |
+| `config validate`, `config migrate`, `inspect config` | none needed | none needed |
+| `plan`, `audit`, `classify`, `inspect capabilities`, `inspect members` | accepted | accepted |
+| `plan --out`, `apply`, `apply --plan` | accepted | refused |
+| `classify --apply`, `properties sync` | accepted | refused |
+| `members invite`, `members remove`, `members convert` | accepted | refused |
+
+An installation token has no user behind it. Commands that write need one, and a
+saved plan records who made it. Of a personal account, such a token shows only
+the public repositories. A classic token also has to carry the scopes a command
+asks for: `repo`, and `admin:org` or `read:org` for organization work.
 
 Review every proposed and blocked operation. Apply only when the plan matches
 your intent:
@@ -223,10 +238,13 @@ because a file stopped mentioning it — a team, a property definition or a
 member is removed only where the configuration says so, or through a command
 that names the person and asks.
 
-`reference/permissions.json` ships with the package and states, per route and
-per capability, which classic scope or fine-grained profile it needs. It is
-generated from the same register the behaviour is checked against, so it is
-what to read before deciding what a token should be allowed to do.
+[`reference/permissions.json`](reference/permissions.json) states, per route and
+per capability, which classic scope or fine-grained profile it needs. It is in
+the repository and attached to each
+[GitHub release](https://github.com/hector-ae21/octoform/releases), not in the
+npm package. It is generated from the same
+register the behavior is checked against, so it is what to read before deciding
+what a token should be allowed to do.
 
 There is no rollback command, and adding one would be a lie: GitHub does not
 keep the previous value of most of these settings, so octoform could only

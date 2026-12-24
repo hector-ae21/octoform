@@ -1,10 +1,10 @@
 /**
- * Comparing an organisation against its declared policy.
+ * Comparing an organization against its declared policy.
  *
  * Everything else octoform plans belongs to a repository. These settings
  * belong to the account above them, and two of them — the base permission and
  * what members may create — decide things about every repository the
- * organisation owns, including the ones no configuration mentions. That is why
+ * organization owns, including the ones no configuration mentions. That is why
  * they are planned and reported like any other change rather than applied by a
  * command of their own: a setting with that reach should never be the one
  * thing nobody saw a diff for.
@@ -20,12 +20,12 @@ import { RESOURCES } from '../resources/index.js';
 import type { Change, OrganizationPolicy, OrganizationState, OwnerKind } from '../types/index.js';
 
 /**
- * Compare an organisation against its policy.
+ * Compare an organization against its policy.
  *
- * @param owner - The organisation login.
+ * @param owner - The organization login.
  * @param ownerKind - What the login turned out to be.
- * @param observed - The organisation as it stands, or nothing if unread.
- * @param policy - The declared organisation policy.
+ * @param observed - The organization as it stands, or nothing if unread.
+ * @param policy - The declared organization policy.
  * @param actor - The login this run is authenticated as, when it is known.
  *   Only the membership guards use it, and only to refuse removing it.
  */

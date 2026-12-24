@@ -2,7 +2,7 @@ exit 1
 --- stdout
 18 change(s) across 0 repositories:
 
-  (acme: the organisation itself)
+  (acme: the organization itself)
     organization.profile.name: Old -> Acme
     organization.profile.description: (unset) -> Makes things
     organization.profile.company: (empty) -> Acme

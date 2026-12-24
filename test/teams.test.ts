@@ -175,7 +175,7 @@ test('a team nobody has and nobody declared absent is nothing to do', () => {
 test('teams that could not be read block rather than being created again', () => {
   const [change] = planOrganization('acme', 'org', {}, { teams: { design: {} } });
 
-  assert.match(String(change?.blocked), /could not read the organisation teams/u);
+  assert.match(String(change?.blocked), /could not read the organization teams/u);
 });
 
 test('a personal account is told it has no teams', () => {

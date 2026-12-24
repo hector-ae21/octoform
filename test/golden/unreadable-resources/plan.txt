@@ -7,12 +7,12 @@ exit 4
 
 18 not applied:
 
-  (acme: the organisation itself)
+  (acme: the organization itself)
     organization.profile.description: (unreadable) -> Governed  [skipped: current value could not be read, so the change was not attempted]
     organization.properties.kind: (unreadable) -> string  [skipped: could not read the current custom property definitions, and writing one replaces every field of it]
-    organization.teams.core: (unreadable) -> core; Core  [skipped: could not read the organisation teams]
-    organization.roles.Auditor.users.dana: (unset) -> Auditor  [skipped: could not read the organisation roles]
-    organization.rulesets.org: (unreadable) -> branch: main; repositories ~ALL  [skipped: could not read the existing organisation rulesets]
+    organization.teams.core: (unreadable) -> core; Core  [skipped: could not read the organization teams]
+    organization.roles.Auditor.users.dana: (unset) -> Auditor  [skipped: could not read the organization roles]
+    organization.rulesets.org: (unreadable) -> branch: main; repositories ~ALL  [skipped: could not read the existing organization rulesets]
 
   alpha
     security.vulnerability_alerts: (unreadable) -> true  [skipped: current value could not be read, so the change was not attempted]

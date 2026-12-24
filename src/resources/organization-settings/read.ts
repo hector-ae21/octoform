@@ -6,9 +6,9 @@ import { ORGANIZATION_FIELDS } from './fields.js';
 import type { SettingValue } from '../../types/index.js';
 
 /**
- * The organisation's own settings, keyed the way a change names them.
+ * The organization's own settings, keyed the way a change names them.
  *
- * One request answers all of them: unlike a repository, an organisation keeps
+ * One request answers all of them: unlike a repository, an organization keeps
  * everything octoform manages here on the object itself. A field GitHub did
  * not return at all reads as `UNREADABLE` rather than as unset, so a policy
  * cannot be planned over an answer that never came.

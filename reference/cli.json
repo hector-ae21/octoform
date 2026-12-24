@@ -364,7 +364,7 @@
     {
       "id": "out",
       "syntax": "--out <path>",
-      "description": "plan: also save the plan as a JSON file apply --plan can consume; nothing is saved if an owner cannot be planned"
+      "description": "plan: also save the plan as a JSON file apply --plan can consume; nothing is saved if an owner cannot be planned, and a path holding anything but a regular file is refused"
     },
     {
       "id": "plan",
@@ -547,6 +547,10 @@
       "meaning": "No plan file was written."
     },
     {
+      "code": "plan.unwritable",
+      "meaning": "The path given cannot take a saved plan, which goes to a regular file."
+    },
+    {
       "code": "run.not-attempted",
       "meaning": "The owner was not run."
     },
@@ -565,6 +569,14 @@
     {
       "code": "run.unexpected",
       "meaning": "Something failed that octoform did not expect."
+    },
+    {
+      "code": "run.unsupported-node",
+      "meaning": "This Node.js is older than octoform requires."
+    },
+    {
+      "code": "run.stale-build",
+      "meaning": "The build is older than the source it was built from."
     },
     {
       "code": "run.repository-excluded",

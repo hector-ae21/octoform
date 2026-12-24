@@ -1,15 +1,15 @@
 /**
- * Rulesets an organisation aims at repositories it selects.
+ * Rulesets an organization aims at repositories it selects.
  *
  * The rules are the same rules a repository can carry, so nothing about them
- * is restated here. What an organisation ruleset has and a repository's cannot
+ * is restated here. What an organization ruleset has and a repository's cannot
  * is a condition saying which repositories it is about, and that condition is
  * the whole of this module: how it is built, how it is read back, and the
  * three things GitHub's own description says it will not accept.
  *
  * The difference is worth stating plainly, because it is not a difference of
  * degree. A repository's ruleset is one the repository's administrators can
- * change or remove. An organisation's is not — which is what makes it the
+ * change or remove. An organization's is not — which is what makes it the
  * level at which a rule is a rule rather than a default, and the level at
  * which getting the selection wrong reaches repositories nobody was looking at.
  */
@@ -25,10 +25,10 @@ import type {
 } from '../../types/index.js';
 
 /**
- * Rules an organisation ruleset cannot carry, by the policy key that declares
+ * Rules an organization ruleset cannot carry, by the policy key that declares
  * one, with what to say when a file asks for it anyway.
  *
- * Both are in GitHub's repository rule list and neither is in its organisation
+ * Both are in GitHub's repository rule list and neither is in its organization
  * one. Sending either would be a request the endpoint has already documented
  * it does not accept, so it is refused while planning instead — where it is a
  * line somebody can read rather than a failure part way through a run.
@@ -36,7 +36,7 @@ import type {
 const NOT_AT_ORGANIZATION_LEVEL: ReadonlyArray<{ key: keyof RuleSettings; reason: string }> = [
   {
     key: 'merge_queue',
-    reason: 'a merge queue rule is not among the rules an organisation ruleset can carry',
+    reason: 'a merge queue rule is not among the rules an organization ruleset can carry',
   },
 ];
 
@@ -82,7 +82,7 @@ export function sameRepositories(
 }
 
 /**
- * What is wrong with an organisation ruleset before anything is sent.
+ * What is wrong with an organization ruleset before anything is sent.
  *
  * Every one of these is something GitHub's description states, not something
  * inferred from how the API behaved once. A file that asks for one of them has
@@ -141,7 +141,7 @@ export function organizationRulesetProblems(policy: OrganizationRulesetPolicy): 
  * Required workflows that named neither a repository nor an id.
  *
  * On a repository's ruleset that is fine — the workflow comes from the
- * repository being managed. An organisation ruleset has no such repository,
+ * repository being managed. An organization ruleset has no such repository,
  * and defaulting to one would pick a workflow file at random from whichever
  * repository happened to be in scope.
  */
@@ -170,11 +170,11 @@ export function describeRepositories(repositories: RulesetRepositories): string 
 }
 
 /**
- * The target an organisation ruleset governs, which is the same question a
+ * The target an organization ruleset governs, which is the same question a
  * repository's asks and gets a different default for.
  *
  * A repository's ruleset that names no target is a mistake, because it would
- * govern nothing. An organisation's can legitimately name none: with no refs
+ * govern nothing. An organization's can legitimately name none: with no refs
  * to match it still selects repositories, which is what a push ruleset is.
  */
 export function targetProblems(policy: OrganizationRulesetPolicy): string[] {

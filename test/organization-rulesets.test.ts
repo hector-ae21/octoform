@@ -120,7 +120,7 @@ test('a merge queue rule is refused, since GitHub does not offer it at this leve
     declared({ merge_queue: { merge_method: 'SQUASH' } }),
   );
 
-  assert.match(problems.join('; '), /not among the rules an organisation ruleset can carry/u);
+  assert.match(problems.join('; '), /not among the rules an organization ruleset can carry/u);
 });
 
 test('a required workflow must name the repository it comes from', () => {
@@ -161,7 +161,7 @@ test('every organisation ruleset is sensitive, whatever it enforces', () => {
 test('rulesets that could not be read block rather than being created again', () => {
   const [change] = planned(declared(), {});
 
-  assert.match(String(change?.blocked), /could not read the existing organisation rulesets/u);
+  assert.match(String(change?.blocked), /could not read the existing organization rulesets/u);
 });
 
 test('a personal account is told it has no rulesets of its own to aim', () => {

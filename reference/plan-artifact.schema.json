@@ -111,7 +111,7 @@
         },
         "repo": {
           "type": "string",
-          "description": "The repository this change belongs to, absent when it belongs to the owner itself. An organisation setting has no repository to name, and inventing one would make it sort and group as though it did."
+          "description": "The repository this change belongs to, absent when it belongs to the owner itself. An organization setting has no repository to name, and inventing one would make it sort and group as though it did."
         },
         "key": {
           "type": "string",
@@ -219,11 +219,14 @@
         "plan.stale",
         "plan.incomplete",
         "plan.not-saved",
+        "plan.unwritable",
         "run.not-attempted",
         "run.declined",
         "run.needs-permission",
         "run.refused",
         "run.unexpected",
+        "run.unsupported-node",
+        "run.stale-build",
         "run.repository-excluded",
         "run.repository-archived",
         "run.organization-left-out",

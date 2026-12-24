@@ -2,7 +2,7 @@
 
 import type { OrganizationPolicy } from '../../types/index.js';
 
-/** Every setting of the organisation itself, by the key a change carries. */
+/** Every setting of the organization itself, by the key a change carries. */
 export const ORGANIZATION_KEYS: readonly string[] = [
   'organization.profile.name',
   'organization.profile.description',

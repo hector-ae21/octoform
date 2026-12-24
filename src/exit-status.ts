@@ -1,5 +1,6 @@
 /** How the exit classes are told apart and ranked. */
 
+import { asShown, printable } from './report/format.js';
 import {
   EXIT_AUTH_ERROR,
   EXIT_BLOCKED,
@@ -63,4 +64,14 @@ export function errorCode(error: unknown): ErrorCode {
   if (status === 403 || status === 429) return 'github.rate-limit';
   if (status === 404) return 'github.not-found';
   return status >= 500 ? 'github.unavailable' : 'github.error';
+}
+
+/**
+ * The message of an error as it is printed. A configuration message keeps its
+ * own line breaks and escapes those of the values in it. Any other message is
+ * one line.
+ */
+export function printedMessage(error: unknown): string {
+  if (error instanceof ConfigError) return asShown(error.marked);
+  return printable(error instanceof Error ? error.message : String(error));
 }

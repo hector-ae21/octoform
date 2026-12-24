@@ -25,10 +25,10 @@ interface Payload {
 }
 
 /**
- * Custom property values, which exist only on an organisation's repositories.
+ * Custom property values, which exist only on an organization's repositories.
  *
  * A value that drives anything else — octoform's own repository types, an
- * organisation ruleset that targets by property — changes what governs the
+ * organization ruleset that targets by property — changes what governs the
  * repository, which is why these are not filed as plain metadata.
  */
 function planProperties(
@@ -47,7 +47,7 @@ function planProperties(
         from: null,
         to: describePropertyValue(wanted),
         blocked:
-          'custom properties are defined by an organisation, and a personal account has none to set',
+          'custom properties are defined by an organization, and a personal account has none to set',
       });
       continue;
     }
