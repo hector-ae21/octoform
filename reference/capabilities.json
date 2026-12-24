@@ -490,8 +490,8 @@
       ],
       "limitations": [
         "The base permission and the creation switches reach every repository the organization owns, including ones no policy names, so they are reported as sensitive.",
-        "members_allowed_repository_creation_type is not modelled: GitHub documents it as closing down and says using it overrides members_can_create_repositories.",
-        "The security defaults for new repositories are not modelled: GitHub documents every one of them as closing down in favour of code security configurations.",
+        "members_allowed_repository_creation_type is not modeled: GitHub documents it as closing down and says using it overrides members_can_create_repositories.",
+        "The security defaults for new repositories are not modeled: GitHub documents every one of them as closing down in favor of code security configurations.",
         "Applied before any repository change, so a lowered base permission is never briefly wider than the policy asks for.",
         "Every declared setting is sent in one request, so they succeed or fail together."
       ]
@@ -736,7 +736,7 @@
         "A child team waits for a parent the same run is creating, and is blocked when that creation fails.",
         "A team with a parent, or with children, cannot be secret; declaring it so is refused.",
         "Deleting a team is destructive: GitHub deletes its child teams with it, so a parent whose children the file declares is refused.",
-        "The permission field is not modelled: GitHub documents it as closing down.",
+        "The permission field is not modeled: GitHub documents it as closing down.",
         "The listing is what the token can see, so a secret team it cannot see reads as absent."
       ]
     },
@@ -1227,7 +1227,7 @@
         "repository-custom-properties-write"
       ],
       "limitations": [
-        "Blocked on a personal repository: custom properties are defined by an organisation.",
+        "Blocked on a personal repository: custom properties are defined by an organization.",
         "An empty value unsets the property, since null already means stop managing it.",
         "Every declared value is sent in one request, so they succeed or fail together.",
         "Repositories asking for the same values are written together, up to the thirty the organization endpoint takes; a single repository uses its own endpoint, which needs only that repository's permission.",

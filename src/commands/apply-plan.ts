@@ -1,3 +1,4 @@
+import { complain } from '../report/io.js';
 import type { Octokit } from '@octokit/rest';
 import {
   EXIT_BLOCKED,
@@ -10,7 +11,14 @@ import { readPlanArtifact, toPlainChange, verifyPlanArtifact } from '../config/p
 import { loadConfigWithSources } from '../config/resolve.js';
 import { authenticatedLogin, discoverOwner } from '../github/client.js';
 import { sameName } from '../core/names.js';
-import { formatChange, groupByRepo, printable } from '../report/format.js';
+import {
+  asShown,
+  asWritten,
+  external,
+  formatChange,
+  groupByRepo,
+  printable,
+} from '../report/format.js';
 import { reportOutcomes } from '../report/outcomes.js';
 import {
   confirmChanges,
@@ -89,9 +97,9 @@ export async function applyPlan(
     octoformVersion: options.octoformVersion,
   });
   if (!verification.valid) {
-    const message = `Refusing to apply ${planFile}: ${verification.detail} (${verification.reason}).`;
-    console.error(message);
-    return refusedFile({ code: `plan.${verification.reason}`, message });
+    const message = `Refusing to apply ${external(planFile)}: ${verification.detail} (${verification.reason}).`;
+    complain(asShown(message));
+    return refusedFile({ code: `plan.${verification.reason}`, message: asWritten(message) });
   }
   options.loaded(loadConfigWithSources(artifact.configPath).singleOwnerForm);
 
@@ -141,11 +149,11 @@ export async function applyPlan(
   const moved = await movedSince(octokit, artifact, options.concurrency);
   if (moved.length > 0) {
     const message =
-      `Refusing to apply ${planFile}: GitHub no longer matches what the plan recorded.\n` +
+      `Refusing to apply ${external(planFile)}: GitHub no longer matches what the plan recorded.\n` +
       moved.map((line) => `  ${line}`).join('\n') +
       "\nNothing was changed. Run 'octoform plan' again and review the new plan.";
-    console.error(message);
-    return refusedFile({ code: 'plan.stale', message });
+    complain(asShown(message));
+    return refusedFile({ code: 'plan.stale', message: asWritten(message) });
   }
 
   io.say('');
@@ -189,7 +197,7 @@ function entry(
 
 function show(artifact: PlanArtifact, planFile: string, changeCount: number, say: Io['say']): void {
   const changes = artifact.owners.flatMap((owner) => owner.changes);
-  say(`${changeCount} change(s) to apply from ${planFile}:`);
+  say(`${changeCount} change(s) to apply from ${printable(planFile)}:`);
   say(`${riskSummary(changes)}\n`);
   for (const owner of artifact.owners) {
     if (owner.changes.length === 0) continue;
@@ -220,7 +228,7 @@ async function movedSince(
     const scope = config.owners.find((candidate) => sameName(candidate.owner, owner.login));
     if (owner.changes.length === 0) continue;
     if (!scope) {
-      moved.push(`${printable(owner.login)}: is no longer declared in the configuration`);
+      moved.push(`${external(owner.login)}: is no longer declared in the configuration`);
       continue;
     }
 
@@ -239,8 +247,8 @@ async function movedSince(
     for (const error of fresh.errors) {
       unread.add(error.repo);
       moved.push(
-        `${printable(`${owner.login}/${error.repo}`)}: the repository could not be read: ` +
-          printable(error.message),
+        `${external(`${owner.login}/${error.repo}`)}: the repository could not be read: ` +
+          external(error.message),
       );
     }
 
@@ -251,7 +259,7 @@ async function movedSince(
       const found = current.get(planned.id);
       if (found && structuralDigest(toPlainChange(found)) === structuralDigest(planned)) continue;
       moved.push(
-        `${printable(placeOf(planned))}  ${planned.key}: ` +
+        `${external(placeOf(planned))}  ${external(planned.key)}: ` +
           difference(planned, found, refused.get(planned.id)),
       );
     }
@@ -261,7 +269,7 @@ async function movedSince(
 }
 
 function difference(planned: Change, found?: Change, refused?: Change): string {
-  if (refused) return `can no longer be applied: ${printable(refused.blocked ?? '')}`;
+  if (refused) return `can no longer be applied: ${external(refused.blocked ?? '')}`;
   if (!found) {
     return 'is no longer part of a plan: GitHub already matches it, or what it applies to is gone';
   }

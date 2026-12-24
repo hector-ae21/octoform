@@ -63,10 +63,10 @@ function identityRequest(owner: string, resolvable: Resolvable): [string, Record
 }
 
 /**
- * Look up the names an organisation ruleset has to send as numbers.
+ * Look up the names an organization ruleset has to send as numbers.
  *
  * The same lookup the repository read already does, exposed because an
- * organisation ruleset belongs to no repository and so has nowhere else to
+ * organization ruleset belongs to no repository and so has nowhere else to
  * borrow one from.
  *
  * @deprecated Use {@link plan}, which reads what its policy declares.

@@ -53,6 +53,6 @@ export type Resolution = ReadonlyMap<string, number | null | typeof UNREADABLE>;
 export interface StoredRuleContext {
   /** Numeric ids, keyed by kind and name. */
   resolution: Readonly<Record<string, number>>;
-  /** `owner/name` of the repository, empty for an organisation ruleset. */
+  /** `owner/name` of the repository, empty for an organization ruleset. */
   repository: string;
 }

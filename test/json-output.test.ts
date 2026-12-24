@@ -229,11 +229,12 @@ describe('plan', { concurrency: true }, () => {
     assert.equal(found.owners?.[1]?.error?.code, 'run.not-attempted');
   });
 
-  test('an unexpected failure after the owners ran', async () => {
-    const run = await json(one(), ['plan', '--out', 'absent/plan.json']);
-    const found = read(run, 'plan', 5);
-    assert.equal(found.error?.code, 'run.unexpected');
-    assert.equal(found.owners?.length, 1);
+  test('a path that cannot take a plan is refused before GitHub is asked', async () => {
+    for (const out of ['absent/plan.json', '.']) {
+      const run = await json(one(), ['plan', '--out', out]);
+      assert.equal(read(run, 'plan', 2).error?.code, 'plan.unwritable');
+      assert.deepEqual(run.requests, []);
+    }
   });
 });
 

@@ -5,7 +5,7 @@ import { readDefinition } from './model.js';
 import type { ExistingProperty } from '../../types/index.js';
 
 /**
- * Every custom property the organisation defines, by name.
+ * Every custom property the organization defines, by name.
  *
  * Returns nothing rather than an empty map when the listing fails: an empty
  * map would say "this property does not exist yet" about properties that do,

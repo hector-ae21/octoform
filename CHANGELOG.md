@@ -56,6 +56,15 @@ string.
 
 ### Changed
 
+- Printed text, help, schema descriptions and reference data use American
+  spelling throughout. Audit output now starts with `Organization:`.
+- `plan --out` writes the file whole or not at all, readable by its owner only
+  even when it replaces a file that allowed more. It refuses, with exit status
+  `2` and the code `plan.unwritable`, a path whose folder is missing or that
+  holds anything but a regular file, such as a symbolic link, a device or a
+  directory.
+- An unsupported Node.js version and a stale build report
+  `run.unsupported-node` and `run.stale-build` in the JSON document.
 - **Breaking:** the `--format json` document is `schemaVersion: 2`. `data` is
   now `owners[].result`, one owner is a list of one, and `inspect config`
   follows the same shape. The `OutputEnvelope` type is removed in favor of
@@ -80,7 +89,6 @@ string.
   `--allow-destructive` and `--concurrency`. `--config`, `--strict` and
   `--fail-fast` were silently ignored there.
 - A question that gets no answer says that an unattended run needs `--yes`.
-- Printed messages use American spelling in most places.
 - `@octokit/rest` is updated to version 22.
 - REST requests ask for GitHub API version `2026-03-10`. Earlier releases
   declared `2022-11-28` but never sent it, so GitHub applied that version by
@@ -115,6 +123,12 @@ string.
 
 ### Fixed
 
+- Text from GitHub, from the configuration, from arguments and from file names
+  is escaped wherever it is printed, including GitHub error messages and the
+  keys of changes, so it cannot act on the terminal or forge a line. The JSON
+  document keeps the text as it is.
+- The README no longer says that `reference/permissions.json` ships with the
+  package, and says which commands accept an installation token.
 - `properties sync` no longer writes a property schema that already matches,
   and reads everything before it writes anything. It used to write the schema
   before finding that the recorded values could not be read.

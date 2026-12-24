@@ -19,7 +19,7 @@ import type {
 } from '../../types/index.js';
 
 /**
- * Custom property definitions, which are the organisation's half of a feature
+ * Custom property definitions, which are the organization's half of a feature
  * whose other half is a field on every repository.
  *
  * Unreadable definitions block every one of them rather than only the ones
@@ -42,7 +42,7 @@ export function planDefinitions(
 
     if (ownerKind === 'user') {
       draft(key, null, describeDefinition(wanted), {
-        blocked: 'custom properties are an organisation feature, and a personal account has none',
+        blocked: 'custom properties are an organization feature, and a personal account has none',
       });
       continue;
     }
@@ -82,7 +82,7 @@ export function planDefinitions(
 
     if (current?.source_type === 'enterprise') {
       draft(key, describeDefinition(current), describeDefinition(wanted), {
-        blocked: 'defined by the enterprise, so the organisation cannot change it',
+        blocked: 'defined by the enterprise, so the organization cannot change it',
       });
       continue;
     }
@@ -108,7 +108,7 @@ export function planDefinitions(
  * touches.
  *
  * A definition that demands a value asks something of every repository the
- * organisation owns, and dropping an allowed value leaves whichever
+ * organization owns, and dropping an allowed value leaves whichever
  * repositories hold it holding one the definition no longer offers. Everything
  * else — a description, a new property nobody has to answer — changes what the
  * settings page shows and nothing else.

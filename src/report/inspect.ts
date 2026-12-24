@@ -15,13 +15,13 @@ export function reportInspectedConfig(
   say: Io['say'] = TEXT_IO.say,
 ): void {
   for (const entry of entries) {
-    say(`=== ${entry.owner} ===`);
+    say(`=== ${printable(entry.owner)} ===`);
     say(JSON.stringify(entry.resolved, null, 2));
     say('');
   }
 }
 
-/** Print one organisation's membership report as text. */
+/** Print one organization's membership report as text. */
 export function reportInspectedMembers(
   report: InspectedMembers,
   say: Io['say'] = TEXT_IO.say,
@@ -73,7 +73,7 @@ export function reportInspectedCapabilities(
 ): void {
   const label = report.discovery.kind === 'org' ? 'Organization' : 'Personal account';
   say(
-    `${label}: ${owner} (id ${report.discovery.id})${report.plan ? ` — ${report.plan} plan` : ''}`,
+    `${label}: ${printable(owner)} (id ${report.discovery.id})${report.plan ? ` — ${printable(report.plan)} plan` : ''}`,
   );
   const rulesets =
     report.organizationRulesets === null
@@ -86,12 +86,15 @@ export function reportInspectedCapabilities(
     say('  no declarations that do not apply to this owner');
   } else {
     say('  declarations that do not apply to this owner:');
-    for (const finding of report.notApplicable) say(`    ${finding.path}: ${finding.reason}`);
+    for (const finding of report.notApplicable)
+      say(`    ${printable(finding.path)}: ${printable(finding.reason)}`);
   }
   if (report.repository) {
     const { name, visibility, rulesets } = report.repository;
-    say(`  ${name} (${visibility}):`);
-    say(`    rulesets: ${rulesets.status} — ${rulesets.reason} (${rulesets.source})`);
+    say(`  ${printable(name)} (${printable(visibility)}):`);
+    say(
+      `    rulesets: ${rulesets.status} — ${printable(rulesets.reason)} (${printable(rulesets.source)})`,
+    );
   }
   say('');
 }

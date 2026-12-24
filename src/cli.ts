@@ -1,3 +1,6 @@
+import { complain, say } from './report/io.js';
+import { ConfigError } from './config/resolve.js';
+import { asShown, asWritten, external } from './report/format.js';
 import { readFileSync } from 'node:fs';
 import { EXIT_FAILED, EXIT_SUCCESS, EXIT_USAGE_ERROR } from './cli-exit-codes.js';
 import { renderUsage } from './cli-contract.js';
@@ -6,7 +9,7 @@ import { inspectConfiguration, migrate, validate } from './cli/offline.js';
 import { runOnline } from './cli/online.js';
 import { Run } from './cli/run.js';
 import { applyPlan } from './commands/apply-plan.js';
-import { errorCode, errorExitStatus } from './exit-status.js';
+import { errorCode, errorExitStatus, printedMessage } from './exit-status.js';
 import type { CliArguments, ErrorCode } from './types/index.js';
 
 export { parseArgs } from './cli/arguments.js';
@@ -58,12 +61,13 @@ async function dispatch(argv: string[], run: Run, version: () => string): Promis
   try {
     args = parseArgs(argv);
   } catch (error) {
-    return refuseUsage(run, (error as Error).message, errorCode(error));
+    const message = error instanceof ConfigError ? error.marked : (error as Error).message;
+    return refuseUsage(run, message, errorCode(error));
   }
 
   if (args.help) {
     run.textOnly();
-    console.log(USAGE);
+    say(USAGE);
     return EXIT_SUCCESS;
   }
   if (!args.command) {
@@ -74,7 +78,7 @@ async function dispatch(argv: string[], run: Run, version: () => string): Promis
 
   const ignored = ignoredFlags(args);
   if (ignored) {
-    console.error(ignored);
+    complain(ignored);
     run.fail('usage.unused-option', ignored);
     return EXIT_USAGE_ERROR;
   }
@@ -86,7 +90,7 @@ async function dispatch(argv: string[], run: Run, version: () => string): Promis
     if (args.subcommand === 'migrate') return migrate(run, args);
     return usage(
       args.subcommand
-        ? `Unknown subcommand: config ${args.subcommand}`
+        ? `Unknown subcommand: config ${external(args.subcommand)}`
         : 'config needs a subcommand: config validate | config migrate',
       'usage.unknown-command',
     );
@@ -112,9 +116,9 @@ async function dispatch(argv: string[], run: Run, version: () => string): Promis
 }
 
 function refuseUsage(run: Run, message: string, code: ErrorCode): number {
-  console.error(`${message}\n`);
-  console.error(USAGE);
-  run.fail(code, message);
+  complain(`${asShown(message)}\n`);
+  complain(USAGE);
+  run.fail(code, asWritten(message));
   return EXIT_USAGE_ERROR;
 }
 
@@ -123,10 +127,10 @@ function reportError(run: Run, error: unknown): number {
   const message = error instanceof Error ? error.message : String(error);
   const status = (error as { status?: number } | null)?.status;
   if (status) {
-    console.error(`GitHub API error ${status}: ${message}`);
+    complain(`GitHub API error ${status}: ${printedMessage(error)}`);
   } else {
-    console.error(message);
-    if (exit === EXIT_FAILED) console.error('This is an unexpected error.');
+    complain(printedMessage(error));
+    if (exit === EXIT_FAILED) complain('This is an unexpected error.');
   }
   run.fail(errorCode(error), message);
   return exit;

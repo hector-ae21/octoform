@@ -3,7 +3,7 @@ exit 5
 10 change(s) to apply:
 Risk: 8 normal, 2 sensitive, 0 destructive.
 
-  (acme: the organisation itself)
+  (acme: the organization itself)
     organization.teams.parent: (unset) -> parent; closed
     organization.teams.child: (unset) -> child; closed; under parent
     organization.membership.child.dana: (unset) -> member

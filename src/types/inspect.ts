@@ -14,7 +14,7 @@ export interface InspectedCapabilities {
   discovery: OwnerDiscovery;
   /** Account plan name as GitHub reports it, when visible. Descriptive only. */
   plan?: string;
-  /** Whether organisation-wide rulesets are available. Always false for a personal account. */
+  /** Whether organization-wide rulesets are available. Always false for a personal account. */
   organizationRulesets: boolean | null;
   /** Declarations in this owner's configuration that do not apply to its kind. */
   notApplicable: Array<{ path: string; reason: string }>;
@@ -31,16 +31,16 @@ export interface InspectedCapabilities {
 }
 
 /**
- * What `inspect members` reports for one organisation.
+ * What `inspect members` reports for one organization.
  *
  * Four listings and one answer. The listings are things GitHub will tell
  * anybody who asks; the answer is the part a configuration file makes
- * possible — which of the people it names are not in the organisation at all,
+ * possible — which of the people it names are not in the organization at all,
  * and would therefore be invited rather than granted anything.
  */
 export interface InspectedMembers {
   owner: string;
-  /** Logins with owner rights over the whole organisation. */
+  /** Logins with owner rights over the whole organization. */
   admins: string[];
   /** Logins that are members without being owners. */
   members: string[];
@@ -50,14 +50,14 @@ export interface InspectedMembers {
    * Logins without two-factor authentication.
    *
    * Absent, rather than empty, when the question could not be asked: GitHub
-   * only answers it for an organisation owner, and "nobody" and "I was not
+   * only answers it for an organization owner, and "nobody" and "I was not
    * allowed to look" are not the same finding.
    */
   withoutTwoFactor?: string[];
   pendingInvitations: InspectedInvitation[];
   /** Invitations GitHub gave up on, with the reason it recorded. */
   failedInvitations: InspectedInvitation[];
-  /** People the configuration names who are not in the organisation. */
+  /** People the configuration names who are not in the organization. */
   notInTheOrganization: InspectedPerson[];
 }
 
@@ -77,7 +77,7 @@ export interface RawInvitation {
 }
 
 /**
- * Everyone the organisation knows, in whatever capacity it knows them,
+ * Everyone the organization knows, in whatever capacity it knows them,
  * gathered before any of it is compared against a configuration.
  */
 export interface OrganizationPeople {
@@ -95,7 +95,7 @@ export interface InspectedInvitation {
   /** Null when the invitation went to an email address rather than an account. */
   login: string | null;
   email: string | null;
-  /** The organisation role offered, in GitHub's spelling. */
+  /** The organization role offered, in GitHub's spelling. */
   role: string;
   createdAt: string;
   /** Whole days since it was sent, which is what makes a stale one visible. */

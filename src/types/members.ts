@@ -11,6 +11,6 @@ export interface MembershipOptions {
    * the ability to undo itself.
    */
   actor?: string;
-  /** The organisation role to invite somebody as. */
+  /** The organization role to invite somebody as. */
   role?: string;
 }

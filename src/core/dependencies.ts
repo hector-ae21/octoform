@@ -9,7 +9,7 @@
  * name did not happen. The result is protection attached to a branch nobody
  * asked for, reported as applied.
  *
- * Modelling the edges instead of the sequence fixes both halves at once. The
+ * Modeling the edges instead of the sequence fixes both halves at once. The
  * order falls out of the graph, and a dependent whose prerequisite failed is
  * blocked rather than attempted — which is the same answer octoform already
  * gives whenever it cannot prove an operation is safe.

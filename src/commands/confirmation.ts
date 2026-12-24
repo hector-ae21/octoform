@@ -1,5 +1,6 @@
 /** How much a set of changes is confirmed, according to the risk each one carries. */
 
+import { complain } from '../report/io.js';
 import { abortMessage, confirm, confirmByTyping } from '../cli-prompt.js';
 import { formatChange, printable } from '../report/format.js';
 import type { Change, ConfirmationOptions, Io, OwnerChanges, Risk } from '../types/index.js';
@@ -15,7 +16,7 @@ function destructiveOf(changes: readonly Change[]): Change[] {
   return changes.filter((change) => confirmedRisk(change) === 'destructive');
 }
 
-/** `owner/repo`, or the owner alone for a change to the organisation itself. */
+/** `owner/repo`, or the owner alone for a change to the organization itself. */
 export function placeOf(change: Change): string {
   return change.repo === undefined ? change.owner : `${change.owner}/${change.repo}`;
 }
@@ -68,13 +69,8 @@ export function refuseUnauthorized(
     `${refused}. --yes does not authorize destructive changes:\n` +
     lines.map((line) => `  ${line}\n`).join('') +
     'Add --allow-destructive to apply them with the rest.';
-  console.error(`Refused: ${printableLines(message(destructive.map(listedWithPlace)))}`);
+  complain(`Refused: ${message(destructive.map(listedWithPlace))}`);
   return message(destructive.map((change) => `${placeOf(change)}  ${change.key}`));
-}
-
-/** {@link printable} applied to each line, keeping the line breaks. */
-function printableLines(text: string): string {
-  return text.split('\n').map(printable).join('\n');
 }
 
 /**

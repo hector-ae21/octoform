@@ -2,7 +2,7 @@ exit 4
 --- stdout
 10 change(s) across 2 repositories:
 
-  (acme: the organisation itself)
+  (acme: the organization itself)
     organization.teams.parent: (unset) -> parent; closed
     organization.teams.child: (unset) -> child; closed; under parent
     organization.membership.child.dana: (unset) -> member

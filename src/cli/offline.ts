@@ -1,5 +1,6 @@
 /** The commands that never contact GitHub. */
 
+import { complain } from '../report/io.js';
 import { EXIT_SUCCESS, EXIT_USAGE_ERROR } from '../cli-exit-codes.js';
 import { migration, validation } from '../commands/config.js';
 import { inspectConfig } from '../commands/inspect.js';
@@ -44,7 +45,7 @@ export function inspectConfiguration(run: Run, args: CliArguments): number {
   const scopes = selectOwners(config, args.owners);
   if (scopes.length === 0) {
     const message = 'No owner matches the current selection. Nothing was done.';
-    console.error(message);
+    complain(message);
     run.fail('config.unknown-selection', message);
     return EXIT_USAGE_ERROR;
   }

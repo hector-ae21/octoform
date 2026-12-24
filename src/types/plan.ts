@@ -8,7 +8,7 @@ export interface PlanOptions {
   /** Whether rulesets can be managed on this repository, and why. */
   rulesetCapability: CapabilityResult;
   /**
-   * Whether the owner is an organisation. Teams and organisation owners can be
+   * Whether the owner is an organization. Teams and organization owners can be
    * granted a ruleset bypass and neither exists on a personal account, so this
    * decides whether such a policy is a change or a blocked one.
    */
@@ -35,7 +35,7 @@ export interface PlanSelector {
   /** Limit to these repositories, by name. An empty list selects none. */
   repos?: readonly string[];
   /**
-   * Whether to plan the organisation itself. By default it is planned only
+   * Whether to plan the organization itself. By default it is planned only
    * when the run is not narrowed by `repo`, `type` or `repos`.
    */
   organization?: boolean;

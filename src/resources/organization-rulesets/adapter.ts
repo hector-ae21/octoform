@@ -51,7 +51,7 @@ export const organizationRulesets: ResourceAdapter<
       const found = await readOrganizationRulesets(octokit, owner);
       /**
        * The names a ruleset has to send as numbers are looked up once for the
-       * whole organisation, so a team named by three rulesets costs one request
+       * whole organization, so a team named by three rulesets costs one request
        * and a name nobody can find becomes a blocked line rather than an
        * exception raised part way through applying.
        */

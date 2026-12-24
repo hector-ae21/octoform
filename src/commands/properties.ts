@@ -22,7 +22,7 @@ import {
 } from '../cli-exit-codes.js';
 import { abortMessage, confirm } from '../cli-prompt.js';
 import { printable } from '../report/format.js';
-import { TEXT_IO } from '../report/io.js';
+import { TEXT_IO, complain } from '../report/io.js';
 import { errorCode } from '../exit-status.js';
 import type {
   ErrorCode,
@@ -51,8 +51,8 @@ export type { PropertiesSyncOptions } from '../types/index.js';
  * Everything is read and shown first, and nothing is written until the answer
  * is yes, unless `yes` is set. A schema that already matches is not written.
  *
- * Organisations only, and not because of an oversight: custom properties are
- * an organisation-level feature and a personal account has no such API. There,
+ * Organizations only, and not because of an oversight: custom properties are
+ * an organization-level feature and a personal account has no such API. There,
  * `repos.<name>.type` in the configuration file is the only store there is,
  * and it already works without this command.
  *
@@ -101,8 +101,8 @@ export async function syncProperties(
     );
   }
 
-  io.say(`Property "${property}" on ${scope.owner}`);
-  io.say(`  allowed values: ${allowedValues.join(', ')}`);
+  io.say(`Property "${printable(property)}" on ${printable(scope.owner)}`);
+  io.say(`  allowed values: ${allowedValues.map(printable).join(', ')}`);
 
   /**
    * The definition is read before it is written. GitHub does not document what
@@ -195,7 +195,7 @@ export async function syncProperties(
       outcomes.push({ target: 'schema', outcome: 'applied' });
     } catch (error) {
       const reason = (error as Error).message;
-      console.error(`  schema: FAILED — ${reason}`);
+      complain(`  schema: FAILED — ${printable(reason)}`);
       outcomes.push({ target: 'schema', outcome: 'failed', error: reason });
       return { status: EXIT_FAILED, result, error: { code: errorCode(error), message: reason } };
     }
@@ -207,10 +207,10 @@ export async function syncProperties(
   let code: ErrorCode | undefined;
   for (const [type, repos] of byType) {
     /**
-     * The endpoint takes thirty repositories at a time, and an organisation
+     * The endpoint takes thirty repositories at a time, and an organization
      * with more than thirty of one type is the ordinary case rather than the
      * edge one — sending them all in a single request would fail for the
-     * organisations that most need this command.
+     * organizations that most need this command.
      */
     for (let start = 0; start < repos.length; start += MAX_REPOSITORIES_PER_BATCH) {
       const batch = repos.slice(start, start + MAX_REPOSITORIES_PER_BATCH);
@@ -219,13 +219,13 @@ export async function syncProperties(
         await setPropertyValues(octokit, scope.owner, batch, [
           { property_name: property, value: type },
         ]);
-        io.say(`  ${type}: ${batch.join(', ')}`);
+        io.say(`  ${printable(type)}: ${batch.map(printable).join(', ')}`);
         outcomes.push({ ...written, outcome: 'applied' });
       } catch (error) {
         failures++;
         code ??= errorCode(error);
         const reason = (error as Error).message;
-        io.say(`  ${type}: FAILED — ${reason}`);
+        io.say(`  ${printable(type)}: FAILED — ${printable(reason)}`);
         outcomes.push({ ...written, outcome: 'failed', error: reason });
       }
     }
@@ -245,7 +245,7 @@ function refuse(
   text: string,
   status: number = EXIT_USAGE_ERROR,
 ): OwnerRun<PropertiesOutput> {
-  console.error(text);
+  complain(text);
   return { status, error: { code, message: text.trim() } };
 }
 

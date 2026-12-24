@@ -163,7 +163,7 @@ test('a personal repository has no teams and no organisation owners to grant', (
 
   assert.equal(problems.length, 2);
   assert.match(String(problems[0]), /no teams on a personal repository/u);
-  assert.match(String(problems[1]), /no organisation owners/u);
+  assert.match(String(problems[1]), /no organization owners/u);
 });
 
 test('pull_request bypass is refused where GitHub does not accept it', () => {

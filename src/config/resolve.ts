@@ -1,3 +1,4 @@
+import { asWritten, external } from '../report/format.js';
 import { accessSync, constants, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve as resolvePath } from 'node:path';
 import { parse } from 'yaml';
@@ -23,11 +24,15 @@ import type {
 } from '../types/index.js';
 
 export class ConfigError extends Error {
+  /** The message with values from outside still marked, for printing. */
+  readonly marked: string;
+
   constructor(
     message: string,
     readonly code: ErrorCode = 'config.invalid',
   ) {
-    super(message);
+    super(asWritten(message));
+    this.marked = message;
   }
 }
 
@@ -74,7 +79,7 @@ export function loadConfigWithSources(path: string): {
 function resolveFile(absolutePath: string, stack: string[], sources: Map<string, string>): Config {
   if (stack.includes(absolutePath)) {
     throw new ConfigError(
-      `Circular import:\n  ${[...stack, absolutePath].join('\n  imports -> ')}`,
+      `Circular import:\n  ${[...stack, absolutePath].map(external).join('\n  imports -> ')}`,
     );
   }
   const nextStack = [...stack, absolutePath];
@@ -83,7 +88,10 @@ function resolveFile(absolutePath: string, stack: string[], sources: Map<string,
   try {
     raw = readFileSync(absolutePath, 'utf8');
   } catch {
-    throw new ConfigError(`Cannot read configuration file: ${absolutePath}`, 'config.not-found');
+    throw new ConfigError(
+      `Cannot read configuration file: ${external(absolutePath)}`,
+      'config.not-found',
+    );
   }
   sources.set(absolutePath, sourceDigest(raw));
 
@@ -91,16 +99,18 @@ function resolveFile(absolutePath: string, stack: string[], sources: Map<string,
   try {
     parsed = parse(raw);
   } catch (error) {
-    throw new ConfigError(`${absolutePath} is not valid YAML: ${(error as Error).message}`);
+    throw new ConfigError(
+      `${external(absolutePath)} is not valid YAML: ${(error as Error).message}`,
+    );
   }
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new ConfigError(`${absolutePath} is empty or is not a YAML mapping`);
+    throw new ConfigError(`${external(absolutePath)} is empty or is not a YAML mapping`);
   }
 
   const credentialPath = findCredentialShapedValue(parsed);
   if (credentialPath) {
     throw new ConfigError(
-      `${absolutePath}: "${credentialPath}" looks like a GitHub token and was rejected. ` +
+      `${external(absolutePath)}: "${credentialPath}" looks like a GitHub token and was rejected. ` +
         `Configuration files must never contain credential values — pass a token to octoform ` +
         `directly, or through GITHUB_TOKEN/GH_TOKEN, instead.`,
     );
@@ -136,7 +146,7 @@ function validateVersion(file: Config, path: string): void {
   if (file.version === undefined) return;
   if (file.version !== CONFIG_VERSION) {
     throw new ConfigError(
-      `${path}: version is ${JSON.stringify(file.version)}, but this release of octoform ` +
+      `${external(path)}: version is ${JSON.stringify(file.version)}, but this release of octoform ` +
         `only accepts version ${CONFIG_VERSION}. Upgrade octoform, or write the file ` +
         `against version ${CONFIG_VERSION}.`,
     );
@@ -147,13 +157,13 @@ function validateVersion(file: Config, path: string): void {
  * Reject a key the schema does not declare, naming the file and the path that
  * declared it.
  *
- * Accepting an unrecognised key silently is the failure mode that costs the
+ * Accepting an unrecognized key silently is the failure mode that costs the
  * most to diagnose: the file looks like it asks for something, the tool reports
  * no changes, and nothing says the two facts are related.
  */
 function validateObject(value: unknown, shape: ObjectShape, file: string, path: string): void {
   if (!isMapping(value)) {
-    throw new ConfigError(`${file}: ${describe(path)} must be a mapping`);
+    throw new ConfigError(`${external(file)}: ${describe(path)} must be a mapping`);
   }
   for (const [key, child] of Object.entries(value)) {
     const field: Field | undefined = Object.hasOwn(shape.fields, key)
@@ -161,7 +171,7 @@ function validateObject(value: unknown, shape: ObjectShape, file: string, path: 
       : undefined;
     if (!field) {
       throw new ConfigError(
-        `${file}: unknown key "${key}" in ${describe(path)}.${suggestion(key, shape)}`,
+        `${external(file)}: unknown key "${external(key)}" in ${describe(path)}.${suggestion(key, shape)}`,
         'config.unknown-key',
       );
     }
@@ -177,12 +187,12 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
     case 'scalar':
       if (isMapping(value) || Array.isArray(value)) {
         throw new ConfigError(
-          `${file}: ${describe(path)} must be a single value, not a collection`,
+          `${external(file)}: ${describe(path)} must be a single value, not a collection`,
         );
       }
       if (shape.values && !shape.values.includes(String(value))) {
         throw new ConfigError(
-          `${file}: ${describe(path)} is ${JSON.stringify(value)}, which is not one of ` +
+          `${external(file)}: ${describe(path)} is ${JSON.stringify(value)}, which is not one of ` +
             `${shape.values.join(', ')}.`,
         );
       }
@@ -191,7 +201,9 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
       requireList(value, file, path);
       for (const [index, item] of (value as unknown[]).entries()) {
         if (isMapping(item) || Array.isArray(item)) {
-          throw new ConfigError(`${file}: ${describe(`${path}[${index}]`)} must be a single value`);
+          throw new ConfigError(
+            `${external(file)}: ${describe(`${external(path)}[${index}]`)} must be a single value`,
+          );
         }
       }
       return;
@@ -206,7 +218,7 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
       return;
     case 'map':
       if (!isMapping(value)) {
-        throw new ConfigError(`${file}: ${describe(path)} must be a mapping`);
+        throw new ConfigError(`${external(file)}: ${describe(path)} must be a mapping`);
       }
       if (shape.foldsCase) refuseSameName(Object.keys(value), file, path);
       for (const [key, item] of Object.entries(value)) {
@@ -224,7 +236,7 @@ function refuseSameName(keys: readonly string[], file: string, path: string): vo
     const other = seen.get(nameKey(key));
     if (other !== undefined) {
       throw new ConfigError(
-        `${file}: ${describe(path)} declares both "${other}" and "${key}", which are one name ` +
+        `${external(file)}: ${describe(path)} declares both "${other}" and "${external(key)}", which are one name ` +
           `to GitHub. Keep one of them.`,
       );
     }
@@ -233,7 +245,8 @@ function refuseSameName(keys: readonly string[], file: string, path: string): vo
 }
 
 function requireList(value: unknown, file: string, path: string): void {
-  if (!Array.isArray(value)) throw new ConfigError(`${file}: ${describe(path)} must be a list`);
+  if (!Array.isArray(value))
+    throw new ConfigError(`${external(file)}: ${describe(path)} must be a list`);
 }
 
 function isMapping(value: unknown): value is Record<string, unknown> {
@@ -241,7 +254,7 @@ function isMapping(value: unknown): value is Record<string, unknown> {
 }
 
 function describe(path: string): string {
-  return path === '' ? 'the root of the file' : `"${path}"`;
+  return path === '' ? 'the root of the file' : `"${external(path)}"`;
 }
 
 /** Name the declared key a misspelling is closest to, when one is close enough. */
@@ -305,7 +318,7 @@ function resolveFileSources(draft: Config, dir: string): void {
       const absolute = resolvePath(base, file.from);
       if (relative(base, absolute).startsWith('..') || isAbsolute(relative(base, absolute))) {
         throw new ConfigError(
-          `files[].from "${file.from}" resolves outside ${base}. Seeding a file copies it from ` +
+          `files[].from "${external(file.from)}" resolves outside ${external(base)}. Seeding a file copies it from ` +
             `this machine into a repository, so the source has to live beside the configuration ` +
             `that names it.`,
         );
@@ -314,7 +327,7 @@ function resolveFileSources(draft: Config, dir: string): void {
         accessSync(absolute, constants.R_OK);
       } catch {
         throw new ConfigError(
-          `files[].from "${file.from}" cannot be read (${absolute}). A seed file is read at ` +
+          `files[].from "${external(file.from)}" cannot be read (${external(absolute)}). A seed file is read at ` +
             `apply time, so a missing one would fail against every repository it was declared for.`,
         );
       }
@@ -331,7 +344,7 @@ function resolveFileSources(draft: Config, dir: string): void {
 function mergeConfig(base: Config, over: Config): Config {
   if (base.owner && over.owner && !sameName(base.owner, over.owner)) {
     throw new ConfigError(
-      `Conflicting "owner": "${base.owner}" vs "${over.owner}". A file meant to be shared across ` +
+      `Conflicting "owner": "${external(base.owner)}" vs "${external(over.owner)}". A file meant to be shared across ` +
         `owners should not declare "owner" itself — only the file that is actually run should.`,
     );
   }
@@ -349,8 +362,8 @@ function mergeConfig(base: Config, over: Config): Config {
 function normalize(draft: Config, path: string): ResolvedConfig {
   if (draft.owner && draft.owners) {
     throw new ConfigError(
-      `${path} resolves to both "owner" ("${draft.owner}") and "owners" ` +
-        `(${Object.keys(draft.owners).join(', ')}). Use one or the other: with both, there is no ` +
+      `${external(path)} resolves to both "owner" ("${external(draft.owner)}") and "owners" ` +
+        `(${Object.keys(draft.owners).map(external).join(', ')}). Use one or the other: with both, there is no ` +
         `way to tell which account the root-level policy was written for.`,
     );
   }
@@ -360,20 +373,20 @@ function normalize(draft: Config, path: string): ResolvedConfig {
   if (draft.owners) {
     if (draft.version === undefined) {
       throw new ConfigError(
-        `${path} declares "owners" but no "version". Add "version: ${CONFIG_VERSION}" at the ` +
+        `${external(path)} declares "owners" but no "version". Add "version: ${CONFIG_VERSION}" at the ` +
           `root so the file states which configuration contract it is written against.`,
       );
     }
     if (draft.repos) {
       throw new ConfigError(
-        `${path} declares "repos" at the root alongside "owners". A bare repository name does ` +
+        `${external(path)} declares "repos" at the root alongside "owners". A bare repository name does ` +
           `not identify anything once more than one account is in scope — move each entry under ` +
           `the "owners" entry it belongs to.`,
       );
     }
   } else if (!draft.owner) {
     throw new ConfigError(
-      `${path} must declare an "owner" (a GitHub organization or personal account) or an ` +
+      `${external(path)} must declare an "owner" (a GitHub organization or personal account) or an ` +
         `"owners" mapping, either directly or through one of its imports.`,
     );
   }
@@ -391,7 +404,7 @@ function normalize(draft: Config, path: string): ResolvedConfig {
     const problem = ownerLoginProblem(login);
     if (problem) {
       throw new ConfigError(
-        `${path}: ${prefix ? prefix.slice(0, -1) : '"owner"'} is not a GitHub account login — ` +
+        `${external(path)}: ${prefix ? external(prefix.slice(0, -1)) : '"owner"'} is not a GitHub account login — ` +
           `${problem}. Every declared owner is asked of the API by login, so one that cannot ` +
           `exist is a mistake worth catching here rather than as a 404 later.`,
       );
@@ -421,7 +434,7 @@ function expandScope(
   path: string,
   prefix: string,
 ): OwnerScope {
-  const where = (suffix: string): string => `${path}: ${prefix}${suffix}`;
+  const where = (suffix: string): string => `${external(path)}: ${external(prefix + suffix)}`;
   const expand = <T extends PolicySet>(
     entries: Record<string, T>,
     shape: ObjectShape,
@@ -447,7 +460,7 @@ function expandScope(
   };
   validateTypeReferences(scope, path);
   const duplicate = duplicateProblem(scope, prefix);
-  if (duplicate) throw new ConfigError(`${path}: ${duplicate}`);
+  if (duplicate) throw new ConfigError(`${external(path)}: ${external(duplicate)}`);
   return scope;
 }
 
@@ -469,7 +482,7 @@ function resolveNamedPolicies(
     if (cached) return cached;
     if (stack.includes(name)) {
       throw new ConfigError(
-        `Circular policy reference:\n  ${[...stack, name].join('\n  policies -> ')}`,
+        `Circular policy reference:\n  ${[...stack, name].map(external).join('\n  policies -> ')}`,
       );
     }
     const declaration = declared[name];
@@ -477,7 +490,11 @@ function resolveNamedPolicies(
     const { policies: references = [], ...own } = declaration;
     let out: PolicySet = {};
     for (const reference of references) {
-      const referenced = expand(reference, [...stack, name], `${path}: policies.${name}`);
+      const referenced = expand(
+        reference,
+        [...stack, name],
+        `${external(path)}: policies.${external(name)}`,
+      );
       out = mergeByShape(POLICY_SET, out, referenced);
     }
     const expanded = mergeByShape(POLICY_SET, out, own as PolicySet);
@@ -485,7 +502,7 @@ function resolveNamedPolicies(
     return expanded;
   };
 
-  for (const name of Object.keys(declared)) expand(name, [], `${path}: policies`);
+  for (const name of Object.keys(declared)) expand(name, [], `${external(path)}: policies`);
   return resolved;
 }
 
@@ -509,8 +526,8 @@ function applyPolicies<T extends PolicySet>(
 
 function unknownPolicy(name: string, known: string[], where: string): ConfigError {
   return new ConfigError(
-    `${where} references the policy "${name}", which is not declared under "policies"` +
-      (known.length > 0 ? ` (known: ${known.sort().join(', ')})` : '') +
+    `${external(where)} references the policy "${external(name)}", which is not declared under "policies"` +
+      (known.length > 0 ? ` (known: ${known.sort().map(external).join(', ')})` : '') +
       '.',
   );
 }
@@ -520,8 +537,8 @@ function validateTypeReferences(scope: OwnerScope, path: string): void {
   for (const [name, entry] of Object.entries(scope.repos ?? {})) {
     if (entry?.type && knownTypes.length > 0 && !knownTypes.includes(entry.type)) {
       throw new ConfigError(
-        `${path}: ${scope.owner}/${name} declares the type "${entry.type}", which is not declared ` +
-          `under "types" for that owner (known: ${knownTypes.join(', ')})`,
+        `${external(path)}: ${external(scope.owner)}/${external(name)} declares the type "${external(entry.type)}", which is not declared ` +
+          `under "types" for that owner (known: ${knownTypes.map(external).join(', ')})`,
       );
     }
   }
@@ -554,7 +571,7 @@ export function resolvePolicy(scope: OwnerScope, repo: RepoState): PolicySet {
 /**
  * The type recorded for a repository. The custom property is the usual source,
  * but a type declared in the configuration file wins: it lets the tool work on
- * an organisation whose plan does not offer custom properties at all, and is
+ * an organization whose plan does not offer custom properties at all, and is
  * the only source available on a personal account, which has no custom
  * properties API to read from.
  */
@@ -566,7 +583,7 @@ export function isExcluded(scope: OwnerScope, name: string): boolean {
   return includesName(scope.exclude?.repos ?? [], name);
 }
 
-/** True when a value is being managed, i.e. it is neither absent nor cancelled. */
+/** True when a value is being managed, i.e. it is neither absent nor canceled. */
 export function isManaged<T>(value: T | null | undefined): value is T {
   return value !== undefined && value !== null;
 }

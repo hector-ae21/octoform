@@ -219,7 +219,7 @@ export function bypassProblems(
       problems.push(
         actor.type === 'Team'
           ? `there are no teams on a personal repository, so "${name}" cannot be granted a bypass`
-          : 'there are no organisation owners on a personal repository, so organization_admins cannot be granted a bypass',
+          : 'there are no organization owners on a personal repository, so organization_admins cannot be granted a bypass',
       );
       continue;
     }

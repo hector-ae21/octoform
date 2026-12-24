@@ -369,7 +369,7 @@
               "prerequisites": [],
               "from": null,
               "to": "Mine",
-              "blocked": "\"solo\" is a personal account, which has none of the organisation settings"
+              "blocked": "\"solo\" is a personal account, which has none of the organization settings"
             },
             {
               "id": "solo#organization.properties.kind",
@@ -380,7 +380,7 @@
               "prerequisites": [],
               "from": null,
               "to": "string",
-              "blocked": "custom properties are an organisation feature, and a personal account has none"
+              "blocked": "custom properties are an organization feature, and a personal account has none"
             },
             {
               "id": "solo#organization.teams.core",
@@ -402,7 +402,7 @@
               "prerequisites": [],
               "from": null,
               "to": "Auditor",
-              "blocked": "\"solo\" is a personal account, which has no organisation roles"
+              "blocked": "\"solo\" is a personal account, which has no organization roles"
             },
             {
               "id": "solo#organization.rulesets.all",
@@ -444,7 +444,7 @@
               "key": "properties.kind",
               "from": null,
               "to": "tool",
-              "blocked": "custom properties are defined by an organisation, and a personal account has none to set",
+              "blocked": "custom properties are defined by an organization, and a personal account has none to set",
               "id": "solo/finished#properties.kind",
               "owner": "solo",
               "operation": "create",
@@ -511,7 +511,7 @@
               "key": "properties.kind",
               "from": null,
               "to": "tool",
-              "blocked": "custom properties are defined by an organisation, and a personal account has none to set",
+              "blocked": "custom properties are defined by an organization, and a personal account has none to set",
               "id": "solo/tool#properties.kind",
               "owner": "solo",
               "operation": "create",

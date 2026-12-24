@@ -59,7 +59,7 @@ test('a personal account is told it has none of these, rather than being attempt
 
 test('settings that could not be read block rather than being planned over', () => {
   const missing = planOrganization('acme', 'org', {}, { profile: { name: 'Acme Inc' } });
-  assert.match(String(missing[0]?.blocked), /could not read the current organisation settings/u);
+  assert.match(String(missing[0]?.blocked), /could not read the current organization settings/u);
 
   const unreadable = planned(
     { profile: { location: 'Madrid' } },

@@ -12,7 +12,7 @@
         },
         "owner": {
           "type": "string",
-          "description": "A GitHub login: an organisation or a personal account. octoform tells which one it is by asking the API, not by anything declared here — an organisation and a user with the same login are indistinguishable in configuration, and forcing the author to say which invites the file to be wrong about it."
+          "description": "A GitHub login: an organization or a personal account. octoform tells which one it is by asking the API, not by anything declared here — an organization and a user with the same login are indistinguishable in configuration, and forcing the author to say which invites the file to be wrong about it."
         },
         "owners": {
           "type": "object",
@@ -120,14 +120,14 @@
           "additionalProperties": {
             "$ref": "#/definitions/Managed%3CPropertyDefinition%3E"
           },
-          "description": "Custom property definitions, by name.\n\nThe organisation defines a property; a repository gives it a value under its own `properties`. The same word twice is GitHub's, and the two are not interchangeable: nothing can be declared here that a repository could answer, and no repository can answer a property nobody defined."
+          "description": "Custom property definitions, by name.\n\nThe organization defines a property; a repository gives it a value under its own `properties`. The same word twice is GitHub's, and the two are not interchangeable: nothing can be declared here that a repository could answer, and no repository can answer a property nobody defined."
         },
         "rulesets": {
           "type": "array",
           "items": {
             "$ref": "#/definitions/OrganizationRulesetPolicy"
           },
-          "description": "Rulesets the organisation applies to repositories it selects.\n\nThe same rules a repository can carry, aimed from above. A repository can neither weaken nor remove one, which is what makes this the level at which a rule is actually a rule rather than a default."
+          "description": "Rulesets the organization applies to repositories it selects.\n\nThe same rules a repository can carry, aimed from above. A repository can neither weaken nor remove one, which is what makes this the level at which a rule is actually a rule rather than a default."
         },
         "teams": {
           "type": "object",
@@ -141,11 +141,11 @@
           "additionalProperties": {
             "$ref": "#/definitions/Managed%3CRoleHolders%3E"
           },
-          "description": "Who holds each organisation role, by the role's name.\n\nAssignment only. GitHub's description offers no endpoint that creates an organisation role and none at all for custom repository roles, so a name here is a role that already exists — naming one that does not is refused rather than treated as a request to define it."
+          "description": "Who holds each organization role, by the role's name.\n\nAssignment only. GitHub's description offers no endpoint that creates an organization role and none at all for custom repository roles, so a name here is a role that already exists — naming one that does not is refused rather than treated as a request to define it."
         }
       },
       "additionalProperties": false,
-      "description": "Desired state for the organisation itself, rather than for its repositories.\n\nThe security defaults for new repositories are absent on purpose: GitHub documents every one of them as closing down on this endpoint, in favour of code security configurations, and a governance tool has no business writing a setting whose own API says to stop using it."
+      "description": "Desired state for the organization itself, rather than for its repositories.\n\nThe security defaults for new repositories are absent on purpose: GitHub documents every one of them as closing down on this endpoint, in favor of code security configurations, and a governance tool has no business writing a setting whose own API says to stop using it."
     },
     "OrganizationProfile": {
       "type": "object",
@@ -197,7 +197,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "Desired state for the organisation's public profile."
+      "description": "Desired state for the organization's public profile."
     },
     "OrganizationMemberPolicy": {
       "type": "object",
@@ -243,7 +243,7 @@
             "boolean",
             "null"
           ],
-          "description": "Whether a private repository of this organisation can be forked at all."
+          "description": "Whether a private repository of this organization can be forked at all."
         },
         "create_pages": {
           "type": [
@@ -268,7 +268,7 @@
             "boolean",
             "null"
           ],
-          "description": "Require every web commit to be signed off, across the organisation."
+          "description": "Require every web commit to be signed off, across the organization."
         },
         "deploy_keys_enabled": {
           "type": [
@@ -291,7 +291,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "What organisation members may do without being asked.\n\n`members_allowed_repository_creation_type` is deliberately absent. GitHub documents it as closing down, and says that using it overrides `create_repositories` — so a file that set both would have the field on its way out silently win. The three per-visibility switches say the same thing without that hazard."
+      "description": "What organization members may do without being asked.\n\n`members_allowed_repository_creation_type` is deliberately absent. GitHub documents it as closing down, and says that using it overrides `create_repositories` — so a file that set both would have the field on its way out silently win. The three per-visibility switches say the same thing without that hazard."
     },
     "BasePermission": {
       "type": "string",
@@ -301,7 +301,7 @@
         "write",
         "admin"
       ],
-      "description": "The level of access every organisation member has to every repository the organisation owns, before any team or collaborator grant adds to it.\n\n`none` is the only value that makes a repository's own access policy the whole story; anything else is a floor no repository can go below."
+      "description": "The level of access every organization member has to every repository the organization owns, before any team or collaborator grant adds to it.\n\n`none` is the only value that makes a repository's own access policy the whole story; anything else is a floor no repository can go below."
     },
     "Managed<PropertyDefinition>": {
       "anyOf": [
@@ -357,7 +357,7 @@
         "value_type"
       ],
       "additionalProperties": false,
-      "description": "A custom property as the organisation defines it, rather than as a repository answers it.\n\nEvery field is optional except the type, and an unstated field keeps whatever the organisation has: GitHub does not document what a write does with an omitted field, so octoform reads the current definition and sends the declared fields on top of it."
+      "description": "A custom property as the organization defines it, rather than as a repository answers it.\n\nEvery field is optional except the type, and an unstated field keeps whatever the organization has: GitHub does not document what a write does with an omitted field, so octoform reads the current definition and sends the declared fields on top of it."
     },
     "PropertyValueType": {
       "type": "string",
@@ -591,7 +591,7 @@
         "repositories"
       ],
       "additionalProperties": false,
-      "description": "A ruleset an organisation applies to repositories it selects, rather than one a repository carries.\n\nThe rules are the same rules, which is why this extends the repository policy instead of restating it. What it adds is the only thing an organisation ruleset has that a repository's cannot: a way of saying which repositories it is about."
+      "description": "A ruleset an organization applies to repositories it selects, rather than one a repository carries.\n\nThe rules are the same rules, which is why this extends the repository policy instead of restating it. What it adds is the only thing an organization ruleset has that a repository's cannot: a way of saying which repositories it is about."
     },
     "MergeQueueRule": {
       "type": "object",
@@ -628,7 +628,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "Desired merge queue behaviour, when a ruleset requires one."
+      "description": "Desired merge queue behavior, when a ruleset requires one."
     },
     "CodeScanningRule": {
       "type": "object",
@@ -757,7 +757,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Team slugs. Organisation repositories only."
+          "description": "Team slugs. Organization repositories only."
         },
         "apps": {
           "type": "array",
@@ -779,11 +779,11 @@
         },
         "organization_admins": {
           "type": "boolean",
-          "description": "Organisation owners. Organisation repositories only."
+          "description": "Organization owners. Organization repositories only."
         }
       },
       "additionalProperties": false,
-      "description": "Actors that may bypass a ruleset, grouped by the mode they bypass in.\n\nGrouping by mode rather than listing each actor with its own is what keeps the common case — one exception, granted to several people at once — from repeating the mode on every line. A policy that needs two modes writes two groups.\n\nEverything here is named except `roles`. GitHub's ruleset endpoints take a repository role as a numeric id, and its REST surface has no route that maps a repository-role name to one: only *organisation* roles can be listed. So the number is what a policy writes, rather than a name octoform would have to translate through a table it cannot verify."
+      "description": "Actors that may bypass a ruleset, grouped by the mode they bypass in.\n\nGrouping by mode rather than listing each actor with its own is what keeps the common case — one exception, granted to several people at once — from repeating the mode on every line. A policy that needs two modes writes two groups.\n\nEverything here is named except `roles`. GitHub's ruleset endpoints take a repository role as a numeric id, and its REST surface has no route that maps a repository-role name to one: only *organization* roles can be listed. So the number is what a policy writes, rather than a name octoform would have to translate through a table it cannot verify."
     },
     "BypassMode": {
       "type": "string",
@@ -831,7 +831,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "Which repositories an organisation ruleset reaches.\n\nBy name or by property, never both: GitHub's conditions take one repository form beside the refs, and a ruleset declaring two would be a question the API has already answered by refusing it."
+      "description": "Which repositories an organization ruleset reaches.\n\nBy name or by property, never both: GitHub's conditions take one repository form beside the refs, and a ruleset declaring two would be a question the API has already answered by refusing it."
     },
     "RulesetPropertyMatch": {
       "type": "object",
@@ -859,7 +859,7 @@
         "values"
       ],
       "additionalProperties": false,
-      "description": "A custom property a repository must carry for a ruleset to reach it.\n\n`source` distinguishes a property the organisation defined from one GitHub maintains itself, and defaults to the organisation's own — which is the only kind anything else in this configuration can declare."
+      "description": "A custom property a repository must carry for a ruleset to reach it.\n\n`source` distinguishes a property the organization defined from one GitHub maintains itself, and defaults to the organization's own — which is the only kind anything else in this configuration can declare."
     },
     "Managed<TeamPolicy>": {
       "anyOf": [
@@ -891,7 +891,7 @@
             "secret",
             "closed"
           ],
-          "description": "`secret` is visible only to its own members and the owners; `closed` is visible to the whole organisation. A nested team cannot be secret, and neither can a team that has children."
+          "description": "`secret` is visible only to its own members and the owners; `closed` is visible to the whole organization. A nested team cannot be secret, and neither can a team that has children."
         },
         "notifications": {
           "type": "boolean",
@@ -980,7 +980,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "Who holds an organisation role.\n\nThe same shape and the same default as a team's membership, because it is the same question: additive unless the file says otherwise, so nobody loses a role for not being written down."
+      "description": "Who holds an organization role.\n\nThe same shape and the same default as a team's membership, because it is the same question: additive unless the file says otherwise, so nobody loses a role for not being written down."
     },
     "ClassifyConfig": {
       "type": "object",
@@ -1140,7 +1140,7 @@
           "additionalProperties": {
             "$ref": "#/definitions/Managed%3CPropertyValue%3E"
           },
-          "description": "Custom property values, by property name. Organisations only."
+          "description": "Custom property values, by property name. Organizations only."
         },
         "environments": {
           "type": "array",
@@ -1565,7 +1565,7 @@
         },
         "restrict_pushes": {
           "$ref": "#/definitions/BranchRestrictions",
-          "description": "Who may push at all. Organisation repositories only."
+          "description": "Who may push at all. Organization repositories only."
         },
         "require_linear_history": {
           "type": "boolean"
@@ -1831,7 +1831,7 @@
           "additionalProperties": {
             "$ref": "#/definitions/Managed%3CAccessLevel%3E"
           },
-          "description": "Team slugs, each with the level to grant them. Organisations only."
+          "description": "Team slugs, each with the level to grant them. Organizations only."
         }
       },
       "additionalProperties": false,
@@ -1853,7 +1853,7 @@
     },
     "AccessLevel": {
       "type": "string",
-      "description": "A permission level on a repository.\n\nThe five built-in levels are `read`, `triage`, `write`, `maintain` and `admin`. GitHub's own endpoints disagree about two of their names — the grant endpoints take `pull` and `push`, invitations take `read` and `write`, and a collaborator reads back as whichever the API of the day prefers — so both spellings are accepted here and translated at the boundary.\n\nThe set is open because an organisation can define custom repository roles, which are granted by name. Anything octoform does not recognise as built-in is passed through as one of those.\n\n`none` is octoform's own word, not GitHub's: it revokes the grant. It has to be written, because a login simply left out of the policy is left alone."
+      "description": "A permission level on a repository.\n\nThe five built-in levels are `read`, `triage`, `write`, `maintain` and `admin`. GitHub's own endpoints disagree about two of their names — the grant endpoints take `pull` and `push`, invitations take `read` and `write`, and a collaborator reads back as whichever the API of the day prefers — so both spellings are accepted here and translated at the boundary.\n\nThe set is open because an organization can define custom repository roles, which are granted by name. Anything octoform does not recognize as built-in is passed through as one of those.\n\n`none` is octoform's own word, not GitHub's: it revokes the grant. It has to be written, because a login simply left out of the policy is left alone."
     },
     "LabelPolicy": {
       "type": "object",
@@ -2063,7 +2063,7 @@
           "additionalProperties": {
             "$ref": "#/definitions/Managed%3CPropertyValue%3E"
           },
-          "description": "Custom property values, by property name. Organisations only."
+          "description": "Custom property values, by property name. Organizations only."
         },
         "environments": {
           "type": "array",

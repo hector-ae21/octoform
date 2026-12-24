@@ -1,5 +1,6 @@
 /** Notes a command gives about how it was invoked or configured. */
 
+import { complain } from './report/io.js';
 import type { Problem } from './types/index.js';
 
 /**
@@ -13,6 +14,6 @@ export function noteSingleOwnerForm(singleOwnerForm: boolean): Problem | undefin
   const message =
     'this configuration uses the single "owner" form. It keeps working in 0.x; ' +
     "'octoform config migrate' converts it.";
-  console.error(`Note: ${message}`);
+  complain(`Note: ${message}`);
   return { code: 'config.legacy-owner', message };
 }

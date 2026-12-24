@@ -7,13 +7,26 @@
  */
 
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  linkSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { after, test } from 'node:test';
 import {
   DEFAULT_PLAN_EXPIRY_MINUTES,
   buildPlanArtifact,
+  writePlanArtifact,
   readPlanArtifact,
   verifyPlanArtifact,
 } from '../src/config/plan-artifact.js';
@@ -261,4 +274,76 @@ test('a JSON file that is not a plan is refused as one', () => {
     const path = write(`bad-${counter++}.json`, JSON.stringify(content));
     assert.throws(() => readPlanArtifact(path), ConfigError, JSON.stringify(content));
   }
+});
+
+const fresh = (): string => mkdtempSync(join(dir, 'out-'));
+
+test('a saved plan replaces the old file as a whole and leaves nothing beside it', () => {
+  const folder = fresh();
+  const out = join(folder, 'plan.json');
+  writeFileSync(out, 'old');
+  linkSync(out, join(folder, 'before'));
+  writePlanArtifact(out, saved().artifact);
+  assert.equal(readFileSync(join(folder, 'before'), 'utf8'), 'old');
+  assert.match(readFileSync(out, 'utf8'), /"schemaVersion"/);
+  assert.deepEqual(readdirSync(folder).sort(), ['before', 'plan.json']);
+});
+
+const unwritable = (reason: RegExp) => (error: unknown) => {
+  assert.ok(error instanceof ConfigError);
+  assert.equal(error.code, 'plan.unwritable');
+  assert.match(error.message, reason);
+  assert.doesNotMatch(error.message, /\.tmp/);
+  return true;
+};
+
+test('a directory is refused and nothing is written', () => {
+  const folder = fresh();
+  mkdirSync(join(folder, 'plan.json'));
+  assert.throws(
+    () => writePlanArtifact(join(folder, 'plan.json'), saved().artifact),
+    unwritable(/it is a directory/),
+  );
+  assert.deepEqual(readdirSync(folder), ['plan.json']);
+  assert.deepEqual(readdirSync(join(folder, 'plan.json')), []);
+});
+
+test('a missing folder is named as it was given', () => {
+  const folder = join(fresh(), 'absent');
+  assert.throws(
+    () => writePlanArtifact(join(folder, 'plan.json'), saved().artifact),
+    (error: ConfigError) => {
+      assert.ok(error.message.includes(`there is no folder ${folder}.`), error.message);
+      return unwritable(/no folder/)(error);
+    },
+  );
+});
+
+test(
+  'a saved plan is readable by its owner only, whatever the old file allowed',
+  { skip: process.platform === 'win32' },
+  () => {
+    const out = join(fresh(), 'plan.json');
+    writeFileSync(out, 'old');
+    chmodSync(out, 0o644);
+    writePlanArtifact(out, saved().artifact);
+    assert.equal(statSync(out).mode & 0o777, 0o600);
+  },
+);
+
+test('a symbolic link is refused, and neither it nor its target changes', (t) => {
+  const folder = fresh();
+  const elsewhere = join(folder, 'elsewhere');
+  const out = join(folder, 'plan.json');
+  writeFileSync(elsewhere, 'untouched');
+  try {
+    symlinkSync(elsewhere, out);
+  } catch {
+    t.skip('this system does not allow creating a symbolic link');
+    return;
+  }
+  assert.throws(() => writePlanArtifact(out, saved().artifact), unwritable(/symbolic link/));
+  assert.equal(readFileSync(elsewhere, 'utf8'), 'untouched');
+  assert.equal(lstatSync(out).isSymbolicLink(), true);
+  assert.deepEqual(readdirSync(folder).sort(), ['elsewhere', 'plan.json']);
 });

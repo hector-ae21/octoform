@@ -37,11 +37,14 @@ export const ERROR_CODES = {
   'plan.stale': 'GitHub no longer matches what the saved plan recorded.',
   'plan.incomplete': 'The saved plan leaves out what could not be read.',
   'plan.not-saved': 'No plan file was written.',
+  'plan.unwritable': 'The path given cannot take a saved plan, which goes to a regular file.',
   'run.not-attempted': 'The owner was not run.',
   'run.declined': 'The question was declined, or got no answer.',
   'run.needs-permission': 'Destructive changes were not authorized by their flag.',
   'run.refused': 'The command refused to do what was asked, to protect the account.',
   'run.unexpected': 'Something failed that octoform did not expect.',
+  'run.unsupported-node': 'This Node.js is older than octoform requires.',
+  'run.stale-build': 'The build is older than the source it was built from.',
   'run.repository-excluded': 'The repository asked for is excluded by the configuration.',
   'run.repository-archived': 'The repository asked for is archived.',
   'run.organization-left-out': 'A narrowed run leaves organization changes out.',
@@ -284,7 +287,7 @@ export const CLI_CONTRACT: CliContract = {
       id: 'out',
       syntax: '--out <path>',
       description:
-        'plan: also save the plan as a JSON file apply --plan can consume; nothing is saved if an owner cannot be planned',
+        'plan: also save the plan as a JSON file apply --plan can consume; nothing is saved if an owner cannot be planned, and a path holding anything but a regular file is refused',
     },
     {
       id: 'plan',

@@ -17,7 +17,7 @@ export interface RepoFacts {
 
 /** Mutation control for {@link classify}. */
 export interface ClassifyOptions {
-  /** Write the proposals to the custom property. Organisations only. */
+  /** Write the proposals to the custom property. Organizations only. */
   apply?: boolean;
   /** Record the proposals without asking first. */
   yes?: boolean;

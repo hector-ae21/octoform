@@ -39,7 +39,7 @@ export async function applyRepoChanges(
 }
 
 /**
- * Apply every organisation change that is not blocked.
+ * Apply every organization change that is not blocked.
  *
  * The settings all live on one object and are written through one PATCH, so
  * that group succeeds or fails together — the same rule the repository

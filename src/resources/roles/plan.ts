@@ -52,7 +52,7 @@ export function planRoles(
     };
 
     if (ownerKind === 'user') {
-      refuse(`"${owner}" is a personal account, which has no organisation roles`);
+      refuse(`"${owner}" is a personal account, which has no organization roles`);
       continue;
     }
 
@@ -64,13 +64,13 @@ export function planRoles(
     }
 
     if (observed?.roles === undefined) {
-      refuse('could not read the organisation roles');
+      refuse('could not read the organization roles');
       continue;
     }
 
     if (current === undefined) {
       refuse(
-        `no organisation role called "${role}", and there is no endpoint that creates one, so this is a name rather than a definition`,
+        `no organization role called "${role}", and there is no endpoint that creates one, so this is a name rather than a definition`,
       );
       continue;
     }

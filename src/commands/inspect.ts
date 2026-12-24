@@ -95,10 +95,10 @@ async function inspectRepository(
 }
 
 /**
- * Who is in the organisation, and which of the people the configuration names
+ * Who is in the organization, and which of the people the configuration names
  * are not.
  *
- * Read-only and organisation-only. A personal account has no members, no
+ * Read-only and organization-only. A personal account has no members, no
  * outside collaborators and no invitations, so there is nothing here to report
  * rather than an empty version of it.
  *
@@ -114,7 +114,7 @@ export async function inspectMembers(
   const pendingInvitations = people.pending.map((raw) => readInvitation(raw, now));
 
   /**
-   * Everyone the organisation knows in any capacity. Being an outside
+   * Everyone the organization knows in any capacity. Being an outside
    * collaborator counts, and so does having been invited: neither is a person
    * the configuration is about to introduce.
    */

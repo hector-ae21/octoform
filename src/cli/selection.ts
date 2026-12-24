@@ -1,11 +1,12 @@
 /** Which owners and repository a run touches, and what has to hold before it starts. */
 
+import { complain } from '../report/io.js';
 import { describeNotApplicable, notApplicable } from '../config/applicability.js';
 import { ConfigError, isExcluded } from '../config/resolve.js';
 import { narrowToQualifiedRepo, parseRepoSelector, selectOwners } from '../config/selectors.js';
 import { sameName } from '../core/names.js';
 import { detectOwnerKind, listRepos } from '../github/client.js';
-import { printable } from '../report/format.js';
+import { external, printable } from '../report/format.js';
 import type {
   CliArguments,
   OwnerScope,
@@ -31,8 +32,8 @@ export function refuseUnknownType(config: ResolvedConfig, args: CliArguments): v
   );
   if (known.has(args.type)) return;
   throw new ConfigError(
-    `--type "${args.type}" is not declared or used anywhere in this configuration` +
-      (known.size > 0 ? ` (known: ${[...known].sort().join(', ')}).` : '.'),
+    `--type "${external(args.type)}" is not declared or used anywhere in this configuration` +
+      (known.size > 0 ? ` (known: ${[...known].sort().map(external).join(', ')}).` : '.'),
     'config.unknown-selection',
   );
 }
@@ -72,7 +73,7 @@ export async function resolveSelection(
 
 function unknownRepository(owners: OwnerScope[], name: string): ConfigError {
   return new ConfigError(
-    `--repo "${name}": no repository by that name in ${owners.map((scope) => scope.owner).join(', ')}.`,
+    `--repo "${external(name)}": no repository by that name in ${owners.map((scope) => external(scope.owner)).join(', ')}.`,
     'config.unknown-selection',
   );
 }
@@ -104,13 +105,13 @@ export async function checkRepository(
   const where = `"${printable(found.name)}" of ${printable(scope.owner)}`;
   const raw = `"${found.name}" of ${scope.owner}`;
   if (isExcluded(scope, found.name)) {
-    console.error(`Note: ${where} is excluded by the configuration.`);
+    complain(`Note: ${where} is excluded by the configuration.`);
     run.warn(
       { code: 'run.repository-excluded', message: `${raw} is excluded by the configuration.` },
       scope.owner,
     );
   } else if (options.noteArchived && found.archived) {
-    console.error(`Note: ${where} is archived.`);
+    complain(`Note: ${where} is archived.`);
     run.warn({ code: 'run.repository-archived', message: `${raw} is archived.` }, scope.owner);
   }
 }
@@ -126,7 +127,7 @@ export async function noteOnlyPublicVisible(
     const kind = await detectOwnerKind(octokit, scope.owner).catch(() => undefined);
     if (kind !== 'user') continue;
     const message = 'this token has no user behind it, so only public repositories are visible.';
-    console.error(`Note: ${message}`);
+    complain(`Note: ${message}`);
     run.warn({ code: 'auth.no-user', message });
     return;
   }
@@ -154,8 +155,8 @@ async function disambiguateRepo(
   if (matches.length === 0) throw unknownRepository(owners, name);
   if (matches.length > 1) {
     throw new ConfigError(
-      `--repo "${name}" matches more than one selected owner: ${matches
-        .map((scope) => `${scope.owner}/${name}`)
+      `--repo "${external(name)}" matches more than one selected owner: ${matches
+        .map((scope) => external(`${scope.owner}/${name}`))
         .join(', ')}. Use one of those qualified forms instead.`,
       'config.unknown-selection',
     );
@@ -185,8 +186,8 @@ export function printScopeSummary(
     .map((scope) => scope.owner)
     .filter((owner) => !selected.includes(owner));
 
-  const repo = selection.repoName ? `, repo "${selection.repoName}"` : '';
-  const type = args.type ? `, type "${args.type}"` : '';
+  const repo = selection.repoName ? `, repo "${printable(selection.repoName)}"` : '';
+  const type = args.type ? `, type "${printable(args.type)}"` : '';
   const { say } = run.io;
   say(
     `Scope: ${selected.length} of ${config.owners.length} declared owner(s): ` +
@@ -197,7 +198,7 @@ export function printScopeSummary(
 }
 
 /**
- * A run narrowed to some repositories says nothing about the organisation
+ * A run narrowed to some repositories says nothing about the organization
  * above them, and says so when a selected owner declares one.
  */
 export function noteOrganizationLeftOut(run: Run, selection: Selection, args: CliArguments): void {

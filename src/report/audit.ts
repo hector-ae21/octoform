@@ -10,8 +10,8 @@ export function renderAudit(scope: OwnerScope, result: AuditResult, say: Io['say
   const { kind, considered, excluded, plan, organizationRulesets, findings } = result;
   const width = Math.max(...considered.map((r) => printable(r.name).length), 4);
 
-  const label = kind === 'org' ? 'Organisation' : 'Personal account';
-  say(`${label}: ${scope.owner}${plan ? ` (${plan} plan)` : ''}`);
+  const label = kind === 'org' ? 'Organization' : 'Personal account';
+  say(`${label}: ${printable(scope.owner)}${plan ? ` (${printable(plan)} plan)` : ''}`);
   if (kind === 'org' && organizationRulesets === null) {
     say('Could not determine whether organization-wide rulesets are available.');
   } else if (kind === 'org' && !organizationRulesets) {

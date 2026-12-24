@@ -270,7 +270,7 @@ for (const entry of register.capabilities) {
       }
     });
 
-    test(`${entry.id}: organisation + ${visibility} is never blocked by owner kind`, () => {
+    test(`${entry.id}: organization + ${visibility} is never blocked by owner kind`, () => {
       const change = planned(exercise.policy, 'org', visibility).find(
         (candidate) => candidate.key === exercise.key,
       );

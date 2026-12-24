@@ -165,7 +165,8 @@ describe('exit classes', { concurrency: true }, () => {
   });
 
   test('an unexpected error is failed, with its message', async () => {
-    const run = await one().run(['plan', '--out', join('missing', 'plan.json')]);
+    /** A name longer than any file system takes. */
+    const run = await one().run(['plan', '--out', 'x'.repeat(300)]);
     status(run, 5);
     assert.match(run.stderr, /unexpected/i);
     assert.doesNotMatch(run.stderr, /^ {4}at /m);
@@ -365,11 +366,16 @@ organization:
 });
 
 /** A copy of the published entry point over a build made up for one case. */
-function installed(cli: string | undefined, stale: boolean, nodeVersion?: string) {
+function installed(
+  cli: string | undefined,
+  stale: boolean,
+  nodeVersion?: string,
+  args: string[] = [],
+) {
   const root = mkdtempSync(join(tmpdir(), 'octoform-bin-'));
   for (const folder of ['bin', 'src', 'dist']) mkdirSync(join(root, folder));
   copyFileSync('bin/octoform.js', join(root, 'bin', 'octoform.js'));
-  writeFileSync(join(root, 'package.json'), '{"type":"module"}');
+  writeFileSync(join(root, 'package.json'), '{"type":"module","version":"0.0.0"}');
   writeFileSync(join(root, 'src', 'cli.ts'), '');
   if (cli !== undefined) writeFileSync(join(root, 'dist', 'cli.js'), cli);
   const when = new Date(Date.now() + (stale ? 60_000 : -60_000));
@@ -382,7 +388,7 @@ function installed(cli: string | undefined, stale: boolean, nodeVersion?: string
     );
     flags.push('--import', pathToFileURL(join(root, 'pretend.mjs')).href);
   }
-  return spawnSync(process.execPath, [...flags, join(root, 'bin', 'octoform.js')], {
+  return spawnSync(process.execPath, [...flags, join(root, 'bin', 'octoform.js'), ...args], {
     encoding: 'utf8',
   });
 }
@@ -414,4 +420,17 @@ test('the published entry point never exits 1 on its own account', () => {
   assert.doesNotMatch(rejected.stderr, /^ {4}at /m);
 
   assert.equal(installed('import "./absent.js";', false).status, 5);
+});
+
+test('the entry point names why it refused to start in the document', () => {
+  const cli = 'export async function main() { return 0; }';
+  const args = ['plan', '--format', 'json'];
+  for (const [run, code] of [
+    [installed(cli, false, '1.0.0', args), 'run.unsupported-node'],
+    [installed(cli, true, undefined, args), 'run.stale-build'],
+  ] as const) {
+    assert.equal(run.status, 2, run.stderr);
+    const document = JSON.parse(run.stdout) as { error: { code: string } };
+    assert.equal(document.error.code, code);
+  }
 });

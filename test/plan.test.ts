@@ -1081,7 +1081,7 @@ test('a property a personal account cannot have is blocked, not attempted', () =
     },
   );
 
-  assert.match(String(change?.blocked), /defined by an organisation/u);
+  assert.match(String(change?.blocked), /defined by an organization/u);
 });
 
 test('collections that could not be read block rather than being planned over', () => {

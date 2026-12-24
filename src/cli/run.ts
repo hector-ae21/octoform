@@ -5,7 +5,7 @@
 
 import { noteSingleOwnerForm } from '../cli-notes.js';
 import { EXIT_FAILED } from '../cli-exit-codes.js';
-import { TEXT_IO } from '../report/io.js';
+import { TEXT_IO, complain } from '../report/io.js';
 import { createClient } from '../transports/rest.js';
 import type { CliOutput, ErrorCode, Io, OwnerEntry, Problem } from '../types/index.js';
 import type { Octokit } from '@octokit/rest';
@@ -35,7 +35,7 @@ export class Run {
 
   /** Where text for people goes: stderr, questions included, when stdout holds the document. */
   get io(): Io {
-    return this.json ? { say: (line) => console.error(line), asks: process.stderr } : TEXT_IO;
+    return this.json ? { say: (line) => complain(line), asks: process.stderr } : TEXT_IO;
   }
 
   /** Write no document, for a run that only prints help. */
@@ -68,7 +68,7 @@ export class Run {
   client(): Octokit {
     return createClient(undefined, {
       announce: (message) => {
-        console.error(message);
+        complain(message);
         this.warn({ code: 'github.rate-limit', message });
       },
     });

@@ -26,7 +26,7 @@ All changes applied.
 5 change(s) to apply:
 Risk: 3 normal, 2 sensitive, 0 destructive.
 
-  (globex: the organisation itself)
+  (globex: the organization itself)
     organization.properties.tier: (unset) -> string
 
   beta

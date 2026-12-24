@@ -16,8 +16,8 @@ import type { Resolution, StoredActor } from './identity.js';
 import type { ErrorCode } from './output.js';
 
 /**
- * Whether `owner` turned out to be an organisation or a personal account.
- * Several features are organisation-only (custom properties, organisation
+ * Whether `owner` turned out to be an organization or a personal account.
+ * Several features are organization-only (custom properties, organization
  * rulesets), so this changes what gets probed and how findings are worded —
  * never what the configuration is allowed to say.
  */
@@ -52,7 +52,7 @@ export interface ExistingRuleset {
   include: string[];
   exclude: string[];
   /**
-   * Which repositories the ruleset reaches, for an organisation's.
+   * Which repositories the ruleset reaches, for an organization's.
    *
    * Absent on a repository's own ruleset, which reaches the repository it is
    * on and has no condition saying so. Kept for the same reason the bypass
@@ -79,7 +79,7 @@ export interface ExistingRuleset {
    */
   unmodelled: unknown[];
   /**
-   * Stored parameters of modelled rules that no policy key describes, by rule
+   * Stored parameters of modeled rules that no policy key describes, by rule
    * type and as GitHub returned them. Absent when there are none.
    */
   unmodelledParameters?: Record<string, Record<string, unknown>>;
@@ -155,7 +155,7 @@ export interface ExistingMilestone {
 }
 
 /**
- * A custom property definition as the organisation holds it right now.
+ * A custom property definition as the organization holds it right now.
  *
  * Read in full even though a policy rarely states all of it. GitHub does not
  * document what writing a definition does with an omitted field, so the fields
@@ -173,7 +173,7 @@ export interface ExistingProperty {
   /** Pattern a value of a `string` property has to match. No policy key declares it. */
   regex?: string;
   /**
-   * Where the definition comes from. An organisation can see the properties
+   * Where the definition comes from. An organization can see the properties
    * its enterprise defines and cannot change them, and nothing else in the
    * payload distinguishes one of those from its own.
    */
@@ -204,7 +204,7 @@ export interface ExistingTeam {
  * Who is on a team, with the people who have been asked kept apart from the
  * people who have answered.
  *
- * Adding someone who is not yet an organisation member sends them an email
+ * Adding someone who is not yet an organization member sends them an email
  * invitation, and the membership stays `pending` until they accept. Reading
  * only the active side would see the same person missing on every run and
  * invite them again on every run.
@@ -216,14 +216,14 @@ export interface TeamMembers {
    * Role by login, for invitations sent and not yet accepted.
    *
    * The invitation listing cannot answer this on its own: the `role` it
-   * carries is the organisation invitation role, not the team one, which is
+   * carries is the organization invitation role, not the team one, which is
    * why the team role is asked for per pending person instead of assumed.
    */
   pending: Record<string, TeamRole>;
 }
 
 /**
- * An organisation role as it stands, with who holds it.
+ * An organization role as it stands, with who holds it.
  *
  * The id is kept because the assignment endpoints take one, and unlike a
  * ruleset's repository roles there is a listing that maps the name to it — so
@@ -232,7 +232,7 @@ export interface TeamMembers {
 export interface ExistingRole {
   id: number;
   name: string;
-  /** Where the role came from: the organisation, its enterprise, or GitHub. */
+  /** Where the role came from: the organization, its enterprise, or GitHub. */
   source: 'Organization' | 'Enterprise' | 'Predefined';
   /** Logins holding it directly, absent when they could not be read. */
   users?: string[];
@@ -241,10 +241,10 @@ export interface ExistingRole {
 }
 
 /**
- * The organisation itself as it stands, gathered before anything is planned.
+ * The organization itself as it stands, gathered before anything is planned.
  *
  * Each field is absent when it could not be read, and an absent field blocks
- * rather than being treated as empty: writing an organisation setting over
+ * rather than being treated as empty: writing an organization setting over
  * settings nobody managed to read is the one thing worse than not writing it.
  */
 export interface OrganizationState {
@@ -252,7 +252,7 @@ export interface OrganizationState {
   settings?: Record<string, SettingValue>;
   /** Custom property definitions, by name. */
   properties?: Record<string, ExistingProperty>;
-  /** Rulesets the organisation applies to its repositories. */
+  /** Rulesets the organization applies to its repositories. */
   rulesets?: ExistingRuleset[];
   /**
    * Teams, by slug.
@@ -263,7 +263,7 @@ export interface OrganizationState {
    * reported as the failure it is instead of being retried.
    */
   teams?: Record<string, ExistingTeam>;
-  /** Organisation roles, by name, with who holds each one. */
+  /** Organization roles, by name, with who holds each one. */
   roles?: Record<string, ExistingRole>;
   /** The names a ruleset has to send as numbers, already looked up. */
   resolved?: Resolution;
@@ -298,7 +298,7 @@ export interface RepoStructure {
    * Direct collaborators by login, with the level each one holds.
    *
    * Direct only. The unfiltered listing also returns everyone who reaches the
-   * repository through a team or the organisation's base permission, and
+   * repository through a team or the organization's base permission, and
    * reconciling against that would offer to revoke grants that were never made
    * here — GitHub would accept the request and nothing would change.
    */
@@ -325,7 +325,7 @@ export interface RepoStructure {
   milestones?: Record<string, ExistingMilestone>;
   /**
    * Custom property values that are set on the repository, by property name.
-   * A property the organisation defines but nobody has set is simply absent.
+   * A property the organization defines but nobody has set is simply absent.
    */
   propertyValues?: Record<string, string | string[]>;
   /** Existence state by path for the paths named by a `files` policy. */
@@ -422,7 +422,7 @@ export interface Change {
   owner: string;
   /**
    * The repository this change belongs to, absent when it belongs to the
-   * owner itself. An organisation setting has no repository to name, and
+   * owner itself. An organization setting has no repository to name, and
    * inventing one would make it sort and group as though it did.
    */
   repo?: string;

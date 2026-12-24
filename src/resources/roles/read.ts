@@ -5,7 +5,7 @@ import { readRole } from './model.js';
 import type { ExistingRole } from '../../types/index.js';
 
 /**
- * The organisation's roles, by name, and who holds each of the named ones.
+ * The organization's roles, by name, and who holds each of the named ones.
  *
  * The listing is what turns a name in a configuration file into the id the
  * assignment endpoints take. Holders are only read for the roles a policy

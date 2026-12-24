@@ -1,7 +1,8 @@
 /** Running one command against every selected owner. */
 
+import { complain } from '../report/io.js';
 import { EXIT_AUTH_ERROR, EXIT_FAILED, EXIT_SUCCESS, EXIT_USAGE_ERROR } from '../cli-exit-codes.js';
-import { errorCode, errorExitStatus, worstStatus } from '../exit-status.js';
+import { errorCode, errorExitStatus, printedMessage, worstStatus } from '../exit-status.js';
 import { preflight } from './selection.js';
 import type { CliArguments, CommandOutcome, OwnerScope, Selection } from '../types/index.js';
 import type { Octokit } from '@octokit/rest';
@@ -30,7 +31,7 @@ export async function forEachOwner(
 ): Promise<number> {
   if (selection.owners.length === 0) {
     const message = 'No owner matches the current selection. Nothing was done.';
-    console.error(message);
+    complain(message);
     report.fail('config.unknown-selection', message);
     return EXIT_USAGE_ERROR;
   }
@@ -74,7 +75,7 @@ export async function forEachOwner(
         exitCode: ownerStatus,
         error: { code: errorCode(error), message },
       });
-      console.error(`  ${scope.owner}: FAILED — ${message}`);
+      complain(`  ${scope.owner}: FAILED — ${printedMessage(error)}`);
     }
     status = worstStatus(status, ownerStatus);
 
@@ -82,7 +83,7 @@ export async function forEachOwner(
       continue;
     }
     const rest = selection.owners.slice(index + 1).map((left) => left.owner);
-    if (rest.length > 0) console.error(`Not run because of --fail-fast: ${rest.join(', ')}.`);
+    if (rest.length > 0) complain(`Not run because of --fail-fast: ${rest.join(', ')}.`);
     entries.push(
       ...rest.map((owner) => ({
         owner,

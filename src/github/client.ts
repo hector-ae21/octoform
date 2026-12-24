@@ -64,7 +64,7 @@ export type { CapabilityResult, OwnerDiscovery, PlanLimits } from '../types/inde
 const ownerDiscoveries = new WeakMap<Octokit, Map<string, Promise<OwnerDiscovery>>>();
 
 /**
- * Resolve what an owner login actually is: an organisation or a personal
+ * Resolve what an owner login actually is: an organization or a personal
  * account, and GitHub's numeric identity for it.
  *
  * Kind is asked of the API rather than declared in configuration, because an
@@ -76,7 +76,7 @@ const ownerDiscoveries = new WeakMap<Octokit, Map<string, Promise<OwnerDiscovery
  * The answer is remembered for the life of the client, keyed by login. A run
  * that governs several owners asks about each of them from more than one
  * place — `detectOwnerKind` below shares this same cache — and an account
- * does not stop being an organisation halfway through a run. Nothing is
+ * does not stop being an organization halfway through a run. Nothing is
  * written outside the process, and a fresh client asks again.
  */
 export async function discoverOwner(octokit: Octokit, owner: string): Promise<OwnerDiscovery> {
@@ -182,7 +182,7 @@ export async function listRepos(
  * the account-wide listing and some of it has an endpoint of its own.
  *
  * Owner-agnostic: `GET /repos/{owner}/{repo}` and everything else called here
- * answer the same way whether `owner` is an organisation or a person.
+ * answer the same way whether `owner` is an organization or a person.
  */
 export async function getRepoDetail(
   octokit: Octokit,
@@ -308,11 +308,11 @@ export async function readRepoFile(
 }
 
 /**
- * Read the organisation's people: who owns it, who belongs to it, who works on
+ * Read the organization's people: who owns it, who belongs to it, who works on
  * its repositories from outside it, and who has been asked to join.
  *
  * The two-factor listing is asked for separately and allowed to fail on its
- * own. GitHub answers it only for an organisation owner, and a token that
+ * own. GitHub answers it only for an organization owner, and a token that
  * governs repositories perfectly well may not be one — losing the rest of the
  * report over a question it was never going to be allowed to ask would be the
  * wrong trade.
@@ -406,9 +406,9 @@ export async function detectLimits(
  * What the account actually allows.
  *
  * Probed rather than inferred from a plan name: the plan is only visible to
- * an organisation admin (or to a personal account looking at itself), and the
+ * an organization admin (or to a personal account looking at itself), and the
  * mapping from plan name to feature is not something to hard-code and then be
- * wrong about. For a personal account, organisation-only features are simply
+ * wrong about. For a personal account, organization-only features are simply
  * absent — there is nothing to probe, and saying so is not a plan limitation.
  */
 async function requestLimits(

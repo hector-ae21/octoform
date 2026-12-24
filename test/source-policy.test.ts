@@ -35,6 +35,26 @@ test('private planning references fail the source policy', async () => {
   assert.match(result.stderr, /references private planning material/);
 });
 
+for (const [path, content] of [
+  ['src/example.ts', "export const value = 'the organisation itself';\n"],
+  ['README.md', 'Its behaviour is documented.\n'],
+  ['reference/example.json', '{ "description": "First.\\nOrganisation roles." }\n'],
+] as const) {
+  test(`British spelling in ${path} fails the source policy`, async () => {
+    const result = await verify({ [path]: content });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /British spelling/);
+  });
+}
+
+test('history and identifiers keep their spelling', async () => {
+  const result = await verify({
+    'CHANGELOG.md': 'Organisation roles.\n',
+    'reference/example.json': '{ "name": "unmodelledParameters" }\n',
+  });
+  assert.equal(result.status, 0, result.stderr);
+});
+
 async function verify(contents: Record<string, string>) {
   const root = await mkdtemp(resolve(tmpdir(), 'octoform-source-policy-'));
   try {

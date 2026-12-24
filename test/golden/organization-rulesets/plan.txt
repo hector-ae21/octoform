@@ -2,14 +2,14 @@ exit 4
 --- stdout
 3 change(s) across 0 repositories:
 
-  (acme: the organisation itself)
+  (acme: the organization itself)
     organization.rulesets.by-name: (unset) -> branch: main; 1 approval(s); bypass: team:reviewers, OrganizationAdmin; repositories ~ALL, except sandbox, which cannot be renamed
     organization.rulesets.by-property: (unset) -> branch: main; disabled; no force-push; repositories where tier is gold or silver and except visibility is public
     organization.rulesets.unchanged-selection: branch: main; no deletion; 1 unmanaged rule(s); repositories beta -> branch: main; no deletion; 1 unmanaged rule(s); repositories alpha
 
 1 not applied:
 
-  (acme: the organisation itself)
+  (acme: the organization itself)
     organization.rulesets.unaimed: (unset) -> branch: main; no deletion; repositories none  [skipped: declare repositories.include or repositories.properties, so which repositories it governs is not a guess]
 
 Nothing was changed. This command only reports.

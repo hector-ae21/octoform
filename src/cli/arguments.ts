@@ -1,5 +1,6 @@
 /** What the command line says, read against the CLI contract. */
 
+import { external } from '../report/format.js';
 import { CLI_CONTRACT } from '../cli-contract.js';
 import { ConfigError } from '../config/resolve.js';
 import type { CliArguments, CliCommandContract } from '../types/index.js';
@@ -78,13 +79,13 @@ export function parseArgs(argv: string[]): CliArguments {
       else if (arg === '--role') args.role = value;
       else args.type = value;
     } else if (arg.startsWith('-')) {
-      throw new ConfigError(`Unknown option: ${arg}`, 'usage.unknown-option');
+      throw new ConfigError(`Unknown option: ${external(arg)}`, 'usage.unknown-option');
     } else if (!args.command) {
       args.command = arg;
     } else if (!args.subcommand) {
       args.subcommand = arg;
     } else {
-      throw new ConfigError(`Unexpected argument: ${arg}`, 'usage.unknown-command');
+      throw new ConfigError(`Unexpected argument: ${external(arg)}`, 'usage.unknown-command');
     }
   }
 
@@ -99,7 +100,10 @@ function valueOf(option: string, value: string | undefined): string {
 function positive(option: string, value: string, expected: string): number {
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new ConfigError(`${option} must be ${expected}, got "${value}"`, 'usage.invalid-value');
+    throw new ConfigError(
+      `${option} must be ${expected}, got "${external(value)}"`,
+      'usage.invalid-value',
+    );
   }
   return parsed;
 }

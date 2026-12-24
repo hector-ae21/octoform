@@ -1,9 +1,9 @@
 /**
- * Deliberate, one-person-at-a-time changes to who is in an organisation.
+ * Deliberate, one-person-at-a-time changes to who is in an organization.
  *
  * These are commands rather than declarations, and that is the whole design.
  * Everything else octoform manages is a state a file can describe and a run
- * can converge on. Organisation membership is not: an invitation is an act
+ * can converge on. Organization membership is not: an invitation is an act
  * addressed to a person, who is then emailed about it, and a file that listed
  * members authoritatively would remove somebody the first time a name was
  * mistyped. Neither belongs in something that runs on a schedule.
@@ -24,7 +24,7 @@ import {
   EXIT_USAGE_ERROR,
 } from '../cli-exit-codes.js';
 import { errorCode, errorExitStatus } from '../exit-status.js';
-import { TEXT_IO } from '../report/io.js';
+import { TEXT_IO, complain } from '../report/io.js';
 import { readOrganizationPeople } from '../github/client.js';
 import { readInvitation, removalProblems } from '../core/members.js';
 import { findName, includesName, sameName } from '../core/names.js';
@@ -45,7 +45,7 @@ export type { MembershipOptions } from '../types/index.js';
 /** The roles GitHub's invitation endpoint accepts, in its own spelling. */
 export const INVITATION_ROLES = ['admin', 'direct_member', 'billing_manager'] as const;
 
-/** The login as the organisation spells it, when it knows the person at all. */
+/** The login as the organization spells it, when it knows the person at all. */
 function heldAs(people: OrganizationPeople, login: string): string {
   const known = [
     ...people.admins,
@@ -86,7 +86,7 @@ function ended(
 }
 
 /**
- * Invite somebody to the organisation.
+ * Invite somebody to the organization.
  *
  * The endpoint takes a numeric user id or an email address — not a login — so
  * a login is looked up first and the invitation is refused when nothing
@@ -114,7 +114,7 @@ export async function runInvite(
   if (!INVITATION_ROLES.includes(role as (typeof INVITATION_ROLES)[number])) {
     const message = (quote: (value: string) => string): string =>
       `"${quote(role)}" is not an invitation role. Use one of: ${INVITATION_ROLES.join(', ')}.`;
-    console.error(message(printable));
+    complain(message(printable));
     return ended(EXIT_USAGE_ERROR, 'invite', login, 'refused', {
       code: 'usage.invalid-value',
       message: message(String),
@@ -145,7 +145,7 @@ export async function runInvite(
     if (errorStatus(error) !== 404) {
       const message = (quote: (value: string) => string): string =>
         `Could not read the account "${quote(login)}", so nothing was sent: ${quote((error as Error).message)}`;
-      console.error(message(printable));
+      complain(message(printable));
       return ended(
         errorExitStatus(error) === EXIT_AUTH_ERROR ? EXIT_AUTH_ERROR : EXIT_BLOCKED,
         'invite',
@@ -156,7 +156,7 @@ export async function runInvite(
     }
     const message = (quote: (value: string) => string): string =>
       `No GitHub account called "${quote(login)}". The invitation endpoint takes a user id rather than a login, so there is nothing to invite.`;
-    console.error(message(printable));
+    complain(message(printable));
     return ended(EXIT_BLOCKED, 'invite', login, 'failed', {
       code: 'github.not-found',
       message: message(String),
@@ -184,7 +184,7 @@ export async function runInvite(
     io.say('Invitation sent.');
     return ended(EXIT_SUCCESS, 'invite', login, 'invited');
   } catch (error) {
-    console.error(`FAILED — ${printable((error as Error).message)}`);
+    complain(`FAILED — ${printable((error as Error).message)}`);
     return ended(EXIT_FAILED, 'invite', login, 'failed', {
       code: errorCode(error),
       message: (error as Error).message,
@@ -193,7 +193,7 @@ export async function runInvite(
 }
 
 /**
- * Take somebody out of the organisation, or withdraw the invitation they never
+ * Take somebody out of the organization, or withdraw the invitation they never
  * answered.
  *
  * One endpoint does both, which is why this command does not need to know
@@ -222,7 +222,7 @@ export async function runRemove(
   const problems = guardRemoval(login, people.admins, options.actor);
   if (problems.length > 0) {
     const message = `Refused: ${problems.join('; ')}.`;
-    console.error(message);
+    complain(printable(message));
     return ended(EXIT_BLOCKED, 'remove', login, 'refused', { code: 'run.refused', message });
   }
 
@@ -260,7 +260,7 @@ export async function runRemove(
     io.say(invited && !member ? 'Invitation withdrawn.' : 'Removed.');
     /**
      * Worth saying because the request looks like it did more than it did:
-     * membership granted through an enterprise team is not the organisation's
+     * membership granted through an enterprise team is not the organization's
      * to take away, and survives this.
      */
     io.say(
@@ -268,7 +268,7 @@ export async function runRemove(
     );
     return ended(EXIT_SUCCESS, 'remove', login, invited && !member ? 'withdrawn' : 'removed');
   } catch (error) {
-    console.error(`FAILED — ${printable((error as Error).message)}`);
+    complain(`FAILED — ${printable((error as Error).message)}`);
     return ended(EXIT_FAILED, 'remove', login, 'failed', {
       code: errorCode(error),
       message: (error as Error).message,
@@ -281,7 +281,7 @@ export async function runRemove(
  *
  * They stop being a member and keep only the repositories their current teams
  * gave them, which is a narrowing rather than a removal — but it is a removal
- * from the organisation, so it is guarded exactly like one.
+ * from the organization, so it is guarded exactly like one.
  */
 export async function convertMember(
   octokit: Octokit,
@@ -305,7 +305,7 @@ export async function runConvert(
   const problems = guardRemoval(login, people.admins, options.actor);
   if (problems.length > 0) {
     const message = `Refused: ${problems.join('; ')}.`;
-    console.error(message);
+    complain(printable(message));
     return ended(EXIT_BLOCKED, 'convert', login, 'refused', { code: 'run.refused', message });
   }
 
@@ -316,7 +316,7 @@ export async function runConvert(
   if (![...people.admins, ...people.members].includes(login)) {
     const message = (quote: (value: string) => string): string =>
       `${quote(login)} is not a member of ${quote(scope.owner)}, so there is no membership to convert.`;
-    console.error(message(printable));
+    complain(message(printable));
     return ended(EXIT_BLOCKED, 'convert', login, 'refused', {
       code: 'run.refused',
       message: message(String),
@@ -346,7 +346,7 @@ export async function runConvert(
     io.say('Converted.');
     return ended(EXIT_SUCCESS, 'convert', login, 'converted');
   } catch (error) {
-    console.error(`FAILED — ${printable((error as Error).message)}`);
+    complain(`FAILED — ${printable((error as Error).message)}`);
     return ended(EXIT_FAILED, 'convert', login, 'failed', {
       code: errorCode(error),
       message: (error as Error).message,

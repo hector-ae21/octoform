@@ -1,7 +1,7 @@
 /**
  * Which parts of a configuration mean anything for which kind of owner.
  *
- * Some GitHub features exist only for organisations. A shared preset has to
+ * Some GitHub features exist only for organizations. A shared preset has to
  * stay shareable, so declaring one of those under a personal account is not an
  * error by itself: it is reported as not applicable and the rest of the file
  * still applies. Authors who would rather be stopped can ask for that with
@@ -15,7 +15,7 @@ import type { OwnerKind, OwnerScope } from '../types/index.js';
  * The declarations whose applicability depends on owner kind.
  *
  * Everything absent from this list applies to every owner. Adding a resource
- * family that is organisation-only means adding it here, which is what keeps
+ * family that is organization-only means adding it here, which is what keeps
  * the diagnostic and the documentation from being written separately.
  *
  * @deprecated Use {@link notApplicable}, which answers for one owner.

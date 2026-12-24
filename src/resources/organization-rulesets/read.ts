@@ -5,7 +5,7 @@ import { readRuleset } from '../rules/rulesets.js';
 import type { ExistingRuleset } from '../../types/index.js';
 
 /**
- * Rulesets the organisation aims at its repositories.
+ * Rulesets the organization aims at its repositories.
  *
  * Same shape as the repository listing and the same extra request per ruleset,
  * for the same reason: the list endpoint returns summaries with no rules and

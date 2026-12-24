@@ -2,7 +2,7 @@ exit 4
 --- stdout
 16 change(s) across 0 repositories:
 
-  (acme: the organisation itself)
+  (acme: the organization itself)
     organization.teams.platform: (unset) -> platform; closed; notifications off; Platform
     organization.membership.platform.eli: (unset) -> member
     organization.membership.platform.dana: (unset) -> maintainer
@@ -22,8 +22,8 @@ exit 4
 
 1 not applied:
 
-  (acme: the organisation itself)
-    organization.roles.Unknown.users.dana: (unset) -> Unknown  [skipped: no organisation role called "Unknown", and there is no endpoint that creates one, so this is a name rather than a definition]
+  (acme: the organization itself)
+    organization.roles.Unknown.users.dana: (unset) -> Unknown  [skipped: no organization role called "Unknown", and there is no endpoint that creates one, so this is a name rather than a definition]
 
 Nothing was changed. This command only reports.
 --- stderr

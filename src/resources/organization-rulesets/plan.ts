@@ -22,11 +22,11 @@ import type { RuleContext } from '../rules/rulesets.js';
 import type { OrganizationPolicy, OrganizationState, OwnerKind } from '../../types/index.js';
 
 /**
- * Rulesets the organisation aims at repositories it selects.
+ * Rulesets the organization aims at repositories it selects.
  *
  * Every one of these is sensitive. A repository ruleset reaches the repository
  * it is on, and somebody looking at that repository can see it; an
- * organisation ruleset reaches whatever its condition matches, which includes
+ * organization ruleset reaches whatever its condition matches, which includes
  * repositories no configuration names and nobody was reading the plan for.
  */
 export function planOrganizationRulesets(
@@ -81,7 +81,7 @@ export function planOrganizationRulesets(
     if (existing === undefined) {
       draft(key, UNREADABLE, shown, {
         risk: 'sensitive',
-        blocked: 'could not read the existing organisation rulesets',
+        blocked: 'could not read the existing organization rulesets',
       });
       continue;
     }
