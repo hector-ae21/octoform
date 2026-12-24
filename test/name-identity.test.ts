@@ -125,6 +125,19 @@ test('an unknown actor blocks authoritative removals only', () => {
   ]);
 });
 
+test('an unknown actor blocks an authoritative role from detaching teams', () => {
+  const state: OrganizationState = {
+    teams: {},
+    roles: { Boss: { id: 2, name: 'Boss', source: 'Organization', users: [], teams: ['core'] } },
+  };
+  const changes = planOrganization('acme', 'org', state, {
+    roles: { Boss: { authoritative: true, users: ['ana'] } },
+  });
+  const detach = changes.find((change) => change.key === 'organization.roles.Boss.teams.core');
+
+  assert.match(String(detach?.blocked), /account this run is authenticated as is unknown/u);
+});
+
 test('members, roles, teams and parents match what GitHub holds in any case', () => {
   const team = {
     id: 1,

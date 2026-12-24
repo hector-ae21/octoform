@@ -40,10 +40,19 @@ export function readRole(raw: {
  * revokes the role from the account it is running as may be giving up the
  * permission it needed to put it back.
  *
+ * A block that names users has to include that account. One that names only
+ * teams is refused when the account holds the role directly today, since that
+ * grant would be revoked.
+ *
  * @param holders - The declared holders.
  * @param actor - The login this run is authenticated as, when it is known.
+ * @param heldBy - The logins that hold the role directly, when they were read.
  */
-export function holderProblems(holders: RoleHolders, actor?: string): string[] {
+export function holderProblems(
+  holders: RoleHolders,
+  actor?: string,
+  heldBy: readonly string[] = [],
+): string[] {
   const problems: string[] = [];
   const users = holders.users ?? [];
   const teams = holders.teams ?? [];
@@ -54,7 +63,11 @@ export function holderProblems(holders: RoleHolders, actor?: string): string[] {
         'an authoritative role that names nobody would revoke it from everyone, which is not something a blank section should say',
       );
     }
-    if (actor !== undefined && users.length > 0 && !includesName(users, actor)) {
+    const revokesActor =
+      actor !== undefined &&
+      !includesName(users, actor) &&
+      (users.length > 0 || (teams.length > 0 && includesName(heldBy, actor)));
+    if (revokesActor) {
       problems.push(
         `it would revoke the role from "${actor}", the account this run is authenticated as, which may be the permission it needs to grant it back`,
       );

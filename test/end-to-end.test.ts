@@ -289,6 +289,76 @@ owners:
     assert.deepEqual(run.writes, []);
   });
 
+  test('a role naming only teams does not revoke it from the running account', async () => {
+    const owner = organization(11);
+    owner.teams.security = { id: 2, name: 'security', members: {} };
+    owner.roles = [{ id: 9, name: 'Security manager', users: ['Admin'], teams: [] }];
+    const target = fixture(
+      `version: 1
+owners:
+  acme:
+    organization:
+      roles:
+        Security manager: { teams: [security], authoritative: true }
+`,
+      { acme: owner },
+    );
+
+    const planned = await target.run(['plan']);
+    assert.equal(planned.status, 4, planned.stdout + planned.stderr);
+    assert.match(
+      planned.stdout,
+      /organization\.roles\.Security manager\.teams\.security: \(unset\) -> Security manager  \[skipped: it would revoke the role from "admin"/,
+    );
+    assert.doesNotMatch(planned.stdout, /users\.Admin/);
+
+    const applied = await target.run(['apply', '--yes']);
+    assert.equal(applied.status, 4, applied.stdout + applied.stderr);
+    assert.deepEqual(applied.writes, []);
+  });
+
+  test('authoritative lists that name nobody are reported as blocked', async () => {
+    const owner = organization(11);
+    owner.teams.core = { id: 1, name: 'core', members: { dev: 'member' } };
+    owner.roles = [{ id: 9, name: 'Security manager', users: ['dev'], teams: [] }];
+    const target = fixture(
+      `version: 1
+owners:
+  acme:
+    organization:
+      teams:
+        core: { membership: { authoritative: true } }
+      roles:
+        Security manager: { users: [], authoritative: true }
+`,
+      { acme: owner },
+    );
+
+    const planned = await target.run(['plan']);
+    assert.equal(planned.status, 4, planned.stdout + planned.stderr);
+    assert.match(
+      planned.stdout,
+      /organization\.membership\.core: \(unset\) -> nobody  \[skipped: an authoritative membership that names nobody would empty the team/,
+    );
+    assert.match(
+      planned.stdout,
+      /organization\.roles\.Security manager: \(unset\) -> nobody  \[skipped: an authoritative role that names nobody would revoke it from everyone/,
+    );
+
+    const saved = await target.run(['plan', '--out', 'plan.json', '--format', 'json']);
+    assert.equal(saved.status, 4, saved.stdout + saved.stderr);
+    assert.deepEqual(
+      plans(saved)[0]?.blocked.map((change) => change.id),
+      ['acme#organization.membership.core', 'acme#organization.roles.Security manager'],
+    );
+
+    for (const args of [['apply', '--yes'], applySaved]) {
+      const applied = await target.run(args);
+      assert.equal(applied.status, 4, applied.stdout + applied.stderr);
+      assert.deepEqual(applied.writes, []);
+    }
+  });
+
   test('plan --out writes nothing when an owner cannot be planned', async () => {
     const target = twoOwners();
     target.edit((state) => {

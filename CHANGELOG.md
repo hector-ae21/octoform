@@ -11,6 +11,15 @@ a zero major means. Security fixes are always a patch bump. See
 
 ### Fixed
 
+- An authoritative organization role that lists only `teams` no longer revokes
+  the role from the account the run is authenticated as. When that account holds
+  the role directly, the role is reported as blocked. Add the account to
+  `users` to apply the rest.
+- Correction to `0.5.1`: with the account behind the token unknown, an
+  authoritative organization role could still be revoked from teams. Those
+  revocations are now blocked, as the ones from users already were.
+- An authoritative role or team membership that names nobody is reported as
+  blocked, and the run exits with `4`. It used to be ignored without a word.
 - A value declared at its default no longer plans a change on every run: a
   pattern rule with `negate: false` or an empty `name`, a key of a rule that
   is switched off, a partly declared `copilot_code_review`, a protection
