@@ -9,6 +9,7 @@
  */
 
 import { nameKey } from '../core/names.js';
+import { fingerprint } from '../core/fingerprint.js';
 import type { OwnerScope, PolicySet, RulesetPolicy } from '../types/index.js';
 
 /** The form two spellings of one entry share. */
@@ -70,6 +71,17 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
       policy.webhooks?.map((webhook) => webhook.url),
       `${path}.webhooks`,
       address,
+    );
+    refuse(
+      policy.autolinks?.map((autolink) => autolink.prefix),
+      `${path}.autolinks`,
+      exact,
+    );
+    /** Compared and named by fingerprint, without repeating the key. */
+    refuse(
+      policy.deploy_keys?.map((entry) => fingerprint(entry.key)),
+      `${path}.deploy_keys`,
+      exact,
     );
     refuse(
       policy.labels?.map((label) => label.name),

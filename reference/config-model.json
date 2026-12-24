@@ -477,6 +477,11 @@
     },
     {
       "shape": "PolicySet",
+      "field": "autolinks",
+      "merge": "replace"
+    },
+    {
+      "shape": "PolicySet",
       "field": "branch_protection",
       "merge": "replace"
     },
@@ -489,6 +494,11 @@
       "shape": "PolicySet",
       "field": "dependabot",
       "merge": "merge-by-key"
+    },
+    {
+      "shape": "PolicySet",
+      "field": "deploy_keys",
+      "merge": "replace"
     },
     {
       "shape": "PolicySet",
@@ -572,6 +582,11 @@
     },
     {
       "shape": "RepoEntry",
+      "field": "autolinks",
+      "merge": "replace"
+    },
+    {
+      "shape": "RepoEntry",
       "field": "branch_protection",
       "merge": "replace"
     },
@@ -584,6 +599,11 @@
       "shape": "RepoEntry",
       "field": "dependabot",
       "merge": "merge-by-key"
+    },
+    {
+      "shape": "RepoEntry",
+      "field": "deploy_keys",
+      "merge": "replace"
     },
     {
       "shape": "RepoEntry",

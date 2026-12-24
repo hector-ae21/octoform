@@ -109,9 +109,11 @@
         "repository-actions-oidc",
         "repository-actions-secrets",
         "repository-actions-variables",
+        "repository-autolinks",
         "repository-classification",
         "repository-collaborators",
         "repository-dependabot-secrets",
+        "repository-deploy-keys",
         "repository-discussions",
         "repository-features",
         "repository-graphql-settings",
@@ -410,7 +412,9 @@
         "deployment-environments",
         "immutable-releases",
         "repository-actions",
+        "repository-autolinks",
         "repository-collaborators",
+        "repository-deploy-keys",
         "repository-graphql-settings",
         "repository-rulesets",
         "ruleset-bypass-actors",
@@ -438,7 +442,9 @@
         "private-vulnerability-reporting",
         "repository-actions",
         "repository-actions-cache-storage",
+        "repository-autolinks",
         "repository-collaborators",
+        "repository-deploy-keys",
         "repository-discussions",
         "repository-features",
         "repository-graphql-settings",
@@ -880,6 +886,17 @@
       ]
     },
     {
+      "route": "DELETE /repos/{owner}/{repo}/autolinks/{autolink_id}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-autolinks"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
       "route": "DELETE /repos/{owner}/{repo}/automated-security-fixes",
       "access": "write",
       "capabilityIds": [
@@ -1005,6 +1022,17 @@
       "access": "write",
       "capabilityIds": [
         "repository-collaborators"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/keys/{key_id}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-deploy-keys"
       ],
       "permissionProfiles": [
         "classic-repo",
@@ -1737,6 +1765,17 @@
       ]
     },
     {
+      "route": "GET /repos/{owner}/{repo}/autolinks",
+      "access": "read",
+      "capabilityIds": [
+        "repository-autolinks"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-read"
+      ]
+    },
+    {
       "route": "GET /repos/{owner}/{repo}/automated-security-fixes",
       "access": "read",
       "capabilityIds": [
@@ -1951,6 +1990,17 @@
         "repository-administration-read"
       ],
       "additionalPermissions": true
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/keys",
+      "access": "read",
+      "capabilityIds": [
+        "repository-deploy-keys"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-read"
+      ]
     },
     {
       "route": "GET /repos/{owner}/{repo}/labels",
@@ -2411,6 +2461,17 @@
       ]
     },
     {
+      "route": "POST /repos/{owner}/{repo}/autolinks",
+      "access": "write",
+      "capabilityIds": [
+        "repository-autolinks"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
       "route": "POST /repos/{owner}/{repo}/branches/{branch}/protection/required_signatures",
       "access": "write",
       "capabilityIds": [
@@ -2487,6 +2548,17 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-webhooks-write"
+      ]
+    },
+    {
+      "route": "POST /repos/{owner}/{repo}/keys",
+      "access": "write",
+      "capabilityIds": [
+        "repository-deploy-keys"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
       ]
     },
     {

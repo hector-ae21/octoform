@@ -67,6 +67,11 @@ export interface Field {
 export interface ObjectShape {
   readonly name: string;
   readonly fields: Readonly<Record<string, Field>>;
+  /**
+   * What is wrong with a written object before its fields are looked at, for one
+   * whose errors must not repeat what was written.
+   */
+  readonly guard?: (value: unknown) => string | undefined;
   /** What is wrong with the object as a whole, phrased to follow its path. */
   readonly problem?: (value: Readonly<Record<string, unknown>>) => string | undefined;
 }

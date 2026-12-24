@@ -230,6 +230,8 @@
         "rename.preserved",
         "workflow.affected",
         "change.irreversible",
+        "deploy-key.writes",
+        "deploy-key.replaced",
         "webhook.plain-http",
         "webhook.unverified-tls"
       ],

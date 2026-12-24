@@ -1,0 +1,26 @@
+exit 0
+--- stdout
+6 change(s) to apply:
+Risk: 2 normal, 2 sensitive, 2 destructive.
+
+  alpha
+    autolinks.TICKET-: https://old.example.com/<num>, alphanumeric -> https://tickets.example.com/browse/TICKET-<num>, numbers only
+    autolinks.BUG-: (unset) -> https://bugs.example.com/<num>, alphanumeric
+    [destructive] autolinks.OLD-: https://old.example.com/<num>, alphanumeric -> (unset)
+    [sensitive] deploy_keys.SHA256:RXm/ruZ0eTzRXKwi1AQEDynB0VgHQ2ac9KPSFdf/YnA: Old name, read-only -> Build server, read-only  [warning: the key is removed and added again, so it stops working for a moment]
+    [sensitive] deploy_keys.SHA256:+yeBQuZmE38UtSCiZTfCCYTB869sJ6pHihVijpYkfZw: (unset) -> Publisher, can write  [warning: a key that can write can do what a member with admin access can]
+    [destructive] deploy_keys.SHA256:gnDfULwoGkHCZ0cpikt5ZjeLoa9Yyo7dmFepI3UZQWc: Leaving, read-only -> (unset)
+
+Destructive changes:
+  acme/alpha  [destructive] autolinks.OLD-: https://old.example.com/<num>, alphanumeric -> (unset)
+  acme/alpha  [destructive] deploy_keys.SHA256:gnDfULwoGkHCZ0cpikt5ZjeLoa9Yyo7dmFepI3UZQWc: Leaving, read-only -> (unset)
+
+  alpha  autolinks.OLD-: done
+  alpha  autolinks.TICKET-: done
+  alpha  autolinks.BUG-: done
+  alpha  deploy_keys.SHA256:gnDfULwoGkHCZ0cpikt5ZjeLoa9Yyo7dmFepI3UZQWc: done
+  alpha  deploy_keys.SHA256:RXm/ruZ0eTzRXKwi1AQEDynB0VgHQ2ac9KPSFdf/YnA: done
+  alpha  deploy_keys.SHA256:+yeBQuZmE38UtSCiZTfCCYTB869sJ6pHihVijpYkfZw: done
+
+All changes applied.
+--- stderr

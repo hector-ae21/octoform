@@ -15,6 +15,7 @@ import type {
   SemanticsEntry,
   ValueShape,
 } from '../src/types/index.js';
+import { publicKeyLine } from './support/public-keys.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'octoform-layering-'));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -99,6 +100,12 @@ function sampleObject(shape: ObjectShape, tag: string, references: boolean): Map
       .map(([key, field]) => [key, sample(field.shape, tag, key, references)]),
   );
   /** A webhook is named by URLs, which a bare tag is not. */
+  if (shape.name === 'AutolinkPolicy') {
+    return { ...sampled, url: `https://${tag}.example.com/<num>`, mode: 'present' };
+  }
+  if (shape.name === 'DeployKeyPolicy') {
+    return { ...sampled, key: publicKeyLine('ssh-ed25519', tag.charCodeAt(0)), mode: 'present' };
+  }
   return shape.name === 'WebhookPolicy'
     ? {
         ...sampled,

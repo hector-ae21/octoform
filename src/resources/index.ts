@@ -1,7 +1,9 @@
 /** Every resource family, in the order they are read, planned and applied. */
 
 import { access } from './access/adapter.js';
+import { autolinks } from './autolinks/adapter.js';
 import { actions } from './actions/adapter.js';
+import { deployKeys } from './deploy-keys/adapter.js';
 import { dependabot } from './dependabot/adapter.js';
 import { defaultBranch } from './default-branch/adapter.js';
 import { ensureBranches } from './ensure-branches/adapter.js';
@@ -28,6 +30,8 @@ export const RESOURCES = createRegistry({
     registered(actions),
     registered(dependabot),
     registered(webhooks),
+    registered(autolinks),
+    registered(deployKeys),
     registered(defaultBranch),
     registered(ensureBranches),
     registered(access),

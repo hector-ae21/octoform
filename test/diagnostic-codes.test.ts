@@ -26,6 +26,7 @@ import type {
   RepoDetail,
   WarningCode,
 } from '../src/types/index.js';
+import { publicKeyLine } from './support/public-keys.js';
 
 const OPTIONS: PlanOptions = {
   rulesetCapability: capability('supported', 'public', 'resource-state'),
@@ -163,6 +164,12 @@ for (const [code, plan] of BLOCKED) {
   });
 }
 
+const written = (read_only: boolean) => ({
+  title: 'Build',
+  key: publicKeyLine('ssh-ed25519', 9),
+  read_only,
+});
+
 const WARNED: Array<[WarningCode, () => Change[]]> = [
   [
     'read.incomplete',
@@ -221,6 +228,22 @@ const WARNED: Array<[WarningCode, () => Change[]]> = [
         { structure: { webhooks: [] } },
       ),
   ]),
+  [
+    'deploy-key.writes',
+    () => repositoryPlan({ deploy_keys: [written(false)] }, { structure: { deployKeys: [] } }),
+  ],
+  [
+    'deploy-key.replaced',
+    () =>
+      repositoryPlan(
+        { deploy_keys: [written(true)] },
+        {
+          structure: {
+            deployKeys: [{ id: 1, body: { ...written(true), title: 'Old' } }],
+          },
+        },
+      ),
+  ],
   [
     'change.irreversible',
     () =>

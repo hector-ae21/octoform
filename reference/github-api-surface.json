@@ -16,7 +16,7 @@
   },
   "summary": {
     "total": 1429,
-    "implemented": 204,
+    "implemented": 210,
     "deprecated": 48,
     "byTransport": {
       "graphql": 288,
@@ -31,23 +31,23 @@
     },
     "byStatus": {
       "excluded": 12,
-      "implemented": 204,
-      "not-planned": 1105,
-      "planned": 108
+      "implemented": 210,
+      "not-planned": 1103,
+      "planned": 104
     },
     "byTarget": {
       "0.3.1": 37,
       "0.5.0": 57,
       "0.6.0": 73,
-      "0.7.0": 76,
+      "0.7.0": 78,
       "0.8.0": 69,
-      "none": 1117
+      "none": 1115
     },
     "byImplementedIn": {
       "0.3.1": 37,
       "0.5.0": 57,
       "0.6.0": 73,
-      "0.7.0": 37
+      "0.7.0": 43
     }
   },
   "operations": [
@@ -8251,10 +8251,10 @@
       "tag": "repos",
       "summary": "Get all autolinks of a repository",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.7.0",
+      "status": "implemented-v0.7.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/repos/autolinks#get-all-autolinks-of-a-repository"
@@ -8268,7 +8268,7 @@
       "summary": "Create an autolink reference for a repository",
       "disposition": "declarative",
       "target": "0.7.0",
-      "status": "planned",
+      "status": "implemented-v0.7.0",
       "rationale": "Durable repository autolink references.",
       "rule": "autolinks",
       "deprecated": false,
@@ -8284,7 +8284,7 @@
       "summary": "Delete an autolink reference from a repository",
       "disposition": "declarative",
       "target": "0.7.0",
-      "status": "planned",
+      "status": "implemented-v0.7.0",
       "rationale": "Durable repository autolink references.",
       "rule": "autolinks",
       "deprecated": false,
@@ -12779,10 +12779,10 @@
       "tag": "repos",
       "summary": "List deploy keys",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.7.0",
+      "status": "implemented-v0.7.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/deploy-keys/deploy-keys#list-deploy-keys"
@@ -12796,7 +12796,7 @@
       "summary": "Create a deploy key",
       "disposition": "sensitive-declarative",
       "target": "0.7.0",
-      "status": "planned",
+      "status": "implemented-v0.7.0",
       "rationale": "Durable deploy key access.",
       "rule": "deploy-keys",
       "deprecated": false,
@@ -12812,7 +12812,7 @@
       "summary": "Delete a deploy key",
       "disposition": "sensitive-declarative",
       "target": "0.7.0",
-      "status": "planned",
+      "status": "implemented-v0.7.0",
       "rationale": "Durable deploy key access.",
       "rule": "deploy-keys",
       "deprecated": false,

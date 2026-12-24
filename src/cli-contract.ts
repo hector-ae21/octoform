@@ -98,6 +98,8 @@ export const WARNING_CODES = {
   'rename.preserved': 'The rename keeps what the old name is attached to.',
   'workflow.affected': 'Workflows of the repository stop working as they did.',
   'change.irreversible': 'Changing the configuration back does not undo it.',
+  'deploy-key.writes': 'A deploy key that can write has the access of an admin member.',
+  'deploy-key.replaced': 'A deploy key is removed and added again to change it.',
   'webhook.plain-http': 'A webhook delivers without encryption.',
   'webhook.unverified-tls': 'A webhook delivers without verifying the certificate of the receiver.',
 } as const;

@@ -1,0 +1,144 @@
+{
+  "exit": 1,
+  "document": {
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
+    "command": "plan",
+    "exitCode": 1,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 1,
+        "result": {
+          "changes": [
+            {
+              "repo": "alpha",
+              "key": "autolinks.TICKET-",
+              "from": "https://old.example.com/<num>, alphanumeric",
+              "to": "https://tickets.example.com/browse/TICKET-<num>, numbers only",
+              "payload": {
+                "op": "replace",
+                "id": 1,
+                "previous": {
+                  "key_prefix": "TICKET-",
+                  "url_template": "https://old.example.com/<num>",
+                  "is_alphanumeric": true
+                },
+                "next": {
+                  "key_prefix": "TICKET-",
+                  "url_template": "https://tickets.example.com/browse/TICKET-<num>",
+                  "is_alphanumeric": false
+                }
+              },
+              "id": "acme/alpha#autolinks.TICKET-",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "autolinks.BUG-",
+              "from": null,
+              "to": "https://bugs.example.com/<num>, alphanumeric",
+              "payload": {
+                "op": "create",
+                "next": {
+                  "key_prefix": "BUG-",
+                  "url_template": "https://bugs.example.com/<num>"
+                }
+              },
+              "id": "acme/alpha#autolinks.BUG-",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "autolinks.OLD-",
+              "from": "https://old.example.com/<num>, alphanumeric",
+              "to": null,
+              "payload": {
+                "op": "remove",
+                "id": 2
+              },
+              "id": "acme/alpha#autolinks.OLD-",
+              "owner": "acme",
+              "operation": "delete",
+              "risk": "destructive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "deploy_keys.SHA256:RXm/ruZ0eTzRXKwi1AQEDynB0VgHQ2ac9KPSFdf/YnA",
+              "from": "Old name, read-only",
+              "to": "Build server, read-only",
+              "warning": "the key is removed and added again, so it stops working for a moment",
+              "warningCode": "deploy-key.replaced",
+              "payload": {
+                "op": "replace",
+                "id": 3,
+                "previous": {
+                  "title": "Old name",
+                  "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB",
+                  "read_only": true
+                },
+                "next": {
+                  "title": "Build server",
+                  "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB build@example",
+                  "read_only": true
+                }
+              },
+              "id": "acme/alpha#deploy_keys.SHA256:RXm/ruZ0eTzRXKwi1AQEDynB0VgHQ2ac9KPSFdf/YnA",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "deploy_keys.SHA256:+yeBQuZmE38UtSCiZTfCCYTB869sJ6pHihVijpYkfZw",
+              "from": null,
+              "to": "Publisher, can write",
+              "warning": "a key that can write can do what a member with admin access can",
+              "warningCode": "deploy-key.writes",
+              "payload": {
+                "op": "create",
+                "next": {
+                  "title": "Publisher",
+                  "key": "ssh-rsa AAAAB3NzaC1yc2EAAAAgAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=",
+                  "read_only": false
+                }
+              },
+              "id": "acme/alpha#deploy_keys.SHA256:+yeBQuZmE38UtSCiZTfCCYTB869sJ6pHihVijpYkfZw",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "deploy_keys.SHA256:gnDfULwoGkHCZ0cpikt5ZjeLoa9Yyo7dmFepI3UZQWc",
+              "from": "Leaving, read-only",
+              "to": null,
+              "payload": {
+                "op": "remove",
+                "id": 4
+              },
+              "id": "acme/alpha#deploy_keys.SHA256:gnDfULwoGkHCZ0cpikt5ZjeLoa9Yyo7dmFepI3UZQWc",
+              "owner": "acme",
+              "operation": "delete",
+              "risk": "destructive",
+              "prerequisites": []
+            }
+          ],
+          "blocked": [],
+          "errors": [],
+          "scanned": 1
+        }
+      }
+    ]
+  },
+  "stderr": ""
+}

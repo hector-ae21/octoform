@@ -120,6 +120,13 @@
         "additionalPermissions": false
       }
     ],
+    "DELETE /repos/{owner}/{repo}/autolinks/{autolink_id}": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /repos/{owner}/{repo}/automated-security-fixes": [
       {
         "permission": "administration",
@@ -198,6 +205,13 @@
       }
     ],
     "DELETE /repos/{owner}/{repo}/invitations/{invitation_id}": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/keys/{key_id}": [
       {
         "permission": "administration",
         "access": "write",
@@ -627,6 +641,13 @@
         "additionalPermissions": false
       }
     ],
+    "GET /repos/{owner}/{repo}/autolinks": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /repos/{owner}/{repo}/automated-security-fixes": [
       {
         "permission": "administration",
@@ -763,6 +784,13 @@
         "permission": "private_repository_invitations",
         "access": "read",
         "additionalPermissions": true
+      }
+    ],
+    "GET /repos/{owner}/{repo}/keys": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
       }
     ],
     "GET /repos/{owner}/{repo}/labels": [
@@ -1023,6 +1051,13 @@
         "additionalPermissions": false
       }
     ],
+    "POST /repos/{owner}/{repo}/autolinks": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "POST /repos/{owner}/{repo}/branches/{branch}/protection/required_signatures": [
       {
         "permission": "administration",
@@ -1073,6 +1108,13 @@
     "POST /repos/{owner}/{repo}/hooks": [
       {
         "permission": "repository_hooks",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/keys": [
+      {
+        "permission": "administration",
         "access": "write",
         "additionalPermissions": false
       }
