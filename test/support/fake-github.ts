@@ -3,9 +3,9 @@
  *
  * Loaded with `node --import`, it replaces `globalThis.fetch`. The state is
  * read from the JSON file named by `FAKE_GITHUB_STATE`, and written back with
- * the requests received, as each one arrives and when the process exits. A route it does not know ends
- * the process with {@link UNEXPECTED_ROUTE}, so that no behaviour can rest on
- * an answer nobody wrote.
+ * the requests received, as each one arrives and when the process exits. A route
+ * it does not know ends the process with {@link UNEXPECTED_ROUTE}, so that no
+ * behaviour can rest on an answer nobody wrote.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -164,7 +164,7 @@ export interface FakeState {
   mostRepositoriesAtOnce?: number;
 }
 
-interface Answer {
+export interface Answer {
   status: number;
   data?: unknown;
 }
@@ -677,6 +677,63 @@ function routes(state: FakeState): Array<[string, Handler]> {
           if (at < 0) list.push(stored);
           else list[at] = stored;
           return ok(stored);
+        }),
+    ],
+    [
+      `GET ${repo}/branches`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) => {
+          const { default_branch } = repository(o, r, held) as { default_branch: string };
+          return ok(
+            [default_branch, ...(held.branches ?? [])].map((name) => ({
+              name,
+              protected: held.protection?.[name] !== undefined,
+            })),
+          );
+        }),
+    ],
+    [
+      `DELETE ${repo}/branches/([^/]+)/protection`,
+      ([o = '', r = '', branch = '']) =>
+        withRepo(o, r, (held) => {
+          if (!held.protection?.[branch]) return missing;
+          delete held.protection[branch];
+          return empty;
+        }),
+    ],
+    [
+      `GET ${repo}/environments/([^/]+)`,
+      ([o = '', r = '', name = '']) => environmentOf(o, r, name, (found) => ok(environment(found))),
+    ],
+    [
+      `GET ${repo}/labels/([^/]+)`,
+      ([o = '', r = '', name = '']) =>
+        withRepo(o, r, (held) =>
+          numbered(held.labels ?? [], 'name', name, (at) => ok(held.labels?.[at])),
+        ),
+    ],
+    [
+      `DELETE ${repo}/rulesets/(\\d+)`,
+      ([o = '', r = '', id = '']) =>
+        withRepo(o, r, (held) => {
+          held.rulesets = held.rulesets.filter((entry) => entry.id !== Number(id));
+          return empty;
+        }),
+    ],
+    [
+      `DELETE ${org}/rulesets/(\\d+)`,
+      ([o = '', id = '']) =>
+        withOrg(o, (held) => {
+          held.rulesets = held.rulesets.filter((entry) => entry.id !== Number(id));
+          return empty;
+        }),
+    ],
+    [
+      `GET ${org}/properties/schema/([^/]+)`,
+      ([o = '', name = '']) =>
+        withOrg(o, (held) => {
+          const found = held.properties[name];
+          return found ? ok({ property_name: name, ...found }) : missing;
         }),
     ],
     [
@@ -1348,6 +1405,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
       ([o = '', name = '']) =>
         withOrg(o, (held) => {
           delete held.properties[name];
+          for (const target of Object.values(held.repos)) delete target.properties[name];
           return empty;
         }),
     ],
@@ -1386,7 +1444,11 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `DELETE ${org}/teams/([^/]+)`,
       ([o = '', slug = '']) =>
         withOrg(o, (held) => {
-          for (const name of subtree(held, slug)) drop(held.teams, name);
+          for (const name of subtree(held, slug)) {
+            drop(held.teams, name);
+            for (const target of Object.values(held.repos)) drop(target.teams, name);
+            for (const entry of held.roles) entry.teams = without(entry.teams, name);
+          }
           return empty;
         }),
     ],
@@ -1631,7 +1693,13 @@ function teamsWithAccess(
   return [...listed].map(([slug, entry]) => ({ slug, ...entry }));
 }
 
-function serve(state: FakeState): typeof fetch {
+/**
+ * A `fetch` answering from `state`, which it changes. `unserved` answers a read
+ * of a route the fake does not know, for a caller that reads more than octoform
+ * does; without it such a request ends the process. Unless requests are held, a
+ * write changes `state` before the call returns its promise.
+ */
+export function serve(state: FakeState, unserved?: Answer): typeof fetch {
   const table = routes(state).map(
     ([route, handler]) => [new RegExp(`^${route}$`), handler] as const,
   );
@@ -1639,7 +1707,7 @@ function serve(state: FakeState): typeof fetch {
   const open = new Map<string, number>();
   const hold = async (path: string): Promise<void> => {
     const name = /^\/repos\/([^/]+\/[^/]+)/.exec(path)?.[1];
-    if (!state.holdRepositoryRequests || name === undefined) return;
+    if (name === undefined) return;
     open.set(name, (open.get(name) ?? 0) + 1);
     state.mostRepositoriesAtOnce = Math.max(state.mostRepositoriesAtOnce ?? 0, open.size);
     await new Promise((resolve) => setImmediate(resolve));
@@ -1665,7 +1733,7 @@ function serve(state: FakeState): typeof fetch {
     const authorization = new Headers(init?.headers).get('authorization');
     if (authorization !== null) (state.authorizations ??= []).push(authorization);
     save(state);
-    await hold(path);
+    if (state.holdRepositoryRequests) await hold(path);
 
     const line = `${method} ${path}`;
     let answer: Answer | undefined;
@@ -1684,6 +1752,7 @@ function serve(state: FakeState): typeof fetch {
       }
     }
 
+    if (!answer && method === 'GET') answer = unserved;
     if (!answer) {
       process.stderr.write(`fake GitHub: unexpected route ${line}\n`);
       process.exit(UNEXPECTED_ROUTE);
