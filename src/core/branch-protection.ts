@@ -14,11 +14,14 @@
  * replaces a list; here, it replaces the whole object.
  */
 
+import { bindChecks, requiredContexts, storedBindings } from './checks.js';
 import { nameKey } from './names.js';
 import type {
   BranchProtectionPolicy,
   BranchProtectionSettings,
   BranchRestrictions,
+  ExistingBranchProtection,
+  StoredCheck,
 } from '../types/index.js';
 
 /** Every key that describes protection rather than naming the branch. */
@@ -62,7 +65,11 @@ interface RawRestrictions {
 
 /** GitHub's protection response, reduced to the parts octoform manages. */
 interface RawProtection {
-  required_status_checks?: { strict?: boolean; contexts?: string[] };
+  required_status_checks?: {
+    strict?: boolean;
+    contexts?: string[];
+    checks?: Array<{ context?: string; app_id?: number | null }>;
+  };
   enforce_admins?: { enabled?: boolean };
   required_pull_request_reviews?: {
     dismiss_stale_reviews?: boolean;
@@ -111,10 +118,23 @@ function writeRestrictions(restrictions: BranchRestrictions | undefined): {
  * one level down; flattening them here is what lets a policy be compared key
  * by key against what is actually in force.
  */
-export function readProtection(raw: RawProtection): BranchProtectionSettings {
+export function readProtection(raw: RawProtection): ExistingBranchProtection {
   const reviews = raw.required_pull_request_reviews;
+  const checkBindings = storedBindings(
+    (raw.required_status_checks?.checks ?? []).flatMap((check): StoredCheck[] =>
+      check.context
+        ? [
+            {
+              context: check.context,
+              ...(typeof check.app_id === 'number' ? { appId: check.app_id } : {}),
+            },
+          ]
+        : [],
+    ),
+  );
   return {
-    required_checks: raw.required_status_checks?.contexts ?? [],
+    required_checks: requiredContexts(raw.required_status_checks?.contexts ?? [], checkBindings),
+    ...(checkBindings.length === 0 ? {} : { checkBindings }),
     strict_required_checks: raw.required_status_checks?.strict === true,
     enforce_admins: raw.enforce_admins?.enabled === true,
     require_pull_request: reviews !== undefined,
@@ -158,9 +178,9 @@ export function readProtection(raw: RawProtection): BranchProtectionSettings {
  */
 export function protectionBody(
   policy: BranchProtectionPolicy,
-  existing?: BranchProtectionSettings | null,
+  existing?: ExistingBranchProtection | null,
 ): Record<string, unknown> {
-  const settings: BranchProtectionSettings = { ...existing };
+  const settings: ExistingBranchProtection = { ...existing };
   for (const key of PROTECTION_KEYS) {
     const declared = policy[key];
     if (declared !== undefined) Object.assign(settings, { [key]: declared });
@@ -183,7 +203,10 @@ export function protectionBody(
 
   return {
     required_status_checks: checks?.length
-      ? { strict: settings.strict_required_checks ?? false, contexts: checks }
+      ? {
+          strict: settings.strict_required_checks ?? false,
+          ...requiredChecks(checks, settings.checkBindings ?? []),
+        }
       : null,
     enforce_admins: settings.enforce_admins ?? false,
     required_pull_request_reviews: reviews
@@ -213,6 +236,20 @@ export function protectionBody(
     lock_branch: settings.lock_branch ?? false,
     allow_fork_syncing: settings.allow_fork_syncing ?? false,
   };
+}
+
+/**
+ * The required checks in whichever of the two forms carries them: GitHub takes
+ * `contexts` or `checks`, and only `checks` can name an application. `-1`
+ * stands for any.
+ */
+function requiredChecks(
+  contexts: string[],
+  bindings: readonly StoredCheck[],
+): { contexts: string[] } | { checks: Array<{ context: string; app_id: number }> } {
+  const bound = bindChecks(contexts, bindings);
+  if (bound.every((check) => check.appId === undefined)) return { contexts };
+  return { checks: bound.map(({ context, appId }) => ({ context, app_id: appId ?? -1 })) };
 }
 
 /**

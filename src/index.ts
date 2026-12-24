@@ -125,6 +125,8 @@ export type {
   ExistingProperty,
   ExistingRole,
   ExistingRuleset,
+  ExistingBranchProtection,
+  StoredCheck,
   ExistingTeam,
   FeaturePolicy,
   FileMode,

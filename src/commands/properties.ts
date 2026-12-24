@@ -59,10 +59,9 @@ export async function propertiesSync(octokit: Octokit, scope: OwnerScope): Promi
   console.log(`  allowed values: ${allowedValues.join(', ')}`);
 
   /**
-   * The definition is read before it is written, because the endpoint replaces
-   * rather than patches. Sending the allowed values alone would clear the
-   * description, the default and who may edit the values — none of which this
-   * command has an opinion about, and all of which somebody chose.
+   * The definition is read before it is written. GitHub does not document what
+   * an omitted field becomes, and the description, the default and who may
+   * edit the values are not this command's to change.
    */
   const definitions = await readPropertyDefinitions(octokit, scope.owner);
   if (definitions === undefined) {

@@ -15,6 +15,7 @@ import { ORGANIZATION_FIELDS } from '../core/organization.js';
 import { CHANGED_BY_MUTATION } from '../core/plan.js';
 import type {
   BranchProtectionSettings,
+  ExistingBranchProtection,
   CapabilityResult,
   EnvironmentProtection,
   ExistingEnvironment,
@@ -693,7 +694,7 @@ async function readBranchProtection(
   owner: string,
   repo: string,
   branch: string,
-): Promise<BranchProtectionSettings | null | typeof UNREADABLE | undefined> {
+): Promise<ExistingBranchProtection | null | typeof UNREADABLE | undefined> {
   try {
     const { data } = await octokit.request(
       'GET /repos/{owner}/{repo}/branches/{branch}/protection',
@@ -1306,10 +1307,10 @@ export async function readRepoFile(
 /**
  * Every custom property the organisation defines, by name.
  *
- * Returns nothing rather than an empty map when the listing fails, because
- * every write to a definition replaces it: an empty map would say "this
- * property does not exist yet" about properties that do, and creating one over
- * the other is how a definition loses the fields nobody declared.
+ * Returns nothing rather than an empty map when the listing fails: an empty
+ * map would say "this property does not exist yet" about properties that do,
+ * and creating one over the other is how a definition loses the fields nobody
+ * declared.
  */
 export async function readPropertyDefinitions(
   octokit: Octokit,
@@ -1579,10 +1580,9 @@ export async function resolveOwnerNames(
 /**
  * Create or replace one custom property definition.
  *
- * The body is built by the caller from the definition that already stands, and
- * that is not a detail of convenience: this endpoint replaces, so a body
- * assembled from the configuration alone would clear every field the
- * configuration is silent about.
+ * The body is built by the caller from the definition that already stands.
+ * GitHub does not document what an omitted field becomes, so everything is
+ * sent back.
  */
 export async function putPropertySchema(
   octokit: Octokit,
