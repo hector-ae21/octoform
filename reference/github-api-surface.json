@@ -16,7 +16,7 @@
   },
   "summary": {
     "total": 1429,
-    "implemented": 271,
+    "implemented": 278,
     "deprecated": 48,
     "byTransport": {
       "graphql": 288,
@@ -31,8 +31,8 @@
     },
     "byStatus": {
       "excluded": 12,
-      "implemented": 271,
-      "not-planned": 1096,
+      "implemented": 278,
+      "not-planned": 1089,
       "planned": 50
     },
     "byTarget": {
@@ -40,15 +40,15 @@
       "0.5.0": 57,
       "0.6.0": 73,
       "0.7.0": 62,
-      "0.8.0": 92,
-      "none": 1108
+      "0.8.0": 99,
+      "none": 1101
     },
     "byImplementedIn": {
       "0.3.1": 37,
       "0.5.0": 57,
       "0.6.0": 73,
       "0.7.0": 62,
-      "0.8.0": 42
+      "0.8.0": 49
     }
   },
   "operations": [
@@ -4028,10 +4028,10 @@
       "tag": "interactions",
       "summary": "Get pull request creation cap for an org",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/interactions/orgs#get-pull-request-creation-cap-for-an-org"
@@ -4044,8 +4044,8 @@
       "tag": "interactions",
       "summary": "Update pull request creation cap for an org",
       "disposition": "sensitive-declarative",
-      "target": null,
-      "status": "not-planned",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
       "rationale": "Desired state without a scheduled release. Interaction limits and pull request creation caps.",
       "rule": "interactions-mutation",
       "deprecated": false,
@@ -11740,8 +11740,8 @@
       "tag": "interactions",
       "summary": "Remove users from the pull request creation cap bypass list for a repository",
       "disposition": "sensitive-declarative",
-      "target": null,
-      "status": "not-planned",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
       "rationale": "Desired state without a scheduled release. Interaction limits and pull request creation caps.",
       "rule": "interactions-mutation",
       "deprecated": false,
@@ -11756,10 +11756,10 @@
       "tag": "interactions",
       "summary": "Get pull request creation cap bypass list for a repository",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/interactions/repos#get-pull-request-creation-cap-bypass-list-for-a-repository"
@@ -11772,8 +11772,8 @@
       "tag": "interactions",
       "summary": "Add users to the pull request creation cap bypass list for a repository",
       "disposition": "sensitive-declarative",
-      "target": null,
-      "status": "not-planned",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
       "rationale": "Desired state without a scheduled release. Interaction limits and pull request creation caps.",
       "rule": "interactions-mutation",
       "deprecated": false,
@@ -11788,10 +11788,10 @@
       "tag": "interactions",
       "summary": "Get pull request creation cap for a repository",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/interactions/repos#get-pull-request-creation-cap-for-a-repository"
@@ -11804,8 +11804,8 @@
       "tag": "interactions",
       "summary": "Update pull request creation cap for a repository",
       "disposition": "sensitive-declarative",
-      "target": null,
-      "status": "not-planned",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
       "rationale": "Desired state without a scheduled release. Interaction limits and pull request creation caps.",
       "rule": "interactions-mutation",
       "deprecated": false,

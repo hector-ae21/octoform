@@ -94,6 +94,7 @@ export const WARNING_CODES = {
   'read.rate-limited': 'A GitHub rate limit stopped the check of what the change affects.',
   'read.failed': 'The check of what the change affects failed.',
   'read.incomplete': 'What the change affects could not be fully checked.',
+  'pull-request-cap.disabled': 'The pull request cap is off, so the number limits nothing yet.',
   'removal.contents': 'Something else is deleted or detached along with it.',
   'rename.configuration': 'The configuration names the old name and has to be edited.',
   'rename.preserved': 'The rename keeps what the old name is attached to.',

@@ -1,0 +1,27 @@
+exit 4
+--- stdout
+6 change(s) to apply:
+Risk: 5 normal, 1 sensitive, 0 destructive.
+
+  (acme: the organization itself)
+    organization.interactions.pull_request_cap.max_open: 10 -> 5  [warning: the cap is off, so this number limits nothing until it is enabled]
+    organization.interactions.pull_request_cap.include_drafts: false -> true
+
+  alpha
+    interactions.pull_request_cap.enabled: false -> true
+    interactions.pull_request_cap.max_open: 10 -> 3
+    interactions.pull_request_cap.include_drafts: true -> false
+    [sensitive] interactions.pull_request_cap.bypass: ada, old -> Ada, eli
+
+(4 more are blocked and will not be attempted — see 'octoform plan')
+
+
+  acme  organization.interactions.pull_request_cap.max_open: done
+  acme  organization.interactions.pull_request_cap.include_drafts: done
+  alpha  interactions.pull_request_cap.enabled: done
+  alpha  interactions.pull_request_cap.max_open: done
+  alpha  interactions.pull_request_cap.include_drafts: done
+  alpha  interactions.pull_request_cap.bypass: done
+
+All changes applied.
+--- stderr

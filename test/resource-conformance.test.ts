@@ -244,6 +244,25 @@ const CASES: Record<string, Case> = {
       },
     },
   },
+  interactions: {
+    deletes: false,
+    requests: 3,
+    policy: {
+      interactions: { pull_request_cap: { enabled: true, max_open: 5, bypass: ['eli'] } },
+    },
+    repository: {
+      pullRequestCap: { enabled: false, max_open_pull_requests: 10, include_drafts: false },
+      pullRequestCapBypass: ['old'],
+    },
+    listings: {
+      'GET /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap': {
+        enabled: false,
+        max_open_pull_requests: 10,
+        include_drafts: false,
+      },
+      'GET /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list': [{ login: 'old' }],
+    },
+  },
   webhooks: {
     deletes: {
       policy: { webhooks: [{ url: 'https://gone.example.com/', mode: 'absent' }] },
@@ -823,6 +842,21 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
         runner_group_name: null,
         allow_repository_customization: true,
         configured_by: 'code_review',
+      },
+    },
+  },
+  organization_interactions: {
+    deletes: false,
+    requests: 1,
+    policy: { interactions: { pull_request_cap: { enabled: true, max_open: 5 } } },
+    owner: {
+      pullRequestCap: { enabled: false, max_open_pull_requests: 10, include_drafts: false },
+    },
+    listings: {
+      'GET /orgs/{org}/interaction-limits/pulls/creation-cap': {
+        enabled: false,
+        max_open_pull_requests: 10,
+        include_drafts: false,
       },
     },
   },

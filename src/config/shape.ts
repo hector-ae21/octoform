@@ -824,6 +824,29 @@ const COPILOT_POLICY: ObjectShape = {
   fields: { code_review: object(() => COPILOT_CODE_REVIEW_POLICY) },
 };
 
+const PULL_REQUEST_CAP_FIELDS = {
+  enabled: toggle,
+  max_open: {
+    shape: { kind: 'scalar', type: 'integer', minimum: 1, maximum: 1000 },
+    merge: 'scalar',
+  },
+  include_drafts: toggle,
+} satisfies Record<string, Field>;
+
+const REPOSITORY_PULL_REQUEST_CAP_POLICY: ObjectShape = {
+  name: 'RepositoryPullRequestCapPolicy',
+  fields: { ...PULL_REQUEST_CAP_FIELDS, bypass: scalarList },
+  problem: ({ bypass }) =>
+    Array.isArray(bypass) && bypass.length > 100
+      ? 'lists more than 100 logins in "bypass", which is the most GitHub holds'
+      : undefined,
+};
+
+const INTERACTIONS_POLICY: ObjectShape = {
+  name: 'InteractionsPolicy',
+  fields: { pull_request_cap: object(() => REPOSITORY_PULL_REQUEST_CAP_POLICY) },
+};
+
 const POLICY_SET: ObjectShape = {
   name: 'PolicySet',
   fields: {
@@ -846,6 +869,7 @@ const POLICY_SET: ObjectShape = {
     dependabot: object(() => DEPENDABOT_POLICY),
     codespaces: object(() => CODESPACES_POLICY),
     copilot: object(() => COPILOT_POLICY),
+    interactions: object(() => INTERACTIONS_POLICY),
     webhooks: objectList(() => WEBHOOK_POLICY),
     autolinks: objectList(() => AUTOLINK_POLICY),
     deploy_keys: objectList(() => DEPLOY_KEY_POLICY),
@@ -1104,6 +1128,16 @@ const ORGANIZATION_COPILOT_POLICY: ObjectShape = {
   fields: { code_review: object(() => ORGANIZATION_COPILOT_CODE_REVIEW_POLICY) },
 };
 
+const PULL_REQUEST_CAP_POLICY: ObjectShape = {
+  name: 'PullRequestCapPolicy',
+  fields: PULL_REQUEST_CAP_FIELDS,
+};
+
+const ORGANIZATION_INTERACTIONS_POLICY: ObjectShape = {
+  name: 'OrganizationInteractionsPolicy',
+  fields: { pull_request_cap: object(() => PULL_REQUEST_CAP_POLICY) },
+};
+
 const ORGANIZATION_ACTIONS_POLICY: ObjectShape = {
   name: 'OrganizationActionsPolicy',
   fields: {
@@ -1230,6 +1264,7 @@ const ORGANIZATION_POLICY: ObjectShape = {
     dependabot: object(() => ORGANIZATION_DEPENDABOT_POLICY),
     codespaces: object(() => ORGANIZATION_CODESPACES_POLICY),
     copilot: object(() => ORGANIZATION_COPILOT_POLICY),
+    interactions: object(() => ORGANIZATION_INTERACTIONS_POLICY),
     webhooks: objectList(() => WEBHOOK_POLICY),
     profile: object(() => ORGANIZATION_PROFILE),
     members: object(() => ORGANIZATION_MEMBER_POLICY),

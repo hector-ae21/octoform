@@ -1,0 +1,196 @@
+{
+  "exit": 4,
+  "document": {
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
+    "command": "plan",
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 4,
+        "result": {
+          "changes": [
+            {
+              "id": "acme#organization.interactions.pull_request_cap.max_open",
+              "owner": "acme",
+              "key": "organization.interactions.pull_request_cap.max_open",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": 10,
+              "to": 5,
+              "payload": {
+                "kind": "cap",
+                "enabled": false,
+                "set": {
+                  "max_open_pull_requests": 5
+                }
+              },
+              "warning": "the cap is off, so this number limits nothing until it is enabled",
+              "warningCode": "pull-request-cap.disabled"
+            },
+            {
+              "id": "acme#organization.interactions.pull_request_cap.include_drafts",
+              "owner": "acme",
+              "key": "organization.interactions.pull_request_cap.include_drafts",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": false,
+              "to": true,
+              "payload": {
+                "kind": "cap",
+                "enabled": false,
+                "set": {
+                  "include_drafts": true
+                }
+              }
+            },
+            {
+              "repo": "alpha",
+              "key": "interactions.pull_request_cap.enabled",
+              "from": false,
+              "to": true,
+              "payload": {
+                "kind": "cap",
+                "enabled": false,
+                "set": {
+                  "enabled": true
+                }
+              },
+              "id": "acme/alpha#interactions.pull_request_cap.enabled",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "interactions.pull_request_cap.max_open",
+              "from": 10,
+              "to": 3,
+              "payload": {
+                "kind": "cap",
+                "enabled": false,
+                "set": {
+                  "max_open_pull_requests": 3
+                }
+              },
+              "id": "acme/alpha#interactions.pull_request_cap.max_open",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "interactions.pull_request_cap.include_drafts",
+              "from": true,
+              "to": false,
+              "payload": {
+                "kind": "cap",
+                "enabled": false,
+                "set": {
+                  "include_drafts": false
+                }
+              },
+              "id": "acme/alpha#interactions.pull_request_cap.include_drafts",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "interactions.pull_request_cap.bypass",
+              "from": [
+                "ada",
+                "old"
+              ],
+              "to": [
+                "Ada",
+                "eli"
+              ],
+              "payload": {
+                "kind": "bypass",
+                "add": [
+                  "eli"
+                ],
+                "remove": [
+                  "old"
+                ],
+                "removeFirst": false
+              },
+              "id": "acme/alpha#interactions.pull_request_cap.bypass",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            }
+          ],
+          "blocked": [
+            {
+              "repo": "beta",
+              "key": "interactions.pull_request_cap.enabled",
+              "from": null,
+              "to": true,
+              "blocked": "GitHub does not offer the pull request creation cap here",
+              "blockedCode": "unsupported.setting",
+              "id": "acme/beta#interactions.pull_request_cap.enabled",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "interactions.pull_request_cap.max_open",
+              "from": null,
+              "to": 3,
+              "blocked": "GitHub does not offer the pull request creation cap here",
+              "blockedCode": "unsupported.setting",
+              "id": "acme/beta#interactions.pull_request_cap.max_open",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "interactions.pull_request_cap.include_drafts",
+              "from": null,
+              "to": false,
+              "blocked": "GitHub does not offer the pull request creation cap here",
+              "blockedCode": "unsupported.setting",
+              "id": "acme/beta#interactions.pull_request_cap.include_drafts",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "interactions.pull_request_cap.bypass",
+              "from": null,
+              "to": [
+                "Ada",
+                "eli"
+              ],
+              "blocked": "GitHub does not offer a bypass list of the pull request creation cap here",
+              "blockedCode": "unsupported.setting",
+              "id": "acme/beta#interactions.pull_request_cap.bypass",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            }
+          ],
+          "errors": [],
+          "scanned": 2
+        }
+      }
+    ]
+  },
+  "stderr": ""
+}

@@ -267,6 +267,13 @@
         "additionalPermissions": false
       }
     ],
+    "DELETE /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /repos/{owner}/{repo}/invitations/{invitation_id}": [
       {
         "permission": "administration",
@@ -573,6 +580,13 @@
       {
         "permission": "organization_administration",
         "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/interaction-limits/pulls/creation-cap": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
         "additionalPermissions": false
       }
     ],
@@ -1010,6 +1024,20 @@
         "additionalPermissions": false
       }
     ],
+    "GET /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "GET /repos/{owner}/{repo}/invitations": [
       {
         "permission": "administration",
@@ -1151,6 +1179,13 @@
         "additionalPermissions": false
       }
     ],
+    "PATCH /orgs/{org}/interaction-limits/pulls/creation-cap": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PATCH /orgs/{org}/properties/values": [
       {
         "permission": "organization_custom_properties",
@@ -1217,6 +1252,13 @@
     "PATCH /repos/{owner}/{repo}/hooks/{hook_id}/config": [
       {
         "permission": "repository_hooks",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap": [
+      {
+        "permission": "administration",
         "access": "write",
         "additionalPermissions": false
       }
@@ -1857,6 +1899,13 @@
       }
     ],
     "PUT /repos/{owner}/{repo}/interaction-limits": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list": [
       {
         "permission": "administration",
         "access": "write",

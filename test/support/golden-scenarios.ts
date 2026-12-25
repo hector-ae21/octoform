@@ -1302,6 +1302,39 @@ owners:
   },
 };
 
+const pullRequestCap: Scenario = {
+  name: 'pull-request-cap',
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      interactions:
+        pull_request_cap: { enabled: false, max_open: 5, include_drafts: true }
+    defaults:
+      interactions:
+        pull_request_cap:
+          enabled: true
+          max_open: 3
+          include_drafts: false
+          bypass: [Ada, eli]
+`,
+  owners: {
+    acme: organization(
+      11,
+      {
+        alpha: repository({
+          pullRequestCap: { enabled: false, max_open_pull_requests: 10, include_drafts: true },
+          pullRequestCapBypass: ['ada', 'old'],
+        }),
+        beta: repository(),
+      },
+      {
+        pullRequestCap: { enabled: false, max_open_pull_requests: 10, include_drafts: false },
+      },
+    ),
+  },
+};
+
 const webhooks: Scenario = {
   name: 'webhooks',
   env: { OCTOFORM_SECRET_HOOK: 'hook-value' },
@@ -1654,4 +1687,5 @@ export const SCENARIOS: readonly Scenario[] = [
   organizationSecurity,
   codespacesSecrets,
   copilotCodeReview,
+  pullRequestCap,
 ];

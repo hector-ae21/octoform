@@ -68,6 +68,8 @@ const STRUCTURE: RepoStructure = {
   actionsSecrets: [],
   dependabotSecrets: [],
   codespacesSecrets: [],
+  pullRequestCap: { enabled: false, max_open_pull_requests: 10, include_drafts: false },
+  pullRequestCapBypass: [],
   copilotCodeReview: {
     review_effort: { configured: null, effective: 'low' },
     available_review_efforts: ['low'],
@@ -264,6 +266,10 @@ const EXERCISES: Readonly<Record<string, { policy: PolicySet; key: string }>> = 
     policy: { copilot: { code_review: { mcp: true } } },
     key: 'copilot.code_review.mcp',
   },
+  'repository-pull-request-cap': {
+    policy: { interactions: { pull_request_cap: { enabled: true } } },
+    key: 'interactions.pull_request_cap.enabled',
+  },
   'repository-webhooks': {
     policy: { webhooks: [{ url: 'https://hook.example.com/', events: ['push'] }] },
     key: 'webhooks.https://hook.example.com/',
@@ -304,6 +310,7 @@ const NOT_PLANNED_PER_REPOSITORY: ReadonlySet<string> = new Set([
   'organization-dependabot-repository-access',
   'organization-codespaces-secrets',
   'organization-copilot-code-review',
+  'organization-pull-request-cap',
   'organization-webhooks',
   'organization-security-configurations',
   'organization-immutable-releases',

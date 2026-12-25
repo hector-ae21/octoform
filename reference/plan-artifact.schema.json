@@ -225,6 +225,7 @@
         "read.rate-limited",
         "read.failed",
         "read.incomplete",
+        "pull-request-cap.disabled",
         "removal.contents",
         "rename.configuration",
         "rename.preserved",
