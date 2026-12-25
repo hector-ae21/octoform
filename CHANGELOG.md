@@ -9,6 +9,17 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+### Added
+
+- `octoform edit set` and `octoform edit unset`, which change one key of the
+  configuration of a repository or the organization and apply only the changes
+  that causes. The file is written before anything is changed on GitHub. The
+  library exports `edit`.
+- The `--format json` codes `config.not-editable`, `config.edit-ineffective`,
+  `config.changed`, `config.not-written`, `config.not-synchronized` and
+  `run.blocked`.
+- `octoform --version` and `-v`, which print the version.
+
 ## [0.8.0] - 2026-12-25
 
 Operations: commands that act once on one named target, outside any plan. Also

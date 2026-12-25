@@ -46,6 +46,8 @@
         "apply",
         "audit",
         "classify",
+        "edit set",
+        "edit unset",
         "plan",
         "properties sync"
       ],
@@ -75,6 +77,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -110,6 +114,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -153,6 +159,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -193,6 +201,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -235,6 +245,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -271,6 +283,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -310,6 +324,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -343,6 +359,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -379,6 +397,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -427,6 +447,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -464,6 +486,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -551,6 +575,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -592,6 +618,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -652,6 +680,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -692,6 +722,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -757,6 +789,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -797,6 +831,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -838,6 +874,8 @@
         "apply",
         "audit",
         "classify --apply",
+        "edit set",
+        "edit unset",
         "plan",
         "properties sync"
       ],
@@ -876,6 +914,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -911,6 +951,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -951,6 +993,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1020,6 +1064,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1107,6 +1153,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1142,6 +1190,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1181,6 +1231,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1217,6 +1269,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1251,6 +1305,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1300,6 +1356,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1341,6 +1399,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1381,6 +1441,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1429,6 +1491,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1471,6 +1535,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1512,6 +1578,8 @@
         "apply",
         "audit",
         "classify",
+        "edit set",
+        "edit unset",
         "plan",
         "properties sync"
       ],
@@ -1564,6 +1632,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1607,6 +1677,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1658,6 +1730,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1690,6 +1764,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1724,6 +1800,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1762,6 +1840,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1799,6 +1879,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1838,6 +1920,8 @@
       "commands": [
         "apply",
         "classify",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1867,6 +1951,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1906,6 +1992,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1952,6 +2040,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -1989,6 +2079,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2027,6 +2119,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2064,6 +2158,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2100,6 +2196,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2135,6 +2233,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2172,6 +2272,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2214,6 +2316,8 @@
         "apply",
         "audit",
         "classify",
+        "edit set",
+        "edit unset",
         "plan",
         "properties sync"
       ],
@@ -2249,6 +2353,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2293,6 +2399,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2325,6 +2433,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2366,6 +2476,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2406,6 +2518,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2446,6 +2560,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2485,6 +2601,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2525,6 +2643,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2557,6 +2677,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2597,6 +2719,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2639,6 +2763,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2732,6 +2858,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2773,6 +2901,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2819,6 +2949,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [
@@ -2865,6 +2997,8 @@
       ],
       "commands": [
         "apply",
+        "edit set",
+        "edit unset",
         "plan"
       ],
       "ownerKinds": [

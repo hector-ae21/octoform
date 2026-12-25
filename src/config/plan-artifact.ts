@@ -21,6 +21,7 @@ import {
 } from 'node:fs';
 import { dirname, join, resolve as resolvePath } from 'node:path';
 import { structuralDigest } from './digest.js';
+import { replaceFile } from './replace-file.js';
 import { ConfigError, loadConfigWithSources } from './resolve.js';
 import { UNREADABLE } from './sentinels.js';
 import { includesName, nameKey, sameName } from '../core/names.js';
@@ -283,20 +284,7 @@ export function checkPlanTarget(path: string): void {
  */
 export function writePlanArtifact(path: string, artifact: PlanArtifact): void {
   checkPlanTarget(path);
-  const target = resolvePath(path);
-  const temporary = join(dirname(target), `.octoform-plan-${randomBytes(8).toString('hex')}.tmp`);
-  try {
-    writeFileSync(temporary, `${JSON.stringify(artifact, null, 2)}\n`, {
-      encoding: 'utf8',
-      mode: 0o600,
-      flag: 'wx',
-    });
-    chmodSync(temporary, 0o600);
-    renameSync(temporary, target);
-  } catch (error) {
-    rmSync(temporary, { force: true });
-    throw error;
-  }
+  replaceFile(path, `${JSON.stringify(artifact, null, 2)}\n`, 0o600);
 }
 
 /** Read and parse a saved plan file, failing clearly on anything that is not one. */

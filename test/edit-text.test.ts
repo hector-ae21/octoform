@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { parse } from 'yaml';
 import { parseEditKey } from '../src/config/edit/key.js';
 import { editYaml } from '../src/config/edit/text.js';
 import type { EditOperation, RefusalReason, TextEditResult } from '../src/types/index.js';
@@ -397,4 +398,41 @@ test('an edit whose text would not mean the same is refused', () => {
   const result = edit(repo('manage: true'), 'properties.weight', set(-0));
   assert.ok(!result.ok);
   assert.equal(result.refusal.reason, 'unsafe');
+});
+
+test('add and remove compare names of accounts without case', () => {
+  const held = file(
+    'owner: a',
+    'organization:',
+    '  teams:',
+    '    core:',
+    '      membership:',
+    '        members: [Ana, bo]',
+  );
+  const key = 'organization.teams[core].membership.members';
+  assert.deepEqual(edit(held, key, add('ana')), { ok: true, text: held });
+  const gone = edit(held, key, remove('BO'));
+  assert.ok(gone.ok, gone.ok ? '' : gone.refusal.detail);
+  assert.match(gone.text, /members: \[Ana\]/u);
+});
+
+test('add and remove compare branches exactly', () => {
+  const held = repo('ensure_branches: [Dev]');
+  assert.deepEqual(edit(held, 'ensure_branches', remove('dev')), { ok: true, text: held });
+  const more = edit(held, 'ensure_branches', add('dev'));
+  assert.ok(more.ok && more.text.includes('[Dev, dev]'));
+});
+
+test('a block scalar that keeps its final breaks is refused, not rewritten', () => {
+  const held = repo('repo:', '  description: |+', '    first', '', '  homepage: h');
+  const result = edit(held, 'repo.description', set('new'));
+  assert.ok(!result.ok);
+  assert.equal(result.refusal.reason, 'unsafe');
+});
+
+test('a key written with an explicit question mark is edited or refused, never damaged', () => {
+  const held = repo('features:', '  ? issues', '  : true');
+  const result = edit(held, 'features.issues', set(false));
+  if (result.ok) assert.equal(parse(result.text).repos.x.features.issues, false);
+  else assert.equal(result.refusal.reason, 'unsupported-layout');
 });

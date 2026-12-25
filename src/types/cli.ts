@@ -59,6 +59,13 @@ export interface CliArguments {
   subcommand?: string;
   /** The third word, which only `ops` takes. */
   action?: string;
+  /** The key of `edit`. */
+  key?: string;
+  /** The value of `edit set`, as typed. */
+  value?: string;
+  from?: string;
+  noYamlSync: boolean;
+  version: boolean;
   config: string;
   help: boolean;
   owners: string[];
@@ -105,7 +112,8 @@ export type OnlineCommand =
   | { name: 'webhooks'; action: 'redeliver'; url: string; delivery: string }
   | { name: 'interactions'; action: 'show' | 'clear' }
   | { name: 'interactions'; action: 'limit'; requested: InteractionRequest }
-  | { name: 'inspect'; listing: 'apps' | 'capabilities' | 'members' };
+  | { name: 'inspect'; listing: 'apps' | 'capabilities' | 'members' }
+  | { name: 'edit'; action: 'set' | 'unset'; key: string; value?: unknown; from?: string };
 
 /** Why the arguments name no command that can run. */
 export interface UsageRefusal {

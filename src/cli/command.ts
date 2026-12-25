@@ -1,5 +1,6 @@
 /** Which command that asks GitHub the arguments name. */
 
+import { parseValue } from '../commands/edit.js';
 import { urlProblem } from '../config/shape.js';
 import { external } from '../report/format.js';
 import type { CliArguments, OnlineCommand, UsageRefusal } from '../types/index.js';
@@ -42,9 +43,33 @@ export function onlineCommand(args: CliArguments): OnlineCommand | UsageRefusal 
       return subcommand === 'apps' || subcommand === 'members' || subcommand === 'capabilities'
         ? { name: command, listing: subcommand }
         : wrongSubcommand('inspect config | inspect capabilities | inspect members | inspect apps');
+    case 'edit':
+      return subcommand === 'set' || subcommand === 'unset'
+        ? editCommand(subcommand, args)
+        : wrongSubcommand('edit set | edit unset');
     default:
       return refused(`Unknown command: ${external(command ?? '')}`);
   }
+}
+
+/** `edit set` takes a key and one value, typed or from a file; `unset` a key. */
+function editCommand(
+  action: 'set' | 'unset',
+  { key, value, from }: CliArguments,
+): OnlineCommand | UsageRefusal {
+  const needs = (what: string): UsageRefusal =>
+    refused(`edit ${action} needs ${what}.`, 'usage.missing-value');
+  if (!key) return needs('a key');
+  if (action === 'unset') return { name: 'edit', action, key };
+  if (value !== undefined && from !== undefined) {
+    return refused('edit set takes a value or --from, not both.', 'usage.invalid-value');
+  }
+  if (from !== undefined) return { name: 'edit', action, key, from };
+  if (value === undefined) return needs('a value or --from <file>');
+  const parsed = parseValue(value, 'The value');
+  return parsed === null || parsed === undefined
+    ? needs('a value; to stop managing a key, use "octoform edit unset"')
+    : { name: 'edit', action, key, value: parsed };
 }
 
 function refused(

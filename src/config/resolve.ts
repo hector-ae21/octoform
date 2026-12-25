@@ -152,19 +152,34 @@ function resolveFile(
 /** The extensions a file named by `imports` may have, in lower case. */
 const IMPORTABLE = new Set(['.yml', '.yaml', '.json']);
 
+const importable = (name: string): boolean => IMPORTABLE.has(extname(name).toLowerCase());
+
+function realPathOf(path: string): string | undefined {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Whether a file may be read on the word of a configuration or of an argument:
+ * named as a configuration file, both as written and with every link followed,
+ * and a regular file.
+ */
+export function isConfigurationFile(path: string): boolean {
+  const real = realPathOf(path);
+  if (real === undefined || !importable(path) || !importable(real)) return false;
+  return statSync(real).isFile();
+}
+
 /**
  * Refuse an import that is not named as a configuration file, or that a link
  * leads to one that is not. A parse error quotes what it read, so only such a
  * file is opened on the word of another.
  */
 function refuseOtherThanConfiguration(written: string, path: string, importer: string): void {
-  const importable = (name: string): boolean => IMPORTABLE.has(extname(name).toLowerCase());
-  let real: string | undefined;
-  try {
-    real = realpathSync.native(path);
-  } catch {
-    real = undefined;
-  }
+  const real = realPathOf(path);
   if (importable(path) && (real === undefined || importable(real))) return;
   const target = importable(path) && real !== undefined ? ` leads to ${external(real)}, which` : '';
   throw new ConfigError(

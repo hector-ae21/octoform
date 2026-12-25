@@ -5,6 +5,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 import { findName } from '../../core/names.js';
+import { listItemForm } from '../identity.js';
 import type { EditOperation, EditStep } from '../../types/index.js';
 
 export function isMapping(value: unknown): value is Record<string, unknown> {
@@ -29,6 +30,13 @@ export function isNamed(entry: unknown, step: EditStep & { kind: 'entry' }): boo
     written !== null &&
     step.identity.same(String(written)) === step.identity.named(step.name)
   );
+}
+
+/** Whether two items of the list a path ends at are one to GitHub. */
+export function sameItem(steps: readonly EditStep[], left: unknown, right: unknown): boolean {
+  if (typeof left !== 'string' || typeof right !== 'string') return left === right;
+  const form = listItemForm(steps.at(-1)?.name ?? '');
+  return form(left) === form(right);
 }
 
 /** The value at the end of a path, or `undefined` when the path is not all there. */
@@ -84,7 +92,7 @@ export function applyEdit(data: unknown, steps: readonly EditStep[], edit: EditO
     const key = keyOf(Object.keys(mapping), step) ?? step.name;
     const held = Object.hasOwn(mapping, key) ? mapping[key] : undefined;
     if (removes && held === undefined) return data;
-    const next = rest.length > 0 ? applyEdit(held, rest, edit) : applyHere(held, edit);
+    const next = rest.length > 0 ? applyEdit(held, rest, edit) : applyHere(held, steps, edit);
     return isDeepStrictEqual(next, held) ? data : withKey(mapping, key, next);
   }
 
@@ -105,7 +113,7 @@ export function applyEdit(data: unknown, steps: readonly EditStep[], edit: EditO
 }
 
 /** The value of the addressed key after the edit, `undefined` when the key goes. */
-function applyHere(held: unknown, edit: EditOperation): unknown {
+function applyHere(held: unknown, steps: readonly EditStep[], edit: EditOperation): unknown {
   switch (edit.op) {
     case 'set':
       return edit.value;
@@ -113,9 +121,9 @@ function applyHere(held: unknown, edit: EditOperation): unknown {
       return undefined;
     case 'add': {
       const list: unknown[] = Array.isArray(held) ? held : [];
-      return list.includes(edit.value) ? held : [...list, edit.value];
+      return list.some((item) => sameItem(steps, item, edit.value)) ? held : [...list, edit.value];
     }
     case 'remove':
-      return Array.isArray(held) ? held.filter((item) => item !== edit.value) : held;
+      return Array.isArray(held) ? held.filter((item) => !sameItem(steps, item, edit.value)) : held;
   }
 }

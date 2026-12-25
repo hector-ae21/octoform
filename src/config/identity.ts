@@ -27,6 +27,32 @@ const deployKey: EntryIdentity = {
   creates: (name) => deployKeyParts(name) !== undefined,
 };
 
+/** The lists of names GitHub compares without case, by the key that holds each. */
+const FOLDED_LISTS: ReadonlySet<string> = new Set([
+  'apps',
+  'bypass',
+  'labels',
+  'maintainers',
+  'members',
+  'properties',
+  'protection_apps',
+  'repositories',
+  'reviewers',
+  'roles',
+  'team_reviewers',
+  'teams',
+  'users',
+]);
+
+/**
+ * The form two spellings of one item of a list share.
+ *
+ * @param list - The key that holds the list.
+ */
+export function listItemForm(list: string): (item: string) => string {
+  return FOLDED_LISTS.has(list) ? nameKey : exact;
+}
+
 export const ENTRY_IDENTITY = {
   AutolinkPolicy: by('prefix', nameKey),
   BranchProtectionPolicy: by('branch', exact),

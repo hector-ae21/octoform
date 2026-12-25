@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { isMap, isSeq, parseDocument } from 'yaml';
 import type { Document, Pair, YAMLMap, YAMLSeq } from 'yaml';
 import { external } from '../../report/format.js';
-import { applyEdit, isMapping, keyOf, namedEntry, valueAt } from './data.js';
+import { applyEdit, isMapping, keyOf, namedEntry, sameItem, valueAt } from './data.js';
 import { append, replaceItem, replaceValue, writeRoot } from './insert.js';
 import { layoutOf, lineOf, startOf } from './layout.js';
 import { Refused } from './refused.js';
@@ -146,7 +146,9 @@ function change(
   }
   if (edit.op === 'add') return append(text, node, undefined, edit.value, layout);
   const items = valueAt(data, steps) as unknown[];
-  const indexes = items.flatMap((item, index) => (item === edit.value ? [index] : []));
+  const indexes = items.flatMap((item, index) =>
+    sameItem(steps, item, edit.value) ? [index] : [],
+  );
   return removeItems(text, holder, node, indexes, layout);
 }
 

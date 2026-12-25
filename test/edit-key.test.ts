@@ -67,3 +67,7 @@ test('a malformed key, or one with the wrong repository, is refused', () => {
   assert.throws(() => parseEditKey('organization.profile.name', 'thing'), /takes no repository/);
   assert.throws(() => parseEditKey('organization'), /needs a key under it/);
 });
+
+test('a long malformed key is refused', () => {
+  assert.throws(() => parseEditKey('['.repeat(100_000), 'thing'), /is not a key/);
+});
