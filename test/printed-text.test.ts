@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { asShown, asWritten, external, terminalSafe } from '../src/report/format.js';
+import { asShown, asWritten, external, printable, terminalSafe } from '../src/report/format.js';
 import { fixture } from './support/cli-harness.js';
 import type { CliRun, Fixture } from './support/cli-harness.js';
 import type { FakeOwner } from './support/fake-github.js';
@@ -119,4 +119,11 @@ describe('text from outside is printed escaped', { concurrency: true }, () => {
     assert.ok(document.error.message.endsWith(hostile), document.error.message);
     assert.ok(run.stderr.includes(shown), run.stderr);
   });
+});
+
+test('characters that hide text are shown escaped, beyond four digits too', () => {
+  const hidden = [0xad, 0x2061, 0x2062, 0x2063, 0x2064, 0xe0000, 0xe0041, 0xe007f];
+  const shown = printable(`a${String.fromCodePoint(...hidden)}b`);
+
+  assert.equal(shown, 'a\\u00ad\\u2061\\u2062\\u2063\\u2064\\u{e0000}\\u{e0041}\\u{e007f}b');
 });

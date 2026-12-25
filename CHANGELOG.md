@@ -70,6 +70,32 @@ a zero major means. Security fixes are always a patch bump. See
   entries, unless a branch of the new name is known to exist. What needs a
   blocked branch, its protection, its files or its Pages site, is blocked too.
 
+## [0.8.1] - 2026-12-25
+
+A security fix: no message repeats the text of a configuration file.
+
+### Security
+
+- Text of a configuration file could reach the terminal, logs or the
+  `--format json` document. A warning of the YAML parser printed the line it was
+  about, and a parse error quoted it, with any control characters as they were
+  and, for example, a token written after an unknown tag such as `!env`, which
+  the loader then refused "without repeating it". Only files that declared
+  secrets or deploy keys were protected. No file is quoted now: an error gives
+  the file, the line, the column and the reason in octoform's own words, in
+  `config validate`, every command that loads a configuration and
+  `config migrate`.
+- A soft hyphen, the invisible mathematical operators (U+2061 to U+2064) and the
+  tag characters (U+E0000 to U+E007F) in a name or a value were printed as they
+  were, so text could be hidden on screen. They are shown escaped.
+
+### Fixed
+
+- What the YAML parser only warns about, such as an unknown tag, is reported as
+  a warning of the run, with the code `config.yaml-warning`.
+- The security policy lists the `ops` commands that write to GitHub, and no
+  longer says that `properties sync` writes without asking.
+
 ## [0.8.0] - 2026-12-25
 
 Operations: commands that act once on one named target, outside any plan. Also

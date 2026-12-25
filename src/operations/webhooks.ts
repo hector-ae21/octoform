@@ -115,7 +115,13 @@ async function readDeliveries(octokit: Octokit, hook: OpenHook): Promise<Deliver
     request: { parseSuccessResponseBody: false },
   });
   const text = await new Response(data as ReadableStream).text();
-  const listed = JSON.parse(quoteLargeIntegers(text)) as unknown;
+  let listed: unknown;
+  try {
+    listed = JSON.parse(quoteLargeIntegers(text));
+  } catch {
+    /** The parser's message quotes the answer, so it is not passed on. */
+    listed = undefined;
+  }
   if (!Array.isArray(listed)) throw new Error(`${route} answered without its list`);
   return (listed as Delivery[])
     .map((delivery) => ({ ...delivery, id: String(delivery.id) }))

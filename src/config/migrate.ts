@@ -11,8 +11,10 @@
 
 import { external } from '../report/format.js';
 import { Pair, Scalar, YAMLMap, parseDocument } from 'yaml';
+import type { Document } from 'yaml';
 import { ConfigError } from './resolve.js';
 import { OWNER_BLOCK } from './shape.js';
+import { yamlProblem } from './yaml.js';
 import type { MigratedConfig } from '../types/index.js';
 
 export type { MigratedConfig } from '../types/index.js';
@@ -28,10 +30,7 @@ const OWNER_SCOPED_KEYS = Object.keys(OWNER_BLOCK.fields);
  * cannot mistake "nothing to do" for "it worked."
  */
 export function migrateToMultiOwner(raw: string, sourcePath: string): MigratedConfig {
-  const doc = parseDocument(raw);
-  if (doc.errors.length > 0) {
-    throw new ConfigError(`${external(sourcePath)}: ${doc.errors[0]?.message ?? 'invalid YAML'}`);
-  }
+  const doc = parseSource(raw, sourcePath);
 
   if (!(doc.contents instanceof YAMLMap)) {
     throw new ConfigError(`${external(sourcePath)} is not a YAML mapping.`);
@@ -98,7 +97,7 @@ export function migrateToMultiOwner(raw: string, sourcePath: string): MigratedCo
     if (first?.key instanceof Scalar) first.key.commentBefore = leadingComment;
   }
 
-  return { yaml: doc.toString(), owner };
+  return { yaml: written(doc, sourcePath), owner };
 }
 
 /**
@@ -122,10 +121,7 @@ export function moveRepositoriesUnderOwner(
   owner: string,
   sourcePath: string,
 ): MigratedConfig {
-  const doc = parseDocument(raw);
-  if (doc.errors.length > 0) {
-    throw new ConfigError(`${external(sourcePath)}: ${doc.errors[0]?.message ?? 'invalid YAML'}`);
-  }
+  const doc = parseSource(raw, sourcePath);
   if (!(doc.contents instanceof YAMLMap)) {
     throw new ConfigError(`${external(sourcePath)} is not a YAML mapping.`);
   }
@@ -157,7 +153,7 @@ export function moveRepositoriesUnderOwner(
     new Pair(new Scalar('owners'), owners),
   );
 
-  return { yaml: doc.toString(), owner };
+  return { yaml: written(doc, sourcePath), owner };
 }
 
 /**
@@ -173,6 +169,28 @@ export function moveRepositoriesUnderOwner(
 export function declaresRootRepositories(raw: string): boolean {
   const doc = parseDocument(raw);
   return doc.errors.length === 0 && doc.contents instanceof YAMLMap && doc.contents.has('repos');
+}
+
+/** The document of one file, refused without its text when it is not YAML. */
+function parseSource(raw: string, sourcePath: string): Document.Parsed {
+  const doc = parseDocument(raw);
+  const [error] = doc.errors;
+  if (error) {
+    throw new ConfigError(`${external(sourcePath)} is not valid YAML${yamlProblem(error)}.`);
+  }
+  return doc;
+}
+
+/** The text of a changed document. The library's refusal names an anchor, so it is replaced. */
+function written(doc: Document, sourcePath: string): string {
+  try {
+    return doc.toString();
+  } catch {
+    throw new ConfigError(
+      `${external(sourcePath)} cannot be written back as YAML: check that each alias follows its ` +
+        `anchor. Nothing was written.`,
+    );
+  }
 }
 
 function keyName(pair: Pair): string | undefined {

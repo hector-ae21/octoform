@@ -146,6 +146,7 @@
         "config.unknown-key",
         "config.not-applicable",
         "config.legacy-owner",
+        "config.yaml-warning",
         "config.unknown-selection",
         "config.not-editable",
         "config.edit-ineffective",

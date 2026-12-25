@@ -1397,6 +1397,10 @@
       "meaning": "The configuration uses the single \"owner\" form."
     },
     {
+      "code": "config.yaml-warning",
+      "meaning": "The YAML parser warns about a configuration file, which was still read."
+    },
+    {
       "code": "config.unknown-selection",
       "meaning": "A selector names something the run does not have."
     },
@@ -1597,5 +1601,5 @@
     "Exit codes are frozen for the v0 line: their meaning never changes once published here.",
     "--format json writes exactly one document to stdout, also when the run fails, and everything meant for people, questions included, to stderr. Its owners array has one entry per owner, in run order. --help stays text."
   ],
-  "productVersion": "0.8.0"
+  "productVersion": "0.8.1"
 }

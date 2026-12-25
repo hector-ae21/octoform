@@ -1,10 +1,10 @@
 import { asWritten, external } from '../report/format.js';
 import { accessSync, constants, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, extname, isAbsolute, relative, resolve as resolvePath, sep } from 'node:path';
-import { parse } from 'yaml';
 import { CONFIG, OWNER_BLOCK, POLICY_SET, REPO_ENTRY, textProblem } from './shape.js';
 import { mergeByShape } from './merge.js';
 import { sourceDigest } from './digest.js';
+import { readYaml } from './yaml.js';
 import { findCredentialShapedValue } from './credential-scan.js';
 import { ownerLoginProblem } from './identifier.js';
 import { duplicateProblem } from './duplicates.js';
@@ -19,6 +19,7 @@ import type {
   OwnerBlock,
   OwnerScope,
   PolicySet,
+  Problem,
   RepoState,
   ResolvedConfig,
   ValueShape,
@@ -48,14 +49,15 @@ export const CONFIG_VERSION: ConfigVersion = 1;
  * from earlier releases.
  */
 export function loadConfig(path: string): ResolvedConfig {
-  const draft = resolveFile(resolvePath(path), [], new Map(), new Map());
+  const draft = resolveFile(resolvePath(path), [], new Map(), new Map(), new Set());
   return normalize(draft, path);
 }
 
 /**
  * Load a configuration the same way {@link loadConfig} does, and also return
  * a digest of every file that contributed to it — the root file and every
- * import, recursively, keyed by absolute path.
+ * import, recursively, keyed by absolute path, and with what the YAML parser
+ * warns about in any of them.
  *
  * Exists for the saved-plan artifact, which has to prove later that none of
  * those files changed since the plan was made. An ordinary load has no use
@@ -66,6 +68,8 @@ export function loadConfigWithSources(path: string): {
   sourceDigests: Record<string, string>;
   /** Whether the file names its account with `owner` rather than `owners`. */
   singleOwnerForm: boolean;
+  /** Each with the code `config.yaml-warning`, naming a file and a position. */
+  warnings: Problem[];
 } {
   return loadConfigWithOverrides(path, new Map());
 }
@@ -83,11 +87,13 @@ export function loadConfigWithOverrides(
   overrides: ReadonlyMap<string, string>,
 ): ReturnType<typeof loadConfigWithSources> {
   const sources = new Map<string, string>();
-  const draft = resolveFile(resolvePath(path), [], sources, overrides);
+  const warned = new Set<string>();
+  const draft = resolveFile(resolvePath(path), [], sources, overrides, warned);
   return {
     config: normalize(draft, path),
     sourceDigests: Object.fromEntries(sources),
     singleOwnerForm: !draft.owners,
+    warnings: [...warned].map((message) => ({ code: 'config.yaml-warning', message })),
   };
 }
 
@@ -97,6 +103,7 @@ function resolveFile(
   stack: string[],
   sources: Map<string, string>,
   overrides: ReadonlyMap<string, string>,
+  warned: Set<string>,
 ): Config {
   if (stack.includes(absolutePath)) {
     throw new ConfigError(
@@ -116,7 +123,7 @@ function resolveFile(
   }
   sources.set(absolutePath, sourceDigest(raw));
 
-  const parsed = parseYaml(raw, absolutePath);
+  const parsed = parseYaml(raw, absolutePath, warned);
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new ConfigError(`${external(absolutePath)} is empty or is not a YAML mapping`);
   }
@@ -142,7 +149,7 @@ function resolveFile(
   for (const importPath of imports) {
     const importedAbsolute = resolvePath(dirname(absolutePath), importPath);
     refuseOtherThanConfiguration(importPath, importedAbsolute, absolutePath);
-    const imported = resolveFile(importedAbsolute, nextStack, sources, overrides);
+    const imported = resolveFile(importedAbsolute, nextStack, sources, overrides, warned);
     merged = merged ? mergeConfig(merged, imported) : imported;
   }
 
@@ -175,8 +182,8 @@ export function isConfigurationFile(path: string): boolean {
 
 /**
  * Refuse an import that is not named as a configuration file, or that a link
- * leads to one that is not. A parse error quotes what it read, so only such a
- * file is opened on the word of another.
+ * leads to one that is not. An error about a file can name the keys and values
+ * it read, so only such a file is opened on the word of another.
  */
 function refuseOtherThanConfiguration(written: string, path: string, importer: string): void {
   const real = realPathOf(path);
@@ -189,20 +196,18 @@ function refuseOtherThanConfiguration(written: string, path: string, importer: s
 }
 
 /**
- * Parse one file. The parser quotes the line it fails on, and warns with it, so
- * neither is let through for a file that declares secrets or deploy keys.
+ * Parse one file, never repeating its text, and collect what the parser only
+ * warns about.
  */
-function parseYaml(raw: string, path: string): unknown {
-  const guarded = /\bsecrets?\b|\bdeploy_keys\b|PRIVATE KEY/.test(raw);
-  try {
-    return parse(raw, guarded ? { logLevel: 'error' } : {});
-  } catch (error) {
-    const line = (error as { linePos?: Array<{ line: number }> }).linePos?.[0]?.line;
-    const said = guarded
-      ? `${line === undefined ? '' : ` at line ${line}`}. The text is not shown, since the file declares secrets or deploy keys`
-      : `: ${(error as Error).message}`;
-    throw new ConfigError(`${external(path)} is not valid YAML${said}`);
+function parseYaml(raw: string, path: string, warned: Set<string>): unknown {
+  const read = readYaml(raw);
+  if ('problem' in read) {
+    throw new ConfigError(`${external(path)} is not valid YAML${read.problem}.`);
   }
+  for (const warning of read.warnings) {
+    warned.add(`The YAML parser warns about ${path}${warning}. The file was read anyway.`);
+  }
+  return read.value;
 }
 
 /** An owner declared with nothing under it is an owner with an empty block. */
