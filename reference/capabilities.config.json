@@ -953,6 +953,14 @@
       "classic-repo",
       "repository-metadata-read"
     ],
+    "GET /orgs/{org}/actions/policies": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "GET /orgs/{org}/actions/policies/{policy_id}": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
     "GET /orgs/{org}/rulesets": [
       "classic-repo",
       "classic-admin-org",
@@ -1142,6 +1150,14 @@
     "GET /repos/{owner}/{repo}/properties/values": [
       "classic-repo",
       "repository-metadata-read"
+    ],
+    "GET /repos/{owner}/{repo}/actions/policies": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "GET /repos/{owner}/{repo}/actions/policies/{policy_id}": [
+      "classic-repo",
+      "repository-administration-write"
     ],
     "GET /repos/{owner}/{repo}/rulesets": [
       "classic-repo",
@@ -1961,6 +1977,51 @@
       ]
     },
     {
+      "id": "repository-actions-policies",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [
+        "actions_policies"
+      ],
+      "commands": [
+        "plan",
+        "apply",
+        "edit set",
+        "edit unset"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/actions/policies",
+        "GET /repos/{owner}/{repo}/actions/policies/{policy_id}",
+        "GET /users/{username}",
+        "GET /orgs/{org}/teams/{team_slug}",
+        "GET /apps/{app_slug}"
+      ],
+      "writeRoutes": [
+        "POST /repos/{owner}/{repo}/actions/policies",
+        "PUT /repos/{owner}/{repo}/actions/policies/{policy_id}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-write",
+        "organization-members-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "Every one is reported as sensitive: it changes what may run a workflow.",
+        "A key that is left out keeps what the stored policy has, rules octoform does not model included. A declared list of actors replaces the stored one.",
+        "Policies inherited from the organization are left alone, and none is ever deleted.",
+        "Teams are blocked on a personal repository."
+      ]
+    },
+    {
       "id": "organization-teams",
       "area": "organization",
       "support": "supported",
@@ -2659,6 +2720,51 @@
         "A required workflow must name the repository it comes from, since there is no current repository to default to.",
         "Applied after the property definitions, so a condition can name a property the same run defines.",
         "A ruleset nobody declared is left alone, and none is ever deleted."
+      ]
+    },
+    {
+      "id": "organization-actions-policies",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [
+        "organization.actions_policies"
+      ],
+      "commands": [
+        "plan",
+        "apply",
+        "edit set",
+        "edit unset"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/actions/policies",
+        "GET /orgs/{org}/actions/policies/{policy_id}",
+        "GET /users/{username}",
+        "GET /orgs/{org}/teams/{team_slug}",
+        "GET /apps/{app_slug}"
+      ],
+      "writeRoutes": [
+        "POST /orgs/{org}/actions/policies",
+        "PUT /orgs/{org}/actions/policies/{policy_id}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-write",
+        "organization-members-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "Blocked on a personal account, which has no Actions policies of its own to aim at repositories.",
+        "Every one is reported as sensitive: it reaches whatever its condition matches, including repositories no configuration names.",
+        "Repositories are selected by name or by custom property, as for an organization ruleset, and the selection is replaced as a whole.",
+        "Applied after the property definitions and the teams, so a policy can name one the same run creates.",
+        "A policy nobody declared is left alone, and none is ever deleted."
       ]
     },
     {

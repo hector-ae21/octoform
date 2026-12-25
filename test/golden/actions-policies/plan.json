@@ -1,0 +1,118 @@
+{
+  "exit": 4,
+  "document": {
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
+    "command": "plan",
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 4,
+        "result": {
+          "changes": [
+            {
+              "id": "acme#organization.actions_policies.everywhere",
+              "owner": "acme",
+              "key": "organization.actions_policies.everywhere",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "active; workflows ~ALL except .github/workflows/legacy.yml; events: push, pull_request; actors: team:reviewers, RepositoryRole 5; lockfile required; repositories ~ALL",
+              "payload": {
+                "policy": {
+                  "name": "everywhere",
+                  "enforcement": "active",
+                  "workflows": [
+                    "~ALL"
+                  ],
+                  "exclude_workflows": [
+                    ".github/workflows/legacy.yml"
+                  ],
+                  "allowed_events": [
+                    "push",
+                    "pull_request"
+                  ],
+                  "allowed_actors": {
+                    "teams": [
+                      "reviewers"
+                    ],
+                    "roles": [
+                      5
+                    ]
+                  },
+                  "require_lockfile": true,
+                  "repositories": {
+                    "include": [
+                      "~ALL"
+                    ]
+                  }
+                },
+                "actors": {
+                  "team:reviewers": 110
+                }
+              }
+            },
+            {
+              "repo": "alpha",
+              "key": "actions_policies.kept",
+              "from": "active; workflows ~ALL; lockfile required; unmanaged rules kept: something_new",
+              "to": "active; workflows ~ALL; unmanaged rules kept: something_new",
+              "payload": {
+                "policy": {
+                  "name": "kept",
+                  "require_lockfile": false
+                },
+                "id": 6,
+                "existing": {
+                  "id": 6,
+                  "name": "kept",
+                  "enforcement": "active",
+                  "workflows": {
+                    "include": [
+                      "~ALL"
+                    ],
+                    "exclude": []
+                  },
+                  "rules": [
+                    {
+                      "type": "require_lockfile"
+                    },
+                    {
+                      "type": "something_new"
+                    }
+                  ]
+                },
+                "actors": {}
+              },
+              "id": "acme/alpha#actions_policies.kept",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            }
+          ],
+          "blocked": [
+            {
+              "repo": "alpha",
+              "key": "actions_policies.trusted-events",
+              "from": null,
+              "to": "disabled; workflows .github/workflows/ci.yml except .github/workflows/old.yml; events: push; actors: user:dana, user:nobody-here, team:reviewers, app:helper",
+              "blocked": "no user called \"nobody-here\"",
+              "blockedCode": "reference.not-found",
+              "id": "acme/alpha#actions_policies.trusted-events",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            }
+          ],
+          "errors": [],
+          "scanned": 1
+        }
+      }
+    ]
+  },
+  "stderr": ""
+}

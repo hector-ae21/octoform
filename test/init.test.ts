@@ -286,6 +286,153 @@ describe('what init writes', () => {
   });
 });
 
+describe('the Actions policies init writes', () => {
+  const policy = (
+    id: number,
+    name: string,
+    rules: unknown[],
+    conditions: Record<string, unknown> = {},
+    source = 'Repository',
+  ): Record<string, unknown> => ({
+    id,
+    name,
+    source_type: source,
+    target: 'actions',
+    enforcement: 'active',
+    conditions: { workflow_path: { include: ['~ALL'], exclude: [] }, ...conditions },
+    rules,
+  });
+  const actors = (...held: Array<[string, number]>): Record<string, unknown> => ({
+    type: 'restrict_actions_actors',
+    parameters: { allowed_actors: held.map(([type, id]) => ({ type, id })) },
+  });
+  const events = (...held: string[]): Record<string, unknown> => ({
+    type: 'restrict_action_events',
+    parameters: { allowed_events: held },
+  });
+  const teams = { platform: { id: 110, name: 'platform', members: {} } };
+  const anywhere = { repository_name: { include: ['~ALL'], exclude: [] } };
+
+  test('are those of each scope, with teams and roles by name', async () => {
+    const target = world({
+      acme: account(
+        'org',
+        {
+          alpha: repository({
+            actionsPolicies: [
+              policy(
+                1,
+                'ci',
+                [
+                  events('push'),
+                  actors(['Team', 110], ['RepositoryRole', 5]),
+                  { type: 'require_lockfile' },
+                ],
+                { workflow_path: { include: ['a.yml'], exclude: ['b.yml'] } },
+              ),
+              policy(2, 'none', [events(), actors()]),
+            ],
+          }),
+        },
+        {
+          teams,
+          actionsPolicies: [
+            policy(3, 'everywhere', [actors(['Team', 110])], anywhere, 'Organization'),
+          ],
+        },
+      ),
+    });
+
+    const run = await init(target, 'acme');
+
+    assert.equal(run.status, 0, run.stderr);
+    const { repos, organization } = written(target).owners['acme']!;
+    assert.deepEqual(repos!['alpha']!['actions_policies'], [
+      {
+        name: 'ci',
+        enforcement: 'active',
+        workflows: ['a.yml'],
+        exclude_workflows: ['b.yml'],
+        allowed_events: ['push'],
+        allowed_actors: { teams: ['platform'], roles: [5] },
+        require_lockfile: true,
+      },
+      { name: 'none', enforcement: 'active', allowed_events: [], allowed_actors: {} },
+    ]);
+    assert.deepEqual(organization?.['actions_policies'], [
+      {
+        name: 'everywhere',
+        enforcement: 'active',
+        allowed_actors: { teams: ['platform'] },
+        repositories: { include: ['~ALL'] },
+      },
+    ]);
+    await assertEmptyPlan(target, 0);
+  });
+
+  test('keep a note for actors without a name and for unknown rules', async () => {
+    const target = world({
+      solo: account('user', {
+        alpha: repository({
+          actionsPolicies: [
+            policy(1, 'ci', [events('push'), actors(['User', 600]), { type: 'something_new' }]),
+          ],
+        }),
+      }),
+    });
+
+    const run = await init(target, 'solo');
+
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(written(target).owners['solo']!.repos!['alpha']!['actions_policies'], [
+      { name: 'ci', enforcement: 'active', allowed_events: ['push'] },
+    ]);
+    const reasons = resultOf(run)
+      .omitted.filter(({ family }) => family === 'actions_policies.ci')
+      .map(({ reason }) => reason);
+    assert.equal(reasons.length, 2);
+    assert.match(reasons.join(' '), /actors this file cannot write by name/);
+    assert.match(reasons.join(' '), /something_new/);
+    await assertEmptyPlan(target, 0);
+  });
+
+  test('leave out one that selects repositories by id', async () => {
+    const byId = { repository_id: { repository_ids: [1] } };
+    const target = world({
+      acme: account(
+        'org',
+        {},
+        { actionsPolicies: [policy(3, 'chosen', [], byId, 'Organization')] },
+      ),
+    });
+
+    const run = await init(target, 'acme');
+
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(written(target).owners['acme']!.organization?.['actions_policies'], undefined);
+    assert.match(text(target), /# Left out organization\.actions_policies\.chosen: .*by id/);
+    await assertEmptyPlan(target, 0);
+  });
+
+  test('are left out, not fatal, where they cannot be read', async () => {
+    const target = world({ acme: account('org', { alpha: repository() }) });
+    target.edit((state) => {
+      state.failures = {
+        'GET /repos/acme/alpha/actions/policies': 404,
+        'GET /orgs/acme/actions/policies': 403,
+      };
+    });
+
+    const run = await init(target, 'acme');
+
+    assert.equal(run.status, 0, run.stderr);
+    const families = resultOf(run).omitted.map(({ family }) => family);
+    assert.ok(families.includes('actions_policies'));
+    assert.ok(families.includes('organization.actions_policies'));
+    await assertEmptyPlan(target, 0);
+  });
+});
+
 describe('a read that GitHub stops', { concurrency: 4 }, () => {
   const world2 = (): Fixture =>
     world({

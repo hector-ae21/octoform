@@ -71,6 +71,8 @@ export interface FakeRepository {
   settings: Record<string, unknown>;
   properties: Record<string, unknown>;
   rulesets: Array<Record<string, unknown>>;
+  /** Actions policies, as GitHub stores them. */
+  actionsPolicies?: Array<Record<string, unknown>>;
   environments?: Array<Record<string, unknown>>;
   /** Actions secrets. An environment keeps its own under the same member. */
   secrets?: FakeSecret[];
@@ -318,6 +320,8 @@ export interface FakeOwner {
   repos: Record<string, FakeRepository>;
   properties: Record<string, Record<string, unknown>>;
   rulesets: Array<Record<string, unknown>>;
+  /** Actions policies, as GitHub stores them. */
+  actionsPolicies?: Array<Record<string, unknown>>;
   teams: Record<string, FakeTeam>;
   roles: Array<{
     id: number;
@@ -499,6 +503,61 @@ function routes(state: FakeState): Array<[string, Handler]> {
   const byId = (list: Array<Record<string, unknown>>, id: string): Answer => {
     const found = list.find((entry) => entry.id === Number(id));
     return found ? ok(found) : missing;
+  };
+  type Policy = Record<string, unknown>;
+  const policiesOf = (held: { actionsPolicies?: Policy[] }): Policy[] =>
+    (held.actionsPolicies ??= []);
+  /** The listing carries no conditions and no rules. */
+  const policyList = (policies: Policy[]): Answer =>
+    ok({
+      total_count: policies.length,
+      policies: policies.map(({ conditions: _, rules: __, ...summary }) => summary),
+    });
+  const repositoryTargets = ['repository_name', 'repository_id', 'repository_property'];
+  const writtenPolicy = (
+    policies: Policy[],
+    source: { source_type: string; source: string },
+    body: Record<string, unknown>,
+    id?: string,
+  ): Answer => {
+    const at = policies.findIndex((entry) => entry.id === Number(id));
+    if (id !== undefined && at < 0) return missing;
+    const held = policies[at];
+    const refused = (error: string): Answer => ({
+      status: 422,
+      data: { message: 'Validation Failed', errors: [error] },
+    });
+    if (policies.some((entry, index) => index !== at && entry.name === body.name)) {
+      return refused('Name must be unique');
+    }
+    const sent = body.conditions as Record<string, unknown> | undefined;
+    const targets = repositoryTargets.filter((target) => sent?.[target] !== undefined);
+    if (source.source_type === 'Organization' && (sent || !held) && targets.length !== 1) {
+      return refused('Exactly one repository condition is required');
+    }
+    const kept = (held?.conditions ?? {
+      workflow_path: { include: ['~ALL'], exclude: [] },
+    }) as Record<string, unknown>;
+    const conditions = sent
+      ? { workflow_path: sent.workflow_path ?? kept.workflow_path, ...sent }
+      : kept;
+    const path = conditions.workflow_path as { include: string[]; exclude: string[] };
+    if (path.include.length === 0 && path.exclude.length === 0) {
+      return refused('At least one included or excluded workflow path pattern is required.');
+    }
+    const written = {
+      target: 'actions',
+      enforcement: 'active',
+      rules: [],
+      ...held,
+      ...body,
+      ...source,
+      conditions,
+      id: held?.id ?? state.nextId++,
+    };
+    if (held) policies[at] = written;
+    else policies.push(written);
+    return ok(written);
   };
   const team = (slug: string, held: FakeTeam): unknown => ({
     id: held.id,
@@ -2504,6 +2563,60 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `PUT ${repo}/rulesets/(\\d+)`,
       ([o = '', r = '', id = ''], body) =>
         withRepo(o, r, (held) => stored(held.rulesets, body, id)),
+    ],
+    [
+      `GET ${repo}/actions/policies`,
+      ([o = '', r = ''], _body, query) =>
+        withRepo(o, r, (held) => {
+          const parents =
+            query.get('has_parents') === 'false' ? [] : (owner(o)?.actionsPolicies ?? []);
+          return policyList([...policiesOf(held), ...parents]);
+        }),
+    ],
+    [
+      `GET ${repo}/actions/policies/(\\d+)`,
+      ([o = '', r = '', id = '']) => withRepo(o, r, (held) => byId(policiesOf(held), id)),
+    ],
+    [
+      `POST ${repo}/actions/policies`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) =>
+          writtenPolicy(policiesOf(held), { source_type: 'Repository', source: `${o}/${r}` }, body),
+        ),
+    ],
+    [
+      `PUT ${repo}/actions/policies/(\\d+)`,
+      ([o = '', r = '', id = ''], body) =>
+        withRepo(o, r, (held) =>
+          writtenPolicy(
+            policiesOf(held),
+            { source_type: 'Repository', source: `${o}/${r}` },
+            body,
+            id,
+          ),
+        ),
+    ],
+    [
+      `GET ${org}/actions/policies`,
+      ([o = '']) => withOrg(o, (held) => policyList(policiesOf(held))),
+    ],
+    [
+      `GET ${org}/actions/policies/(\\d+)`,
+      ([o = '', id = '']) => withOrg(o, (held) => byId(policiesOf(held), id)),
+    ],
+    [
+      `POST ${org}/actions/policies`,
+      ([o = ''], body) =>
+        withOrg(o, (held) =>
+          writtenPolicy(policiesOf(held), { source_type: 'Organization', source: o }, body),
+        ),
+    ],
+    [
+      `PUT ${org}/actions/policies/(\\d+)`,
+      ([o = '', id = ''], body) =>
+        withOrg(o, (held) =>
+          writtenPolicy(policiesOf(held), { source_type: 'Organization', source: o }, body, id),
+        ),
     ],
     [`GET ${org}/rulesets`, ([o = '']) => withOrg(o, (held) => ok(held.rulesets))],
     [

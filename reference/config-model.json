@@ -56,6 +56,46 @@
       "merge": "merge-by-key"
     },
     {
+      "shape": "ActionsPolicyActors",
+      "field": "apps",
+      "merge": "replace"
+    },
+    {
+      "shape": "ActionsPolicyActors",
+      "field": "roles",
+      "merge": "replace"
+    },
+    {
+      "shape": "ActionsPolicyActors",
+      "field": "teams",
+      "merge": "replace"
+    },
+    {
+      "shape": "ActionsPolicyActors",
+      "field": "users",
+      "merge": "replace"
+    },
+    {
+      "shape": "ActionsProtectionPolicy",
+      "field": "allowed_actors",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "ActionsProtectionPolicy",
+      "field": "allowed_events",
+      "merge": "replace"
+    },
+    {
+      "shape": "ActionsProtectionPolicy",
+      "field": "exclude_workflows",
+      "merge": "replace"
+    },
+    {
+      "shape": "ActionsProtectionPolicy",
+      "field": "workflows",
+      "merge": "replace"
+    },
+    {
       "shape": "AuditConfig",
       "field": "require_description",
       "merge": "replace"
@@ -306,6 +346,31 @@
       "merge": "merge-by-key"
     },
     {
+      "shape": "OrganizationActionsProtectionPolicy",
+      "field": "allowed_actors",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationActionsProtectionPolicy",
+      "field": "allowed_events",
+      "merge": "replace"
+    },
+    {
+      "shape": "OrganizationActionsProtectionPolicy",
+      "field": "exclude_workflows",
+      "merge": "replace"
+    },
+    {
+      "shape": "OrganizationActionsProtectionPolicy",
+      "field": "repositories",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationActionsProtectionPolicy",
+      "field": "workflows",
+      "merge": "replace"
+    },
+    {
       "shape": "OrganizationCodespacesPolicy",
       "field": "secrets",
       "merge": "merge-by-key"
@@ -349,6 +414,11 @@
       "shape": "OrganizationPolicy",
       "field": "actions",
       "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationPolicy",
+      "field": "actions_policies",
+      "merge": "replace"
     },
     {
       "shape": "OrganizationPolicy",
@@ -572,6 +642,11 @@
     },
     {
       "shape": "PolicySet",
+      "field": "actions_policies",
+      "merge": "replace"
+    },
+    {
+      "shape": "PolicySet",
       "field": "autolinks",
       "merge": "replace"
     },
@@ -694,6 +769,11 @@
       "shape": "RepoEntry",
       "field": "actions",
       "merge": "merge-by-key"
+    },
+    {
+      "shape": "RepoEntry",
+      "field": "actions_policies",
+      "merge": "replace"
     },
     {
       "shape": "RepoEntry",
@@ -1061,5 +1141,5 @@
       "merge": "replace"
     }
   ],
-  "productVersion": "1.1.0"
+  "productVersion": "1.2.0"
 }

@@ -196,6 +196,7 @@ function fieldsOf(shape: ObjectShape): Array<[string, Field]> {
     OwnerBlock: 'Config',
     RepoEntry: 'PolicySet',
     OrganizationRulesetPolicy: 'RulesetPolicy',
+    OrganizationActionsProtectionPolicy: 'ActionsProtectionPolicy',
   };
   return Object.entries(shape.fields).map(([name, field]) => {
     const own = name === 'type' || name === 'repositories';

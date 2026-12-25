@@ -66,6 +66,7 @@ const STRUCTURE: RepoStructure = {
   actionsCacheStorage: { max_cache_size_gb: 10 },
   actionsVariables: [],
   actionsSecrets: [],
+  workflowPolicies: [],
   dependabotSecrets: [],
   codespacesSecrets: [],
   pullRequestCap: { enabled: false, max_open_pull_requests: 10, include_drafts: false },
@@ -238,6 +239,10 @@ const EXERCISES: Readonly<Record<string, { policy: PolicySet; key: string }>> = 
     policy: { actions: { sha_pinning_required: true } },
     key: 'actions.sha_pinning_required',
   },
+  'repository-actions-policies': {
+    policy: { actions_policies: [{ name: 'trusted', allowed_events: ['push'] }] },
+    key: 'actions_policies.trusted',
+  },
   'repository-actions-cache-storage': {
     policy: { actions: { cache: { size_gb: 5 } } },
     key: 'actions.cache.size_gb',
@@ -303,6 +308,7 @@ const NOT_PLANNED_PER_REPOSITORY: ReadonlySet<string> = new Set([
    * and organization-security.test.ts.
    */
   'organization-actions',
+  'organization-actions-policies',
   'organization-runner-groups',
   'organization-actions-variables',
   'organization-actions-secrets',
