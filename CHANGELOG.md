@@ -9,6 +9,10 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-25
+
+A security fix: no message repeats the text of a configuration file.
+
 ### Security
 
 - Text of a configuration file could reach the terminal, logs or the
