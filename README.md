@@ -147,6 +147,10 @@ refused whole: nothing in it is applied for any owner.
 `classify --apply` and `properties sync` also show what they would write and
 ask first. A question that gets no answer is declined.
 
+To see the plan of a policy in the pull request that changes it, use the
+[Octoform Action](https://github.com/hector-ae21/octoform-action). It never applies
+changes.
+
 Continue with the complete
 [installation](https://hector-ae21.github.io/octoform-docs/1.x/getting-started/installation/),
 [authentication](https://hector-ae21.github.io/octoform-docs/1.x/getting-started/authentication/),

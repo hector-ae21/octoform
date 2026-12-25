@@ -7,6 +7,19 @@ change bumped the middle number rather than the first; from `1.0.0` it bumps the
 first. Security fixes are always a patch bump. See
 [SECURITY.md](.github/SECURITY.md) for which versions get them.
 
+## [1.3.0] - 2026-12-25
+
+Plans that are saved, reviewed and applied from a program. Configurations,
+commands and output from `1.2` need no change.
+
+### Added
+
+- The library exports `savePlan` and `applySavedPlan`, which do what `plan --out`
+  and `apply --plan` do, with the same checks. They print and ask nothing unless
+  they are given an `io`.
+- The README presents the [Octoform Action](https://github.com/hector-ae21/octoform-action),
+  which shows the plan of a policy in the pull request that changes it.
+
 ## [1.2.0] - 2026-12-25
 
 Decide what may run a workflow. Configurations, commands and output from `1.1`
