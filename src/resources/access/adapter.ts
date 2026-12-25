@@ -7,6 +7,7 @@ import { attempt } from '../outcomes.js';
 import { sendCollaborator, sendTeam } from './apply.js';
 import { planCollaborators, planTeamAccess, teamsCostingReach } from './plan.js';
 import { listCollaborators, listInvitations, listRepositoryTeams, readTeamReach } from './read.js';
+import { adoptAccess } from './adopt.js';
 import type { AccessPayload } from './apply.js';
 import type {
   AccessPolicy,
@@ -33,6 +34,7 @@ type Observed = Pick<
  */
 export const access: ResourceAdapter<'repository', AccessPolicy, Observed, AccessPayload> = {
   id: 'access',
+  adopt: adoptAccess,
   scope: 'repository',
   keys: ['access.'],
   after: [],

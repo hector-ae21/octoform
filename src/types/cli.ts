@@ -2,6 +2,7 @@
 
 import type { OwnerScope } from './config.js';
 import type { EditCommandName } from './edit.js';
+import type { InitFamily } from './init.js';
 import type { InteractionDuration, InteractionGroup, InteractionRequest } from './operations.js';
 import type { Problem } from './output.js';
 
@@ -67,6 +68,10 @@ export interface CliContract {
 
 /** What the command line asked for. */
 export interface CliArguments {
+  /** Every `--repo` given, in order. */
+  repos?: string[];
+  /** Every `--include` given, in order. */
+  include?: InitFamily[];
   command?: string;
   subcommand?: string;
   /** The third word, which `ops` and the `edit` commands of a resource take. */

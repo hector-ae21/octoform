@@ -1,5 +1,5 @@
 import { findName } from '../core/names.js';
-import type { Field, ObjectShape, ValueShape } from '../types/index.js';
+import type { Field, MergeTrace, ObjectShape, ValueShape, WrittenValue } from '../types/index.js';
 
 /**
  * Fold one configuration layer onto the layer beneath it, combining every
@@ -16,14 +16,40 @@ import type { Field, ObjectShape, ValueShape } from '../types/index.js';
  * @param shape - Declaration of the object both layers hold.
  * @param base - The wider layer.
  * @param over - The more specific layer.
+ * @param trace - Where to follow who wrote what, when that is wanted.
  * @returns The combined layer.
  */
 export function mergeByShape<T extends object>(
   shape: ObjectShape,
   base: T | undefined,
   over: T | undefined,
+  trace?: MergeTrace,
 ): T {
-  return mergeObject(shape, mergeObject(shape, {}, { ...base }), { ...over }) as T;
+  const wider = mergeObject(shape, {}, carried(trace, base, { ...base }), trace);
+  return mergeObject(shape, wider, carried(trace, over, { ...over }), trace) as T;
+}
+
+/**
+ * Keep what is traced about a mapping on a copy of it.
+ *
+ * @returns The copy.
+ */
+export function carried<T extends object>(
+  trace: MergeTrace | undefined,
+  from: object | undefined,
+  copy: T,
+): T {
+  const written = from && trace?.get(from);
+  if (written) trace?.set(copy, written);
+  return copy;
+}
+
+/** The writers of a key whose value holds what both layers wrote. */
+function joined(
+  first: readonly WrittenValue[] = [],
+  second: readonly WrittenValue[] = [],
+): readonly WrittenValue[] {
+  return [...first, ...second];
 }
 
 /**
@@ -71,19 +97,58 @@ function mergeObject(
   shape: ObjectShape,
   base: Record<string, unknown>,
   over: Record<string, unknown>,
+  trace?: MergeTrace,
 ): Record<string, unknown> {
   const merged = new Map(Object.entries(base).filter(([, value]) => value !== undefined));
+  const writers = trace && new Map(trace.get(base));
   for (const [key, value] of Object.entries(over)) {
     if (value === undefined) continue;
     const field = Object.hasOwn(shape.fields, key) ? shape.fields[key] : undefined;
     if (!field) {
       merged.set(key, value);
+      writers?.set(key, trace?.get(over)?.get(key) ?? []);
       continue;
     }
     if (field.merge === 'not-layered' || (value === null && saysNothing(field))) continue;
-    merged.set(key, mergeField(field, merged.get(key), value));
+    const inherited = merged.get(key);
+    writers?.set(
+      key,
+      fieldWriters(field, inherited, value, writers.get(key), trace?.get(over), key),
+    );
+    merged.set(key, mergeField(field, inherited, value, trace));
   }
-  return Object.fromEntries(merged);
+  return built(merged, writers, trace);
+}
+
+function built(
+  merged: Map<string, unknown>,
+  writers: Map<string, readonly WrittenValue[]> | undefined,
+  trace: MergeTrace | undefined,
+): Record<string, unknown> {
+  const result = Object.fromEntries(merged);
+  if (writers) trace?.set(result, writers);
+  return result;
+}
+
+function fieldWriters(
+  field: Field,
+  inherited: unknown,
+  value: unknown,
+  before: readonly WrittenValue[] | undefined,
+  over: ReadonlyMap<string, readonly WrittenValue[]> | undefined,
+  key: string,
+): readonly WrittenValue[] {
+  const after = over?.get(key) ?? [];
+  switch (field.merge) {
+    case 'union':
+      return joined(before, after);
+    case 'ordered-append':
+      return joined(after, before);
+    case 'merge-by-key':
+      return isMapping(inherited) && isMapping(value) ? joined(before, after) : after;
+    default:
+      return after;
+  }
 }
 
 /** Whether an empty value of this field is silence rather than a cancellation. */
@@ -93,24 +158,24 @@ function saysNothing(field: Field): boolean {
   );
 }
 
-function mergeField(field: Field, base: unknown, over: unknown): unknown {
+function mergeField(field: Field, base: unknown, over: unknown, trace?: MergeTrace): unknown {
   switch (field.merge) {
     case 'union':
       return [...new Set([...entries(base), ...entries(over)])];
     case 'ordered-append':
       return [...entries(over), ...entries(base)];
     case 'merge-by-key':
-      return mergeByKey(field.shape, base, over);
+      return mergeByKey(field.shape, base, over, trace);
     default:
       return over;
   }
 }
 
-function mergeByKey(shape: ValueShape, base: unknown, over: unknown): unknown {
+function mergeByKey(shape: ValueShape, base: unknown, over: unknown, trace?: MergeTrace): unknown {
   if (!isMapping(over)) return over;
   const inherited = isMapping(base) ? base : {};
-  if (shape.kind === 'object') return mergeObject(shape.of(), inherited, over);
-  if (shape.kind === 'map') return mergeMap(shape, inherited, over);
+  if (shape.kind === 'object') return mergeObject(shape.of(), inherited, over, trace);
+  if (shape.kind === 'map') return mergeMap(shape, inherited, over, trace);
   return over;
 }
 
@@ -118,22 +183,33 @@ function mergeMap(
   shape: ValueShape & { kind: 'map' },
   base: Record<string, unknown>,
   over: Record<string, unknown>,
+  trace?: MergeTrace,
 ): Record<string, unknown> {
   const valueShape = shape.of();
   const merged = new Map(Object.entries(base).filter(([, value]) => value !== undefined));
+  const writers = trace && new Map(trace.get(base));
   for (const [key, value] of Object.entries(over)) {
     if (value === undefined) continue;
     const held = shape.foldsCase ? findName(merged.keys(), key) : key;
     const inherited = held === undefined ? undefined : merged.get(held);
-    if (held !== undefined && held !== key) merged.delete(held);
+    const combines = valueShape.kind === 'object' && isMapping(value);
+    const after = trace?.get(over)?.get(key);
+    writers?.set(
+      key,
+      combines && isMapping(inherited) ? joined(writers.get(held ?? key), after) : (after ?? []),
+    );
+    if (held !== undefined && held !== key) {
+      merged.delete(held);
+      writers?.delete(held);
+    }
     merged.set(
       key,
       valueShape.kind === 'object' && isMapping(value)
-        ? mergeObject(valueShape.of(), isMapping(inherited) ? inherited : {}, value)
+        ? mergeObject(valueShape.of(), isMapping(inherited) ? inherited : {}, value, trace)
         : value,
     );
   }
-  return Object.fromEntries(merged);
+  return built(merged, writers, trace);
 }
 
 function entries(value: unknown): unknown[] {

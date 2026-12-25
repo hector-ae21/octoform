@@ -29,6 +29,9 @@ export const INTERACTION_DURATIONS = [
   'six_months',
 ] as const;
 
+/** The families `init --include` adds. */
+export const INIT_FAMILIES = ['labels', 'milestones'] as const;
+
 /** The roles an invitation to an organization can carry. */
 export const INVITATION_ROLES = ['admin', 'direct_member', 'billing_manager'] as const;
 
@@ -204,6 +207,15 @@ export const CLI_CONTRACT: CliContract = {
       summary: 'Inspect repositories and report configured audit findings.',
       mode: 'read-only',
       options: ['config', 'owner', 'repo', 'strict', 'fail-fast', 'format', 'help'],
+      classicScopes: ['repo'],
+    },
+    {
+      path: ['init'],
+      usage:
+        'octoform init       --owner <login> [--repo <name>]... [--out <path>] [--include <labels|milestones>]... [--format <text|json>]',
+      summary: 'Write a starting configuration from what an account already has.',
+      mode: 'read-only',
+      options: ['owner', 'repo', 'out', 'include', 'format', 'help'],
       classicScopes: ['repo'],
     },
     {
@@ -435,11 +447,12 @@ export const CLI_CONTRACT: CliContract = {
     {
       path: ['inspect', 'config'],
       usage:
-        'octoform inspect config       [--config <path>] [--owner <login>]... [--format <text|json>]',
+        'octoform inspect config       [--config <path>] [--owner <login>]... [--repo <name>] [--type <type>] [--format <text|json>]',
       summary:
-        'Print the fully resolved configuration for the selection, without credential values, which are refused when it loads. Never contacts GitHub.',
+        'Print the fully resolved configuration for the selection, without credential values, which are refused when it loads. With --repo, what applies to that repository and which layer and file wrote each value; --type says which type it has, when a custom property would. Never contacts GitHub.',
       mode: 'read-only',
-      options: ['config', 'owner', 'format', 'help'],
+      options: ['config', 'owner', 'repo', 'type', 'format', 'help'],
+      requires: { type: 'repo' },
       classicScopes: [],
     },
     {
@@ -726,15 +739,21 @@ export const CLI_CONTRACT: CliContract = {
     {
       id: 'owner',
       syntax: '--owner <login>',
-      description: 'Limit to one declared owner (repeatable)',
+      description:
+        'Limit to one declared owner (repeatable); init takes exactly one, which needs no configuration',
     },
     {
       id: 'repo',
       syntax: '--repo <name>',
       description:
-        'Limit to, or for ops and edit name, one repository; accepts "owner/name" to disambiguate',
+        'Limit to, or for ops and edit name, one repository; accepts "owner/name" to disambiguate; repeatable for init',
     },
-    { id: 'type', syntax: '--type <type>', description: 'Limit to repositories of one type' },
+    {
+      id: 'type',
+      syntax: '--type <type>',
+      description:
+        'Limit to repositories of one type; for inspect config, the type the repository has',
+    },
     {
       id: 'user',
       syntax: '--user <login>',
@@ -879,7 +898,13 @@ export const CLI_CONTRACT: CliContract = {
       id: 'out',
       syntax: '--out <path>',
       description:
-        'plan: also save the plan as a JSON file apply --plan can consume; nothing is saved if an owner cannot be planned, and a path holding anything but a regular file is refused',
+        'plan: also save the plan as a JSON file apply --plan can consume; nothing is saved if an owner cannot be planned, and a path holding anything but a regular file is refused. init: the file to write (octoform.yml when left out), which must not exist',
+    },
+    {
+      id: 'include',
+      syntax: '--include <labels|milestones>',
+      description: 'init: also write these families (repeatable)',
+      values: INIT_FAMILIES,
     },
     {
       id: 'plan',
@@ -938,6 +963,7 @@ export const CLI_CONTRACT: CliContract = {
   errorCodes: Object.entries(ERROR_CODES).map(([code, meaning]) => ({ code, meaning })),
   notes: [
     'audit, plan, and classify without --apply are read-only.',
+    'init only reads GitHub, writes one local file that did not exist, and needs no configuration.',
     'apply displays the current plan, counts the changes by risk, marks the sensitive and destructive ones, and requests confirmation unless --yes is present.',
     'With destructive changes apply asks for the owner login to be typed instead of y. --yes does not authorize them: without --allow-destructive nothing is applied for that owner and the exit status is 4. apply --plan then applies nothing for any owner.',
     'classify --apply and properties sync show what they would write and then ask, unless --yes is present.',

@@ -10,6 +10,7 @@ import { ARCHIVE_KEY, SCALAR_GROUPS } from './keys.js';
 import { planRename, planScalars } from './plan.js';
 import { planSecurity } from './security.js';
 import { lookupReviewers } from './reviewers.js';
+import { adoptSettings } from './adopt.js';
 import type {
   BypassReviewerLookup,
   ChangeProposal,
@@ -66,6 +67,7 @@ function riskOf({ key, to }: ChangeProposal, visibility: RepoState['visibility']
 
 export const settings: ResourceAdapter<'repository', Declared, Observed, SettingsPayload> = {
   id: 'settings',
+  adopt: adoptSettings,
   scope: 'repository',
   keys: SCALAR_GROUPS.map((group) => `${group}.`),
   after: [],

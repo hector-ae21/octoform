@@ -29,6 +29,7 @@ function typed(option: CliOptionContract): string[] {
     concurrency: '1',
     'expires-in': '1',
     format: 'json',
+    include: 'labels',
     input: 'a=b',
     run: '1',
     delivery: '1',
@@ -49,9 +50,11 @@ const option = (id: string): CliOptionContract => {
 test('every command refuses every option it does not declare', async () => {
   for (const command of CLI_CONTRACT.commands) {
     const name = command.path.join(' ');
+    /** A command that takes a configuration is given one that does not exist. */
+    const config = command.options.includes('config') ? ['--config', 'absent.yml'] : [];
     for (const entry of CLI_CONTRACT.options) {
       if (command.options.includes(entry.id)) continue;
-      const result = await run([...command.path, '--config', 'absent.yml', ...typed(entry)]);
+      const result = await run([...command.path, ...config, ...typed(entry)]);
       assert.deepEqual(result, { status: 2, stderr: `${name} does not use --${entry.id}.` });
     }
   }

@@ -79,6 +79,14 @@ export function metSpentLimit(failure: unknown): void {
   }
 }
 
+/** Tell the watch around this one, if any, what this one met. */
+function handOn({ refusal, passing }: Met): void {
+  const outer = watched.getStore();
+  if (!outer) return;
+  if (refusal) outer.refusal = refusal;
+  if (passing) outer.passing = passing;
+}
+
 /**
  * Run some reading, and reject when any request made for it met a spent primary
  * limit or a token no longer accepted, even if whoever sent it took the failure
@@ -91,6 +99,7 @@ export async function withinLimit<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await watched.run(seen, work);
   } finally {
+    handOn(seen);
     if (seen.refusal) throw seen.refusal;
   }
 }
@@ -106,6 +115,7 @@ export async function withinEveryLimit<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await watched.run(seen, work);
   } finally {
+    handOn(seen);
     const met = seen.refusal ?? seen.passing;
     if (met) throw met;
   }

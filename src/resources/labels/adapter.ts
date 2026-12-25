@@ -3,13 +3,17 @@
 import { UNREADABLE } from '../../config/sentinels.js';
 import { matchByName } from '../../core/collections.js';
 import { nameKey } from '../../core/names.js';
+import { omitting, stated } from '../adoption.js';
 import { attempt } from '../outcomes.js';
 import { describeLabel, labelBody, readLabel, sameLabel } from './model.js';
 import { blockedBy, warnedBy, warnedIf } from '../diagnostics.js';
+import type { Octokit } from '@octokit/rest';
 import type {
   ChangeProposal,
   ExistingLabel,
   LabelPolicy,
+  Omission,
+  OnReadError,
   ResourceAdapter,
 } from '../../types/index.js';
 
@@ -23,6 +27,30 @@ interface Payload {
   name?: string;
 }
 
+async function readLabels(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  onError: OnReadError,
+): Promise<Record<string, ExistingLabel> | typeof UNREADABLE> {
+  try {
+    const pages = await octokit.paginate('GET /repos/{owner}/{repo}/labels', {
+      owner,
+      repo,
+      per_page: 100,
+    });
+    const found: Record<string, ExistingLabel> = {};
+    for (const entry of pages as Array<Parameters<typeof readLabel>[0]>) {
+      const read = readLabel(entry);
+      if (read) found[read.name] = read;
+    }
+    return found;
+  } catch (error) {
+    onError(error);
+    return UNREADABLE;
+  }
+}
+
 /**
  * Labels the policy names, and only those.
  *
@@ -34,6 +62,16 @@ interface Payload {
  */
 export const labels: ResourceAdapter<'repository', LabelPolicy[], Observed, Payload> = {
   id: 'labels',
+  async adopt({ octokit, owner, repo, include }) {
+    if (!include.has('labels')) return {};
+    const omitted: Omission[] = [];
+    const held = await readLabels(octokit, owner, repo.name, omitting(omitted, 'labels'));
+    if (held === UNREADABLE) return { omitted };
+    const found = Object.values(held)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(({ name, color, description }) => ({ name, ...stated({ color, description }) }));
+    return { ...(found.length > 0 ? { policy: { labels: found as LabelPolicy[] } } : {}), omitted };
+  },
   scope: 'repository',
   keys: ['labels.'],
   after: [],
@@ -44,22 +82,10 @@ export const labels: ResourceAdapter<'repository', LabelPolicy[], Observed, Payl
   observe: {
     parts: ['labels'],
     async read({ octokit, owner, repo, failed }) {
-      try {
-        const pages = await octokit.paginate('GET /repos/{owner}/{repo}/labels', {
-          owner,
-          repo: repo.name,
-          per_page: 100,
-        });
-        const found: Record<string, ExistingLabel> = {};
-        for (const entry of pages as Array<Parameters<typeof readLabel>[0]>) {
-          const label = readLabel(entry);
-          if (label) found[label.name] = label;
-        }
-        return { labels: found };
-      } catch (error) {
-        failed?.('labels.', error);
-        return { labels: UNREADABLE };
-      }
+      const found = await readLabels(octokit, owner, repo.name, (error) =>
+        failed?.('labels.', error),
+      );
+      return { labels: found };
     },
   },
 
