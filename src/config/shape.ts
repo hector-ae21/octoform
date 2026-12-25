@@ -358,6 +358,85 @@ const RULESET_POLICY: ObjectShape = {
   },
 };
 
+const ACTIONS_POLICY_EVENTS: readonly string[] = [
+  'branch_protection_rule',
+  'check_run',
+  'check_suite',
+  'create',
+  'delete',
+  'deployment',
+  'deployment_status',
+  'discussion',
+  'discussion_comment',
+  'fork',
+  'gollum',
+  'image_version',
+  'issue_comment',
+  'issues',
+  'label',
+  'merge_group',
+  'milestone',
+  'page_build',
+  'project',
+  'project_card',
+  'project_column',
+  'public',
+  'pull_request',
+  'pull_request_review',
+  'pull_request_review_comment',
+  'pull_request_target',
+  'push',
+  'registry_package',
+  'release',
+  'repository_dispatch',
+  'schedule',
+  'status',
+  'watch',
+  'workflow_call',
+  'workflow_dispatch',
+  'workflow_run',
+];
+
+/** What is wrong with an Actions policy beyond the type of each field. */
+function actionsPolicyProblem(policy: Readonly<Record<string, unknown>>): string | undefined {
+  const unnamed = namedBy('name')(policy);
+  if (unnamed) return unnamed;
+  const { workflows, exclude_workflows: excluded } = policy;
+  if (Array.isArray(workflows) && workflows.length > 1 && workflows.includes('~ALL')) {
+    return 'lists "~ALL" in "workflows" beside other patterns. Keep "~ALL" alone';
+  }
+  return Array.isArray(excluded) && excluded.includes('~ALL')
+    ? 'lists "~ALL" in "exclude_workflows", which would leave nothing to cover'
+    : undefined;
+}
+
+const ACTIONS_POLICY_ACTORS: ObjectShape = {
+  name: 'ActionsPolicyActors',
+  fields: {
+    users: textList,
+    teams: textList,
+    apps: textList,
+    roles: { shape: { kind: 'scalar-list', type: 'integer', minimum: 1 }, merge: 'replace' },
+  },
+};
+
+const ACTIONS_PROTECTION_POLICY: ObjectShape = {
+  name: 'ActionsProtectionPolicy',
+  problem: actionsPolicyProblem,
+  fields: {
+    name: text,
+    enforcement: enumeration('active', 'disabled', 'evaluate'),
+    workflows: textList,
+    exclude_workflows: textList,
+    allowed_events: {
+      shape: { kind: 'scalar-list', type: 'string', values: ACTIONS_POLICY_EVENTS },
+      merge: 'replace',
+    },
+    allowed_actors: object(() => ACTIONS_POLICY_ACTORS),
+    require_lockfile: toggle,
+  },
+};
+
 const BRANCH_RESTRICTIONS: ObjectShape = {
   name: 'BranchRestrictions',
   fields: { users: textList, teams: textList, apps: textList },
@@ -931,6 +1010,7 @@ const POLICY_SET: ObjectShape = {
     ensure_branches: textList,
     branch_protection: objectList(() => BRANCH_PROTECTION_POLICY),
     rulesets: objectList(() => RULESET_POLICY),
+    actions_policies: objectList(() => ACTIONS_PROTECTION_POLICY),
     access: object(() => ACCESS_POLICY),
     labels: objectList(() => LABEL_POLICY),
     milestones: objectList(() => MILESTONE_POLICY),
@@ -1066,6 +1146,15 @@ const ORGANIZATION_RULESET_POLICY: ObjectShape = {
   problem: namedBy('name'),
   fields: {
     ...RULESET_POLICY.fields,
+    repositories: object(() => RULESET_REPOSITORIES),
+  },
+};
+
+const ORGANIZATION_ACTIONS_PROTECTION_POLICY: ObjectShape = {
+  name: 'OrganizationActionsProtectionPolicy',
+  problem: actionsPolicyProblem,
+  fields: {
+    ...ACTIONS_PROTECTION_POLICY.fields,
     repositories: object(() => RULESET_REPOSITORIES),
   },
 };
@@ -1342,6 +1431,7 @@ const ORGANIZATION_POLICY: ObjectShape = {
     members: object(() => ORGANIZATION_MEMBER_POLICY),
     properties: mapOfObjects(() => PROPERTY_DEFINITION),
     rulesets: objectList(() => ORGANIZATION_RULESET_POLICY),
+    actions_policies: objectList(() => ORGANIZATION_ACTIONS_PROTECTION_POLICY),
     teams: keyedByName(mapOfObjects(() => TEAM_POLICY)),
     roles: mapOfObjects(() => ROLE_HOLDERS),
   },

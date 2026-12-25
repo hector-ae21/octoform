@@ -13,7 +13,9 @@ import type {
 } from '../../types/index.js';
 
 /** The selection of repositories, or nothing when the configuration cannot write it. */
-function selection(held: RulesetRepositories | undefined): RulesetRepositories | undefined {
+export function writtenSelection(
+  held: RulesetRepositories | undefined,
+): RulesetRepositories | undefined {
   if (held === undefined) return undefined;
   const { include, exclude, properties, exclude_properties, protected: locked } = held;
   if (properties !== undefined || exclude_properties !== undefined) {
@@ -53,7 +55,7 @@ export async function adoptOrganizationRulesets({
     const { ruleset, notes } = declaredRuleset(held, teams);
     notes.forEach(omit);
     if (!ruleset) continue;
-    const repositories = selection(held.repositories);
+    const repositories = writtenSelection(held.repositories);
     if (repositories) rulesets.push({ ...ruleset, repositories });
     else omit('it selects repositories in a way the configuration cannot write');
   }

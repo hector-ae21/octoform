@@ -51,7 +51,7 @@ organization, and supports:
 | Access | Direct collaborators and team grants, with revocation stated rather than inferred |
 | Collections | Labels, milestones, and repository custom-property values |
 | Environments | Creation and removal, user and team reviewers, self-review, wait time, deployment branches and tags, protection apps, variables, and secrets |
-| Actions | Repository permissions and allowed actions, workflow token, access, fork pull requests, retention, cache limits, OIDC subject, variables, and secrets |
+| Actions | Repository permissions and allowed actions, workflow token, access, fork pull requests, retention, cache limits, OIDC subject, variables, secrets, and the policies that say which events and people may run a workflow |
 | Integrations | Webhooks, autolinks, deploy keys, GitHub Pages, and the secrets of Dependabot and Codespaces |
 | Contributions | Copilot code review settings, and how many open pull requests one person can have |
 | Files | Safe create-if-missing seeding without overwrite or deletion |

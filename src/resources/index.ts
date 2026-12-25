@@ -5,6 +5,7 @@ import { autolinks } from './autolinks/adapter.js';
 import { codespaces } from './codespaces/adapter.js';
 import { copilot } from './copilot/adapter.js';
 import { actions } from './actions/adapter.js';
+import { actionsPolicies } from './actions-policies/adapter.js';
 import { deployKeys } from './deploy-keys/adapter.js';
 import { dependabot } from './dependabot/adapter.js';
 import { defaultBranch } from './default-branch/adapter.js';
@@ -16,6 +17,7 @@ import { labels } from './labels/adapter.js';
 import { milestones } from './milestones/adapter.js';
 import { pages } from './pages/adapter.js';
 import { organizationActions } from './organization-actions/adapter.js';
+import { organizationActionsPolicies } from './organization-actions-policies/adapter.js';
 import { organizationCodespaces } from './organization-codespaces/adapter.js';
 import { organizationCopilot } from './organization-copilot/adapter.js';
 import { organizationDependabot } from './organization-dependabot/adapter.js';
@@ -36,6 +38,7 @@ export const RESOURCES = createRegistry({
   repository: [
     registered(settings),
     registered(actions),
+    registered(actionsPolicies),
     registered(dependabot),
     registered(codespaces),
     registered(copilot),
@@ -58,6 +61,7 @@ export const RESOURCES = createRegistry({
     registered(organizationSettings),
     registered(propertyDefinitions),
     registered(organizationActions),
+    registered(organizationActionsPolicies),
     registered(organizationDependabot),
     registered(organizationCodespaces),
     registered(organizationCopilot),

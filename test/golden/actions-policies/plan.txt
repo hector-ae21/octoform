@@ -1,0 +1,17 @@
+exit 4
+--- stdout
+2 change(s) across 1 repositories:
+
+  (acme: the organization itself)
+    organization.actions_policies.everywhere: (unset) -> active; workflows ~ALL except .github/workflows/legacy.yml; events: push, pull_request; actors: team:reviewers, RepositoryRole 5; lockfile required; repositories ~ALL
+
+  alpha
+    actions_policies.kept: active; workflows ~ALL; lockfile required; unmanaged rules kept: something_new -> active; workflows ~ALL; unmanaged rules kept: something_new
+
+1 not applied:
+
+  alpha
+    actions_policies.trusted-events: (unset) -> disabled; workflows .github/workflows/ci.yml except .github/workflows/old.yml; events: push; actors: user:dana, user:nobody-here, team:reviewers, app:helper  [skipped: no user called "nobody-here"]
+
+Nothing was changed. This command only reports.
+--- stderr

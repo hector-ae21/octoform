@@ -77,6 +77,20 @@ const FAMILIES: readonly Family[] = [
     },
   },
   {
+    key: 'actions_policies',
+    names: { actions_policies: [{ name: 'declared' }] },
+    structure: {
+      workflowPolicies: ['declared', 'stray'].map((name, id) => ({
+        id,
+        name,
+        enforcement: 'active',
+        workflows: { include: ['~ALL'], exclude: [] },
+        rules: [],
+      })),
+    },
+    stray: 'stray',
+  },
+  {
     key: 'rulesets',
     names: { rulesets: [{ name: 'declared', target_branches: ['main'] }] },
     structure: {

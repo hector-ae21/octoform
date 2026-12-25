@@ -1,0 +1,36 @@
+{
+  "exit": 4,
+  "document": {
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
+    "command": "plan",
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 4,
+        "result": {
+          "changes": [],
+          "blocked": [
+            {
+              "repo": "alpha",
+              "key": "actions_policies.trusted-events",
+              "from": null,
+              "to": "disabled; workflows .github/workflows/ci.yml except .github/workflows/old.yml; events: push; actors: user:dana, user:nobody-here, team:reviewers, app:helper",
+              "blocked": "no user called \"nobody-here\"",
+              "blockedCode": "reference.not-found",
+              "id": "acme/alpha#actions_policies.trusted-events",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            }
+          ],
+          "errors": [],
+          "scanned": 1
+        }
+      }
+    ]
+  },
+  "stderr": ""
+}

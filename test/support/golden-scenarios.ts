@@ -414,6 +414,62 @@ owners:
   },
 };
 
+const actionsPolicies: Scenario = {
+  name: 'actions-policies',
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      actions_policies:
+        - name: everywhere
+          enforcement: active
+          workflows: ['~ALL']
+          exclude_workflows: ['.github/workflows/legacy.yml']
+          allowed_events: [push, pull_request]
+          allowed_actors: { teams: [reviewers], roles: [5] }
+          require_lockfile: true
+          repositories: { include: ['~ALL'] }
+    defaults:
+      actions_policies:
+        - name: trusted-events
+          enforcement: disabled
+          workflows: ['.github/workflows/ci.yml']
+          exclude_workflows: ['.github/workflows/old.yml']
+          allowed_events: [push]
+          allowed_actors:
+            users: [dana, nobody-here]
+            teams: [reviewers]
+            apps: [helper]
+        - name: kept
+          require_lockfile: false
+`,
+  owners: {
+    acme: organization(
+      11,
+      {
+        alpha: repository({
+          actionsPolicies: [
+            {
+              id: 6,
+              name: 'kept',
+              target: 'actions',
+              enforcement: 'active',
+              conditions: { workflow_path: { include: ['~ALL'], exclude: [] } },
+              rules: [{ type: 'require_lockfile' }, { type: 'something_new' }],
+            },
+          ],
+        }),
+      },
+      { teams: { reviewers: team(110, 'reviewers') } },
+    ),
+  },
+  state: {
+    users: { dana: 600 },
+    apps: { helper: 700 },
+    failures: { 'GET /users/nobody-here': 404 },
+  },
+};
+
 const branchProtection: Scenario = {
   name: 'branch-protection',
   config: `version: 1
@@ -1664,6 +1720,7 @@ export const SCENARIOS: readonly Scenario[] = [
   properties,
   repositoryRulesets,
   organizationRulesets,
+  actionsPolicies,
   branchProtection,
   access,
   labelsAndMilestones,

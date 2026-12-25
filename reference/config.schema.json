@@ -153,6 +153,13 @@
           },
           "description": "Rulesets the organization applies to repositories it selects.\n\nThe same rules a repository can carry, aimed from above. A repository can neither weaken nor remove one, which is what makes this the level at which a rule is actually a rule rather than a default."
         },
+        "actions_policies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OrganizationActionsProtectionPolicy"
+          },
+          "description": "Workflow execution protection policies aimed at selected repositories."
+        },
         "teams": {
           "type": "object",
           "additionalProperties": {
@@ -1849,6 +1856,143 @@
       "additionalProperties": false,
       "description": "A custom property a repository must carry for a ruleset to reach it.\n\n`source` distinguishes a property the organization defined from one GitHub maintains itself, and defaults to the organization's own — which is the only kind anything else in this configuration can declare."
     },
+    "OrganizationActionsProtectionPolicy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Policies are matched by name."
+        },
+        "enforcement": {
+          "$ref": "#/definitions/ActionsPolicyEnforcement",
+          "description": "A new policy is `active` unless it says otherwise."
+        },
+        "workflows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Workflow path patterns the policy covers. `~ALL` stands alone."
+        },
+        "exclude_workflows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Workflow path patterns the policy does not cover."
+        },
+        "allowed_events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ActionsPolicyEvent"
+          },
+          "description": "The events that may trigger a covered workflow. An empty list allows none."
+        },
+        "allowed_actors": {
+          "$ref": "#/definitions/ActionsPolicyActors",
+          "description": "Who may trigger a covered workflow. An empty mapping allows nobody."
+        },
+        "require_lockfile": {
+          "type": "boolean",
+          "description": "Whether a covered workflow needs a lockfile. `false` removes the rule."
+        },
+        "repositories": {
+          "$ref": "#/definitions/RulesetRepositories"
+        }
+      },
+      "required": [
+        "name",
+        "repositories"
+      ],
+      "additionalProperties": false,
+      "description": "An Actions policy an organization applies to repositories it selects."
+    },
+    "ActionsPolicyEnforcement": {
+      "type": "string",
+      "enum": [
+        "active",
+        "disabled",
+        "evaluate"
+      ],
+      "description": "Whether an Actions policy is enforced, only evaluated, or off."
+    },
+    "ActionsPolicyEvent": {
+      "type": "string",
+      "enum": [
+        "branch_protection_rule",
+        "check_run",
+        "check_suite",
+        "create",
+        "delete",
+        "deployment",
+        "deployment_status",
+        "discussion",
+        "discussion_comment",
+        "fork",
+        "gollum",
+        "image_version",
+        "issue_comment",
+        "issues",
+        "label",
+        "merge_group",
+        "milestone",
+        "page_build",
+        "project",
+        "project_card",
+        "project_column",
+        "public",
+        "pull_request",
+        "pull_request_review",
+        "pull_request_review_comment",
+        "pull_request_target",
+        "push",
+        "registry_package",
+        "release",
+        "repository_dispatch",
+        "schedule",
+        "status",
+        "watch",
+        "workflow_call",
+        "workflow_dispatch",
+        "workflow_run"
+      ],
+      "description": "An event that can trigger a workflow, as an Actions policy names it."
+    },
+    "ActionsPolicyActors": {
+      "type": "object",
+      "properties": {
+        "users": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Logins. One ending in `[bot]` is sent as a bot."
+        },
+        "teams": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Team slugs, which only an organization has."
+        },
+        "apps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "App slugs."
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PositiveInteger"
+          },
+          "description": "Repository role ids."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Who may trigger the workflows an Actions policy covers."
+    },
     "Managed<TeamPolicy>": {
       "anyOf": [
         {
@@ -2112,6 +2256,13 @@
           "items": {
             "$ref": "#/definitions/RulesetPolicy"
           }
+        },
+        "actions_policies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ActionsProtectionPolicy"
+          },
+          "description": "Workflow execution protection policies of the repository."
         },
         "access": {
           "$ref": "#/definitions/AccessPolicy"
@@ -2997,6 +3148,53 @@
       "additionalProperties": false,
       "description": "A desired ruleset.\n\nExactly one of the three target keys says what the ruleset governs, and the key names which. A single `target` field plus a shared list of patterns would let a file say `target: tag` beside `target_branches`, which is a disagreement nothing could resolve."
     },
+    "ActionsProtectionPolicy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Policies are matched by name."
+        },
+        "enforcement": {
+          "$ref": "#/definitions/ActionsPolicyEnforcement",
+          "description": "A new policy is `active` unless it says otherwise."
+        },
+        "workflows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Workflow path patterns the policy covers. `~ALL` stands alone."
+        },
+        "exclude_workflows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Workflow path patterns the policy does not cover."
+        },
+        "allowed_events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ActionsPolicyEvent"
+          },
+          "description": "The events that may trigger a covered workflow. An empty list allows none."
+        },
+        "allowed_actors": {
+          "$ref": "#/definitions/ActionsPolicyActors",
+          "description": "Who may trigger a covered workflow. An empty mapping allows nobody."
+        },
+        "require_lockfile": {
+          "type": "boolean",
+          "description": "Whether a covered workflow needs a lockfile. `false` removes the rule."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "description": "A workflow execution protection policy of GitHub Actions.\n\nA key that is left out keeps what the stored policy has. A policy that is not declared is left alone, and none is ever deleted."
+    },
     "AccessPolicy": {
       "type": "object",
       "properties": {
@@ -3737,6 +3935,13 @@
           "items": {
             "$ref": "#/definitions/RulesetPolicy"
           }
+        },
+        "actions_policies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ActionsProtectionPolicy"
+          },
+          "description": "Workflow execution protection policies of the repository."
         },
         "access": {
           "$ref": "#/definitions/AccessPolicy"
