@@ -143,6 +143,7 @@
         "config.unknown-key",
         "config.not-applicable",
         "config.legacy-owner",
+        "config.yaml-warning",
         "config.unknown-selection",
         "auth.missing",
         "auth.rejected",
