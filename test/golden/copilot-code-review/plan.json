@@ -31,7 +31,9 @@
                 "set": {
                   "runner_type": "labeled"
                 }
-              }
+              },
+              "warning": "the runner is inherited, and this write gives Copilot code review one of its own",
+              "warningCode": "copilot.runner-replaced"
             },
             {
               "id": "acme#organization.copilot.code_review.runner.labels",
@@ -57,7 +59,9 @@
                     "gpu"
                   ]
                 }
-              }
+              },
+              "warning": "the runner is inherited, and this write gives Copilot code review one of its own",
+              "warningCode": "copilot.runner-replaced"
             },
             {
               "id": "acme#organization.copilot.code_review.runner.group",
@@ -79,7 +83,9 @@
                 "set": {
                   "runner_group_name": "review"
                 }
-              }
+              },
+              "warning": "the runner is inherited, and this write gives Copilot code review one of its own",
+              "warningCode": "copilot.runner-replaced"
             },
             {
               "id": "acme#organization.copilot.code_review.runner.allow_repository_customization",
@@ -101,7 +107,9 @@
                 "set": {
                   "allow_repository_customization": false
                 }
-              }
+              },
+              "warning": "the runner is inherited, and this write gives Copilot code review one of its own",
+              "warningCode": "copilot.runner-replaced"
             },
             {
               "repo": "alpha",

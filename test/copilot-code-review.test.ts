@@ -79,6 +79,8 @@ interface Planned {
   risk: string;
   blocked?: string;
   blockedCode?: string;
+  warning?: string;
+  warningCode?: string;
 }
 
 async function planned(github: Fixture): Promise<{ changes: Planned[]; blocked: Planned[] }> {
@@ -143,6 +145,20 @@ test('a runner made standard is sent without labels or group', async () => {
     runner_type: 'standard',
     allow_repository_customization: true,
   });
+});
+
+test('a write that replaces an inherited runner or drops its labels says so', async () => {
+  const warnings = async (declared: string, runner: FakeCopilotRunner): Promise<string[]> =>
+    (await planned(account(config(declared), { runner }))).changes
+      .filter(({ key }) => key.startsWith('organization.'))
+      .map(({ warningCode, warning }) => `${warningCode ?? ''} ${warning ?? ''}`);
+  const own: FakeCopilotRunner = { ...inherited, configured_by: 'code_review' };
+
+  const [replaced] = await warnings('runner: { allow_repository_customization: false }', inherited);
+  assert.match(String(replaced), /^copilot\.runner-replaced .*inherited/u);
+  const [dropped] = await warnings('runner: { type: standard }', own);
+  assert.match(String(dropped), /^copilot\.runner-replaced .*stored ones are dropped/u);
+  assert.deepEqual(await warnings('runner: { allow_repository_customization: false }', own), [' ']);
 });
 
 test('turning on what widens the review is sensitive, turning it off is not', async () => {

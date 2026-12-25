@@ -3,10 +3,10 @@ exit 4
 7 change(s) across 1 repositories:
 
   (acme: the organization itself)
-    organization.copilot.code_review.runner.type: standard -> labeled
-    organization.copilot.code_review.runner.labels: (none) -> gpu
-    organization.copilot.code_review.runner.group: (unset) -> review
-    organization.copilot.code_review.runner.allow_repository_customization: true -> false
+    organization.copilot.code_review.runner.type: standard -> labeled  [warning: the runner is inherited, and this write gives Copilot code review one of its own]
+    organization.copilot.code_review.runner.labels: (none) -> gpu  [warning: the runner is inherited, and this write gives Copilot code review one of its own]
+    organization.copilot.code_review.runner.group: (unset) -> review  [warning: the runner is inherited, and this write gives Copilot code review one of its own]
+    organization.copilot.code_review.runner.allow_repository_customization: true -> false  [warning: the runner is inherited, and this write gives Copilot code review one of its own]
 
   alpha
     copilot.code_review.severity_filter: no_filter -> low

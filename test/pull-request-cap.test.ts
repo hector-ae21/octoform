@@ -117,6 +117,25 @@ test('turning the cap off and adding to the bypass list are sensitive', async ()
   );
 });
 
+test('a change that lets more pull requests be open is sensitive, a tighter one is not', async () => {
+  const risks = async (declared: string): Promise<string[]> =>
+    (await planned(account(config(declared), { enabled: true }))).changes.map(({ risk }) => risk);
+
+  assert.deepEqual(await risks('max_open: 11'), ['sensitive']);
+  assert.deepEqual(await risks('max_open: 9'), ['normal']);
+  assert.deepEqual(await risks('include_drafts: true'), ['normal']);
+
+  const counting = account(config('include_drafts: false'), { enabled: true });
+  counting.edit((state) => {
+    const stored = state.owners.acme?.repos.api?.pullRequestCap;
+    if (stored) stored.include_drafts = true;
+  });
+  assert.deepEqual(
+    (await planned(counting)).changes.map(({ risk }) => risk),
+    ['sensitive'],
+  );
+});
+
 test('a number written while the cap is off is warned about', async () => {
   const idle = await planned(account(config('max_open: 3')));
   assert.deepEqual(

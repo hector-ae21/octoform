@@ -98,7 +98,7 @@
               "id": "acme/alpha#interactions.pull_request_cap.include_drafts",
               "owner": "acme",
               "operation": "update",
-              "risk": "normal",
+              "risk": "sensitive",
               "prerequisites": []
             },
             {
@@ -166,7 +166,7 @@
               "id": "acme/beta#interactions.pull_request_cap.include_drafts",
               "owner": "acme",
               "operation": "update",
-              "risk": "normal",
+              "risk": "sensitive",
               "prerequisites": []
             },
             {

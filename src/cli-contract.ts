@@ -95,6 +95,8 @@ export const WARNING_CODES = {
   'read.failed': 'The check of what the change affects failed.',
   'read.incomplete': 'What the change affects could not be fully checked.',
   'pull-request-cap.disabled': 'The pull request cap is off, so the number limits nothing yet.',
+  'copilot.runner-replaced':
+    'The write replaces an inherited runner, or drops its labels or group.',
   'removal.contents': 'Something else is deleted or detached along with it.',
   'rename.configuration': 'The configuration names the old name and has to be edited.',
   'rename.preserved': 'The rename keeps what the old name is attached to.',
@@ -265,21 +267,41 @@ export const CLI_CONTRACT: CliContract = {
     {
       path: ['members', 'remove'],
       usage:
-        'octoform members remove  --user <login> [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]',
+        'octoform members remove  --user <login> [--config <path>] [--owner <login>] [--yes] [--allow-destructive] [--strict] [--fail-fast] [--format <text|json>]',
       summary:
-        'Remove one person from the organization, or withdraw the invitation they never answered. Refused for the last owner, for the account running it and, when that is a GitHub App, for any owner.',
+        'Remove one person from the organization, or withdraw the invitation they never answered. Destructive; asks first. Refused for the last owner, for the account running it and, when that is a GitHub App, for any owner.',
       mode: 'confirmed-write',
-      options: ['config', 'owner', 'user', 'yes', 'strict', 'fail-fast', 'format', 'help'],
+      options: [
+        'config',
+        'owner',
+        'user',
+        'yes',
+        'allow-destructive',
+        'strict',
+        'fail-fast',
+        'format',
+        'help',
+      ],
       classicScopes: ['admin:org'],
     },
     {
       path: ['members', 'convert'],
       usage:
-        'octoform members convert --user <login> [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]',
+        'octoform members convert --user <login> [--config <path>] [--owner <login>] [--yes] [--allow-destructive] [--strict] [--fail-fast] [--format <text|json>]',
       summary:
-        'Turn one member into an outside collaborator, keeping only the repositories their teams allow. Guarded like a removal.',
+        'Turn one member into an outside collaborator, keeping only the repositories their teams allow. Destructive; asks first. Guarded like a removal.',
       mode: 'confirmed-write',
-      options: ['config', 'owner', 'user', 'yes', 'strict', 'fail-fast', 'format', 'help'],
+      options: [
+        'config',
+        'owner',
+        'user',
+        'yes',
+        'allow-destructive',
+        'strict',
+        'fail-fast',
+        'format',
+        'help',
+      ],
       classicScopes: ['admin:org'],
     },
     {
@@ -294,19 +316,39 @@ export const CLI_CONTRACT: CliContract = {
     {
       path: ['ops', 'members', 'remove'],
       usage:
-        'octoform ops members remove    --user <login> [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]',
+        'octoform ops members remove    --user <login> [--config <path>] [--owner <login>] [--yes] [--allow-destructive] [--strict] [--fail-fast] [--format <text|json>]',
       summary: 'The same as members remove.',
       mode: 'confirmed-write',
-      options: ['config', 'owner', 'user', 'yes', 'strict', 'fail-fast', 'format', 'help'],
+      options: [
+        'config',
+        'owner',
+        'user',
+        'yes',
+        'allow-destructive',
+        'strict',
+        'fail-fast',
+        'format',
+        'help',
+      ],
       classicScopes: ['admin:org'],
     },
     {
       path: ['ops', 'members', 'convert'],
       usage:
-        'octoform ops members convert   --user <login> [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]',
+        'octoform ops members convert   --user <login> [--config <path>] [--owner <login>] [--yes] [--allow-destructive] [--strict] [--fail-fast] [--format <text|json>]',
       summary: 'The same as members convert.',
       mode: 'confirmed-write',
-      options: ['config', 'owner', 'user', 'yes', 'strict', 'fail-fast', 'format', 'help'],
+      options: [
+        'config',
+        'owner',
+        'user',
+        'yes',
+        'allow-destructive',
+        'strict',
+        'fail-fast',
+        'format',
+        'help',
+      ],
       classicScopes: ['admin:org'],
     },
     {
@@ -541,7 +583,7 @@ export const CLI_CONTRACT: CliContract = {
       id: 'allow-destructive',
       syntax: '--allow-destructive',
       description:
-        'apply, ops runners remove: authorize destructive changes; needed beside --yes, and without it replaces typing the owner login by y/N',
+        'apply, members remove and convert, ops runners remove: authorize destructive changes; needed beside --yes, and without it replaces typing the owner login by y/N',
     },
     {
       id: 'apply',
@@ -639,7 +681,9 @@ export const CLI_CONTRACT: CliContract = {
     'A configuration that names several owners runs each of them in turn, in the order it names them.',
     'config validate and config migrate never contact GitHub.',
     'ops acts at once on one named target and leaves no desired state; apply never does any of it. members is another name of ops members, except for withdraw.',
-    'ops workflow, ops run, ops runners, ops webhooks, ops interactions and ops members withdraw take one account, and refuse a repository the configuration excludes or declares with manage: false.',
+    'members remove and members convert are destructive, in both spellings: they ask for the owner login to be typed instead of y, --yes does not authorize them, and without --allow-destructive the exit status is then 4.',
+    'members, ops members, ops workflow, ops run, ops runners, ops webhooks and ops interactions take one account. With several declared owners and no --owner the exit status is 2 and nothing is asked of GitHub.',
+    'ops workflow, ops run, ops runners, ops webhooks and ops interactions refuse a repository the configuration excludes or declares with manage: false.',
     'Without --repo, ops runners, ops webhooks and ops interactions act on the organization. A classic token then needs admin:org for its runners and interaction limits, and admin:org_hook for its webhooks.',
     'A write is not sent again after a network or server failure, since it may have taken effect.',
     'By default a failed owner is reported and the rest of the selection continues; --fail-fast stops after the first one that fails or is refused, and names those not run.',

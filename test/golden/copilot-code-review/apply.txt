@@ -4,10 +4,10 @@ exit 4
 Risk: 2 normal, 5 sensitive, 0 destructive.
 
   (acme: the organization itself)
-    [sensitive] organization.copilot.code_review.runner.type: standard -> labeled
-    [sensitive] organization.copilot.code_review.runner.labels: (none) -> gpu
-    [sensitive] organization.copilot.code_review.runner.group: (unset) -> review
-    [sensitive] organization.copilot.code_review.runner.allow_repository_customization: true -> false
+    [sensitive] organization.copilot.code_review.runner.type: standard -> labeled  [warning: the runner is inherited, and this write gives Copilot code review one of its own]
+    [sensitive] organization.copilot.code_review.runner.labels: (none) -> gpu  [warning: the runner is inherited, and this write gives Copilot code review one of its own]
+    [sensitive] organization.copilot.code_review.runner.group: (unset) -> review  [warning: the runner is inherited, and this write gives Copilot code review one of its own]
+    [sensitive] organization.copilot.code_review.runner.allow_repository_customization: true -> false  [warning: the runner is inherited, and this write gives Copilot code review one of its own]
 
   alpha
     copilot.code_review.severity_filter: no_filter -> low

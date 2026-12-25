@@ -4,7 +4,7 @@ import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { nameKey } from '../../core/names.js';
 import { errorStatus } from '../../transports/errors.js';
-import { blockedBy, readFailure } from '../diagnostics.js';
+import { blockedBy, readFailure, warnedBy, warnedIf } from '../diagnostics.js';
 import { drafted } from '../drafts.js';
 import { blockedForPersonalAccount, manages } from '../organization-family.js';
 import { describeError } from '../outcomes.js';
@@ -21,6 +21,7 @@ import type {
   PlannedChange,
   ResourceAdapter,
   UnattributedOutcome,
+  Warned,
 } from '../../types/index.js';
 
 /** The routes are held in variables so their typing does not fix the parameters here. */
@@ -90,6 +91,23 @@ function planEffort(
 /** Labels without order or case. */
 const labelSet = (labels: readonly string[]): string => JSON.stringify(labels.map(nameKey).sort());
 
+/** What the write takes away besides the values it declares. */
+function replacement(
+  configuredBy: ExistingCopilotRunner['configured_by'],
+  type: ExistingCopilotRunner['runner_type'],
+  stored: RunnerBody,
+): Warned | undefined {
+  const lost = [
+    ...(configuredBy === 'code_review'
+      ? []
+      : ['the runner is inherited, and this write gives Copilot code review one of its own']),
+    ...(type === 'standard' && (stored.runner_labels?.length || stored.runner_group_name)
+      ? ['a standard runner takes no labels or group, so the stored ones are dropped']
+      : []),
+  ];
+  return lost.length === 0 ? undefined : warnedBy('copilot.runner-replaced', lost.join('; '));
+}
+
 function planRunner(
   wanted: CopilotRunnerPolicy,
   held: ExistingCopilotRunner | typeof UNREADABLE,
@@ -119,7 +137,7 @@ function planRunner(
     return;
   }
 
-  const { configured_by: _, ...stored } = held;
+  const { configured_by: configuredBy, ...stored } = held;
   const type = wanted.type ?? stored.runner_type;
   const unfit =
     type === 'standard' && (wanted.labels || wanted.group)
@@ -129,6 +147,7 @@ function planRunner(
         )
       : undefined;
 
+  const replaced = replacement(configuredBy, type, stored);
   for (const [name, field, value] of declared) {
     const current = stored[field];
     const same =
@@ -140,7 +159,7 @@ function planRunner(
       ...common,
       ...(unfit && field !== 'allow_repository_customization'
         ? unfit
-        : { payload: { kind: 'runner', stored, set: { [field]: value } } }),
+        : { payload: { kind: 'runner', stored, set: { [field]: value } }, ...warnedIf(replaced) }),
     });
   }
 }
