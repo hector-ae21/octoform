@@ -101,9 +101,9 @@
       "copilot": {
         "id": "copilot-mutation",
         "disposition": "sensitive-declarative",
-        "status": "planned",
-        "target": "0.8.0",
-        "rationale": "Durable Copilot access, policy, and content exclusion."
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Copilot seats, content exclusion, team customizations, the code review policy and the cloud agent."
       },
       "copilot-spaces": {
         "id": "copilot-spaces-mutation",
@@ -338,9 +338,37 @@
           "DELETE"
         ],
         "disposition": "sensitive-declarative",
-        "status": "planned",
-        "target": "0.8.0",
-        "rationale": "Durable agent secrets and variables."
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Secrets and variables of the Copilot cloud agent."
+      },
+      {
+        "id": "codespaces-access",
+        "pathPattern": "^/orgs/\\{org\\}/codespaces/access(?:/|$)",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. GitHub offers no way to read who has Codespaces access."
+      },
+      {
+        "id": "codespaces-single-repository-access",
+        "pathPattern": "^/orgs/\\{org\\}/codespaces/secrets/\\{secret_name\\}/repositories/\\{repository_id\\}$",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. The whole list of repositories is written instead."
       },
       {
         "id": "codespaces-policy",
@@ -569,6 +597,34 @@
         "rationale": "Durable deployment environment and protection policy."
       },
       {
+        "id": "runner-registration",
+        "pathPattern": "/actions/runners/(?:registration-token|remove-token)$",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "operational",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "An action without a scheduled release. The answer is a credential."
+      },
+      {
+        "id": "runner-labels",
+        "pathPattern": "/actions/runners/\\{runner_id\\}/labels(?:/|$)",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "operational",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "An action without a scheduled release. Custom labels of a self-hosted runner."
+      },
+      {
         "id": "runner-lifecycle",
         "pathPattern": "/actions/runners/(?:registration-token|remove-token|\\{runner_id\\})",
         "methods": [
@@ -597,6 +653,20 @@
         "rationale": "Just-in-time runner provisioning belongs to the tooling that scales runners."
       },
       {
+        "id": "workflow-run-variants",
+        "pathPattern": "/actions/(?:jobs/\\{job_id\\}/rerun|runs/\\{run_id\\}/force-cancel)$",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "operational",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "An action without a scheduled release. Rerun of one job and forced cancellation."
+      },
+      {
         "id": "workflow-operations",
         "pathPattern": "/actions/(?:jobs/\\{job_id\\}/rerun|runs/\\{run_id\\}/(?:rerun|rerun-failed-jobs|cancel|force-cancel)|workflows/\\{workflow_id\\}/(?:enable|disable|dispatches))$",
         "methods": [
@@ -609,6 +679,20 @@
         "status": "planned",
         "target": "0.8.0",
         "rationale": "Explicit workflow dispatch, rerun, cancellation, and enablement."
+      },
+      {
+        "id": "webhook-tests",
+        "pathPattern": "/hooks/\\{hook_id\\}/(?:pings|tests)$",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "operational",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "An action without a scheduled release. Ping and test of a webhook."
       },
       {
         "id": "webhook-delivery",
