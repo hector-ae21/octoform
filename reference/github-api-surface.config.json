@@ -164,9 +164,9 @@
       "private-registries": {
         "id": "private-registries-mutation",
         "disposition": "sensitive-declarative",
-        "status": "planned",
-        "target": "0.7.0",
-        "rationale": "Durable credential-backed registry configuration."
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Private registries an organization gives to its builds."
       },
       "projects": {
         "id": "projects-mutation",
@@ -287,6 +287,20 @@
         "rationale": "Read-only; adopted when a managed resource needs it."
       },
       {
+        "id": "single-repository-access",
+        "pathPattern": "(?:/actions/(?:permissions(?:/self-hosted-runners)?|runner-groups/\\{runner_group_id\\}|variables/\\{name\\})|/(?:actions|dependabot)/secrets/\\{secret_name\\}|/settings/immutable-releases)/repositories/\\{repository_id\\}$",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Adds or removes one repository of a list octoform writes whole."
+      },
+      {
         "id": "secrets",
         "pathPattern": "/(?:actions|dependabot)/secrets|/environments/\\{environment_name\\}/secrets",
         "methods": [
@@ -299,20 +313,6 @@
         "status": "planned",
         "target": "0.7.0",
         "rationale": "Durable credential-backed state."
-      },
-      {
-        "id": "actions-single-repository-access",
-        "pathPattern": "/actions/(?:permissions(?:/self-hosted-runners)?|runner-groups/\\{runner_group_id\\}|variables/\\{name\\})/repositories/\\{repository_id\\}$",
-        "methods": [
-          "POST",
-          "PUT",
-          "PATCH",
-          "DELETE"
-        ],
-        "disposition": "sensitive-declarative",
-        "status": "not-planned",
-        "target": null,
-        "rationale": "Adds or removes one repository of a list octoform writes whole."
       },
       {
         "id": "actions-variables",
@@ -483,9 +483,9 @@
           "DELETE"
         ],
         "disposition": "sensitive-declarative",
-        "status": "planned",
-        "target": "0.7.0",
-        "rationale": "Durable Actions execution policy. New in the pinned description, with conditions shared with rulesets; checked again against its preview status."
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Actions policies, new in this API version, with conditions shared with rulesets."
       },
       {
         "id": "actions-cache-limits",
@@ -774,6 +774,20 @@
         "status": "not-planned",
         "target": null,
         "rationale": "Alert resolution, push protection bypass, and pattern dry runs are events, not desired state."
+      },
+      {
+        "id": "secret-scanning-custom-patterns",
+        "pathPattern": "/secret-scanning/custom-patterns(?:/|$)",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Custom secret scanning patterns."
       },
       {
         "id": "dependabot-events",

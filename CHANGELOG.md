@@ -9,6 +9,11 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-25
+
+Secrets, webhooks, autolinks, deploy keys, GitHub Pages and the remaining
+security settings of repositories and organizations.
+
 ### Added
 
 - Secrets of a repository, of an environment and of an organization, under
