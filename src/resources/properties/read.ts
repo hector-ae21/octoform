@@ -1,6 +1,7 @@
 /** The custom property values set on a repository. */
 
 import type { Octokit } from '@octokit/rest';
+import { entryNamed } from '../../core/names.js';
 import { RateLimitError, errorStatus } from '../../transports/errors.js';
 import type { OnReadError } from '../../types/index.js';
 
@@ -77,7 +78,7 @@ export function propertyOf(
 ): Map<string, string> {
   const values = new Map<string, string>();
   for (const [repository, held] of listed) {
-    const value = held[property];
+    const value = entryNamed(held, property)?.[1];
     if (value) values.set(repository, value as string);
   }
   return values;

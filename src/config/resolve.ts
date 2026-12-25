@@ -2,7 +2,7 @@ import { asWritten, external } from '../report/format.js';
 import { accessSync, constants, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, extname, isAbsolute, relative, resolve as resolvePath, sep } from 'node:path';
 import { CONFIG, OWNER_BLOCK, POLICY_SET, REPO_ENTRY, textProblem } from './shape.js';
-import { mergeByShape } from './merge.js';
+import { mergeByShape, withoutNullEntryFields } from './merge.js';
 import { sourceDigest } from './digest.js';
 import { readYaml } from './yaml.js';
 import { findCredentialShapedValue } from './credential-scan.js';
@@ -142,7 +142,10 @@ function resolveFile(
   validateVersion(file, absolutePath);
   fillEmptyOwners(file);
 
-  const { imports = [], ...ownContent } = file;
+  const { imports = [], ...ownContent } = withoutNullEntryFields(
+    { kind: 'object', of: () => CONFIG },
+    file,
+  );
   resolveFileSources(ownContent, dirname(absolutePath));
 
   let merged: Config | undefined;
@@ -629,7 +632,7 @@ function expandScope(
     ...(fields.defaults
       ? { defaults: applyPolicies(fields.defaults, POLICY_SET, policies, where('defaults')) }
       : {}),
-    ...(fields.types ? { types: expand(fields.types, POLICY_SET, 'types') } : {}),
+    ...(fields.types ? { types: expand(declaredTypes(fields.types), POLICY_SET, 'types') } : {}),
     ...(fields.repos ? { repos: expand(fields.repos, REPO_ENTRY, 'repos') } : {}),
   };
   validateTypeReferences(scope, path);
@@ -706,6 +709,11 @@ function unknownPolicy(name: string, known: string[], where: string): ConfigErro
       (known.length > 0 ? ` (known: ${known.sort().map(external).join(', ')})` : '') +
       '.',
   );
+}
+
+/** A type declared with nothing under it is a type that sets nothing. */
+function declaredTypes(types: Record<string, PolicySet | null>): Record<string, PolicySet> {
+  return Object.fromEntries(Object.entries(types).map(([name, policy]) => [name, policy ?? {}]));
 }
 
 function validateTypeReferences(scope: OwnerScope, path: string): void {

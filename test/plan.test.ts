@@ -8,6 +8,7 @@ import type {
   ExistingRuleset,
   PlanOptions,
   PolicySet,
+  RulesetPolicy,
   RepoDetail,
 } from '../src/types/index.js';
 
@@ -755,6 +756,45 @@ test('the conflict is reported even when neither side would otherwise change', (
   assert.ok(changes.every((change) => change.blocked !== undefined));
 });
 
+test('a disabled ruleset, or an excluded branch, is not a conflict', () => {
+  const state = repo({ structure: { branchProtection: { main: null }, rulesets: [] } });
+  const overlapping = (ruleset: Partial<RulesetPolicy>): boolean =>
+    planned(
+      state,
+      {
+        branch_protection: [{ branch: 'main', enforce_admins: true }],
+        rulesets: [{ name: 'all', target_branches: ['~ALL'], block_deletion: true, ...ruleset }],
+      },
+      OPTIONS,
+    ).some((change) => change.blocked !== undefined);
+
+  assert.ok(overlapping({}));
+  assert.ok(overlapping({ enforcement: 'evaluate' }));
+  assert.ok(overlapping({ exclude: ['develop'] }));
+  assert.ok(!overlapping({ enforcement: 'disabled' }));
+  assert.ok(!overlapping({ exclude: ['main'] }));
+  assert.ok(!overlapping({ exclude: ['refs/heads/ma*'] }));
+  assert.ok(!overlapping({ exclude: ['~DEFAULT_BRANCH'] }));
+  assert.ok(!overlapping({ exclude: ['~ALL'] }));
+});
+
+test('each side of a conflict is told about the other in a sentence', () => {
+  const state = repo({ structure: { branchProtection: { main: null }, rulesets: [] } });
+  const changes = planned(
+    state,
+    {
+      branch_protection: [{ branch: 'main', enforce_admins: true }],
+      rulesets: [{ name: 'all', target_branches: ['main'], block_deletion: true }],
+    },
+    OPTIONS,
+  );
+  const reason = (key: string): string =>
+    String(changes.find((change) => change.key === key)?.blocked);
+
+  assert.match(reason('branch_protection.main'), /^the ruleset "all" also governs "main";/u);
+  assert.match(reason('rulesets.all'), /^branch_protection also governs "main";/u);
+});
+
 test('a ruleset governing other refs is not a conflict', () => {
   const state = repo({ structure: { branchProtection: { main: null }, rulesets: [] } });
   const policy: PolicySet = {
@@ -1135,4 +1175,27 @@ test('collections that could not be read block rather than being planned over', 
     String(planned(state, { properties: { team: 'a' } }, OPTIONS)[0]?.blocked),
     /could not read the current custom property values/u,
   );
+});
+
+test('the trailing newlines of a description are neither compared nor written', () => {
+  const held = repo({ settings: { 'repo.description': 'A tool' } });
+
+  assert.deepEqual(planned(held, { repo: { description: 'A tool\n' } }), []);
+  const [change] = planned(held, { repo: { description: 'Another\n\n' } });
+  assert.equal(change?.to, 'Another');
+});
+
+test('a description with a control character blocks only that change', () => {
+  const held = repo({ settings: { 'repo.description': 'A tool', 'features.wiki': true } });
+  for (const description of ['a\nb', 'a\tb', 'a\u0007']) {
+    const changes = planned(held, { repo: { description }, features: { wiki: false } });
+
+    assert.deepEqual(
+      changes.map((change) => [change.key, change.blockedCode]),
+      [
+        ['features.wiki', undefined],
+        ['repo.description', 'declaration.invalid'],
+      ],
+    );
+  }
 });

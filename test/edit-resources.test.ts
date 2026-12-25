@@ -316,6 +316,15 @@ describe('edit team', () => {
     assert.equal(read(held), CONFIG);
   });
 
+  test('writes nothing when GitHub would file the new team under another slug', async () => {
+    await refused(
+      one(),
+      team('create', '--team', 'docs', '--name', 'Docs Team'),
+      4,
+      /declare it under "docs-team"/u,
+    );
+  });
+
   test('declares only the membership of a team GitHub already has', async () => {
     const held = one('owner: acme\n');
     const run = await applied(held, team('add', '--team', 'core', '--user', 'alice'));
@@ -1080,5 +1089,93 @@ describe('the text of an edit', () => {
       assert.equal(run.status, 0, run.stderr);
       assert.doesNotMatch(run.stdout.replaceAll('\r\n', '\n'), /\n\n\n/u, run.stdout);
     }
+  });
+});
+
+describe('a blocked change under what a command edits', () => {
+  /** The account this run acts as is not named, so the membership is refused as a whole. */
+  const locked = CONFIG.replace('        maintainers: [admin]\n', '').replace(
+    'members: [bob]',
+    'members: [bob, alice]',
+  );
+  const members = { bob: 'member', alice: 'member' };
+  const leaver = team('remove', '--team', 'core', '--user', 'bob');
+  const revoked = role('revoke', '--role', 'auditor', '--user', 'bob');
+  const holders = CONFIG.replace('users: [bob, admin]', 'users: [bob, alice]');
+  const auditor = () =>
+    organization({ roles: [{ id: 7, name: 'auditor', users: ['bob', 'admin'], teams: [] }] });
+  const unreadable = (held: Fixture, route: string): Fixture => {
+    held.edit((state) => {
+      state.failures = { [route]: 403 };
+    });
+    return held;
+  };
+  const nothingClaimed = (run: CliRun): void => {
+    assert.doesNotMatch(run.stdout, /already matches|only the file changes/u);
+  };
+
+  test('refuses to remove a member the lockout guard keeps', async () => {
+    const held = one(locked, coreTeam({}, members));
+    nothingClaimed(await refused(held, leaver, 4, /it would remove "admin"/u));
+    const [run, document] = await reported(held, leaver);
+    assert.equal(run.status, 4, run.stderr);
+    assert.equal(document.owners?.[0]?.error?.code, 'run.blocked');
+  });
+
+  test('refuses it again once the file no longer lists the member', async () => {
+    const held = one(locked.replace('[bob, alice]', '[alice]'), coreTeam({}, members));
+    await refused(held, leaver, 4, /it would remove "admin"/u);
+  });
+
+  test('refuses to remove a member of a team that cannot be read', async () => {
+    const held = unreadable(
+      one(CONFIG.replace('members: [bob]', 'members: [bob, alice]'), coreTeam({}, members)),
+      'GET /orgs/acme/teams/core/members',
+    );
+    nothingClaimed(await refused(held, leaver, 4, /could not read who is on/u));
+    await refused(
+      held,
+      set('organization.teams[core].membership.members', '[alice]'),
+      4,
+      /could not read who is on/u,
+    );
+  });
+
+  test('refuses to revoke a role the lockout guard keeps', async () => {
+    const held = one(holders, auditor());
+    nothingClaimed(await refused(held, revoked, 4, /revoke the role from "admin"/u));
+  });
+
+  test('refuses to revoke a role whose holders cannot be read', async () => {
+    const held = unreadable(one(CONFIG, auditor()), 'GET /orgs/acme/organization-roles/7/users');
+    nothingClaimed(await refused(held, revoked, 4, /could not read who holds/u));
+  });
+
+  test('refuses to revoke access that cannot be read', async () => {
+    const config = 'owner: acme\nrepos:\n  alpha:\n    access: { users: { bob: admin } }\n';
+    const held = unreadable(one(config), 'GET /repos/acme/alpha/collaborators');
+    nothingClaimed(
+      await refused(held, onAlpha('access', 'revoke', '--user', 'bob'), 4, /access\.users\.bob/u),
+    );
+  });
+
+  test('does not say GitHub matches while something pending on it is left', async () => {
+    const held = one(
+      CONFIG.replace('members: [bob]', 'members: [bob, alice, carol]'),
+      organization({
+        members: ['alice', 'bob', 'carol'],
+        teams: {
+          core: {
+            id: 21,
+            name: 'Core',
+            privacy: 'closed',
+            members: { bob: 'member', admin: 'maintainer' },
+          },
+        },
+      }),
+    );
+    const run = await applied(held, team('remove', '--team', 'core', '--user', 'carol'));
+    assert.doesNotMatch(run.stdout, /already matches/u);
+    assert.match(run.stdout, /pending/u);
   });
 });

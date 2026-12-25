@@ -14,7 +14,7 @@ import {
 import { EXIT_AUTH_ERROR } from '../cli-exit-codes.js';
 import { errorExitStatus } from '../exit-status.js';
 import { errorStatus } from '../transports/errors.js';
-import { stoppedRequests } from '../transports/resilience.js';
+import { stoppedRequests, withinEveryLimit } from '../transports/resilience.js';
 import { paginateAll } from '../transports/rest.js';
 import { capability } from '../github/capabilities.js';
 import { describeNotApplicable, notApplicable } from '../config/applicability.js';
@@ -47,14 +47,22 @@ export function inspectConfig(scopes: OwnerScope[]): InspectedOwner[] {
  * the same discovery and applicability checks every command already runs,
  * surfaced directly instead of inferred from a plan's side effects.
  *
- * @throws When the token stopped being accepted or the rate limit was spent
- *   before the report was complete, since what was not read would otherwise
- *   pass for unknown.
+ * @throws When the token stopped being accepted or a rate limit refused a
+ *   request before the report was complete, since what was not read would
+ *   otherwise pass for unknown.
  */
 export async function inspectCapabilities(
   octokit: Octokit,
   scope: OwnerScope,
   repo?: string,
+): Promise<InspectedCapabilities> {
+  return await withinEveryLimit(() => readCapabilities(octokit, scope, repo));
+}
+
+async function readCapabilities(
+  octokit: Octokit,
+  scope: OwnerScope,
+  repo: string | undefined,
 ): Promise<InspectedCapabilities> {
   const discovery = await discoverOwner(octokit, scope.owner);
   const limits = await detectLimits(octokit, scope.owner, discovery.kind);

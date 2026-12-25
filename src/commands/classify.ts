@@ -2,6 +2,8 @@ import type { Octokit } from '@octokit/rest';
 import { isExcluded, repoType } from '../config/resolve.js';
 import { UNREADABLE } from '../config/sentinels.js';
 import { classifyRepo, pathsUsedBy } from '../core/classify.js';
+import { leftAlone } from '../core/plan.js';
+import { noteLeftAlone } from '../cli-notes.js';
 import { MAX_REPOSITORIES_PER_BATCH } from '../resources/properties/batch.js';
 import {
   detectOwnerKind,
@@ -30,6 +32,7 @@ import type {
   ClassifyOutput,
   ErrorCode,
   Io,
+  LeftAloneRepository,
   OwnerRun,
   OwnerScope,
   Problem,
@@ -50,6 +53,9 @@ export type { ClassifyOptions, Proposal } from '../types/index.js';
  * A repository that already has a type is never re-examined. Classification
  * exists to fill in what is missing, not to argue with a decision somebody
  * already made — including one made by hand, against the rules.
+ *
+ * A proposal for a repository the configuration leaves alone is shown and not
+ * recorded, and one note says which and why.
  *
  * Nothing is proposed for a repository when a file its rules need cannot be
  * read, and nothing at all when the recorded types cannot be read.
@@ -194,21 +200,36 @@ export async function classifyOwner(
     return found(EXIT_USAGE_ERROR, {}, { code: 'config.not-applicable', message });
   }
 
+  const writable: Proposal[] = [];
+  const skipped: LeftAloneRepository[] = [];
+  for (const proposal of proposals) {
+    const repo = unclassified.find((candidate) => candidate.name === proposal.repo);
+    const reason = repo && leftAlone(scope, repo);
+    if (reason) skipped.push({ repo: proposal.repo, reason });
+    else writable.push(proposal);
+  }
+  const warning = noteLeftAlone(skipped);
+  const noted = (run: OwnerRun<ClassifyOutput>): OwnerRun<ClassifyOutput> =>
+    warning ? { ...run, warning } : run;
+  if (writable.length === 0) return noted(found(status));
+
   io.say(
     `\nThese would be recorded in the "${printable(property)}" property of ${printable(scope.owner)}.`,
   );
   if (!options.yes) {
     const answer = await confirm(
-      `Record ${proposals.length} proposal(s) on ${printable(scope.owner)}?`,
+      `Record ${writable.length} proposal(s) on ${printable(scope.owner)}?`,
       io.asks,
     );
     if (answer !== 'yes') {
       const message = abortMessage(answer);
       io.say(message);
-      return found(
-        worstStatus(status, EXIT_CHANGES_PENDING),
-        { declined: true },
-        { code: 'run.declined', message },
+      return noted(
+        found(
+          worstStatus(status, EXIT_CHANGES_PENDING),
+          { declined: true },
+          { code: 'run.declined', message },
+        ),
       );
     }
   }
@@ -216,11 +237,15 @@ export async function classifyOwner(
   const refusal = refusedToken(octokit);
   if (refusal) throw refusal;
 
-  const written = await write(octokit, scope.owner, property, proposals, io.say);
-  return found(
-    worstStatus(status, written.status),
-    { outcomes: written.outcomes },
-    written.code === undefined ? undefined : { code: written.code, message: written.message ?? '' },
+  const written = await write(octokit, scope.owner, property, writable, io.say);
+  return noted(
+    found(
+      worstStatus(status, written.status),
+      { outcomes: written.outcomes },
+      written.code === undefined
+        ? undefined
+        : { code: written.code, message: written.message ?? '' },
+    ),
   );
 }
 

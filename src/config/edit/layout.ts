@@ -1,6 +1,6 @@
 /** Where the nodes of a parsed YAML document are in its text, and how it is indented. */
 
-import { isAlias, isMap, isScalar, isSeq, visit } from 'yaml';
+import { Lexer, isAlias, isMap, isScalar, isSeq, visit } from 'yaml';
 import type { Document, Pair, Scalar, YAMLMap, YAMLSeq } from 'yaml';
 import type { TextLayout } from '../../types/index.js';
 
@@ -21,6 +21,19 @@ export function column(text: string, at: number): number {
 
 export function lineOf(text: string, at: number): number {
   return text.slice(0, at).split('\n').length;
+}
+
+/** How many comments a YAML text holds. */
+export function countComments(text: string): number {
+  /** What the lexer puts before the source of a plain or block scalar, which may hold `#`. */
+  const scalarMark = '\u001f';
+  let count = 0;
+  let scalar = false;
+  for (const token of new Lexer().lex(text)) {
+    if (!scalar && token.startsWith('#')) count += 1;
+    scalar = token === scalarMark;
+  }
+  return count;
 }
 
 /** Where a node starts, or `0` for one the parser gave no position. */

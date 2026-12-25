@@ -159,6 +159,26 @@ test('enforcement and exclusions are compared only when declared', () => {
   );
 });
 
+test('a full ref in the file says what its short name says', () => {
+  const stored = readRuleset({
+    ...raw([{ type: 'deletion' }]),
+    conditions: { ref_name: { include: ['refs/heads/main'], exclude: ['refs/heads/kept'] } },
+  });
+  const policy: RulesetPolicy = {
+    name: 'protect',
+    target_branches: ['refs/heads/main'],
+    exclude: ['refs/heads/kept'],
+    block_deletion: true,
+  };
+
+  assert.ok(sameRuleset(stored, policy));
+  assert.equal(describeRuleset(policy), 'branch: main; except kept; no deletion');
+  assert.ok(
+    !sameRuleset(stored, { ...policy, target_branches: ['refs/tags/main'] }),
+    'a tag ref is not the branch of the same name',
+  );
+});
+
 test('a ruleset describes itself by what it governs', () => {
   assert.match(
     describeRuleset({ name: 'x', target_tags: ['v*'], block_deletion: true }),

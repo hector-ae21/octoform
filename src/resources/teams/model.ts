@@ -79,6 +79,16 @@ export function teamName(slug: string, declared: TeamPolicy): string {
   return declared.name ?? slug;
 }
 
+/** The slug GitHub derives from the name of a team. */
+export function slugFromName(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/gu, '-')
+    .replace(/^-|-$/gu, '');
+}
+
 /**
  * The request body that creates or updates a team.
  *
@@ -89,16 +99,17 @@ export function teamName(slug: string, declared: TeamPolicy): string {
  *
  * @param slug - The slug the team is declared under.
  * @param declared - The team as the configuration states it.
- * @param creating - Whether this body creates the team rather than updating it.
+ * @param naming - Whether the name is sent even when none is declared, as when
+ * the team is created or its slug has to change.
  */
 export function teamBody(
   slug: string,
   declared: TeamPolicy,
-  creating: boolean,
+  naming: boolean,
 ): Record<string, unknown> {
   const body: Record<string, unknown> = {};
 
-  if (creating || declared.name !== undefined) body.name = teamName(slug, declared);
+  if (naming || declared.name !== undefined) body.name = teamName(slug, declared);
   if (declared.description !== undefined) body.description = declared.description;
   if (declared.privacy !== undefined) body.privacy = declared.privacy;
   if (declared.notifications !== undefined) {
