@@ -8,6 +8,7 @@ import { graphqlRequest } from '../src/transports/graphql.js';
 import { errorCode, errorExitStatus } from '../src/exit-status.js';
 import { createClient, paginateAll } from '../src/transports/rest.js';
 import { readFailure } from '../src/resources/diagnostics.js';
+import { inspectCapabilities } from '../src/commands/inspect.js';
 import { detectRulesetCapability, getRepoDetail } from '../src/github/client.js';
 import { capability } from '../src/github/capabilities.js';
 import { planRepo } from '../src/core/plan.js';
@@ -193,6 +194,29 @@ test('a rate limit on the ruleset probe is not read as a refusal', async () => {
   assert.equal(result.status, 'unknown');
   assert.equal(result.reason, `branch protection could not be read: ${RESETS}`);
 });
+
+for (const [name, replies] of [
+  ['the plan', [{ data: { id: 1 } }, OVER_LIMIT, {}]],
+  ['the organization rulesets probe', [{ data: { id: 1 } }, {}, OVER_LIMIT, {}]],
+  [
+    'the ruleset probe',
+    [
+      { data: { id: 1 } },
+      {},
+      {},
+      { data: { visibility: 'private', default_branch: 'main' } },
+      OVER_LIMIT,
+    ],
+  ],
+] as const) {
+  test(`inspect capabilities fails when a rate limit cuts ${name} short`, async () => {
+    const { octokit } = client([...replies]);
+    await assert.rejects(
+      inspectCapabilities(octokit, { owner: 'acme' }, 'thing'),
+      (error) => errorCode(error) === 'github.rate-limit' && errorExitStatus(error) === 5,
+    );
+  });
+}
 
 test('a rate limit is not reported as a missing Advanced Security plan', async () => {
   const octokit = new Octokit({
