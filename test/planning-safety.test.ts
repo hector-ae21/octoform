@@ -476,6 +476,26 @@ describe('repository changes that wait for the organization', { concurrency: tru
     );
   });
 
+  test('give no value to a property the organization deletes', async () => {
+    const target = configured(
+      { properties: { tier: { value_type: 'string' } } },
+      {
+        organization: { properties: { tier: { mode: 'absent' } } },
+        defaults: { properties: { Tier: 'gold' } },
+      },
+    );
+
+    const result = await plan(target);
+    assert.match(reasonFor(result, 'properties.Tier'), /is "absent".*takes no value/u);
+
+    const run = await target.run(['apply', '--yes', '--allow-destructive']);
+    assert.deepEqual(
+      run.writes.map((request) => `${request.method} ${request.path}`),
+      ['DELETE /orgs/acme/properties/schema/tier'],
+      run.stdout,
+    );
+  });
+
   const granting = (declared: object): { organization: object; defaults: object } => ({
     organization: { teams: { ops: declared } },
     defaults: { access: { teams: { ops: 'write' } } },

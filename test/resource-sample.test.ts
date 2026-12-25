@@ -262,3 +262,63 @@ for (const failing of [false, true]) {
     );
   });
 }
+
+test('a change that waits for one that is not attempted is not sent either', async () => {
+  const write = stubClient();
+  const waiting = { ...listed, prerequisites: ['acme#organization.catalogue.absent'] };
+  const stranded = {
+    ...ownedChange('gadgets.lever', 'lever', 'thing'),
+    prerequisites: ['acme/thing#gadgets.absent'],
+  };
+  const changes = [waiting, ...linkToOrganization(owned, [waiting], own), stranded];
+
+  const results = await applyOwner(owned, { octokit: write.octokit, owner: 'acme' }, changes, {
+    failed: new Set(['acme#organization.catalogue.absent', 'acme/thing#gadgets.absent']),
+  });
+
+  assert.deepEqual(
+    write.calls.map((call) => call.params.name),
+    ['knob'],
+  );
+  assert.deepEqual(
+    results.map((result) => result.outcome),
+    ['blocked', 'blocked', 'applied', 'blocked'],
+  );
+});
+
+test('a change shared across repositories is not sent when what it waits for failed', async () => {
+  const sent: string[] = [];
+  const sharing = createRegistry({
+    repository: [
+      registered({
+        ...gadgets,
+        applyAcrossRepositories: async (_context, changes) =>
+          changes.map((change) => {
+            sent.push(change.key);
+            return { ...change, outcome: 'applied' as const };
+          }),
+      }),
+    ],
+    organization: [registered(catalogue)],
+  });
+  const write = stubClient({}, true);
+
+  const results = await applyOwner(sharing, { octokit: write.octokit, owner: 'acme' }, [
+    listed,
+    ...linkToOrganization(sharing, [listed], own),
+  ]);
+
+  assert.deepEqual(sent, ['gadgets.knob']);
+  assert.deepEqual(
+    results.map((result) => result.outcome),
+    ['failed', 'blocked', 'applied'],
+  );
+});
+
+test('linking to the organization keeps what a change already waits for', () => {
+  const after = { ...own[0]!, prerequisites: ['acme/thing#gadgets.knob'] };
+
+  const [linked] = linkToOrganization(owned, [listed], [after]);
+
+  assert.deepEqual(linked?.prerequisites, ['acme/thing#gadgets.knob', listed.id]);
+});

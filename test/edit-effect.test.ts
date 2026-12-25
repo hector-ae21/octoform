@@ -210,3 +210,62 @@ test('add and remove are judged without case where GitHub ignores it', () => {
   assert.equal(effect(lines, key, { op: 'remove', value: 'BO' }), undefined);
   assert.equal(effect(lines, key, { op: 'add', value: 'ANA' }), undefined);
 });
+
+/** The judgement of one edit of repository `x`, between two configurations of owner `a`. */
+function judged(
+  before: string[],
+  next: string[],
+  key: string,
+  edit: EditOperation,
+): EffectProblem | undefined {
+  const id = counter++;
+  const load = (name: string, lines: string[]) =>
+    loadConfig(write(`${name}-${id}.yml`, ['owner: a', ...lines])).owners[0];
+  const [was, is] = [load('was', before), load('is', next)];
+  assert.ok(was && is);
+  return checkEffect({ before: was, after: is, key: parseEditKey(key, 'x'), edit });
+}
+
+for (const [where, lines] of [
+  ['defaults', ['defaults: { features: { wiki: true } }']],
+  ['types', ['types: { lib: {} }']],
+  ['classify', ['classify: { property: kind }']],
+  ['audit', ['audit: { require_type: true }']],
+  ['exclude', ['exclude: { repos: [z] }']],
+  ['organization', ['organization: { teams: { core: {} } }']],
+  ['repos.y', ['  y: { manage: false }']],
+] as const) {
+  test(`an edit of a repository that also changes ${where} is reported`, () => {
+    const repos = ['repos:', '  x: {}'];
+    const edited = ['repos:', '  x: { manage: false }'];
+    const next = [...edited, ...lines];
+    assert.deepEqual(judged(repos, next, 'manage', set(false)), {
+      reason: 'changes-other',
+      where,
+    });
+  });
+}
+
+test('a value the merged files hold only in part is not applied', () => {
+  const none = ['repos:', '  x: {}'];
+  assert.deepEqual(
+    judged(
+      none,
+      ['repos:', '  x: { security: { secret_scanning: true } }'],
+      'security',
+      set({ secret_scanning: true, secret_scanning_push_protection: true }),
+    ),
+    { reason: 'not-applied' },
+  );
+  for (const held of ['[dev]', '[dev, other]']) {
+    assert.deepEqual(
+      judged(
+        none,
+        ['repos:', `  x: { ensure_branches: ${held} }`],
+        'ensure_branches',
+        set(['dev', 'main']),
+      ),
+      { reason: 'not-applied' },
+    );
+  }
+});

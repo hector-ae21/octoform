@@ -423,3 +423,22 @@ owners:
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+for (const [what, declared, refusal] of [
+  ['exclude written as a list', 'exclude: [legacy]', /"exclude" must be a mapping/],
+  ['repositories written as a list', 'repos: [legacy]', /"repos" must be a mapping/],
+  [
+    'a single value written as a list',
+    'defaults: { merge: { allow_squash: [true] } }',
+    /"defaults\.merge\.allow_squash" must be a single value/,
+  ],
+] as const) {
+  test(`${what} is refused rather than ignored`, () => {
+    const path = config(`
+owner: account
+${declared}
+`);
+
+    assert.throws(() => loadConfig(path), refusal);
+  });
+}
