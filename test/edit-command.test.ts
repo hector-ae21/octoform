@@ -735,3 +735,41 @@ test('the codes published before keep their meaning', () => {
   }
   assert.ok(Object.keys(EARLIER_CODES).length > 0);
 });
+
+describe('a value typed for edit set', () => {
+  const typed = (value: string): string[] => [
+    'edit',
+    'set',
+    'repo.description',
+    value,
+    '--repo',
+    'alpha',
+    '--yes',
+  ];
+
+  for (const value of [
+    'C # compiler',
+    '&co tools',
+    '!important text',
+    '[&a x, *a]',
+    '{ a: &b 1 }',
+    '[x] # y',
+  ]) {
+    test(`refuses ${value}, which YAML would not keep as written`, async () => {
+      const held = one('owner: acme\n');
+      const { run, document } = await json(held, typed(value));
+      assert.equal(run.status, 2, run.stdout + run.stderr);
+      assert.equal(errorOf(document).code, 'usage.invalid-value');
+      assert.match(errorOf(document).message, /Quote a text/u);
+      assert.deepEqual(run.writes, []);
+      assert.equal(read(held), 'owner: acme\n');
+    });
+  }
+
+  test('keeps a quoted text as written', async () => {
+    const held = one('owner: acme\n');
+    const run = await held.run(typed("'C # compiler'"));
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.deepEqual(run.writes[0]?.body, { description: 'C # compiler' });
+  });
+});

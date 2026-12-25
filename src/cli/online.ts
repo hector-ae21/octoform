@@ -54,6 +54,7 @@ import type {
   CliArguments,
   CommandOutcome,
   OnlineCommand,
+  OwnerRun,
   OwnerScope,
   PlanResult,
   PreparedEdit,
@@ -138,13 +139,17 @@ export async function runOnline(
         args.apply ? ['repo', 'admin:org'] : ['repo'],
         args.apply ? 'write' : 'read',
       );
-      return await session.each((scope) =>
-        classifyOwner(octokit, scope, { apply: args.apply, yes: args.yes }, run.io),
+      return await session.each(async (scope) =>
+        warned(
+          run,
+          scope.owner,
+          await classifyOwner(octokit, scope, { apply: args.apply, yes: args.yes }, run.io),
+        ),
       );
     case 'properties':
       await session.enter(['repo', 'admin:org'], 'write');
-      return await session.each((scope) =>
-        syncProperties(octokit, scope, { yes: args.yes }, run.io),
+      return await session.each(async (scope) =>
+        warned(run, scope.owner, await syncProperties(octokit, scope, { yes: args.yes }, run.io)),
       );
     case 'members':
       return await runMembers(session, command.action, command.login);
@@ -166,6 +171,16 @@ export async function runOnline(
         ? await runInspectMembers(session)
         : await runInspectCapabilities(session);
   }
+}
+
+/** Record the note of an owner's run, and leave it out of its entry. */
+function warned<Result>(
+  run: Run,
+  owner: string,
+  { warning, ...outcome }: OwnerRun<Result>,
+): Omit<OwnerRun<Result>, 'warning'> {
+  run.warn(warning, owner);
+  return outcome;
 }
 
 /** The request of `edit`, checked before a client is built or anything is asked. */

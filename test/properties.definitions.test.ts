@@ -298,3 +298,75 @@ test('a value something else waits for stays where the waiting happens', () => {
   assert.deepEqual(shared, []);
   assert.equal(sequential.length, 2);
 });
+
+const stored = (raw: Record<string, unknown>): ExistingProperty =>
+  readDefinition({ property_name: 'tier', ...raw }) as ExistingProperty;
+
+test('a null field keeps the stored value', () => {
+  const nulled = {
+    value_type: 'single_select',
+    description: null,
+    required: null,
+    default_value: null,
+    allowed_values: null,
+    values_editable_by: null,
+  } as unknown as PropertyDefinition;
+
+  assert.deepEqual(definitionOf('tier', nulled), []);
+});
+
+test('an empty description clears, and equals an absent one', () => {
+  const [change] = definitionOf('tier', { value_type: 'single_select', description: '' });
+
+  assert.equal(change?.operation, 'update');
+  for (const description of [null, '']) {
+    assert.deepEqual(
+      definitionOf(
+        'tier',
+        { value_type: 'single_select', description: '' },
+        stored({ value_type: 'single_select', description }),
+      ),
+      [],
+    );
+  }
+});
+
+test('changing the type of a property is blocked', () => {
+  const [change] = definitionOf('tier', { value_type: 'string' });
+
+  assert.equal(change?.blockedCode, 'unsupported.value');
+  assert.match(change?.blocked ?? '', /does not allow changing the type/u);
+  assert.match(change?.blocked ?? '', /absent.*loses its values/u);
+});
+
+test('the stored default is checked against the declared values', () => {
+  const [change] = definitionOf('tier', {
+    value_type: 'single_select',
+    allowed_values: ['silver', 'gold'],
+  });
+
+  assert.equal(change?.blockedCode, 'declaration.invalid');
+  assert.match(change?.blocked ?? '', /bronze.*new default_value/u);
+});
+
+const several = stored({
+  value_type: 'multi_select',
+  allowed_values: ['a', 'b', 'c'],
+  default_value: ['b', 'a'],
+});
+
+test('a multi_select default is compared as a set', () => {
+  assert.deepEqual(
+    definitionOf('tier', { value_type: 'multi_select', default_value: ['a', 'b'] }, several),
+    [],
+  );
+});
+
+test('a single multi_select default is sent as a list', () => {
+  const body = definitionBody(
+    { value_type: 'multi_select', default_value: 'a', allowed_values: ['a'] },
+    undefined,
+  );
+
+  assert.deepEqual(body.default_value, ['a']);
+});
