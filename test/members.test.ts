@@ -186,7 +186,7 @@ const membershipWrites = [
   {
     action: 'invite',
     person: invitee,
-    question: 'Send the invitation?',
+    question: 'Do it?',
     yes: 'y\n',
     write: {
       method: 'POST',
@@ -345,4 +345,16 @@ test('inspect members says that the two-factor list is not visible to this token
 
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /^ {2}without two-factor authentication: not visible to this token$/mu);
+});
+
+test('an invitation that gets no answer may have taken effect', async () => {
+  const target = staffed();
+  target.edit((state) => {
+    state.failures = { 'POST /orgs/acme/invitations': 502 };
+  });
+  const run = await target.run(['members', 'invite', '--user', invitee, '--yes']);
+
+  assert.equal(run.status, 5, run.stdout + run.stderr);
+  assert.match(run.stderr, /may have taken effect and was not sent again/u);
+  assert.equal(run.writes.length, 1);
 });
