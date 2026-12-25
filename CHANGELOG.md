@@ -9,6 +9,11 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
+Operations: commands that act once on one named target, outside any plan. Also
+Codespaces secrets, Copilot code review and the pull request creation cap.
+
 ### Added
 
 - `octoform ops <area> <action>`, which acts once on one named target.
