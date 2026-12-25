@@ -71,6 +71,14 @@ export interface FakeRepository {
   /** Security features that are on, by endpoint name. */
   toggles?: Record<string, boolean>;
   codeScanning?: boolean;
+  /** The first analysis of the default setup has not ended. */
+  firstAnalysisPending?: boolean;
+  /** Fields of `security_and_analysis` the plan does not include. */
+  unofferedAnalysis?: string[];
+  /** The answer to an update carries no `security_and_analysis`. */
+  unansweredAnalysis?: boolean;
+  /** An organization setting turns deploy keys off. */
+  deployKeysDisabled?: boolean;
   /** What a configured default setup was given. */
   codeScanningOptions?: Record<string, unknown>;
   /** Actions settings that are not GitHub's defaults, by path under `actions/`. */
@@ -158,6 +166,8 @@ export interface FakeConfiguration {
 }
 
 export interface FakeOwner {
+  /** Where GitHub sends a request for a repository that moved, by its old name. */
+  redirects?: Record<string, string>;
   securityConfigurations?: FakeConfiguration[];
   immutableReleases?: { enforced_repositories: string; repositories?: number[] };
   patterns?: {
@@ -292,6 +302,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
     id: repositoryId(login, name),
     name,
     owner: { login },
+    full_name: `${login}/${keyOf(owner(login)?.repos, name) ?? name}`,
     visibility: 'public',
     private: false,
     archived: false,
@@ -498,6 +509,12 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `POST ${route}`,
       ([o = '', r = ''], body) =>
         withRepo(o, r, (held) => {
+          if (member === 'deployKeys' && held.deployKeysDisabled) {
+            return {
+              status: 422,
+              data: { message: 'Deploy keys are disabled for this repository' },
+            };
+          }
           const sent = JSON.stringify(body);
           const list = (held[member] ??= []);
           const entry = shown(body);
@@ -678,8 +695,33 @@ function routes(state: FakeState): Array<[string, Handler]> {
   const repo = '/repos/([^/]+)/([^/]+)';
   const org = '/orgs/([^/]+)';
 
-  /** GitHub does not answer with these two, though it takes them. */
-  const unanswered = ['code_security', 'secret_protection'];
+  /** What a configuration answers for the settings it was not given. */
+  const unsetSettings = Object.fromEntries(
+    [
+      'advanced_security',
+      'dependabot_alerts',
+      'dependabot_security_updates',
+      'code_scanning_default_setup',
+      'code_scanning_delegated_alert_dismissal',
+      'secret_scanning',
+      'secret_scanning_push_protection',
+      'private_vulnerability_reporting',
+    ].map((name) => [name, 'disabled']),
+  );
+  /** Why an organization without the products refuses a configuration. */
+  const refusedSettings = (body: Record<string, unknown>): Answer | undefined => {
+    if ('code_security' in body || 'secret_protection' in body) {
+      const message =
+        'code_security or secret_protection options are only available on an unbundled Advanced Security plan.';
+      return { status: 400, data: { message } };
+    }
+    if ('code_scanning_delegated_alert_dismissal' in body && body.advanced_security === undefined) {
+      const message =
+        'Invalid configuration: GitHub advanced security must be enabled when any GHAS feature is set to enabled';
+      return { status: 422, data: { message } };
+    }
+    return undefined;
+  };
   const configurations = (held: FakeOwner): FakeConfiguration[] =>
     (held.securityConfigurations ??= []);
   const configured = (
@@ -714,9 +756,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
                 id,
                 name,
                 target_type,
-                ...Object.fromEntries(
-                  Object.entries(stored).filter(([key]) => !unanswered.includes(key)),
-                ),
+                ...stored,
               })),
             ),
           ),
@@ -725,13 +765,20 @@ function routes(state: FakeState): Array<[string, Handler]> {
         `POST ${base}`,
         ([o = ''], body) =>
           withOrg(o, (held) => {
+            const refusal = refusedSettings(body);
+            if (refusal) return refusal;
             const { name, ...stored } = body;
             const id = state.nextId++;
             configurations(held).push({
               id,
               name: String(name),
               target_type: 'organization',
-              held: { enforcement: 'enforced', ...stored },
+              held: {
+                enforcement: 'enforced',
+                dependency_graph: 'enabled',
+                ...unsetSettings,
+                ...stored,
+              },
             });
             return { status: 201, data: { id, name } };
           }),
@@ -759,6 +806,8 @@ function routes(state: FakeState): Array<[string, Handler]> {
         `PATCH ${base}/(\\d+)`,
         ([o = '', id = ''], body) =>
           configured(o, id, (_held, found) => {
+            const refusal = refusedSettings(body);
+            if (refusal) return refusal;
             const { name, ...stored } = body;
             if (typeof name === 'string') found.name = name;
             Object.assign(found.held, stored);
@@ -802,7 +851,8 @@ function routes(state: FakeState): Array<[string, Handler]> {
             const names = namesById(held, o, body.selected_repository_ids);
             forget(held, names);
             found.attached ??= {};
-            for (const name of names) found.attached[name] = 'attaching';
+            const status = found.held.enforcement === 'unenforced' ? 'attached' : 'enforced';
+            for (const name of names) found.attached[name] = status;
             return { status: 202, data: {} };
           }),
       ],
@@ -819,8 +869,11 @@ function routes(state: FakeState): Array<[string, Handler]> {
         `PUT ${immutable}`,
         ([o = ''], body) =>
           withOrg(o, (held) => {
-            (held.immutableReleases ??= { enforced_repositories: 'none' }).enforced_repositories =
-              String(body.enforced_repositories);
+            const policy = (held.immutableReleases ??= { enforced_repositories: 'none' });
+            policy.enforced_repositories = String(body.enforced_repositories);
+            if (body.selected_repository_ids) {
+              policy.repositories = body.selected_repository_ids as number[];
+            }
             return empty;
           }),
       ],
@@ -907,7 +960,15 @@ function routes(state: FakeState): Array<[string, Handler]> {
         }),
     ],
     [`GET ${org}/repos`, ([o = '']) => listed(o)],
-    [`GET ${repo}`, ([o = '', r = '']) => withRepo(o, r, (held) => ok(repository(o, r, held)))],
+    [
+      `GET ${repo}`,
+      ([o = '', r = '']) => {
+        const moved = named(owner(o)?.redirects, r);
+        return moved === undefined
+          ? withRepo(o, r, (held) => ok(repository(o, r, held)))
+          : ok({ id: 1, name: moved.slice(moved.indexOf('/') + 1), full_name: moved });
+      },
+    ],
     [
       `PATCH ${repo}`,
       ([o = '', r = ''], body) =>
@@ -915,20 +976,27 @@ function routes(state: FakeState): Array<[string, Handler]> {
           const { name, security_and_analysis: analysis, ...settings } = body;
           Object.assign(held.settings, settings);
           if (analysis) {
+            const taken = Object.entries(analysis as object).filter(
+              ([field]) => !held.unofferedAnalysis?.includes(field),
+            );
             held.settings.security_and_analysis = {
               ...(held.settings.security_and_analysis as object | undefined),
-              ...(analysis as object),
+              ...Object.fromEntries(taken),
             };
           }
+          const answered =
+            analysis && !held.unansweredAnalysis
+              ? { security_and_analysis: held.settings.security_and_analysis }
+              : {};
           const repos = owner(o)?.repos;
           if (repos && typeof name === 'string') {
             /** GitHub replaces what a repository name cannot hold. */
             const given = name.replace(/[^\w.-]+/g, '-');
             delete repos[keyOf(repos, r) ?? r];
             repos[given] = held;
-            return ok({ name: given });
+            return ok({ name: given, ...answered });
           }
-          return ok();
+          return ok(answered);
         }),
     ],
     [
@@ -1529,7 +1597,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
         withRepo(o, r, (held) =>
           ok({
             state: held.codeScanning ? 'configured' : 'not-configured',
-            ...(held.codeScanning ? held.codeScanningOptions : {}),
+            ...(held.codeScanning ? analyzed(held) : {}),
           }),
         ),
     ],
@@ -1825,9 +1893,15 @@ function routes(state: FakeState): Array<[string, Handler]> {
         withOrg(o, (held) => {
           const access = (held.dependabotAccess ??= {});
           const removed = body.repository_ids_to_remove as number[];
+          /** A public repository is accepted and not kept. */
+          const open = new Set(
+            Object.entries(held.repos)
+              .filter(([, repo]) => (repo.settings.visibility ?? 'public') === 'public')
+              .map(([name]) => repositoryId(o, name)),
+          );
           access.repositories = [
             ...(access.repositories ?? []).filter((id) => !removed.includes(id)),
-            ...(body.repository_ids_to_add as number[]),
+            ...(body.repository_ids_to_add as number[]).filter((id) => !open.has(id)),
           ];
           return empty;
         }),
@@ -2231,6 +2305,20 @@ function sameLabel(held: unknown, name: string): boolean {
 }
 
 /** The key of a record GitHub would treat as this name. */
+/** The names GitHub lists beside one language it was given. */
+const LISTED_AS: Readonly<Record<string, readonly string[]>> = {
+  'javascript-typescript': ['javascript', 'javascript-typescript', 'typescript'],
+};
+
+/** The options of a configured default setup, as GitHub answers them. */
+function analyzed({ codeScanningOptions: options, firstAnalysisPending }: FakeRepository): object {
+  if (firstAnalysisPending) return { ...options, languages: [], updated_at: null };
+  const languages = options?.languages as string[] | undefined;
+  return languages
+    ? { ...options, languages: languages.flatMap((name) => LISTED_AS[name] ?? [name]) }
+    : { ...options };
+}
+
 function keyOf(record: Record<string, unknown> | undefined, name: string): string | undefined {
   return Object.keys(record ?? {}).find((key) => key.toLowerCase() === name.toLowerCase());
 }

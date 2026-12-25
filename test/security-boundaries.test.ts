@@ -275,6 +275,13 @@ describe('risk of settings', () => {
       ),
       { 'security.secret_scanning': 'sensitive', 'security.vulnerability_alerts': 'normal' },
     );
+    assert.deepEqual(
+      risks(
+        { 'security.secret_scanning_delegated_bypass': true },
+        { security: { secret_scanning_delegated_bypass: false } },
+      ),
+      { 'security.secret_scanning_delegated_bypass': 'sensitive' },
+    );
   });
 
   test('publishing is destructive, and hiding stays sensitive', () => {
@@ -360,6 +367,83 @@ describe('publishing a repository', () => {
     const run = await target.run(APPLY);
     assert.deepEqual(sent(run), ['PATCH /repos/acme/api public']);
   });
+
+  test('goes before its Pages site, without waiting for a secret that has no value', async () => {
+    const target = published(`${PUBLISHING}      pages: { build: workflow }
+      actions:
+        secrets: { PRESENT: { from_env: OCTOFORM_SECRET_PRESENT } }
+      environments:
+        - name: production
+          wait_minutes: 5
+          variables: { REGION: eu }
+          secrets: { MISSING: { from_env: OCTOFORM_SECRET_MISSING } }
+`);
+    const run = await target.run([...APPLY, '--format', 'json'], '', {
+      env: { OCTOFORM_SECRET_PRESENT: 'one', OCTOFORM_SECRET_MISSING: undefined },
+    });
+
+    const writes = run.writes.map(({ method, path }) => `${method} ${path}`);
+    const at = (end: string): number => writes.findIndex((write) => write.endsWith(end));
+    const publication = at('PATCH /repos/acme/api');
+    assert.ok(publication > at('/rulesets'), writes.join('\n'));
+    assert.ok(publication > at('/environments/production'), writes.join('\n'));
+    assert.ok(at('POST /repos/acme/api/pages') > publication, writes.join('\n'));
+    assert.ok(at('/actions/secrets/PRESENT') >= 0, writes.join('\n'));
+    assert.equal(at('/secrets/MISSING'), -1);
+    assert.equal(run.status, 4, run.stdout + run.stderr);
+    assert.match(run.stdout, /"blockedCode": *"secret\.unavailable"/);
+    assert.doesNotMatch(run.stdout, /without a protection/);
+  });
+
+  /** The writes of a publication where creating an environment of this name fails. */
+  async function failingEnvironment(name: string, saved: boolean): Promise<string[]> {
+    const target = published(`${PUBLISHING}      environments:
+        - name: ${name}
+          variables: { REGION: eu }
+          secrets: { TOKEN: { from_env: OCTOFORM_SECRET_TOKEN } }
+`);
+    target.edit((state) => {
+      state.failures[`PUT /repos/acme/api/environments/${name}`] = 422;
+    });
+    const env = { OCTOFORM_SECRET_TOKEN: 'one' };
+    if (saved) await target.run(SAVE, '', { env });
+    return sent(await target.run(saved ? APPLY_SAVED : APPLY, '', { env }));
+  }
+
+  for (const saved of [false, true]) {
+    test(`waits for an environment named like its contents, by apply${saved ? ' --plan' : ''}`, async () => {
+      assert.deepEqual((await failingEnvironment('eu.variables.prod', saved)).sort(), [
+        'POST /repos/acme/api/rulesets',
+        'PUT /repos/acme/api/environments/eu.variables.prod',
+      ]);
+    });
+  }
+
+  test('does not wait for what an environment holds', async () => {
+    const target = published(`${PUBLISHING}      environments:
+        - name: eu.secrets.prod
+          variables: { REGION: eu }
+`);
+    target.edit((state) => {
+      state.failures['POST /repos/acme/api/environments/eu.secrets.prod/variables'] = 422;
+    });
+    const writes = sent(await target.run(APPLY));
+    assert.ok(writes.includes('PATCH /repos/acme/api public'), writes.join('\n'));
+  });
+
+  test('that fails leaves its Pages site uncreated, for that reason', async () => {
+    const target = published(`${PUBLISHING}      pages: { build: workflow }
+`);
+    target.edit((state) => {
+      state.failures['POST /repos/acme/api/rulesets'] = 422;
+    });
+    const run = await target.run(APPLY);
+    assert.deepEqual(sent(run), ['POST /repos/acme/api/rulesets']);
+    assert.match(
+      run.stdout,
+      /pages[^\n]*takes it on a public repository, and this one was not made public/,
+    );
+  });
 });
 
 /** Rewrite the saved plan of a fixture. */
@@ -396,6 +480,31 @@ describe('a saved plan', () => {
     assertRefused(
       await target.run(APPLY_SAVED),
       /acme\/api {2}repo\.visibility: waits for acme\/api#rulesets\.protect, which would be applied/,
+    );
+  });
+
+  test('without the branch protection an environment secret waits for is refused', async () => {
+    const target = fixture(
+      `version: 1
+owners:
+  acme:
+    defaults:
+      branch_protection: [{ branch: main, enforce_admins: true }]
+      environments:
+        - name: production
+          deploy_from: protected_branches
+          secrets: { TOKEN: { from_env: OCTOFORM_SECRET_TOKEN } }
+`,
+      { acme: organization([hidden]) },
+    );
+    const env = { OCTOFORM_SECRET_TOKEN: 'one' };
+    const planned = await target.run(SAVE, '', { env });
+    assert.equal(planned.status, 1, planned.stderr + planned.stdout);
+    edit(target, (artifact) => drop(artifact, 'branch_protection.main'));
+
+    assertRefused(
+      await target.run(APPLY_SAVED, '', { env }),
+      /secrets\.TOKEN: waits for acme\/api#branch_protection\.main, which would be applied/,
     );
   });
 
@@ -607,6 +716,16 @@ describe('settings of a public repository', () => {
     change('security.code_scanning_default_setup', true),
     change('security.secret_scanning', false),
     change('security.vulnerability_alerts', true),
+    change('security.secret_scanning_non_provider_patterns', true),
+    change('security.secret_scanning_ai_detection', true),
+    change('security.secret_scanning_delegated_alert_dismissal', true),
+    change('security.secret_scanning_delegated_bypass', true),
+    change('security.secret_scanning_bypass_reviewers', ['team core (always)']),
+    change('security.code_scanning.query_suite', 'extended'),
+    change('pages', 'a site built by a workflow'),
+    change('pages.domain', 'docs.example.com'),
+    change('webhooks.https://example.com.active', true),
+    change('actions.secrets.TOKEN', 'value from OCTOFORM_SECRET_TOKEN'),
   ];
 
   test('are the ones GitHub takes only there', () => {
@@ -616,7 +735,16 @@ describe('settings of a public repository', () => {
       'actions.selected_actions.patterns',
       'security.secret_scanning_push_protection',
       'security.code_scanning_default_setup',
+      'security.secret_scanning_non_provider_patterns',
+      'security.secret_scanning_ai_detection',
+      'security.secret_scanning_delegated_alert_dismissal',
+      'security.secret_scanning_delegated_bypass',
+      'security.secret_scanning_bypass_reviewers',
+      'security.code_scanning.query_suite',
+      'pages',
+      'pages.domain',
     ]);
+    assert.deepEqual(waiting([change('repo.visibility', 'public'), change('pages', null)]), []);
   });
 
   test('wait for no publication that is blocked or not planned', () => {

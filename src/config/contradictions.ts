@@ -188,6 +188,7 @@ function policyProblem(policy: PolicySet): string | undefined {
     actionsProblem(policy) ??
     environmentsProblem(policy) ??
     pagesProblem(policy) ??
+    autolinksProblem(policy) ??
     securityProblem(policy)
   );
 }
@@ -236,6 +237,23 @@ function pagesProblem({ manage, pages }: PolicySet): string | undefined {
   return build === 'branch' && !source?.branch
     ? '"pages.build: branch" without "pages.source.branch". Declare it.'
     : undefined;
+}
+
+function autolinksProblem({ manage, autolinks }: PolicySet): string | undefined {
+  if (manage === false) return undefined;
+  const present = (autolinks ?? []).filter(({ mode }) => mode !== 'absent');
+  for (const [index, { prefix }] of present.entries()) {
+    const other = present.find(
+      (entry, at) => at !== index && nameKey(entry.prefix).startsWith(nameKey(prefix)),
+    );
+    if (other) {
+      return (
+        `the autolink prefixes "${prefix}" and "${other.prefix}", where one starts with the other. ` +
+        'GitHub refuses that, so keep one of them.'
+      );
+    }
+  }
+  return undefined;
 }
 
 function environmentsProblem({ manage, environments }: PolicySet): string | undefined {

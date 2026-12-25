@@ -197,11 +197,30 @@ interface ListedReviewer {
   mode?: 'ALWAYS' | 'EXEMPT';
 }
 
-/** What the answer holds of the options, leaving out what it does not. */
-function codeScanningOptions(answer: ExistingCodeScanning): ExistingCodeScanning {
+/** The languages GitHub lists apart from the one it analyzes them as. */
+const ANALYZED_AS: Readonly<Record<string, string>> = {
+  javascript: 'javascript-typescript',
+  typescript: 'javascript-typescript',
+  java: 'java-kotlin',
+  kotlin: 'java-kotlin',
+  c: 'c-cpp',
+  cpp: 'c-cpp',
+};
+
+/**
+ * What the answer holds of the options, leaving out what it does not. No
+ * language and no update date means the first analysis has not ended.
+ */
+function codeScanningOptions(
+  answer: ExistingCodeScanning & { updated_at?: string | null },
+): ExistingCodeScanning {
   const { languages, query_suite, threat_model, runner_type, runner_label } = answer;
+  const pending = languages?.length === 0 && !answer.updated_at;
   return {
-    ...(languages ? { languages } : {}),
+    ...(pending ? { languagesPending: true as const } : {}),
+    ...(languages && !pending
+      ? { languages: [...new Set(languages.map((name) => ANALYZED_AS[name] ?? name))] }
+      : {}),
     ...(query_suite ? { query_suite } : {}),
     ...(threat_model ? { threat_model } : {}),
     ...(runner_type ? { runner_type } : {}),

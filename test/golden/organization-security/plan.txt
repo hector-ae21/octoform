@@ -19,8 +19,8 @@ exit 4
 2 not applied:
 
   (acme: the organization itself)
-    organization.security.configurations.Baseline.code_security: (unreadable) -> enabled  [skipped: GitHub does not answer with code_security]
-    organization.security.configurations.Baseline.secret_protection: (unreadable) -> enabled  [skipped: GitHub does not answer with secret_protection]
+    organization.security.configurations.Baseline.code_security: (unreadable) -> enabled  [skipped: code_security is only available on an unbundled Advanced Security plan]
+    organization.security.configurations.Baseline.secret_protection: (unreadable) -> enabled  [skipped: secret_protection is only available on an unbundled Advanced Security plan]
 
 Nothing was changed. This command only reports.
 --- stderr

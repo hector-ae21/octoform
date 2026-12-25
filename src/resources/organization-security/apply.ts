@@ -2,7 +2,7 @@
 
 import type { Octokit } from '@octokit/rest';
 import { sameName } from '../../core/names.js';
-import { errorStatus } from '../../transports/errors.js';
+import { errorMessage, errorStatus } from '../../transports/errors.js';
 import { describeError } from '../outcomes.js';
 import { unmadeInOrganization } from '../refusals.js';
 import {
@@ -58,6 +58,17 @@ async function idOf({ octokit, org }: Context, id: number | undefined, name: str
   return found.id;
 }
 
+/** GitHub refuses a setting of the unbundled products with a bad request. */
+function unmadeConfiguration(error: unknown): UnattributedOutcome {
+  return errorStatus(error) === 400 && /unbundled advanced security plan/i.test(errorMessage(error))
+    ? {
+        outcome: 'blocked',
+        error: `GitHub does not let this organization set it: ${describeError(error)}`,
+        blockedCode: 'unsupported.plan',
+      }
+    : unmadeInOrganization(error);
+}
+
 function configurationRequests(context: Context, changes: readonly Change[]): Request[] {
   const { send } = context;
   const creations: Request[] = [];
@@ -73,6 +84,7 @@ function configurationRequests(context: Context, changes: readonly Change[]): Re
       creations.push({
         changes: [change],
         run: () => send(`POST ${CONFIGURATIONS_PATH}`, created.body),
+        unmade: unmadeConfiguration,
       });
     }
     const updated = payloadOf(change, 'update');
@@ -125,6 +137,7 @@ function configurationRequests(context: Context, changes: readonly Change[]): Re
   const patches = [...updates].map(([id, { changes: held, body }]) => ({
     changes: held,
     run: () => send(`PATCH ${CONFIGURATION_PATH}`, { configuration_id: id, ...body }),
+    unmade: unmadeConfiguration,
   }));
   return [
     ...creations,
@@ -137,7 +150,27 @@ function configurationRequests(context: Context, changes: readonly Change[]): Re
   ];
 }
 
+/**
+ * A switch to selected repositories goes in one request with their list, so
+ * that no repository is left out in between.
+ */
 function immutableRequests({ send }: Context, changes: readonly Change[]): Request[] {
+  const switched = changes.find(
+    (change) => payloadOf(change, 'immutable')?.enforced === 'selected',
+  );
+  const listed = changes.find((change) => payloadOf(change, 'immutableRepositories'));
+  if (switched && listed) {
+    return [
+      {
+        changes: [switched, listed],
+        run: () =>
+          send(`PUT ${IMMUTABLE_PATH}`, {
+            enforced_repositories: 'selected',
+            selected_repository_ids: payloadOf(listed, 'immutableRepositories')?.ids,
+          }),
+      },
+    ];
+  }
   return changes.flatMap((change): Request[] => {
     const policy = payloadOf(change, 'immutable');
     if (policy) {

@@ -49,7 +49,13 @@ function account(
       repos: Object.fromEntries(
         repositories.map((name) => [
           name,
-          { settings: {}, properties: {}, rulesets: [], ...structuredClone(repository) },
+          {
+            /** A public one cannot be selected for Dependabot. */
+            settings: { visibility: 'private' },
+            properties: {},
+            rulesets: [],
+            ...structuredClone(repository),
+          },
         ]),
       ),
       properties: {},
@@ -195,6 +201,34 @@ describe('the default level of Dependabot', () => {
 });
 
 describe('the repositories Dependabot may read', () => {
+  test('refuses a public repository, and sends nothing for the list', async () => {
+    const github = account(organizationPolicy('{ repositories: [api, web] }'), {
+      dependabotAccess: { default_level: 'public', repositories: [] },
+    });
+    github.edit((state) => {
+      const web = state.owners.acme?.repos.web;
+      if (web) web.settings.visibility = 'public';
+    });
+
+    const result = await run(github, ['plan', '--format', 'json']);
+    const { owners } = JSON.parse(result.stdout) as {
+      owners: Array<{ result: { changes: unknown[]; blocked: Array<Record<string, unknown>> } }>;
+    };
+
+    assert.deepEqual(owners[0]?.result.changes, []);
+    assert.deepEqual(
+      owners[0]?.result.blocked.map(({ key, blockedCode, blocked }) => [key, blockedCode, blocked]),
+      [
+        [
+          'organization.dependabot.repositories',
+          'unsupported.visibility',
+          'Dependabot can already read public repositories, so leave out "web"',
+        ],
+      ],
+    );
+    assert.deepEqual((await run(github, ['apply', '--yes'])).writes, []);
+  });
+
   const all = names(130);
   const listing = (repositories: string[], level = 'public'): Fixture =>
     account(
@@ -374,4 +408,24 @@ describe('Dependabot in the configuration', () => {
       assert.throws(() => load(declaration), expected);
     });
   }
+});
+
+describe('a repository name that moved', () => {
+  test('is not resolved to where GitHub sends it', async () => {
+    const github = account(organizationPolicy('{ repositories: [old, API] }'), {
+      redirects: { old: 'other/api' },
+      dependabotAccess: { default_level: 'public', repositories: [] },
+    });
+
+    const result = await run(github, ['plan', '--format', 'json']);
+    const { owners } = JSON.parse(result.stdout) as {
+      owners: Array<{ result: { changes: unknown[]; blocked: Array<Record<string, unknown>> } }>;
+    };
+
+    assert.deepEqual(owners[0]?.result.changes, []);
+    assert.deepEqual(
+      owners[0]?.result.blocked.map(({ blockedCode, blocked }) => [blockedCode, blocked]),
+      [['reference.not-found', '"old" is now "other/api"']],
+    );
+  });
 });

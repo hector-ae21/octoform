@@ -598,6 +598,82 @@ ${protection}
     return [...blocked, ...outcomes].find((change) => change.key.endsWith('.secrets.TOKEN'));
   };
 
+  const protectedOnly = (environment: string, branches: string): string => `
+version: 1
+owners:
+  acme:
+    defaults:
+      branch_protection: ${branches}
+      environments:
+        - name: production
+          ${environment}
+          secrets: ${SETTING}
+`;
+  const restricted = (): Fixture =>
+    account(protectedOnly('', '[{ branch: main, enforce_admins: true }]'), {
+      environments: [
+        {
+          name: 'production',
+          reviewers: [],
+          deployment_branch_policy: { protected_branches: true, custom_branch_policies: false },
+          secrets: [],
+        },
+      ],
+    });
+  const PROTECTION = 'PUT /repos/acme/thing/branches/main/protection';
+
+  for (const [what, create] of [
+    [
+      'declared',
+      (): Fixture =>
+        account(
+          protectedOnly(
+            'deploy_from: protected_branches',
+            '[{ branch: main, enforce_admins: true }]',
+          ),
+        ),
+    ],
+    ['stored', restricted],
+  ] as const) {
+    test(`waits for the branches when protected branches are ${what}`, async () => {
+      const result = await applied(create(), false);
+
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      const sent = result.writes.map(({ method, path }) => `${method} ${path}`);
+      assert.ok(sent.indexOf(PROTECTION) >= 0, sent.join());
+      assert.ok(sent.indexOf(PROTECTION) < sent.indexOf(`PUT ${SECRET}/TOKEN`), sent.join());
+    });
+  }
+
+  test('is not set when the protection of a branch fails', async () => {
+    const github = restricted();
+    github.edit((state) => {
+      state.failures[PROTECTION] = 422;
+    });
+
+    const result = await applied(github, false);
+
+    assert.equal(secretOf(result)?.blockedCode, 'dependency.failed');
+    assert.ok(result.writes.every(({ path }) => path !== `${SECRET}/TOKEN`));
+  });
+
+  test('is blocked when the protection of a branch is', async () => {
+    const github = account(
+      protectedOnly(
+        'deploy_from: protected_branches',
+        '[{ branch: nothing, enforce_admins: true }]',
+      ),
+    );
+
+    const result = await applied(github, false);
+
+    const secret = secretOf(result);
+    assert.equal(secret?.blockedCode, 'dependency.blocked');
+    assert.equal(secret?.blocked, 'it waits for branch_protection.nothing, which is blocked');
+    assert.equal(secret?.valueFrom, undefined);
+    assert.deepEqual(keysAsked(result), []);
+  });
+
   for (const saved of [false, true]) {
     const how = saved ? 'apply --plan' : 'apply';
 
@@ -692,4 +768,39 @@ ${protection}
       'acme/thing#environments.production.protection_apps.gate',
     ]);
   });
+});
+
+describe('a repository that is archived in the run a value is missing', () => {
+  const config = `
+version: 1
+owners:
+  acme:
+    repos:
+      thing:
+        repo: { archived: true }
+        actions:
+          secrets:
+            TOKEN: { from_env: OCTOFORM_SECRET_ONE }
+`;
+
+  for (const saved of [false, true]) {
+    test(`is not archived, by apply${saved ? ' --plan' : ''}`, async () => {
+      const github = account(config);
+      if (saved) await run(github, ['plan', '--out', 'plan.json']);
+
+      const result = await run(
+        github,
+        ['apply', ...(saved ? ['--plan', 'plan.json'] : []), '--yes', '--format', 'json'],
+        { OCTOFORM_SECRET_ONE: undefined },
+      );
+
+      assert.equal(result.status, 4, result.stdout + result.stderr);
+      const [archived] = documentOf(result).outcomes;
+      assert.deepEqual(
+        [archived?.key, archived?.outcome, archived?.blockedCode],
+        ['repo.archived', 'blocked', 'dependency.failed'],
+      );
+      assert.deepEqual(result.writes, []);
+    });
+  }
 });

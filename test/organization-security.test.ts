@@ -136,11 +136,17 @@ describe('security configurations', () => {
       ['PUT', `${BASE}/${String(id)}/defaults`],
       ['POST', `${BASE}/${String(id)}/attach`],
     ]);
-    assert.deepEqual(held(github.state())[0]?.held, {
-      enforcement: 'unenforced',
+    assert.deepEqual(result.writes[0]?.body, {
+      name: 'Baseline',
       description: 'Everything',
       dependency_graph: 'enabled',
+      enforcement: 'unenforced',
     });
+    const { enforcement, description, dependency_graph } = held(github.state())[0]?.held ?? {};
+    assert.deepEqual(
+      [enforcement, description, dependency_graph],
+      ['unenforced', 'Everything', 'enabled'],
+    );
     assert.equal(held(github.state())[0]?.default_for, 'all');
     await converged(github);
   });
@@ -191,12 +197,63 @@ describe('security configurations', () => {
 
   test('a setting GitHub does not answer with is never assumed', async () => {
     const github = account(
-      configurations('{ name: Baseline, settings: { code_security: enabled } }'),
+      configurations('{ name: Baseline, settings: { dependabot_alerts: enabled } }'),
       { securityConfigurations: [stored(5, 'Baseline')] },
     );
     assert.deepEqual(codes(await planned(github)), [
-      [`${KEY}Baseline.code_security`, 'read.incomplete'],
+      [`${KEY}Baseline.dependabot_alerts`, 'read.incomplete'],
     ]);
+  });
+
+  test('a product the plan leaves out of the answer is blocked as such', async () => {
+    const github = account(
+      configurations(
+        '{ name: Baseline, settings: { code_security: enabled, secret_protection: disabled } }',
+      ),
+      { securityConfigurations: [stored(5, 'Baseline')] },
+    );
+    const { blocked } = await planned(github);
+    assert.deepEqual(
+      blocked.map(({ blockedCode }) => blockedCode),
+      ['unsupported.plan', 'unsupported.plan'],
+    );
+    assert.match(
+      (await run(github, ['plan'])).stdout,
+      /code_security is only available on an unbundled Advanced Security plan/,
+    );
+  });
+
+  test('a product refused when creating is blocked, not failed', async () => {
+    const github = account(configurations('{ name: A, settings: { code_security: enabled } }'));
+    assert.deepEqual(await outcomes(github), [[`${KEY}A`, 'blocked', 'unsupported.plan']]);
+  });
+
+  test('a product refused when updating is blocked, not failed', async () => {
+    const github = account(
+      configurations('{ name: A, settings: { dependency_graph: disabled } }'),
+      {
+        securityConfigurations: [stored(5, 'A')],
+      },
+    );
+    github.edit((state) => {
+      state.failures[`PATCH ${BASE}/5`] = 400;
+      state.messages = {
+        [`PATCH ${BASE}/5`]:
+          'code_security or secret_protection options are only available on an unbundled Advanced Security plan.',
+      };
+    });
+    assert.deepEqual(await outcomes(github), [
+      [`${KEY}A.dependency_graph`, 'blocked', 'unsupported.plan'],
+    ]);
+  });
+
+  test('a GitHub Advanced Security setting without the product fails with its text', async () => {
+    const github = account(
+      configurations('{ name: A, settings: { code_scanning_delegated_alert_dismissal: not_set } }'),
+    );
+    const document = documentOf(await apply(github, '--format', 'json'));
+    assert.equal(document.outcomes[0]?.outcome, 'failed');
+    assert.match(JSON.stringify(document.outcomes[0]), /GitHub advanced security must be enabled/);
   });
 
   test('moving repositories warns with their number and detaches the unlisted', async () => {
@@ -337,13 +394,19 @@ describe('immutable releases', () => {
   const declared =
     '{ immutable_releases: { enforced_repositories: selected, repositories: [one] } }';
 
-  test('the policy is set before the list, and the list is complete', async () => {
+  test('the policy and the list are set in one request', async () => {
     const github = account(declared);
     const result = await applied(github);
-    assert.deepEqual(writes(result), [
-      ['PUT', '/orgs/acme/settings/immutable-releases'],
-      ['PUT', '/orgs/acme/settings/immutable-releases/repositories'],
-    ]);
+    assert.deepEqual(
+      result.writes.map(({ method, path, body }) => [method, path, body]),
+      [
+        [
+          'PUT',
+          '/orgs/acme/settings/immutable-releases',
+          { enforced_repositories: 'selected', selected_repository_ids: [11000] },
+        ],
+      ],
+    );
     await converged(github);
   });
 
@@ -470,5 +533,95 @@ describe('a saved plan of security settings', () => {
     const result = await run(github, ['apply', '--plan', 'plan.json', '--yes']);
     assert.equal(result.status, 0, result.stdout + result.stderr);
     await converged(github);
+  });
+});
+
+describe('the reach of a configuration that costs', () => {
+  const paid = (over: Partial<FakeConfiguration> = {}): FakeConfiguration =>
+    stored(5, 'A', { held: { advanced_security: 'enabled' }, ...over });
+
+  for (const [what, declared, existing, risk] of [
+    ['a stored product', '', paid(), 'cost'],
+    [
+      'a declared product',
+      'settings: { advanced_security: enabled }, ',
+      stored(5, 'A', { held: { advanced_security: 'disabled' } }),
+      'cost',
+    ],
+    ['the recommended one', '', paid({ target_type: 'global' }), 'cost'],
+    ['no product', '', stored(5, 'A'), 'sensitive'],
+  ] as const) {
+    test(`attaching and making a default counts ${what}`, async () => {
+      const github = account(
+        configurations(`{ name: A, ${declared}default_for: all, repositories: [one] }`),
+        { securityConfigurations: [existing] },
+      );
+      const reach = rated(await planned(github)).filter((entry) =>
+        /default_for|repositories/.test(String(entry)),
+      );
+      assert.deepEqual(reach, [
+        [`${KEY}A.default_for`, risk],
+        [`${KEY}A.repositories`, risk],
+      ]);
+    });
+  }
+
+  test('taking it away costs nothing', async () => {
+    const github = account(configurations('{ name: A, default_for: none, repositories: [] }'), {
+      securityConfigurations: [paid({ default_for: 'all', attached: { one: 'attached' } })],
+    });
+    assert.deepEqual(rated(await planned(github)), [
+      [`${KEY}A.default_for`, 'sensitive'],
+      [`${KEY}A.repositories`, 'sensitive'],
+    ]);
+  });
+});
+
+describe('a removal whose replacement cannot be put in place', () => {
+  const declared = (repository: string): string =>
+    configurations(`{ name: New, repositories: [${repository}] }`, '{ name: Old, mode: absent }');
+  const existing = {
+    securityConfigurations: [stored(5, 'Old', { attached: { one: 'attached' } })],
+  };
+
+  test('is blocked when a change of the replacement is', async () => {
+    const github = account(declared('nothing'), existing);
+    const { changes, blocked } = await planned(github);
+    assert.deepEqual(codes({ changes, blocked, outcomes: [] }), [
+      [`${KEY}New.repositories`, 'reference.not-found'],
+      [`${KEY}Old`, 'dependency.blocked'],
+    ]);
+    assert.match(
+      (await run(github, ['plan'])).stdout,
+      /it waits for organization\.security\.configurations\.New\.repositories, which is blocked/,
+    );
+    assert.ok((await apply(github)).writes.every(({ method }) => method !== 'DELETE'));
+  });
+
+  test('is not sent when a change of the replacement fails', async () => {
+    const github = account(declared('one'), existing);
+    github.edit((state) => {
+      state.failures[`POST ${BASE}`] = 500;
+    });
+    assert.deepEqual((await outcomes(github)).at(-1), [
+      `${KEY}Old`,
+      'blocked',
+      'dependency.failed',
+    ]);
+  });
+});
+
+describe('narrowing immutable releases without a list', () => {
+  test('is blocked when the list cannot be written', async () => {
+    const github = account(
+      '{ immutable_releases: { enforced_repositories: selected, repositories: [nothing] } }',
+      { immutableReleases: { enforced_repositories: 'all' } },
+    );
+    const { changes, blocked } = await planned(github);
+    assert.deepEqual(changes, []);
+    assert.deepEqual(codes({ changes, blocked, outcomes: [] }), [
+      ['organization.security.immutable_releases.enforced_repositories', 'dependency.blocked'],
+      ['organization.security.immutable_releases.repositories', 'reference.not-found'],
+    ]);
   });
 });

@@ -144,7 +144,11 @@ function planCodeScanning(
   for (const option of options(wanted, target, configured)) {
     const { name, from, to, unreadable, same, loosens, body } = option;
     if (same && blocked === undefined) continue;
-    const held = blocked ?? (unreadable ? unread(`the stored ${name}`) : undefined);
+    const pending =
+      name === 'languages' && target.codeScanning?.languagesPending
+        ? blockedBy('read.incomplete', 'GitHub lists the languages when the first analysis ends')
+        : undefined;
+    const held = blocked ?? pending ?? (unreadable ? unread(`the stored ${name}`) : undefined);
     changes.push({
       key: `security.code_scanning.${name}`,
       from,

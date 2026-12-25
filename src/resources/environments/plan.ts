@@ -78,8 +78,18 @@ export function planEnvironments(
       const parent = planEnvironment(declared, existing, current, context, protecting);
       planPatterns(declared, existing, current, parent, protecting);
       planApps(declared, existing, current, context, parent, protecting);
-      planEnvironmentVariables(declared, existing, current, parent, draft);
-      planEnvironmentSecrets(declared, existing, current, parent, guardedBy(protection, draft));
+      planEnvironmentVariables(declared, existing, current, parent, contents(draft));
+      planEnvironmentSecrets(
+        declared,
+        existing,
+        current,
+        parent,
+        guardedBy(
+          protection,
+          protectedBranches(declared, current) ? BRANCH_KEYS : [],
+          contents(draft),
+        ),
+      );
     }
   });
 }
@@ -184,9 +194,8 @@ function planEnvironment(
   const emptied =
     (users.length > 0 && wantedUsers.length === 0) ||
     (teams.length > 0 && wantedTeams.length === 0);
-  const opened =
-    declared.deploy_from === 'any' &&
-    protection.deployment_branch_policy?.custom_branch_policies === true;
+  /** Both protected branches and patterns narrow what may deploy. */
+  const opened = declared.deploy_from === 'any' && protection.deployment_branch_policy !== null;
   const environment: EnvironmentPolicy = {
     ...declared,
     name: current.name,
@@ -329,13 +338,32 @@ function recording(protection: ProtectionChange[], draft: Draft): Draft {
   };
 }
 
+/** What says which branches of a repository are protected. */
+const BRANCH_KEYS = ['branch_protection.', 'rulesets.'] as const;
+
+/** Whether only protected branches deploy to it, as far as it can be told. */
+function protectedBranches(
+  { deploy_from: declared }: EnvironmentPolicy,
+  current: ExistingEnvironment | undefined,
+): boolean {
+  if (declared !== undefined && declared !== null) return declared === 'protected_branches';
+  const protection = current?.protection;
+  if (protection === undefined) return false;
+  return protection === UNREADABLE || storedSource(protection) === 'protected_branches';
+}
+
 /**
  * A draft for secrets. One that sets a value waits for every change of the
  * environment's protection, and is blocked when one of them is, so that the
- * value does not reach an environment that lacks it. A deletion, and a change
- * that is blocked already, pass as they are.
+ * value does not reach an environment that lacks it. It waits the same way for
+ * the changes under `branches`. A deletion, and a change that is blocked
+ * already, pass as they are.
  */
-function guardedBy(protection: readonly ProtectionChange[], draft: Draft): Draft {
+function guardedBy(
+  protection: readonly ProtectionChange[],
+  branches: readonly string[],
+  draft: Draft,
+): Draft {
   return (key, from, to, extra) => {
     if (extra?.operation === 'delete' || extra?.blocked !== undefined) {
       draft(key, from, to, extra);
@@ -349,7 +377,11 @@ function guardedBy(protection: readonly ProtectionChange[], draft: Draft): Draft
     const waitsFor = [
       ...new Set([...(extra?.waitsFor ?? []), ...protection.map((change) => change.key)]),
     ];
-    draft(key, from, to, { ...extra, ...(waitsFor.length > 0 ? { waitsFor } : {}) });
+    draft(key, from, to, {
+      ...extra,
+      ...(waitsFor.length > 0 ? { waitsFor } : {}),
+      ...(branches.length > 0 ? { guardedBy: branches } : {}),
+    });
   };
 }
 
@@ -481,6 +513,11 @@ function planApps(
       payload: { on: environment, rule: app.id },
     });
   }
+}
+
+/** A draft of what an environment holds: its variables and secrets. */
+function contents(draft: Draft): Draft {
+  return (key, from, to, extra) => draft(key, from, to, { ...extra, protectsNothing: true });
 }
 
 function planEnvironmentVariables(

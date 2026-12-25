@@ -1,8 +1,8 @@
 {
   "writes": [
     "POST /orgs/acme/hooks {\"name\":\"web\",\"config\":{\"url\":\"https://audit.example.com/github\",\"content_type\":\"json\",\"insecure_ssl\":\"0\",\"secret\":\"hook-value\"},\"events\":[\"*\"],\"active\":true}",
-    "PATCH /repos/acme/alpha/hooks/1/config {\"url\":\"https://ci.example.com/github\",\"content_type\":\"json\",\"insecure_ssl\":\"1\",\"secret\":\"hook-value\"}",
     "PATCH /repos/acme/alpha/hooks/1 {\"events\":[\"push\",\"pull_request\"]}",
+    "PATCH /repos/acme/alpha/hooks/1/config {\"url\":\"https://ci.example.com/github\",\"content_type\":\"json\",\"insecure_ssl\":\"1\",\"secret\":\"hook-value\"}",
     "POST /repos/acme/alpha/hooks {\"name\":\"web\",\"config\":{\"url\":\"http://plain.example.com/github\"},\"events\":[\"push\"]}",
     "DELETE /repos/acme/alpha/hooks/2",
     "PATCH /repos/acme/alpha/hooks/3 {\"config\":{\"url\":\"https://unsigned.example.com/github\",\"content_type\":\"form\",\"insecure_ssl\":\"0\"}}"

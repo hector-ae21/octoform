@@ -137,6 +137,16 @@ export interface ProposalDetails<Payload = unknown> {
   risk?: Change['risk'];
   /** Keys of changes in the same plan that this one cannot be applied before. */
   waitsFor?: readonly string[];
+  /**
+   * Key prefixes of the same target. This change waits for every planned change
+   * under one of them, and is blocked when one of those is.
+   */
+  guardedBy?: readonly string[];
+  /**
+   * The change is of what something holds and protects nothing, so publishing
+   * the repository does not wait for it.
+   */
+  protectsNothing?: boolean;
 }
 
 /** A change handed back to the adapter that proposed it. */

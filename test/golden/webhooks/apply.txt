@@ -21,8 +21,8 @@ Destructive changes:
   acme/alpha  [destructive] webhooks.https://unsigned.example.com/github.secret: set -> (unset)
 
   acme  organization.webhooks.https://audit.example.com/github: done
-  alpha  webhooks.https://ci.example.com/github.url: done
   alpha  webhooks.https://ci.example.com/github.events: done
+  alpha  webhooks.https://ci.example.com/github.url: done
   alpha  webhooks.https://ci.example.com/github.content_type: done
   alpha  webhooks.https://ci.example.com/github.insecure_ssl: done
   alpha  webhooks.https://ci.example.com/github.secret: done

@@ -157,7 +157,13 @@ export interface ExistingProtectionApp {
 }
 
 /** What a declared name resolved to, or why it did not. */
-export type NameLookup = { id: number } | { problem: string; code?: BlockedCode };
+export type NameLookup =
+  | {
+      id: number;
+      /** Set when a repository looked up by name is public. */
+      public?: true;
+    }
+  | { problem: string; code?: BlockedCode };
 
 /**
  * The declared reviewers and protection apps that no environment holds yet, by
@@ -546,6 +552,8 @@ export interface StoredEntry<Body> {
 /** The options of the code scanning default setup as GitHub answers them. */
 export interface ExistingCodeScanning {
   languages?: string[];
+  /** Set while the first analysis runs, when GitHub does not list the languages yet. */
+  languagesPending?: true;
   query_suite?: 'default' | 'extended';
   threat_model?: 'remote' | 'remote_and_local';
   runner_type?: 'standard' | 'labeled';

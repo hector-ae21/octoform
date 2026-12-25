@@ -7,8 +7,7 @@
     "PUT /orgs/acme/code-security/configurations/100/defaults {\"default_for_new_repos\":\"private_and_internal\"}",
     "POST /orgs/acme/code-security/configurations/100/attach {\"scope\":\"selected\",\"selected_repository_ids\":[11001]}",
     "DELETE /orgs/acme/code-security/configurations/2",
-    "PUT /orgs/acme/settings/immutable-releases {\"enforced_repositories\":\"selected\"}",
-    "PUT /orgs/acme/settings/immutable-releases/repositories {\"selected_repository_ids\":[11000]}",
+    "PUT /orgs/acme/settings/immutable-releases {\"enforced_repositories\":\"selected\",\"selected_repository_ids\":[11000]}",
     "PATCH /orgs/acme/secret-scanning/pattern-configurations {\"pattern_config_version\":\"v1\",\"provider_pattern_settings\":[{\"token_type\":\"github_token\",\"push_protection_setting\":\"enabled\"}]}"
   ],
   "reads": [

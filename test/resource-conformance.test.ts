@@ -708,7 +708,9 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
       },
     },
     publicKeys: 1,
-    owner: { repos: { api: { settings: {}, properties: {}, rulesets: [] } } },
+    owner: {
+      repos: { api: { settings: { visibility: 'private' }, properties: {}, rulesets: [] } },
+    },
     listings: {
       'GET /orgs/{org}/dependabot/repository-access': {
         default_level: null,
@@ -769,6 +771,7 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
     },
     owner: {
       repos: { api: { settings: {}, properties: {}, rulesets: [] } },
+      immutableReleases: { enforced_repositories: 'selected' },
       securityConfigurations: [
         {
           id: 2,
@@ -789,7 +792,8 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
       ],
       'GET /orgs/{org}/code-security/configurations/defaults': [],
       'GET /orgs/{org}/code-security/configurations/{configuration_id}/repositories': [],
-      'GET /orgs/{org}/settings/immutable-releases': { enforced_repositories: 'none' },
+      'GET /orgs/{org}/settings/immutable-releases': { enforced_repositories: 'selected' },
+      'GET /orgs/{org}/settings/immutable-releases/repositories': [],
       'GET /orgs/{org}/secret-scanning/pattern-configurations': {
         pattern_config_version: 'v1',
         provider_pattern_overrides: [{ token_type: 'github_token', setting: 'not-set' }],

@@ -138,6 +138,7 @@ export async function applyOwner(
   io.say('');
   const results = await executeChanges(octokit, scope.owner, changes, {
     concurrency: options.concurrency,
+    failed: new Set(unavailable.map(({ id }) => id)),
   });
   reportOutcomes(results, (result) => result.repo ?? scope.owner, io.say);
   return {

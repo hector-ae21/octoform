@@ -166,9 +166,17 @@ describe('autolinks', () => {
     await converged(github);
   });
 
-  test('are compared by the exact prefix, and others are left alone', async () => {
-    const other = autolink({ key_prefix: 'ticket-', url_template: 'https://private/<num>' }, 8);
-    const github = account(links('[{ prefix: TICKET-, mode: absent }]'), {
+  test('are the same entry whatever the case of the prefix', async () => {
+    const github = account(links(`[{ prefix: ticket-, url: "${URL_ONE}" }]`), {
+      autolinks: [autolink()],
+    });
+
+    await converged(github);
+  });
+
+  test('are removed by their prefix in any case, and others are left alone', async () => {
+    const other = autolink({ key_prefix: 'BUG-', url_template: 'https://private/<num>' }, 8);
+    const github = account(links('[{ prefix: ticket-, mode: absent }]'), {
       autolinks: [autolink(), other],
     });
 
@@ -370,6 +378,47 @@ describe('replacing an entry', () => {
   });
 });
 
+describe('deploy keys an organization turned off', () => {
+  const messages = async (github: Fixture): Promise<unknown[]> => {
+    const result = await run(github, ['apply', '--yes', '--allow-destructive', '--format', 'json']);
+    const { owners } = JSON.parse(result.stdout) as {
+      owners: Array<{ result: { outcomes: Array<Record<string, unknown>> } }>;
+    };
+    return (owners[0]?.result.outcomes ?? []).map(({ outcome, blockedCode, error }) => [
+      outcome,
+      blockedCode,
+      error,
+    ]);
+  };
+  const refusal =
+    'GitHub does not let this repository set it: 422: Deploy keys are disabled for this repository';
+
+  test('block a new key', async () => {
+    const github = account(keys(`[{ title: Build server, key: "${ONE}" }]`), {
+      deployKeysDisabled: true,
+    });
+
+    const [[outcome, code, error] = []] = (await messages(github)) as string[][];
+
+    assert.deepEqual([outcome, code], ['blocked', 'unsupported.enforced']);
+    assert.ok(error?.startsWith(refusal), error);
+  });
+
+  test('say that the replaced key was removed, and do not try to put it back', async () => {
+    const github = account(keys(`[{ title: New title, key: "${ONE}" }]`), {
+      deployKeys: [deployKey()],
+      deployKeysDisabled: true,
+    });
+
+    const [[outcome, code, error] = []] = (await messages(github)) as string[][];
+
+    assert.deepEqual([outcome, code], ['blocked', 'unsupported.enforced']);
+    assert.ok(error?.startsWith(refusal), error);
+    assert.ok(error?.endsWith('The previous key was removed and cannot be put back'), error);
+    assert.equal(github.state().requests.filter(({ method }) => method === 'POST').length, 1);
+  });
+});
+
 describe('configuration', () => {
   const load = (body: string): unknown => {
     const file = join(mkdtempSync(join(tmpdir(), 'octoform-')), 'octoform.yml');
@@ -426,6 +475,13 @@ describe('configuration', () => {
 
   test('refuses what does not fit an entry', () => {
     const cases: Array<[string, RegExp]> = [
+      [
+        links(
+          '[{ prefix: olt-, url: "https://a/<num>" }, { prefix: OLT-X, url: "https://b/<num>" }]',
+        ),
+        /"olt-" and "OLT-X", where one starts with the other/,
+      ],
+      [links('[{ prefix: A-, mode: absent }, { prefix: a-, mode: absent }]'), /one name to GitHub/],
       [links('[{ url: "https://a/<num>" }]'), /needs a "prefix"/],
       [links('[{ prefix: A- }]'), /"url" that holds <num>/],
       [links('[{ prefix: A-, url: "https://a/" }]'), /"url" that holds <num>/],

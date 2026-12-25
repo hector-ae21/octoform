@@ -10,7 +10,7 @@ import { paginateAll } from '../transports/rest.js';
 import { blockedBy, warnedIf } from './diagnostics.js';
 import { drafted } from './drafts.js';
 import { describeError } from './outcomes.js';
-import { unmadeInRepository } from './refusals.js';
+import { deployKeysDisabled, unmadeInRepository } from './refusals.js';
 import type {
   ChangeOutcome,
   OnReadError,
@@ -173,7 +173,10 @@ async function stored<Body>(
   );
 }
 
-/** Remove and create again, putting the previous entry back when the new one is refused. */
+/**
+ * Remove and create again, putting the previous entry back when the new one is
+ * refused, unless the previous one would be refused for the same reason.
+ */
 async function replace<Body>(
   target: Target<Body>,
   id: number,
@@ -187,6 +190,13 @@ async function replace<Body>(
   } catch (error) {
     const found = unanswered(error) ? await stored(target, next) : false;
     if (found) return { outcome: 'applied' };
+    if (deployKeysDisabled(error)) {
+      const refused = unmadeInRepository(error);
+      return {
+        ...refused,
+        error: `${refused.error ?? ''}. The previous key was removed and cannot be put back`,
+      };
+    }
     const unknown =
       found === undefined ? '. The list could not be read, so the new one may be there' : '';
     try {
