@@ -88,3 +88,12 @@ export interface PlanSummary {
   /** Repositories that matched their policy exactly. */
   unchanged: number;
 }
+
+/** Why the configuration has a repository left alone. */
+export type LeftAloneReason = 'excluded' | 'unmanaged' | 'archived';
+
+/** A repository a command names and does not write to. */
+export interface LeftAloneRepository {
+  repo: string;
+  reason: LeftAloneReason | 'missing';
+}

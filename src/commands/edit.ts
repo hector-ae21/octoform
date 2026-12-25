@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { parse } from 'yaml';
+import { isAlias, isNode, parse, parseDocument, visit } from 'yaml';
 import type { Octokit } from '@octokit/rest';
 import {
   EXIT_BLOCKED,
@@ -22,6 +22,7 @@ import { findCredentialShapedValue } from '../config/credential-scan.js';
 import { sourceDigest } from '../config/digest.js';
 import { checkEffect } from '../config/edit/effect.js';
 import { parseEditKey } from '../config/edit/key.js';
+import { countComments } from '../config/edit/layout.js';
 import { locateEdit } from '../config/edit/locate.js';
 import { editYaml } from '../config/edit/text.js';
 import { isReadOnly, writeConfiguration, writeProblem } from '../config/edit/write.js';
@@ -88,25 +89,54 @@ export function readValueFile(path: string): unknown {
       'config.not-found',
     );
   }
-  return parseValue(readFileSync(path, 'utf8'), `The file of --from`);
+  return parseYaml(readFileSync(path, 'utf8'), `The file of --from`);
 }
 
-/**
- * Read a value written as YAML.
- *
- * @param text - What was written.
- * @param from - How to name it in the refusal, which never quotes it.
- * @throws ConfigError when it is not one YAML value.
- */
-export function parseValue(text: string, from: string): unknown {
+const notOneValue = (from: string): ConfigError =>
+  new ConfigError(
+    `${from} is not one YAML value. Quote a text that YAML reads otherwise.`,
+    'usage.invalid-value',
+  );
+
+function parseYaml(text: string, from: string): unknown {
   try {
     return parse(text, { logLevel: 'error' }) as unknown;
   } catch {
-    throw new ConfigError(
-      `${from} is not one YAML value. Quote a text that YAML reads otherwise.`,
-      'usage.invalid-value',
-    );
+    throw notOneValue(from);
   }
+}
+
+/** Whether YAML would leave part of a text out of the value it reads. */
+function dropsText(text: string): boolean {
+  const document = parseDocument(text, { logLevel: 'error' });
+  const commented = ({
+    comment,
+    commentBefore,
+  }: {
+    comment?: string | null;
+    commentBefore?: string | null;
+  }): boolean => typeof comment === 'string' || typeof commentBefore === 'string';
+  let drops = document.warnings.length > 0 || commented(document);
+  visit(document, (_, node) => {
+    if (!isNode(node)) return undefined;
+    drops ||= isAlias(node) || node.anchor !== undefined || commented(node);
+    return drops ? visit.BREAK : undefined;
+  });
+  return drops;
+}
+
+/**
+ * Read a value typed on the command line as YAML.
+ *
+ * @param text - What was typed.
+ * @param from - How to name it in the refusal, which never quotes it.
+ * @throws ConfigError when it is not one YAML value, or holds a comment, an
+ *   anchor, an alias or an unknown tag.
+ */
+export function parseValue(text: string, from: string): unknown {
+  const value = parseYaml(text, from);
+  if (dropsText(text)) throw notOneValue(from);
+  return value;
 }
 
 /** The key with `organization.` in front when it names no repository. */
@@ -440,20 +470,52 @@ function unchanged(digests: Record<string, string>): boolean {
   });
 }
 
+/**
+ * Whether a change is about what the edits are made to: the key itself, what is
+ * under it, or something above it that holds it as a whole. The membership of a
+ * team goes with the team, and the holders of a role are one object.
+ */
+function concerns(change: Change, edits: readonly KeyEdit[]): boolean {
+  const planned = change.key.toLowerCase();
+  const within = (object: string): boolean => {
+    const name = object.toLowerCase();
+    return planned === name || planned.startsWith(`${name}.`) || name.startsWith(`${planned}.`);
+  };
+  return edits.some(({ key }) => {
+    const [root, family, name, field] = key.steps.map((step) => step.name);
+    if (root === 'organization' && family === 'roles' && name !== undefined) {
+      return within(`organization.roles.${name}`);
+    }
+    if (root === 'organization' && family === 'teams') {
+      const team = name === undefined ? 'organization.teams' : `organization.teams.${name}`;
+      const members =
+        name === undefined ? 'organization.membership' : `organization.membership.${name}`;
+      if (field === 'membership') return within(members) || planned === team.toLowerCase();
+      if (field === undefined || field === 'mode') return within(team) || within(members);
+    }
+    return within(changeKey(key));
+  });
+}
+
 /** What the run says when the plan of the edit holds no change. */
 function quietOutcome(
   prepared: PreparedEdit,
   after: OwnerScope,
   repo: RepoState | undefined,
   fileChanges: boolean,
+  pending: boolean,
 ): string {
   if (!fileChanges) return 'Nothing to change.';
-  if (prepared.action !== 'unset') return 'GitHub already matches, so only the file changes.';
+  const unmatched = 'Only the file changes. What is pending on what was edited stays pending.';
+  if (prepared.action !== 'unset') {
+    return pending ? unmatched : 'GitHub already matches, so only the file changes.';
+  }
   const declared = repo
     ? valueAt(resolvePolicy(after, repo), prepared.key.steps.slice(2))
     : valueAt(after.organization, prepared.key.steps.slice(1));
-  return declared === undefined
-    ? 'GitHub keeps what it has, and Octoform no longer manages it.'
+  if (declared === undefined) return 'GitHub keeps what it has, and Octoform no longer manages it.';
+  return pending
+    ? unmatched
     : 'A wider layer still declares it and GitHub already matches it, so only the file changes.';
 }
 
@@ -579,10 +641,15 @@ export async function editOwner(
     const { ready, unavailable } = checkAvailability(
       caused.filter((change) => change.blocked === undefined),
     );
-    const blocked = [...caused.filter((change) => change.blocked !== undefined), ...unavailable];
+    const touched = pending.filter((change) => concerns(change, translation.edits));
+    const blocked = [
+      ...[...caused, ...touched].filter((change) => change.blocked !== undefined),
+      ...unavailable,
+    ];
     return {
       next,
       pending,
+      touched,
       changes: ready,
       blocked,
       along: carried(ready, was, bare, translation.edits),
@@ -592,7 +659,7 @@ export async function editOwner(
 
   const examined = await examine();
   if ('code' in examined) return stop(examined);
-  const { next, pending, blocked, along } = examined;
+  const { next, pending, touched, blocked, along } = examined;
   let { changes } = examined;
   output.pending = pending.length;
   reportSkipped(next.skipped ?? [], io.say);
@@ -662,11 +729,15 @@ export async function editOwner(
     io.say('');
   }
   if (changes.length > 0) listChanges(changes, `${changes.length} change(s) to apply:`, io);
-  else io.say(quietOutcome(prepared, after, repo, fileChanges));
+  else io.say(quietOutcome(prepared, after, repo, fileChanges, touched.length > 0));
   if (pending.length > 0) {
     io.say(`${pending.length} other change(s) are pending. Run "octoform plan" to see them.`);
   }
   if (translation.note !== undefined) io.say(`Note: ${translation.note}`);
+  const dropped = sync && fileChanges ? countComments(text) - countComments(written) : 0;
+  if (dropped > 0) {
+    io.say(`Note: this change removes ${dropped} comment(s) under "${external(key.text)}".`);
+  }
 
   const warning =
     !sync && fileChanges

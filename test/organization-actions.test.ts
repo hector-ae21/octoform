@@ -289,3 +289,85 @@ organization:
     assert.deepEqual((await target.run(['apply', '--yes'])).writes, []);
   });
 });
+
+describe('a switch to selected repositories whose list is blocked', () => {
+  const ghost = { actionsRepositoryIds: { ghost: { problem: 'there is no repository "ghost"' } } };
+  const outcome = (changes: Change[]): Array<[string, unknown]> =>
+    changes.map((change) => [change.key.slice('organization.actions.'.length), change.blockedCode]);
+
+  test('is blocked for Actions', () => {
+    const changes = planned(
+      { enabled_repositories: 'selected', repositories: ['ghost'] },
+      { actionsEndpoints: { permissions: { enabled_repositories: 'all' } }, ...ghost },
+    );
+
+    assert.deepEqual(outcome(changes), [
+      ['enabled_repositories', 'dependency.blocked'],
+      ['repositories', 'reference.not-found'],
+    ]);
+  });
+
+  test('is blocked for self-hosted runners', () => {
+    const changes = planned(
+      {
+        self_hosted_runners: { enabled_repositories: 'selected', repositories: ['ghost'] },
+      },
+      {
+        actionsEndpoints: {
+          permissions: { enabled_repositories: 'all' },
+          self_hosted_runners: { enabled_repositories: 'all' },
+        },
+        ...ghost,
+      },
+    );
+
+    assert.deepEqual(outcome(changes), [
+      ['self_hosted_runners.enabled_repositories', 'dependency.blocked'],
+      ['self_hosted_runners.repositories', 'reference.not-found'],
+    ]);
+  });
+
+  test('is blocked for a runner group', () => {
+    const changes = planned(
+      { runner_groups: { default: { visibility: 'selected', repositories: ['ghost'] } } },
+      { actionsRunnerGroups: [group], ...ghost },
+    );
+
+    assert.deepEqual(outcome(changes), [
+      ['runner_groups.default', 'dependency.blocked'],
+      ['runner_groups.default.repositories', 'reference.not-found'],
+    ]);
+  });
+});
+
+test('a null visibility of a variable is not managed', () => {
+  const unmanaged = null as unknown as undefined;
+
+  assert.deepEqual(
+    planned(
+      { variables: { REGION: { value: 'eu', visibility: unmanaged } } },
+      { actionsVariables: [{ name: 'REGION', value: 'eu', visibility: 'all' }] },
+    ),
+    [],
+  );
+  const [created] = planned(
+    { variables: { REGION: { value: 'eu', visibility: unmanaged } } },
+    { actionsVariables: [] },
+  );
+  assert.match(created?.blocked ?? '', /declare visibility/);
+});
+
+test('a null visibility of a secret is not managed', () => {
+  const changes = planned(
+    {
+      secrets: {
+        NPM: { from_env: 'OCTOFORM_SECRET_NPM', visibility: null as unknown as undefined },
+      },
+    },
+    {
+      actionsSecrets: [{ name: 'NPM', updated_at: '2019-01-01T00:00:00Z', visibility: 'all' }],
+    },
+  );
+
+  assert.deepEqual(changes, []);
+});

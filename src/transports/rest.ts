@@ -75,6 +75,18 @@ export function createClient(token?: string | TokenProvider, options: ClientOpti
 }
 
 /**
+ * The classic scopes each one includes, following the hierarchy GitHub
+ * documents. GitHub lists only the broadest scope a token was given.
+ */
+const IMPLIED_SCOPES: Readonly<Record<string, readonly string[]>> = {
+  'admin:org': ['write:org', 'read:org'],
+  'write:org': ['read:org'],
+  repo: ['public_repo', 'repo:status', 'repo_deployment', 'repo:invite', 'security_events'],
+  'admin:repo_hook': ['write:repo_hook', 'read:repo_hook'],
+  'write:repo_hook': ['read:repo_hook'],
+};
+
+/**
  * Fail early and legibly on a missing scope, and return the core rate-limit
  * budget this same response already carried.
  *
@@ -117,7 +129,8 @@ export async function checkToken(octokit: Octokit, needed: string[]): Promise<To
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
-    const missing = needed.filter((scope) => !granted.includes(scope));
+    const held = new Set(granted.flatMap((scope) => [scope, ...(IMPLIED_SCOPES[scope] ?? [])]));
+    const missing = needed.filter((scope) => !held.has(scope));
     if (missing.length > 0) {
       throw new AuthError(
         `Token is missing the ${missing.join(', ')} scope(s). ` +

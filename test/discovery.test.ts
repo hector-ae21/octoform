@@ -89,3 +89,22 @@ test('requireScopes reads the rate-limit budget from the same response it alread
   const status = await requireScopes(octokit, ['repo']);
   assert.deepEqual(status, { remaining: 17, limit: 5000, reset: 1700000000 });
 });
+
+test('requireScopes counts the scopes a broader classic scope includes', async () => {
+  const granted = (header: string) =>
+    ({ request: async () => ({ headers: { 'x-oauth-scopes': header } }) }) as any;
+
+  await requireScopes(granted('admin:org, repo'), ['repo', 'admin:org', 'write:org', 'read:org']);
+  await requireScopes(granted('write:org'), ['read:org']);
+  await requireScopes(granted('repo'), [
+    'public_repo',
+    'repo:status',
+    'repo_deployment',
+    'repo:invite',
+    'security_events',
+  ]);
+  await requireScopes(granted('admin:repo_hook'), ['write:repo_hook', 'read:repo_hook']);
+  await requireScopes(granted('write:repo_hook'), ['read:repo_hook']);
+  await assert.rejects(requireScopes(granted('read:org'), ['admin:org']), /missing the admin:org/u);
+  await assert.rejects(requireScopes(granted('workflow'), ['repo']), /missing the repo/u);
+});

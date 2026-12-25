@@ -83,3 +83,31 @@ test('config validate needs a subcommand', async () => {
     console.error = error;
   }
 });
+
+test('an option takes its value after "="', () => {
+  const args = parseArgs(['plan', '--repo=r', '--config=a=b.yml', '--format=json', '--input=a=b']);
+  assert.equal(args.repo, 'r');
+  assert.equal(args.config, 'a=b.yml');
+  assert.equal(args.format, 'json');
+  assert.deepEqual(args.inputs, [['a', 'b']]);
+  assert.deepEqual(args.flags, ['repo', 'config', 'format', 'input']);
+});
+
+test('an empty value after "=" is a missing one', () => {
+  for (const option of ['--repo', '--description', '--value', '--format']) {
+    assert.throws(() => parseArgs(['plan', `${option}=`]), {
+      message: `${option} needs a value`,
+      code: 'usage.missing-value',
+    });
+  }
+});
+
+test('an option without a value refuses one', () => {
+  for (const option of ['--yes', '--allow-destructive', '--help', '--version', '--no-yaml-sync']) {
+    assert.throws(() => parseArgs(['apply', `${option}=true`]), {
+      message: `${option} takes no value`,
+      code: 'usage.invalid-value',
+    });
+  }
+  assert.throws(() => parseArgs(['plan', '--nonsense=1']), /Unknown option: --nonsense$/u);
+});
