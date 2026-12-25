@@ -10,6 +10,7 @@ import { ConfigError, isExcluded, loadConfig, resolvePolicy } from '../src/confi
 import { narrowToQualifiedRepo, selectOwners } from '../src/config/selectors.js';
 import { UNREADABLE } from '../src/config/sentinels.js';
 import { notInTheOrganization, peopleNamedBy, removalProblems } from '../src/core/members.js';
+import { movedTo } from '../src/core/names.js';
 import { planOrganization } from '../src/core/organization.js';
 import { planRepo } from '../src/core/plan.js';
 import { holderProblems } from '../src/resources/roles/model.js';
@@ -289,4 +290,11 @@ test('members remove refuses an owner when the actor is unknown', async () => {
   const { octokit, writes } = membersOctokit({ admin: ['ana', 'bob'] });
   assert.equal(await removeMember(octokit, { owner: 'acme' }, 'ana', { yes: true }), 4);
   assert.deepEqual(writes, []);
+});
+
+test('an answer under another name says where the repository is now', () => {
+  assert.equal(movedTo({ full_name: 'globex/thing' }, 'acme', 'thing'), 'globex/thing');
+  assert.equal(movedTo({ owner: { login: 'acme' }, name: 'other' }, 'acme', 'thing'), 'acme/other');
+  assert.equal(movedTo({ full_name: 'Acme/Thing' }, 'acme', 'thing'), undefined);
+  assert.equal(movedTo({ owner: { login: 'acme' } }, 'acme', 'thing'), undefined);
 });

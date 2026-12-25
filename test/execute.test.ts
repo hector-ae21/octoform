@@ -76,6 +76,7 @@ test('blocked outcomes count as blocked, and failures outrank them', () => {
   assert.equal(outcomeStatus([result('applied')], 0), 0);
   assert.equal(outcomeStatus([result('applied')], 1), 4);
   assert.equal(outcomeStatus([result('blocked')], 0), 4);
+  assert.equal(outcomeStatus([result('applied'), result('blocked')], 0), 4);
   assert.equal(outcomeStatus([result('blocked'), result('failed')], 1), 5);
 });
 
