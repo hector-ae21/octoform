@@ -17,6 +17,7 @@ export const ERROR_CODES = {
   'config.unknown-key': 'The configuration has a key that is not declared.',
   'config.not-applicable': 'A declaration or a command does not apply to the owner.',
   'config.legacy-owner': 'The configuration uses the single "owner" form.',
+  'config.yaml-warning': 'The YAML parser warns about a configuration file, which was still read.',
   'config.unknown-selection': 'A selector names something the run does not have.',
   'auth.missing': 'No token was found.',
   'auth.rejected': 'GitHub refused the token.',

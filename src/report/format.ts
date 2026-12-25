@@ -22,7 +22,14 @@ export function formatChange(change: Change): string {
  * take no space. The joiners are left alone, since emoji and some languages
  * need them.
  */
-const INVISIBLE = /^[\u061c\u200b\u200e\u200f\u2028-\u202e\u2060\u2066-\u2069\ufeff]$/u;
+const INVISIBLE =
+  /^[\u00ad\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u{e0000}-\u{e007f}]$/u;
+
+/** A character written as its escape, with braces beyond four digits. */
+function escaped(code: number): string {
+  const hex = code.toString(16).padStart(4, '0');
+  return code > 0xffff ? `\\u{${hex}}` : `\\u${hex}`;
+}
 
 /**
  * Render a value that came from GitHub, or from a configuration file, safely
@@ -42,7 +49,7 @@ export function printable(value: string): string {
     const code = character.codePointAt(0) ?? 0;
     const control = code < 0x20 || code === 0x7f || (code >= 0x80 && code <= 0x9f);
     if (control) rendered += `\\x${code.toString(16).padStart(2, '0')}`;
-    else if (INVISIBLE.test(character)) rendered += `\\u${code.toString(16).padStart(4, '0')}`;
+    else if (INVISIBLE.test(character)) rendered += escaped(code);
     else rendered += character;
   }
   return rendered;

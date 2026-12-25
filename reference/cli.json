@@ -911,6 +911,10 @@
       "meaning": "The configuration uses the single \"owner\" form."
     },
     {
+      "code": "config.yaml-warning",
+      "meaning": "The YAML parser warns about a configuration file, which was still read."
+    },
+    {
       "code": "config.unknown-selection",
       "meaning": "A selector names something the run does not have."
     },

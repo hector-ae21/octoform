@@ -86,8 +86,14 @@ settings. These are the only commands that write to GitHub:
 | `apply` | The changes it lists before asking, which are the ones `plan` shows |
 | `apply --plan` | The changes recorded in the saved file, refused whole when GitHub has moved since |
 | `classify --apply` | The classification property of the repositories it lists |
-| `properties sync` | The classification property: its definition and its values, without asking first |
+| `properties sync` | The classification property: its definition and its values, after asking |
 | `members invite`, `members remove`, `members convert` | One membership, after asking |
+| `ops members invite`, `remove`, `convert`, `withdraw` | The same by their other name, and the cancellation of a pending invitation, after asking |
+| `ops workflow dispatch`, `enable`, `disable` | One workflow: a new run of it, or whether it is enabled, after asking |
+| `ops run cancel`, `rerun` | One workflow run, after asking |
+| `ops runners remove` | The removal of one self-hosted runner, after asking |
+| `ops webhooks redeliver` | One webhook delivery, sent again, after asking |
+| `ops interactions limit`, `clear` | The temporary interaction limit, after asking |
 
 Two more write local files only: `plan --out` and `config migrate`. Every other
 command only reads. If you find a way to make one of these commands change
