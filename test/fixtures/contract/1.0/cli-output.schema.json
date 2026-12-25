@@ -1,0 +1,6436 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$ref": "#/definitions/CliOutput",
+  "definitions": {
+    "CliOutput": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/PlanDocument"
+        },
+        {
+          "$ref": "#/definitions/ApplyDocument"
+        },
+        {
+          "$ref": "#/definitions/AuditDocument"
+        },
+        {
+          "$ref": "#/definitions/ClassifyDocument"
+        },
+        {
+          "$ref": "#/definitions/PropertiesDocument"
+        },
+        {
+          "$ref": "#/definitions/MembersDocument"
+        },
+        {
+          "$ref": "#/definitions/WorkflowDocument"
+        },
+        {
+          "$ref": "#/definitions/RunDocument"
+        },
+        {
+          "$ref": "#/definitions/RunnerListDocument"
+        },
+        {
+          "$ref": "#/definitions/RunnerRemovalDocument"
+        },
+        {
+          "$ref": "#/definitions/DeliveryListDocument"
+        },
+        {
+          "$ref": "#/definitions/RedeliveryDocument"
+        },
+        {
+          "$ref": "#/definitions/InteractionsDocument"
+        },
+        {
+          "$ref": "#/definitions/EditDocument"
+        },
+        {
+          "$ref": "#/definitions/InspectAppsDocument"
+        },
+        {
+          "$ref": "#/definitions/InspectConfigDocument"
+        },
+        {
+          "$ref": "#/definitions/InspectCapabilitiesDocument"
+        },
+        {
+          "$ref": "#/definitions/InspectMembersDocument"
+        },
+        {
+          "$ref": "#/definitions/ValidateDocument"
+        },
+        {
+          "$ref": "#/definitions/MigrateDocument"
+        },
+        {
+          "$ref": "#/definitions/FailureDocument"
+        }
+      ]
+    },
+    "PlanDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "const": "plan"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CPlanOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "Problem": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/definitions/ErrorCode"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "ErrorCode": {
+      "type": "string",
+      "enum": [
+        "usage.unknown-command",
+        "usage.unknown-option",
+        "usage.unused-option",
+        "usage.invalid-value",
+        "usage.missing-value",
+        "config.not-found",
+        "config.invalid",
+        "config.unknown-key",
+        "config.not-applicable",
+        "config.legacy-owner",
+        "config.yaml-warning",
+        "config.unknown-selection",
+        "config.not-editable",
+        "config.edit-ineffective",
+        "config.changed",
+        "config.not-written",
+        "config.not-synchronized",
+        "auth.missing",
+        "auth.rejected",
+        "auth.scope",
+        "auth.no-user",
+        "github.error",
+        "github.rate-limit",
+        "github.unavailable",
+        "github.not-found",
+        "plan.unsupported-schema-version",
+        "plan.octoform-version-mismatch",
+        "plan.expired",
+        "plan.actor-mismatch",
+        "plan.owner-identity-mismatch",
+        "plan.config-digest-mismatch",
+        "plan.source-digest-mismatch",
+        "plan.unreadable",
+        "plan.stale",
+        "plan.incomplete",
+        "plan.not-saved",
+        "plan.unwritable",
+        "run.not-attempted",
+        "run.declined",
+        "run.needs-permission",
+        "run.refused",
+        "run.blocked",
+        "run.state-conflict",
+        "run.unexpected",
+        "run.unsupported-node",
+        "run.stale-build",
+        "run.repository-excluded",
+        "run.repository-archived",
+        "run.organization-left-out",
+        "run.no-property-values",
+        "audit.no-type",
+        "audit.no-description",
+        "audit.no-topics",
+        "audit.too-many-topics"
+      ]
+    },
+    "OwnerEntry<PlanOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/PlanOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "PlanOutput": {
+      "type": "object",
+      "properties": {
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OutputChange"
+          }
+        },
+        "blocked": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OutputChange"
+          }
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PlanError"
+          }
+        },
+        "scanned": {
+          "type": "number"
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SkippedRepository"
+          }
+        }
+      },
+      "required": [
+        "changes",
+        "blocked",
+        "errors",
+        "scanned"
+      ],
+      "additionalProperties": false
+    },
+    "OutputChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {},
+        "to": {},
+        "id": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "repo": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "operation": {
+          "$ref": "#/definitions/OperationKind"
+        },
+        "risk": {
+          "$ref": "#/definitions/Risk"
+        },
+        "prerequisites": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "valueFrom": {
+          "type": "string"
+        },
+        "blocked": {
+          "type": "string"
+        },
+        "blockedCode": {
+          "$ref": "#/definitions/BlockedCode"
+        },
+        "warning": {
+          "type": "string"
+        },
+        "warningCode": {
+          "$ref": "#/definitions/WarningCode"
+        },
+        "payload": {}
+      },
+      "required": [
+        "id",
+        "key",
+        "operation",
+        "owner",
+        "prerequisites",
+        "risk"
+      ]
+    },
+    "OperationKind": {
+      "type": "string",
+      "enum": [
+        "create",
+        "update",
+        "attach",
+        "detach",
+        "delete"
+      ]
+    },
+    "Risk": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "sensitive",
+        "destructive",
+        "cost"
+      ]
+    },
+    "BlockedCode": {
+      "type": "string",
+      "enum": [
+        "read.forbidden",
+        "read.not-found",
+        "read.rate-limited",
+        "read.failed",
+        "read.incomplete",
+        "unsupported.owner-kind",
+        "unsupported.plan",
+        "unsupported.visibility",
+        "unsupported.setting",
+        "unsupported.value",
+        "unsupported.enforced",
+        "declaration.missing",
+        "declaration.invalid",
+        "guard.lockout",
+        "guard.actor-unknown",
+        "reference.not-found",
+        "dependency.blocked",
+        "dependency.failed",
+        "secret.unavailable",
+        "conflict.current-name",
+        "conflict.state"
+      ]
+    },
+    "WarningCode": {
+      "type": "string",
+      "enum": [
+        "read.forbidden",
+        "read.not-found",
+        "read.rate-limited",
+        "read.failed",
+        "read.incomplete",
+        "pull-request-cap.disabled",
+        "copilot.runner-replaced",
+        "removal.contents",
+        "rename.configuration",
+        "rename.preserved",
+        "workflow.affected",
+        "change.irreversible",
+        "deploy-key.writes",
+        "deploy-key.replaced",
+        "pages.may-be-public",
+        "pages.no-certificate",
+        "security-configuration.moves",
+        "webhook.plain-http",
+        "webhook.unverified-tls"
+      ]
+    },
+    "PlanError": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "repo",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "SkippedRepository": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "const": "archived"
+        }
+      },
+      "required": [
+        "repo",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "ApplyDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "const": "apply"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CApplyOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<ApplyOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/ApplyOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "ApplyOutput": {
+      "type": "object",
+      "properties": {
+        "summary": {
+          "$ref": "#/definitions/ApplySummary"
+        },
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OutputOutcome"
+          }
+        },
+        "blocked": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OutputChange"
+          }
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PlanError"
+          }
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SkippedRepository"
+          }
+        },
+        "configPath": {
+          "type": "string"
+        },
+        "declined": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "summary",
+        "outcomes",
+        "blocked",
+        "errors",
+        "skipped"
+      ],
+      "additionalProperties": false
+    },
+    "ApplySummary": {
+      "type": "object",
+      "properties": {
+        "applied": {
+          "type": "number"
+        },
+        "failed": {
+          "type": "number"
+        },
+        "blocked": {
+          "type": "number"
+        },
+        "unread": {
+          "type": "number"
+        },
+        "skipped": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "applied",
+        "failed",
+        "blocked"
+      ],
+      "additionalProperties": false
+    },
+    "OutputOutcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {},
+        "to": {},
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "applied",
+            "failed",
+            "blocked"
+          ]
+        },
+        "error": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "repo": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "operation": {
+          "$ref": "#/definitions/OperationKind"
+        },
+        "risk": {
+          "$ref": "#/definitions/Risk"
+        },
+        "prerequisites": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "valueFrom": {
+          "type": "string"
+        },
+        "blocked": {
+          "type": "string"
+        },
+        "blockedCode": {
+          "$ref": "#/definitions/BlockedCode"
+        },
+        "warning": {
+          "type": "string"
+        },
+        "warningCode": {
+          "$ref": "#/definitions/WarningCode"
+        },
+        "payload": {}
+      },
+      "required": [
+        "id",
+        "key",
+        "operation",
+        "outcome",
+        "owner",
+        "prerequisites",
+        "risk"
+      ]
+    },
+    "AuditDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "const": "audit"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CAuditOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<AuditOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/AuditOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "AuditOutput": {
+      "type": "object",
+      "properties": {
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AuditFinding"
+          }
+        },
+        "unchecked": {
+          "type": "boolean"
+        },
+        "scanned": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "findings",
+        "unchecked",
+        "scanned"
+      ],
+      "additionalProperties": false
+    },
+    "AuditFinding": {
+      "type": "object",
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "code": {
+          "$ref": "#/definitions/ErrorCode"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "repository",
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "ClassifyDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "const": "classify"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CClassifyOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<ClassifyOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/ClassifyOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "ClassifyOutput": {
+      "type": "object",
+      "properties": {
+        "proposals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ClassifiedRepository"
+          }
+        },
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ClassifyOutcome"
+          }
+        },
+        "declined": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "proposals"
+      ],
+      "additionalProperties": false
+    },
+    "ClassifiedRepository": {
+      "type": "object",
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "current": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "proposed": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rule": {
+          "type": "number"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "repository",
+        "current",
+        "proposed"
+      ],
+      "additionalProperties": false
+    },
+    "ClassifyOutcome": {
+      "type": "object",
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "applied",
+            "failed"
+          ]
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "repository",
+        "outcome"
+      ],
+      "additionalProperties": false
+    },
+    "PropertiesDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "const": "properties sync"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CPropertiesOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<PropertiesOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/PropertiesOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "PropertiesOutput": {
+      "type": "object",
+      "properties": {
+        "property": {
+          "type": "string"
+        },
+        "schema": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "unchanged",
+                "create",
+                "update"
+              ]
+            },
+            "definition": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "additionalProperties": false
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "repository": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "repository",
+              "type"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PropertyOutcome"
+          }
+        },
+        "declined": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "property",
+        "schema",
+        "values",
+        "outcomes"
+      ],
+      "additionalProperties": false
+    },
+    "PropertyOutcome": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "string",
+          "enum": [
+            "schema",
+            "values"
+          ]
+        },
+        "type": {
+          "type": "string"
+        },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "applied",
+            "failed"
+          ]
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "target",
+        "outcome"
+      ],
+      "additionalProperties": false
+    },
+    "MembersDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "members invite",
+            "members remove",
+            "members convert",
+            "ops members invite",
+            "ops members remove",
+            "ops members convert",
+            "ops members withdraw"
+          ]
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CMembersOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<MembersOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/MembersOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "MembersOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "invite",
+            "remove",
+            "convert",
+            "withdraw"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "invited",
+            "removed",
+            "withdrawn",
+            "converted",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ]
+        },
+        "person": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "outcome",
+        "person"
+      ],
+      "additionalProperties": false
+    },
+    "WorkflowDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "ops workflow dispatch",
+            "ops workflow enable",
+            "ops workflow disable"
+          ]
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CWorkflowOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<WorkflowOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/WorkflowOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "WorkflowOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "dispatch",
+            "enable",
+            "disable"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "dispatched",
+            "enabled",
+            "disabled",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ]
+        },
+        "repository": {
+          "type": "string"
+        },
+        "workflow": {
+          "type": "string"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "run": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "action",
+        "outcome",
+        "repository",
+        "workflow"
+      ],
+      "additionalProperties": false
+    },
+    "RunDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "ops run cancel",
+            "ops run rerun"
+          ]
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CRunOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<RunOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/RunOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "RunOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "cancel",
+            "rerun"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "canceled",
+            "restarted",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ]
+        },
+        "repository": {
+          "type": "string"
+        },
+        "run": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "action",
+        "outcome",
+        "repository",
+        "run"
+      ],
+      "additionalProperties": false
+    },
+    "RunnerListDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "const": "ops runners list"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CRunnerListOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<RunnerListOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/RunnerListOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "RunnerListOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "list"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "listed",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ]
+        },
+        "repository": {
+          "type": "string"
+        },
+        "runners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RunnerSummary"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "outcome"
+      ]
+    },
+    "RunnerSummary": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "os": {
+          "type": "string"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "type": "string"
+        },
+        "busy": {
+          "type": "boolean"
+        },
+        "groupId": {
+          "type": "number"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "os",
+        "labels",
+        "status",
+        "busy"
+      ],
+      "additionalProperties": false
+    },
+    "RunnerRemovalDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "const": "ops runners remove"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CRunnerRemovalOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<RunnerRemovalOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/RunnerRemovalOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "RunnerRemovalOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "remove"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "removed",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ]
+        },
+        "repository": {
+          "type": "string"
+        },
+        "runner": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "outcome",
+        "runner"
+      ],
+      "additionalProperties": false
+    },
+    "DeliveryListDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "const": "ops webhooks deliveries"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CDeliveryListOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<DeliveryListOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/DeliveryListOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "DeliveryListOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "deliveries"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "listed",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ]
+        },
+        "repository": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "deliveries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DeliverySummary"
+          }
+        }
+      },
+      "required": [
+        "action",
+        "outcome",
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "DeliverySummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "event": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "code": {
+          "type": "number"
+        },
+        "deliveredAt": {
+          "type": "string"
+        },
+        "redelivery": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "event",
+        "status",
+        "code",
+        "deliveredAt",
+        "redelivery"
+      ],
+      "additionalProperties": false
+    },
+    "RedeliveryDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "const": "ops webhooks redeliver"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CRedeliveryOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<RedeliveryOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/RedeliveryOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "RedeliveryOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "redeliver"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "redelivered",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ]
+        },
+        "repository": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "delivery": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "delivery",
+        "outcome",
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "InteractionsDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "ops interactions show",
+            "ops interactions limit",
+            "ops interactions clear"
+          ]
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CInteractionsOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<InteractionsOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/InteractionsOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "InteractionsOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "show",
+            "limit",
+            "clear"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "shown",
+            "limited",
+            "cleared",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ]
+        },
+        "repository": {
+          "type": "string"
+        },
+        "inForce": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/InteractionLimit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requested": {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "string"
+            },
+            "duration": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "limit",
+            "duration"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "outcome"
+      ]
+    },
+    "InteractionLimit": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "limit",
+        "origin"
+      ],
+      "additionalProperties": false
+    },
+    "EditDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "edit set",
+            "edit unset",
+            "edit team create",
+            "edit team update",
+            "edit team delete",
+            "edit team add",
+            "edit team remove",
+            "edit role grant",
+            "edit role revoke",
+            "edit access grant",
+            "edit access revoke",
+            "edit property set",
+            "edit property unset",
+            "edit property define",
+            "edit property delete",
+            "edit ruleset create",
+            "edit ruleset update"
+          ]
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CEditOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<EditOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/EditOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "EditOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "$ref": "#/definitions/EditAction"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "changed",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ]
+        },
+        "repository": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "imported": {
+          "type": "boolean"
+        },
+        "fileChanged": {
+          "type": "boolean"
+        },
+        "diff": {
+          "type": "object",
+          "properties": {
+            "removed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "added": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "removed",
+            "added"
+          ],
+          "additionalProperties": false
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OutputChange"
+          }
+        },
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OutputOutcome"
+          }
+        },
+        "pending": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "action",
+        "changes",
+        "diff",
+        "fileChanged",
+        "key",
+        "outcome",
+        "outcomes",
+        "pending"
+      ],
+      "additionalProperties": false
+    },
+    "EditAction": {
+      "type": "string",
+      "enum": [
+        "set",
+        "unset",
+        "create",
+        "update",
+        "delete",
+        "add",
+        "remove",
+        "grant",
+        "revoke",
+        "define"
+      ]
+    },
+    "InspectAppsDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "const": "inspect apps"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CInspectAppsOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<InspectAppsOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/InspectAppsOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "InspectAppsOutput": {
+      "type": "object",
+      "properties": {
+        "apps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/InstalledApp"
+          }
+        }
+      },
+      "required": [
+        "apps"
+      ],
+      "additionalProperties": false
+    },
+    "InstalledApp": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "id": {
+          "type": "number"
+        },
+        "repositorySelection": {
+          "type": "string",
+          "enum": [
+            "all",
+            "selected"
+          ]
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "suspended": {
+          "type": "boolean"
+        },
+        "suspendedAt": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "id",
+        "repositorySelection",
+        "permissions",
+        "events",
+        "suspended",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "InspectConfigDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "const": "inspect config"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CInspectConfigOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<InspectConfigOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/InspectConfigOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "InspectConfigOutput": {
+      "type": "object",
+      "properties": {
+        "resolved": {
+          "$ref": "#/definitions/OwnerScope"
+        }
+      },
+      "required": [
+        "resolved"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerScope": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "organization": {
+          "$ref": "#/definitions/OrganizationPolicy"
+        },
+        "classify": {
+          "$ref": "#/definitions/ClassifyConfig"
+        },
+        "audit": {
+          "$ref": "#/definitions/AuditConfig"
+        },
+        "defaults": {
+          "$ref": "#/definitions/PolicySet"
+        },
+        "types": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/PolicySet"
+          }
+        },
+        "repos": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/RepoEntry"
+          }
+        },
+        "exclude": {
+          "$ref": "#/definitions/ExcludeConfig"
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "OrganizationPolicy": {
+      "type": "object",
+      "properties": {
+        "security": {
+          "$ref": "#/definitions/OrganizationSecurityPolicy"
+        },
+        "actions": {
+          "$ref": "#/definitions/OrganizationActionsPolicy"
+        },
+        "dependabot": {
+          "$ref": "#/definitions/OrganizationDependabotPolicy"
+        },
+        "codespaces": {
+          "$ref": "#/definitions/OrganizationCodespacesPolicy"
+        },
+        "copilot": {
+          "$ref": "#/definitions/OrganizationCopilotPolicy"
+        },
+        "interactions": {
+          "$ref": "#/definitions/OrganizationInteractionsPolicy"
+        },
+        "webhooks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/WebhookPolicy"
+          }
+        },
+        "profile": {
+          "$ref": "#/definitions/OrganizationProfile"
+        },
+        "members": {
+          "$ref": "#/definitions/OrganizationMemberPolicy"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CPropertyDefinition%3E"
+          }
+        },
+        "rulesets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OrganizationRulesetPolicy"
+          }
+        },
+        "teams": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CTeamPolicy%3E"
+          }
+        },
+        "roles": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CRoleHolders%3E"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "OrganizationSecurityPolicy": {
+      "type": "object",
+      "properties": {
+        "configurations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SecurityConfigurationPolicy"
+          }
+        },
+        "immutable_releases": {
+          "$ref": "#/definitions/ImmutableReleasesPolicy"
+        },
+        "push_protection_patterns": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "enabled",
+              "disabled",
+              "not-set"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "SecurityConfigurationPolicy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "rename_from": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "type": "string"
+        },
+        "settings": {
+          "$ref": "#/definitions/SecurityConfigurationSettings"
+        },
+        "enforcement": {
+          "type": "string",
+          "enum": [
+            "enforced",
+            "unenforced"
+          ]
+        },
+        "default_for": {
+          "type": "string",
+          "enum": [
+            "all",
+            "none",
+            "public",
+            "private_and_internal"
+          ]
+        },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "SecurityConfigurationSettings": {
+      "type": "object",
+      "properties": {
+        "advanced_security": {
+          "type": "string",
+          "enum": [
+            "enabled",
+            "disabled",
+            "code_security",
+            "secret_protection"
+          ]
+        },
+        "dependency_graph": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependency_graph_autosubmit_action": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependabot_alerts": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependabot_reachability": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependabot_security_updates": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependabot_delegated_alert_dismissal": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "code_security": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "code_scanning_default_setup": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "code_scanning_delegated_alert_dismissal": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_protection": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_push_protection": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_delegated_bypass": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_validity_checks": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_non_provider_patterns": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_generic_secrets": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_generic_secrets_push_protection": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_delegated_alert_dismissal": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_extended_metadata": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "private_vulnerability_reporting": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependency_graph_autosubmit_action_options": {
+          "type": "object",
+          "properties": {
+            "labeled_runners": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "code_scanning_options": {
+          "type": "object",
+          "properties": {
+            "allow_advanced": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "code_scanning_default_setup_options": {
+          "type": "object",
+          "properties": {
+            "runner_type": {
+              "type": "string",
+              "enum": [
+                "standard",
+                "labeled",
+                "not_set"
+              ]
+            },
+            "runner_label": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "SecurityConfigurationValue": {
+      "type": "string",
+      "enum": [
+        "enabled",
+        "disabled",
+        "not_set"
+      ]
+    },
+    "CollectionMode": {
+      "type": "string",
+      "enum": [
+        "present",
+        "absent"
+      ]
+    },
+    "ImmutableReleasesPolicy": {
+      "type": "object",
+      "properties": {
+        "enforced_repositories": {
+          "type": "string",
+          "enum": [
+            "all",
+            "none",
+            "selected"
+          ]
+        },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "OrganizationActionsPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled_repositories": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RepositorySelection"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "repositories": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "allowed_actions": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/AllowedActions"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selected_actions": {
+          "$ref": "#/definitions/SelectedActionsPolicy"
+        },
+        "sha_pinning_required": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "workflow_permissions": {
+          "$ref": "#/definitions/WorkflowPermissionsPolicy"
+        },
+        "fork_pull_requests": {
+          "$ref": "#/definitions/ForkPullRequestsPolicy"
+        },
+        "retention_days": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PositiveInteger"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "self_hosted_runners": {
+          "$ref": "#/definitions/SelfHostedRunnersPolicy"
+        },
+        "oidc_subject": {
+          "$ref": "#/definitions/OrganizationOidcSubjectPolicy"
+        },
+        "runner_groups": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CRunnerGroupPolicy%3E"
+          }
+        },
+        "variables": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3COrganizationVariableDeclaration%3E"
+          }
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3COrganizationSecretDeclaration%3E"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "RepositorySelection": {
+      "type": "string",
+      "enum": [
+        "all",
+        "none",
+        "selected"
+      ]
+    },
+    "AllowedActions": {
+      "type": "string",
+      "enum": [
+        "all",
+        "local_only",
+        "selected"
+      ]
+    },
+    "SelectedActionsPolicy": {
+      "type": "object",
+      "properties": {
+        "github_owned": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "verified": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "patterns": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "WorkflowPermissionsPolicy": {
+      "type": "object",
+      "properties": {
+        "default": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WorkflowTokenPermission"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "can_approve_pull_requests": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "WorkflowTokenPermission": {
+      "type": "string",
+      "enum": [
+        "read",
+        "write"
+      ]
+    },
+    "ForkPullRequestsPolicy": {
+      "type": "object",
+      "properties": {
+        "approval": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ForkApprovalPolicy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "private": {
+          "$ref": "#/definitions/PrivateForkPolicy"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ForkApprovalPolicy": {
+      "type": "string",
+      "enum": [
+        "first_time_contributors_new_to_github",
+        "first_time_contributors",
+        "all_external_contributors"
+      ]
+    },
+    "PrivateForkPolicy": {
+      "type": "object",
+      "properties": {
+        "run_workflows": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "send_write_tokens": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "send_secrets_and_variables": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "require_approval": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "PositiveInteger": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "SelfHostedRunnersPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled_repositories": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RepositorySelection"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "repositories": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "OrganizationOidcSubjectPolicy": {
+      "type": "object",
+      "properties": {
+        "claims": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "immutable": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "properties": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "Managed<RunnerGroupPolicy>": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/RunnerGroupPolicy"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "not": {}
+        }
+      ]
+    },
+    "RunnerGroupPolicy": {
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/OrganizationVisibility"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "repositories": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "allows_public_repositories": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "workflows": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode"
+        }
+      },
+      "additionalProperties": false
+    },
+    "OrganizationVisibility": {
+      "type": "string",
+      "enum": [
+        "all",
+        "private",
+        "selected"
+      ]
+    },
+    "Managed<OrganizationVariableDeclaration>": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/OrganizationVariableDeclaration"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "not": {}
+        }
+      ]
+    },
+    "OrganizationVariableDeclaration": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/definitions/OrganizationVariableSetting"
+        }
+      ]
+    },
+    "OrganizationVariableSetting": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "visibility": {
+          "$ref": "#/definitions/OrganizationVisibility"
+        },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Managed<OrganizationSecretDeclaration>": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/OrganizationSecretDeclaration"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "not": {}
+        }
+      ]
+    },
+    "OrganizationSecretDeclaration": {
+      "type": "object",
+      "properties": {
+        "from_env": {
+          "type": "string"
+        },
+        "updated_since": {
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode"
+        },
+        "visibility": {
+          "$ref": "#/definitions/OrganizationVisibility"
+        },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "OrganizationDependabotPolicy": {
+      "type": "object",
+      "properties": {
+        "default_level": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/DependabotDefaultLevel"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "repositories": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3COrganizationSecretDeclaration%3E"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "DependabotDefaultLevel": {
+      "type": "string",
+      "enum": [
+        "public",
+        "internal"
+      ]
+    },
+    "OrganizationCodespacesPolicy": {
+      "type": "object",
+      "properties": {
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3COrganizationSecretDeclaration%3E"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "OrganizationCopilotPolicy": {
+      "type": "object",
+      "properties": {
+        "code_review": {
+          "$ref": "#/definitions/OrganizationCopilotCodeReviewPolicy"
+        }
+      },
+      "additionalProperties": false
+    },
+    "OrganizationCopilotCodeReviewPolicy": {
+      "type": "object",
+      "properties": {
+        "default_effort": {
+          "type": "string"
+        },
+        "runner": {
+          "$ref": "#/definitions/CopilotRunnerPolicy"
+        }
+      },
+      "additionalProperties": false
+    },
+    "CopilotRunnerPolicy": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "labeled"
+          ]
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "group": {
+          "type": "string"
+        },
+        "allow_repository_customization": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "OrganizationInteractionsPolicy": {
+      "type": "object",
+      "properties": {
+        "pull_request_cap": {
+          "$ref": "#/definitions/PullRequestCapPolicy"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PullRequestCapPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_open": {
+          "$ref": "#/definitions/OpenPullRequestLimit"
+        },
+        "include_drafts": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "OpenPullRequestLimit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "WebhookPolicy": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "rename_from": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "content_type": {
+          "type": "string",
+          "enum": [
+            "json",
+            "form"
+          ]
+        },
+        "insecure_ssl": {
+          "type": "boolean"
+        },
+        "secret": {
+          "$ref": "#/definitions/SecretDeclaration"
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "SecretDeclaration": {
+      "type": "object",
+      "properties": {
+        "from_env": {
+          "type": "string"
+        },
+        "updated_since": {
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode"
+        }
+      },
+      "additionalProperties": false
+    },
+    "OrganizationProfile": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "company": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "website": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "location": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "email": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "twitter_username": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "OrganizationMemberPolicy": {
+      "type": "object",
+      "properties": {
+        "base_permission": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BasePermission"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "create_repositories": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "create_public_repositories": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "create_private_repositories": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "create_internal_repositories": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "fork_private_repositories": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "create_pages": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "create_public_pages": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "create_private_pages": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "web_commit_signoff_required": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "deploy_keys_enabled": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "organization_projects": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "repository_projects": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "BasePermission": {
+      "type": "string",
+      "enum": [
+        "none",
+        "read",
+        "write",
+        "admin"
+      ]
+    },
+    "Managed<PropertyDefinition>": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/PropertyDefinition"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "not": {}
+        }
+      ]
+    },
+    "PropertyDefinition": {
+      "type": "object",
+      "properties": {
+        "value_type": {
+          "$ref": "#/definitions/PropertyValueType"
+        },
+        "description": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "default_value": {
+          "$ref": "#/definitions/PropertyValue"
+        },
+        "allowed_values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "values_editable_by": {
+          "$ref": "#/definitions/PropertyEditors"
+        },
+        "require_explicit_values": {
+          "type": "boolean"
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode"
+        }
+      },
+      "required": [
+        "value_type"
+      ],
+      "additionalProperties": false
+    },
+    "PropertyValueType": {
+      "type": "string",
+      "enum": [
+        "string",
+        "url",
+        "true_false",
+        "single_select",
+        "multi_select"
+      ]
+    },
+    "PropertyValue": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "PropertyEditors": {
+      "type": "string",
+      "enum": [
+        "org_actors",
+        "org_and_repo_actors"
+      ]
+    },
+    "OrganizationRulesetPolicy": {
+      "type": "object",
+      "properties": {
+        "require_pull_request": {
+          "type": "boolean"
+        },
+        "required_approvals": {
+          "$ref": "#/definitions/RulesetApprovals"
+        },
+        "dismiss_stale_reviews": {
+          "type": "boolean"
+        },
+        "require_code_owner_review": {
+          "type": "boolean"
+        },
+        "require_last_push_approval": {
+          "type": "boolean"
+        },
+        "require_thread_resolution": {
+          "type": "boolean"
+        },
+        "allowed_merge_methods": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "merge",
+              "squash",
+              "rebase"
+            ]
+          }
+        },
+        "required_checks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "strict_required_checks": {
+          "type": "boolean"
+        },
+        "checks_not_enforced_on_create": {
+          "type": "boolean"
+        },
+        "required_deployments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "block_creation": {
+          "type": "boolean"
+        },
+        "block_update": {
+          "type": "boolean"
+        },
+        "allow_fetch_and_merge": {
+          "type": "boolean"
+        },
+        "block_deletion": {
+          "type": "boolean"
+        },
+        "block_force_push": {
+          "type": "boolean"
+        },
+        "require_linear_history": {
+          "type": "boolean"
+        },
+        "require_signatures": {
+          "type": "boolean"
+        },
+        "merge_queue": {
+          "$ref": "#/definitions/MergeQueueRule"
+        },
+        "required_code_scanning": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CodeScanningRule"
+          }
+        },
+        "require_license_compliance_scanning": {
+          "type": "boolean"
+        },
+        "copilot_code_review": {
+          "type": "object",
+          "properties": {
+            "review_draft_pull_requests": {
+              "type": "boolean"
+            },
+            "review_on_push": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "commit_message_pattern": {
+          "$ref": "#/definitions/PatternRule"
+        },
+        "commit_author_email_pattern": {
+          "$ref": "#/definitions/PatternRule"
+        },
+        "committer_email_pattern": {
+          "$ref": "#/definitions/PatternRule"
+        },
+        "branch_name_pattern": {
+          "$ref": "#/definitions/PatternRule"
+        },
+        "tag_name_pattern": {
+          "$ref": "#/definitions/PatternRule"
+        },
+        "restricted_file_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "restricted_file_extensions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max_file_size": {
+          "$ref": "#/definitions/FileSizeMegabytes"
+        },
+        "max_file_path_length": {
+          "$ref": "#/definitions/FilePathLength"
+        },
+        "required_workflows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/WorkflowRequirement"
+          }
+        },
+        "workflows_not_enforced_on_create": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "target_branches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "target_tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "target_pushes": {
+          "type": "boolean"
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "enforcement": {
+          "$ref": "#/definitions/RulesetEnforcement"
+        },
+        "bypass": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RulesetBypass"
+          }
+        },
+        "repositories": {
+          "$ref": "#/definitions/RulesetRepositories"
+        }
+      },
+      "required": [
+        "name",
+        "repositories"
+      ],
+      "additionalProperties": false
+    },
+    "RulesetApprovals": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "MergeQueueRule": {
+      "type": "object",
+      "properties": {
+        "merge_method": {
+          "type": "string",
+          "enum": [
+            "MERGE",
+            "SQUASH",
+            "REBASE"
+          ]
+        },
+        "grouping_strategy": {
+          "type": "string",
+          "enum": [
+            "ALLGREEN",
+            "HEADGREEN"
+          ]
+        },
+        "max_entries_to_build": {
+          "$ref": "#/definitions/MergeQueueEntries"
+        },
+        "max_entries_to_merge": {
+          "$ref": "#/definitions/MergeQueueEntries"
+        },
+        "min_entries_to_merge": {
+          "$ref": "#/definitions/MergeQueueEntries"
+        },
+        "min_entries_to_merge_wait_minutes": {
+          "$ref": "#/definitions/MergeQueueWaitMinutes"
+        },
+        "check_response_timeout_minutes": {
+          "$ref": "#/definitions/CheckTimeoutMinutes"
+        }
+      },
+      "additionalProperties": false
+    },
+    "MergeQueueEntries": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "MergeQueueWaitMinutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 360
+    },
+    "CheckTimeoutMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 360
+    },
+    "CodeScanningRule": {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "alerts_threshold": {
+          "type": "string",
+          "enum": [
+            "none",
+            "errors",
+            "errors_and_warnings",
+            "all"
+          ]
+        },
+        "security_alerts_threshold": {
+          "type": "string",
+          "enum": [
+            "none",
+            "critical",
+            "high_or_higher",
+            "medium_or_higher",
+            "all"
+          ]
+        }
+      },
+      "required": [
+        "tool",
+        "alerts_threshold",
+        "security_alerts_threshold"
+      ],
+      "additionalProperties": false
+    },
+    "PatternRule": {
+      "type": "object",
+      "properties": {
+        "operator": {
+          "$ref": "#/definitions/PatternOperator"
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "negate": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "operator",
+        "pattern"
+      ],
+      "additionalProperties": false
+    },
+    "PatternOperator": {
+      "type": "string",
+      "enum": [
+        "starts_with",
+        "ends_with",
+        "contains",
+        "regex"
+      ]
+    },
+    "FileSizeMegabytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "FilePathLength": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 32767
+    },
+    "WorkflowRequirement": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "repository": {
+          "type": "string"
+        },
+        "repository_id": {
+          "$ref": "#/definitions/PositiveInteger"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "sha": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "RulesetEnforcement": {
+      "type": "string",
+      "enum": [
+        "active",
+        "evaluate",
+        "disabled"
+      ]
+    },
+    "RulesetBypass": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "$ref": "#/definitions/BypassMode"
+        },
+        "users": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "teams": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "apps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PositiveInteger"
+          }
+        },
+        "deploy_keys": {
+          "type": "boolean"
+        },
+        "organization_admins": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "BypassMode": {
+      "type": "string",
+      "enum": [
+        "always",
+        "pull_request",
+        "exempt"
+      ]
+    },
+    "RulesetRepositories": {
+      "type": "object",
+      "properties": {
+        "include": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RulesetPropertyMatch"
+          }
+        },
+        "exclude_properties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RulesetPropertyMatch"
+          }
+        },
+        "protected": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "RulesetPropertyMatch": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "custom",
+            "system"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "Managed<TeamPolicy>": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/TeamPolicy"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "not": {}
+        }
+      ]
+    },
+    "TeamPolicy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "privacy": {
+          "type": "string",
+          "enum": [
+            "secret",
+            "closed"
+          ]
+        },
+        "notifications": {
+          "type": "boolean"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "membership": {
+          "$ref": "#/definitions/TeamMembership"
+        },
+        "rename_from": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode"
+        }
+      },
+      "additionalProperties": false
+    },
+    "TeamMembership": {
+      "type": "object",
+      "properties": {
+        "maintainers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "authoritative": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Managed<RoleHolders>": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/RoleHolders"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "not": {}
+        }
+      ]
+    },
+    "RoleHolders": {
+      "type": "object",
+      "properties": {
+        "users": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "teams": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "authoritative": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClassifyConfig": {
+      "type": "object",
+      "properties": {
+        "property": {
+          "type": "string"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ClassifyRule"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClassifyRule": {
+      "type": "object",
+      "properties": {
+        "when": {
+          "type": "object",
+          "properties": {
+            "file_exists": {
+              "type": "string"
+            },
+            "json": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "visibility": {
+              "type": "string",
+              "enum": [
+                "public",
+                "private"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "when",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "AuditConfig": {
+      "type": "object",
+      "properties": {
+        "require_description": {
+          "type": "object",
+          "properties": {
+            "visibility": {
+              "type": "string",
+              "enum": [
+                "public",
+                "private"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "require_topics": {
+          "type": "object",
+          "properties": {
+            "visibility": {
+              "type": "string",
+              "enum": [
+                "public",
+                "private"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "max_topics": {
+          "$ref": "#/definitions/NonNegativeInteger"
+        },
+        "require_type": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "NonNegativeInteger": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "PolicySet": {
+      "type": "object",
+      "properties": {
+        "policies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "manage": {
+          "type": "boolean"
+        },
+        "features": {
+          "$ref": "#/definitions/FeaturePolicy"
+        },
+        "merge": {
+          "$ref": "#/definitions/MergePolicy"
+        },
+        "security": {
+          "$ref": "#/definitions/SecurityPolicy"
+        },
+        "repo": {
+          "$ref": "#/definitions/RepoPolicy"
+        },
+        "default_branch": {
+          "$ref": "#/definitions/DefaultBranchPolicy"
+        },
+        "ensure_branches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "branch_protection": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BranchProtectionPolicy"
+          }
+        },
+        "rulesets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RulesetPolicy"
+          }
+        },
+        "access": {
+          "$ref": "#/definitions/AccessPolicy"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LabelPolicy"
+          }
+        },
+        "milestones": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/MilestonePolicy"
+          }
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CPropertyValue%3E"
+          }
+        },
+        "environments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/EnvironmentPolicy"
+          }
+        },
+        "actions": {
+          "$ref": "#/definitions/ActionsPolicy"
+        },
+        "dependabot": {
+          "$ref": "#/definitions/DependabotPolicy"
+        },
+        "codespaces": {
+          "$ref": "#/definitions/CodespacesPolicy"
+        },
+        "copilot": {
+          "$ref": "#/definitions/CopilotPolicy"
+        },
+        "interactions": {
+          "$ref": "#/definitions/InteractionsPolicy"
+        },
+        "webhooks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/WebhookPolicy"
+          }
+        },
+        "autolinks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AutolinkPolicy"
+          }
+        },
+        "deploy_keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DeployKeyPolicy"
+          }
+        },
+        "pages": {
+          "$ref": "#/definitions/PagesPolicy"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FilePolicy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "FeaturePolicy": {
+      "type": "object",
+      "properties": {
+        "issues": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "wiki": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "projects": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "discussions": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "sponsorships": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "pull_requests": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "MergePolicy": {
+      "type": "object",
+      "properties": {
+        "allow_squash": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "allow_merge_commit": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "allow_rebase": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "allow_auto_merge": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "allow_update_branch": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "delete_branch_on_merge": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "squash_title": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SquashCommitTitle"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "squash_message": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SquashCommitMessage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "merge_commit_title": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MergeCommitTitle"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "merge_commit_message": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MergeCommitMessage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "SquashCommitTitle": {
+      "type": "string",
+      "enum": [
+        "PR_TITLE",
+        "COMMIT_OR_PR_TITLE"
+      ]
+    },
+    "SquashCommitMessage": {
+      "type": "string",
+      "enum": [
+        "PR_BODY",
+        "COMMIT_MESSAGES",
+        "BLANK"
+      ]
+    },
+    "MergeCommitTitle": {
+      "type": "string",
+      "enum": [
+        "PR_TITLE",
+        "MERGE_MESSAGE"
+      ]
+    },
+    "MergeCommitMessage": {
+      "type": "string",
+      "enum": [
+        "PR_BODY",
+        "PR_TITLE",
+        "BLANK"
+      ]
+    },
+    "SecurityPolicy": {
+      "type": "object",
+      "properties": {
+        "vulnerability_alerts": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "automated_security_fixes": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "private_vulnerability_reporting": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "secret_scanning": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "secret_scanning_push_protection": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "code_scanning_default_setup": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "immutable_releases": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "code_scanning": {
+          "$ref": "#/definitions/CodeScanningPolicy"
+        },
+        "code_security": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "advanced_security": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "secret_scanning_non_provider_patterns": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "secret_scanning_ai_detection": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "secret_scanning_delegated_alert_dismissal": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "secret_scanning_delegated_bypass": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "secret_scanning_bypass_reviewers": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/BypassReviewerPolicy"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "CodeScanningPolicy": {
+      "type": "object",
+      "properties": {
+        "languages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CodeScanningLanguage"
+          }
+        },
+        "query_suite": {
+          "type": "string",
+          "enum": [
+            "default",
+            "extended"
+          ]
+        },
+        "threat_model": {
+          "type": "string",
+          "enum": [
+            "remote",
+            "remote_and_local"
+          ]
+        },
+        "runner": {
+          "$ref": "#/definitions/CodeScanningRunnerPolicy"
+        }
+      },
+      "additionalProperties": false
+    },
+    "CodeScanningLanguage": {
+      "type": "string",
+      "enum": [
+        "actions",
+        "c-cpp",
+        "csharp",
+        "go",
+        "java-kotlin",
+        "javascript-typescript",
+        "python",
+        "ruby",
+        "swift"
+      ]
+    },
+    "CodeScanningRunnerPolicy": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "labeled"
+          ]
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "BypassReviewerPolicy": {
+      "type": "object",
+      "properties": {
+        "team": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "always",
+            "exempt"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "RepoPolicy": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "homepage": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "topics": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "allow_forking": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "web_commit_signoff_required": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "issue_creation": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/CreationPolicy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pull_request_creation": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/CreationPolicy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "visibility": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RepositoryVisibility"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "archived": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "template": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rename_from": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "CreationPolicy": {
+      "type": "string",
+      "enum": [
+        "ALL",
+        "COLLABORATORS_ONLY"
+      ]
+    },
+    "RepositoryVisibility": {
+      "type": "string",
+      "enum": [
+        "public",
+        "private"
+      ]
+    },
+    "DefaultBranchPolicy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rename_from": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "BranchProtectionPolicy": {
+      "type": "object",
+      "properties": {
+        "required_checks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "strict_required_checks": {
+          "type": "boolean"
+        },
+        "enforce_admins": {
+          "type": "boolean"
+        },
+        "require_pull_request": {
+          "type": "boolean"
+        },
+        "required_approvals": {
+          "$ref": "#/definitions/ProtectionApprovals"
+        },
+        "dismiss_stale_reviews": {
+          "type": "boolean"
+        },
+        "require_code_owner_review": {
+          "type": "boolean"
+        },
+        "require_last_push_approval": {
+          "type": "boolean"
+        },
+        "dismissal_restrictions": {
+          "$ref": "#/definitions/BranchRestrictions"
+        },
+        "bypass_pull_request_allowances": {
+          "$ref": "#/definitions/BranchRestrictions"
+        },
+        "restrict_pushes": {
+          "$ref": "#/definitions/BranchRestrictions"
+        },
+        "require_linear_history": {
+          "type": "boolean"
+        },
+        "allow_force_pushes": {
+          "type": "boolean"
+        },
+        "allow_deletions": {
+          "type": "boolean"
+        },
+        "block_creations": {
+          "type": "boolean"
+        },
+        "require_conversation_resolution": {
+          "type": "boolean"
+        },
+        "lock_branch": {
+          "type": "boolean"
+        },
+        "allow_fork_syncing": {
+          "type": "boolean"
+        },
+        "require_signatures": {
+          "type": "boolean"
+        },
+        "branch": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "branch"
+      ],
+      "additionalProperties": false
+    },
+    "ProtectionApprovals": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6
+    },
+    "BranchRestrictions": {
+      "type": "object",
+      "properties": {
+        "users": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "teams": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "apps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "RulesetPolicy": {
+      "type": "object",
+      "properties": {
+        "require_pull_request": {
+          "type": "boolean"
+        },
+        "required_approvals": {
+          "$ref": "#/definitions/RulesetApprovals"
+        },
+        "dismiss_stale_reviews": {
+          "type": "boolean"
+        },
+        "require_code_owner_review": {
+          "type": "boolean"
+        },
+        "require_last_push_approval": {
+          "type": "boolean"
+        },
+        "require_thread_resolution": {
+          "type": "boolean"
+        },
+        "allowed_merge_methods": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "merge",
+              "squash",
+              "rebase"
+            ]
+          }
+        },
+        "required_checks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "strict_required_checks": {
+          "type": "boolean"
+        },
+        "checks_not_enforced_on_create": {
+          "type": "boolean"
+        },
+        "required_deployments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "block_creation": {
+          "type": "boolean"
+        },
+        "block_update": {
+          "type": "boolean"
+        },
+        "allow_fetch_and_merge": {
+          "type": "boolean"
+        },
+        "block_deletion": {
+          "type": "boolean"
+        },
+        "block_force_push": {
+          "type": "boolean"
+        },
+        "require_linear_history": {
+          "type": "boolean"
+        },
+        "require_signatures": {
+          "type": "boolean"
+        },
+        "merge_queue": {
+          "$ref": "#/definitions/MergeQueueRule"
+        },
+        "required_code_scanning": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CodeScanningRule"
+          }
+        },
+        "require_license_compliance_scanning": {
+          "type": "boolean"
+        },
+        "copilot_code_review": {
+          "type": "object",
+          "properties": {
+            "review_draft_pull_requests": {
+              "type": "boolean"
+            },
+            "review_on_push": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "commit_message_pattern": {
+          "$ref": "#/definitions/PatternRule"
+        },
+        "commit_author_email_pattern": {
+          "$ref": "#/definitions/PatternRule"
+        },
+        "committer_email_pattern": {
+          "$ref": "#/definitions/PatternRule"
+        },
+        "branch_name_pattern": {
+          "$ref": "#/definitions/PatternRule"
+        },
+        "tag_name_pattern": {
+          "$ref": "#/definitions/PatternRule"
+        },
+        "restricted_file_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "restricted_file_extensions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max_file_size": {
+          "$ref": "#/definitions/FileSizeMegabytes"
+        },
+        "max_file_path_length": {
+          "$ref": "#/definitions/FilePathLength"
+        },
+        "required_workflows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/WorkflowRequirement"
+          }
+        },
+        "workflows_not_enforced_on_create": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "target_branches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "target_tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "target_pushes": {
+          "type": "boolean"
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "enforcement": {
+          "$ref": "#/definitions/RulesetEnforcement"
+        },
+        "bypass": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RulesetBypass"
+          }
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "AccessPolicy": {
+      "type": "object",
+      "properties": {
+        "users": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CAccessLevel%3E"
+          }
+        },
+        "teams": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CAccessLevel%3E"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Managed<AccessLevel>": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/AccessLevel"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "not": {}
+        }
+      ]
+    },
+    "AccessLevel": {
+      "type": "string"
+    },
+    "LabelPolicy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "rename_from": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "MilestonePolicy": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "due": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "open",
+            "closed"
+          ]
+        },
+        "rename_from": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "Managed<PropertyValue>": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/PropertyValue"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "not": {}
+        }
+      ]
+    },
+    "EnvironmentPolicy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "reviewers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "team_reviewers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "prevent_self_review": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "wait_minutes": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WaitMinutes"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deploy_from": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/DeploymentSource"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "protection_apps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "variables": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CVariableDeclaration%3E"
+          }
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CSecretDeclaration%3E"
+          }
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "WaitMinutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 43200
+    },
+    "DeploymentSource": {
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "any"
+        },
+        {
+          "type": "string",
+          "const": "protected_branches"
+        },
+        {
+          "$ref": "#/definitions/DeploymentPatterns"
+        }
+      ]
+    },
+    "DeploymentPatterns": {
+      "type": "object",
+      "properties": {
+        "branches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Managed<VariableDeclaration>": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/VariableDeclaration"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "not": {}
+        }
+      ]
+    },
+    "VariableDeclaration": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/definitions/VariableSetting"
+        }
+      ]
+    },
+    "VariableSetting": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Managed<SecretDeclaration>": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/SecretDeclaration"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "not": {}
+        }
+      ]
+    },
+    "ActionsPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "allowed_actions": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/AllowedActions"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selected_actions": {
+          "$ref": "#/definitions/SelectedActionsPolicy"
+        },
+        "sha_pinning_required": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "workflow_permissions": {
+          "$ref": "#/definitions/WorkflowPermissionsPolicy"
+        },
+        "access_level": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ActionsAccessLevel"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fork_pull_requests": {
+          "$ref": "#/definitions/ForkPullRequestsPolicy"
+        },
+        "retention_days": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PositiveInteger"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cache": {
+          "$ref": "#/definitions/ActionsCachePolicy"
+        },
+        "oidc_subject": {
+          "$ref": "#/definitions/OidcSubjectPolicy"
+        },
+        "variables": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CVariableDeclaration%3E"
+          }
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CSecretDeclaration%3E"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ActionsAccessLevel": {
+      "type": "string",
+      "enum": [
+        "none",
+        "user",
+        "organization"
+      ]
+    },
+    "ActionsCachePolicy": {
+      "type": "object",
+      "properties": {
+        "retention_days": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PositiveInteger"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "size_gb": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PositiveInteger"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "OidcSubjectPolicy": {
+      "type": "object",
+      "properties": {
+        "use_default": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "claims": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "immutable": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "DependabotPolicy": {
+      "type": "object",
+      "properties": {
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CSecretDeclaration%3E"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "CodespacesPolicy": {
+      "type": "object",
+      "properties": {
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CSecretDeclaration%3E"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "CopilotPolicy": {
+      "type": "object",
+      "properties": {
+        "code_review": {
+          "$ref": "#/definitions/CopilotCodeReviewPolicy"
+        }
+      },
+      "additionalProperties": false
+    },
+    "CopilotCodeReviewPolicy": {
+      "type": "object",
+      "properties": {
+        "effort": {
+          "type": "string"
+        },
+        "severity_filter": {
+          "$ref": "#/definitions/CopilotSeverityFilter"
+        },
+        "custom_instructions": {
+          "type": "boolean"
+        },
+        "mcp": {
+          "type": "boolean"
+        },
+        "cross_repo_context": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "CopilotSeverityFilter": {
+      "type": "string",
+      "enum": [
+        "no_filter",
+        "low",
+        "low_and_medium"
+      ]
+    },
+    "InteractionsPolicy": {
+      "type": "object",
+      "properties": {
+        "pull_request_cap": {
+          "$ref": "#/definitions/RepositoryPullRequestCapPolicy"
+        }
+      },
+      "additionalProperties": false
+    },
+    "RepositoryPullRequestCapPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_open": {
+          "$ref": "#/definitions/OpenPullRequestLimit"
+        },
+        "include_drafts": {
+          "type": "boolean"
+        },
+        "bypass": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "AutolinkPolicy": {
+      "type": "object",
+      "properties": {
+        "prefix": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "alphanumeric": {
+          "type": "boolean"
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode"
+        }
+      },
+      "required": [
+        "prefix"
+      ],
+      "additionalProperties": false
+    },
+    "DeployKeyPolicy": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "read_only": {
+          "type": "boolean"
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "PagesPolicy": {
+      "type": "object",
+      "properties": {
+        "build": {
+          "type": "string",
+          "enum": [
+            "workflow",
+            "branch"
+          ]
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PagesSourcePolicy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "domain": {
+          "type": "string"
+        },
+        "https_enforced": {
+          "type": "boolean"
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PagesSourcePolicy": {
+      "type": "object",
+      "properties": {
+        "branch": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "enum": [
+            "/",
+            "/docs"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "FilePolicy": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/definitions/FileMode"
+        },
+        "message": {
+          "type": "string"
+        },
+        "branch": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "from",
+        "mode"
+      ],
+      "additionalProperties": false
+    },
+    "FileMode": {
+      "type": "string",
+      "const": "create-if-missing"
+    },
+    "RepoEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "policies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "manage": {
+          "type": "boolean"
+        },
+        "features": {
+          "$ref": "#/definitions/FeaturePolicy"
+        },
+        "merge": {
+          "$ref": "#/definitions/MergePolicy"
+        },
+        "security": {
+          "$ref": "#/definitions/SecurityPolicy"
+        },
+        "repo": {
+          "$ref": "#/definitions/RepoPolicy"
+        },
+        "default_branch": {
+          "$ref": "#/definitions/DefaultBranchPolicy"
+        },
+        "ensure_branches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "branch_protection": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BranchProtectionPolicy"
+          }
+        },
+        "rulesets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RulesetPolicy"
+          }
+        },
+        "access": {
+          "$ref": "#/definitions/AccessPolicy"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LabelPolicy"
+          }
+        },
+        "milestones": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/MilestonePolicy"
+          }
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CPropertyValue%3E"
+          }
+        },
+        "environments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/EnvironmentPolicy"
+          }
+        },
+        "actions": {
+          "$ref": "#/definitions/ActionsPolicy"
+        },
+        "dependabot": {
+          "$ref": "#/definitions/DependabotPolicy"
+        },
+        "codespaces": {
+          "$ref": "#/definitions/CodespacesPolicy"
+        },
+        "copilot": {
+          "$ref": "#/definitions/CopilotPolicy"
+        },
+        "interactions": {
+          "$ref": "#/definitions/InteractionsPolicy"
+        },
+        "webhooks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/WebhookPolicy"
+          }
+        },
+        "autolinks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AutolinkPolicy"
+          }
+        },
+        "deploy_keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DeployKeyPolicy"
+          }
+        },
+        "pages": {
+          "$ref": "#/definitions/PagesPolicy"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FilePolicy"
+          }
+        }
+      }
+    },
+    "ExcludeConfig": {
+      "type": "object",
+      "properties": {
+        "repos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "InspectCapabilitiesDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "const": "inspect capabilities"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CInspectedCapabilities%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<InspectedCapabilities>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/InspectedCapabilities"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "InspectedCapabilities": {
+      "type": "object",
+      "properties": {
+        "discovery": {
+          "$ref": "#/definitions/OwnerDiscovery"
+        },
+        "plan": {
+          "type": "string"
+        },
+        "organizationRulesets": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "notApplicable": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "repository": {
+          "$ref": "#/definitions/InspectedRepository"
+        }
+      },
+      "required": [
+        "discovery",
+        "organizationRulesets",
+        "notApplicable"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerDiscovery": {
+      "type": "object",
+      "properties": {
+        "login": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/definitions/OwnerKind"
+        },
+        "id": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "login",
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerKind": {
+      "type": "string",
+      "enum": [
+        "org",
+        "user"
+      ]
+    },
+    "InspectedRepository": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "visibility": {
+          "type": "string"
+        },
+        "rulesets": {
+          "$ref": "#/definitions/CapabilityResult"
+        }
+      },
+      "required": [
+        "name",
+        "visibility",
+        "rulesets"
+      ],
+      "additionalProperties": false
+    },
+    "CapabilityResult": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/definitions/CapabilityStatus"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/definitions/CapabilitySource"
+        },
+        "observedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "reason",
+        "source",
+        "observedAt"
+      ],
+      "additionalProperties": false
+    },
+    "CapabilityStatus": {
+      "type": "string",
+      "enum": [
+        "supported",
+        "unsupported",
+        "forbidden",
+        "unknown",
+        "not-applicable",
+        "temporarily-unavailable"
+      ]
+    },
+    "CapabilitySource": {
+      "type": "string",
+      "enum": [
+        "endpoint",
+        "permission",
+        "owner-kind",
+        "resource-state"
+      ]
+    },
+    "InspectMembersDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "const": "inspect members"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CInspectMembersOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<InspectMembersOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "result": {
+          "$ref": "#/definitions/InspectMembersOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false
+    },
+    "InspectMembersOutput": {
+      "type": "object",
+      "properties": {
+        "admins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outsideCollaborators": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "withoutTwoFactor": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pendingInvitations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/InspectedInvitation"
+          }
+        },
+        "failedInvitations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/InspectedInvitation"
+          }
+        },
+        "notInTheOrganization": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/InspectedPerson"
+          }
+        }
+      },
+      "required": [
+        "admins",
+        "members",
+        "outsideCollaborators",
+        "pendingInvitations",
+        "failedInvitations",
+        "notInTheOrganization"
+      ],
+      "additionalProperties": false
+    },
+    "InspectedInvitation": {
+      "type": "object",
+      "properties": {
+        "login": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "email": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "role": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "waitingDays": {
+          "type": "number"
+        },
+        "failedAt": {
+          "type": "string"
+        },
+        "failedReason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "login",
+        "email",
+        "role",
+        "createdAt",
+        "waitingDays"
+      ],
+      "additionalProperties": false
+    },
+    "InspectedPerson": {
+      "type": "object",
+      "properties": {
+        "login": {
+          "type": "string"
+        },
+        "named": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "login",
+        "named"
+      ],
+      "additionalProperties": false
+    },
+    "ValidateDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "const": "config validate"
+        },
+        "result": {
+          "$ref": "#/definitions/ValidateOutput"
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "ValidateOutput": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "number"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "owner": {
+                "type": "string"
+              },
+              "types": {
+                "type": "number"
+              },
+              "repos": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "owner",
+              "types",
+              "repos"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "version",
+        "owners"
+      ],
+      "additionalProperties": false
+    },
+    "MigrateDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "const": "config migrate"
+        },
+        "result": {
+          "$ref": "#/definitions/MigrateOutput"
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "MigrateOutput": {
+      "type": "object",
+      "properties": {
+        "changed": {
+          "type": "boolean"
+        },
+        "written": {
+          "type": "boolean"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "changed",
+        "written",
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "FailureDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "command",
+        "error",
+        "exitCode",
+        "octoformVersion",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

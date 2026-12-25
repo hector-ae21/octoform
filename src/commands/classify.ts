@@ -11,6 +11,7 @@ import {
   setPropertyValues,
 } from '../github/client.js';
 import { printable } from '../report/format.js';
+import { refusedToken } from '../transports/resilience.js';
 import { TEXT_IO } from '../report/io.js';
 import { errorCode } from '../exit-status.js';
 import {
@@ -211,6 +212,9 @@ export async function classifyOwner(
       );
     }
   }
+
+  const refusal = refusedToken(octokit);
+  if (refusal) throw refusal;
 
   const written = await write(octokit, scope.owner, property, proposals, io.say);
   return found(

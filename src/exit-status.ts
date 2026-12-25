@@ -11,7 +11,8 @@ import {
 } from './cli-exit-codes.js';
 import { ConfigError } from './config/resolve.js';
 import {
-  RateLimitError,
+  StoppedError,
+  TokenRefusedError,
   errorMessage,
   errorStatus,
   isUserlessTokenRefusal,
@@ -43,11 +44,13 @@ export function worstStatus(...statuses: number[]): number {
 
 /**
  * The exit class of something thrown. A `403` for an exhausted rate limit says
- * nothing about the token, so it is a failure.
+ * nothing about the token, so it is a failure. So is a token that stopped being
+ * accepted after something had been sent to be written.
  */
 export function errorExitStatus(error: unknown): number {
   if (error instanceof AuthError) return EXIT_AUTH_ERROR;
   if (error instanceof ConfigError) return EXIT_USAGE_ERROR;
+  if (error instanceof TokenRefusedError && error.wrote) return EXIT_FAILED;
   const status = errorStatus(error);
   const refused = status === 401 || (status === 403 && !/rate limit/i.test(errorMessage(error)));
   return refused ? EXIT_AUTH_ERROR : EXIT_FAILED;
@@ -56,7 +59,7 @@ export function errorExitStatus(error: unknown): number {
 /** The code of something thrown, taken from its class or its HTTP status. */
 export function errorCode(error: unknown): ErrorCode {
   if (error instanceof ConfigError || error instanceof AuthError) return error.code;
-  if (error instanceof RateLimitError) return error.code;
+  if (error instanceof StoppedError) return error.code;
   const status = errorStatus(error);
   if (status === undefined) return 'run.unexpected';
   if (isUserlessTokenRefusal(error)) return 'auth.no-user';

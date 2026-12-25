@@ -17,10 +17,8 @@ export {
   ConfigError,
 } from './config/resolve.js';
 export { UNREADABLE } from './config/sentinels.js';
-export { APPLICABILITY, notApplicable, describeNotApplicable } from './config/applicability.js';
-export { PRECEDENCE, collectionSemantics, configModel } from './config/shape.js';
+export { notApplicable, describeNotApplicable } from './config/applicability.js';
 export { sourceDigest, structuralDigest } from './config/digest.js';
-export { findCredentialShapedValue } from './config/credential-scan.js';
 export {
   DEFAULT_PLAN_EXPIRY_MINUTES,
   buildPlanArtifact,
@@ -32,17 +30,8 @@ export {
   getRepoDetail,
   readRepoFile,
   readPropertyValues,
-  putPropertySchema,
-  readPropertyDefinitions,
   readOrganizationPeople,
-  readOrganizationRoles,
-  readOrganizationRulesets,
-  readTeamMembers,
   readTeams,
-  resolveOwnerNames,
-  deletePropertySchema,
-  setPropertyValues,
-  detectLimits,
   detectOwnerKind,
   discoverOwner,
   authenticatedLogin,
@@ -85,7 +74,7 @@ export {
   showInteractionLimit,
 } from './operations/interactions.js';
 export { validateConfig, migrateConfig } from './commands/config.js';
-export { selectOwners, parseRepoSelector, narrowToQualifiedRepo } from './config/selectors.js';
+export { selectOwners } from './config/selectors.js';
 export { migrateToMultiOwner } from './config/migrate.js';
 export {
   inspectConfig,
@@ -109,7 +98,6 @@ export { BLOCKED_CODES, ERROR_CODES, WARNING_CODES } from './cli-contract.js';
 
 export type {
   Actor,
-  Applicability,
   AppliedChange,
   ApplyOptions,
   ApplyRunResult,
@@ -282,7 +270,6 @@ export type {
   MergeCommitMessage,
   MergeCommitTitle,
   MergePolicy,
-  MergeSemantics,
   MigratedConfig,
   MigrateOptions,
   MilestonePolicy,
@@ -363,7 +350,6 @@ export type {
   PlanArtifactSchemaVersion,
   PlanError,
   PlanIdentity,
-  PlanLimits,
   PlanOptions,
   PlanRejectionReason,
   PlanResult,
@@ -393,7 +379,6 @@ export type {
   RepoEntry,
   RepoFacts,
   RepoPolicy,
-  RepoSelector,
   RepoState,
   RepoStructure,
   RepositoryVisibility,
@@ -411,7 +396,6 @@ export type {
   RulesetTarget,
   SecurityPolicy,
   SeedFile,
-  SemanticsEntry,
   SettingValue,
   SquashCommitMessage,
   SquashCommitTitle,

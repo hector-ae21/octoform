@@ -1,0 +1,479 @@
+{
+  "schemaVersion": 1,
+  "octoformVersion": "0.9.0",
+  "actor": "admin",
+  "observedAt": "2026-12-25T09:03:45.939Z",
+  "expiresAt": "2026-12-25T10:03:45.939Z",
+  "configPath": "octoform.yml",
+  "configDigest": "82d4bcf6736949c1f10723caa4decb0b3f7e7b23044310ab1ed710ff8aa2d227",
+  "sourceDigests": {
+    "octoform.yml": "bc18561ce60f18820f0e4f7c401e6a5bb97961447f15704cb809063a958bd870"
+  },
+  "owners": [
+    {
+      "login": "acme",
+      "id": 11,
+      "changes": [
+        {
+          "id": "acme#organization.properties.tier",
+          "owner": "acme",
+          "key": "organization.properties.tier",
+          "operation": "create",
+          "risk": "normal",
+          "prerequisites": [],
+          "from": null,
+          "to": "multi_select; default_value=true; allowed_values=true|2024",
+          "payload": {
+            "property": "tier",
+            "body": {
+              "value_type": "multi_select",
+              "default_value": ["true"],
+              "allowed_values": ["true", "2024"]
+            }
+          }
+        },
+        {
+          "id": "acme#organization.rulesets.2024",
+          "owner": "acme",
+          "key": "organization.rulesets.2024",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": [],
+          "from": null,
+          "to": "branch: main; 10 approval(s); merge methods: squash, rebase; repositories app",
+          "payload": {
+            "ruleset": {
+              "name": "2024",
+              "target_branches": ["main"],
+              "required_approvals": 10,
+              "allowed_merge_methods": ["squash", "rebase"],
+              "repositories": {
+                "include": ["app"]
+              }
+            },
+            "context": {
+              "resolution": {},
+              "repository": ""
+            }
+          }
+        },
+        {
+          "id": "acme#organization.rulesets.limits",
+          "owner": "acme",
+          "key": "organization.rulesets.limits",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": [],
+          "from": null,
+          "to": "every push; max file size: 100; max path length: 32767; repositories app",
+          "payload": {
+            "ruleset": {
+              "name": "limits",
+              "target_pushes": true,
+              "max_file_size": 100,
+              "max_file_path_length": 32767,
+              "repositories": {
+                "include": ["app"]
+              }
+            },
+            "context": {
+              "resolution": {},
+              "repository": ""
+            }
+          }
+        },
+        {
+          "repo": "app",
+          "key": "default_branch.name",
+          "from": "master",
+          "to": "main",
+          "payload": {
+            "from": "master",
+            "to": "main"
+          },
+          "id": "acme/app#default_branch.name",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "app",
+          "key": "labels.2024",
+          "from": null,
+          "to": "2024 #000000",
+          "payload": {
+            "label": {
+              "name": "2024",
+              "color": "000000"
+            }
+          },
+          "id": "acme/app#labels.2024",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "normal",
+          "prerequisites": []
+        },
+        {
+          "repo": "app",
+          "key": "labels.obsolete",
+          "from": "obsolete #cccccc",
+          "to": null,
+          "payload": {
+            "label": {
+              "name": "obsolete",
+              "mode": "absent"
+            },
+            "name": "obsolete"
+          },
+          "warning": "deleting a label removes it from every issue and pull request that carries it",
+          "warningCode": "removal.contents",
+          "id": "acme/app#labels.obsolete",
+          "owner": "acme",
+          "operation": "delete",
+          "risk": "destructive",
+          "prerequisites": []
+        },
+        {
+          "repo": "app",
+          "key": "milestones.2025",
+          "from": null,
+          "to": "2025; open",
+          "payload": {
+            "milestone": {
+              "title": "2025",
+              "state": "open"
+            }
+          },
+          "id": "acme/app#milestones.2025",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "normal",
+          "prerequisites": []
+        },
+        {
+          "repo": "app",
+          "key": "properties.tier",
+          "from": null,
+          "to": "2024",
+          "payload": {
+            "property": "tier",
+            "value": ["2024"]
+          },
+          "id": "acme/app#properties.tier",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": ["acme#organization.properties.tier"]
+        },
+        {
+          "repo": "app",
+          "key": "environments.production",
+          "from": "wait_minutes: 30",
+          "to": "wait_minutes: 43200",
+          "payload": {
+            "environment": {
+              "name": "production",
+              "wait_minutes": 43200,
+              "reviewers": ["dana"]
+            },
+            "reviewer_ids": {
+              "user:dana": 600
+            },
+            "keep": {
+              "wait_timer": 30,
+              "prevent_self_review": false,
+              "deployment_branch_policy": {
+                "protected_branches": true,
+                "custom_branch_policies": false
+              }
+            }
+          },
+          "id": "acme/app#environments.production",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "app",
+          "key": "branch_protection.master",
+          "from": null,
+          "to": "6 approval(s)",
+          "payload": {
+            "protection": {
+              "branch": "master",
+              "required_approvals": 6
+            },
+            "existing": null
+          },
+          "id": "acme/app#branch_protection.master",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "app",
+          "key": "rulesets.queue",
+          "from": null,
+          "to": "branch: main; merge queue: check_response_timeout_minutes=360, max_entries_to_build=100, min_entries_to_merge_wait_minutes=360",
+          "payload": {
+            "ruleset": {
+              "name": "queue",
+              "target_branches": ["main"],
+              "merge_queue": {
+                "max_entries_to_build": 100,
+                "min_entries_to_merge_wait_minutes": 360,
+                "check_response_timeout_minutes": 360
+              }
+            },
+            "context": {
+              "resolution": {},
+              "repository": "acme/app"
+            }
+          },
+          "id": "acme/app#rulesets.queue",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": ["acme/app#default_branch.name"]
+        },
+        {
+          "repo": "app",
+          "key": "files.seed.txt",
+          "from": null,
+          "to": "seed from seed.txt (3 bytes, sha256 b6ac5bc39377)",
+          "payload": {
+            "file": {
+              "path": "seed.txt",
+              "from": "seed.txt",
+              "mode": "create-if-missing"
+            },
+            "size": 3,
+            "sha256": "b6ac5bc39377e44ee783dff946f6703a994f5eb31a438e69dc0735b40060d2e8"
+          },
+          "id": "acme/app#files.seed.txt",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "normal",
+          "prerequisites": ["acme/app#default_branch.name"]
+        },
+        {
+          "repo": "legacy",
+          "key": "labels.2024",
+          "from": null,
+          "to": "2024 #000000",
+          "payload": {
+            "label": {
+              "name": "2024",
+              "color": "000000"
+            }
+          },
+          "id": "acme/legacy#labels.2024",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "normal",
+          "prerequisites": []
+        },
+        {
+          "repo": "legacy",
+          "key": "milestones.2025",
+          "from": null,
+          "to": "2025; open",
+          "payload": {
+            "milestone": {
+              "title": "2025",
+              "state": "open"
+            }
+          },
+          "id": "acme/legacy#milestones.2025",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "normal",
+          "prerequisites": []
+        },
+        {
+          "repo": "legacy",
+          "key": "environments.production",
+          "from": null,
+          "to": "no required reviewers; wait_minutes: 43200",
+          "payload": {
+            "environment": {
+              "name": "production",
+              "wait_minutes": 43200
+            }
+          },
+          "id": "acme/legacy#environments.production",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "legacy",
+          "key": "files.seed.txt",
+          "from": null,
+          "to": "seed from seed.txt (3 bytes, sha256 b6ac5bc39377)",
+          "payload": {
+            "file": {
+              "path": "seed.txt",
+              "from": "seed.txt",
+              "mode": "create-if-missing"
+            },
+            "size": 3,
+            "sha256": "b6ac5bc39377e44ee783dff946f6703a994f5eb31a438e69dc0735b40060d2e8"
+          },
+          "id": "acme/legacy#files.seed.txt",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "normal",
+          "prerequisites": []
+        },
+        {
+          "repo": "scratch",
+          "key": "labels.2024",
+          "from": null,
+          "to": "2024 #000000",
+          "payload": {
+            "label": {
+              "name": "2024",
+              "color": "000000"
+            }
+          },
+          "id": "acme/scratch#labels.2024",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "normal",
+          "prerequisites": []
+        },
+        {
+          "repo": "scratch",
+          "key": "milestones.2025",
+          "from": null,
+          "to": "2025; open",
+          "payload": {
+            "milestone": {
+              "title": "2025",
+              "state": "open"
+            }
+          },
+          "id": "acme/scratch#milestones.2025",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "normal",
+          "prerequisites": []
+        },
+        {
+          "repo": "scratch",
+          "key": "environments.production",
+          "from": null,
+          "to": "no required reviewers; wait_minutes: 43200",
+          "payload": {
+            "environment": {
+              "name": "production",
+              "wait_minutes": 43200
+            }
+          },
+          "id": "acme/scratch#environments.production",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "scratch",
+          "key": "files.seed.txt",
+          "from": null,
+          "to": "seed from seed.txt (3 bytes, sha256 b6ac5bc39377)",
+          "payload": {
+            "file": {
+              "path": "seed.txt",
+              "from": "seed.txt",
+              "mode": "create-if-missing"
+            },
+            "size": 3,
+            "sha256": "b6ac5bc39377e44ee783dff946f6703a994f5eb31a438e69dc0735b40060d2e8"
+          },
+          "id": "acme/scratch#files.seed.txt",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "normal",
+          "prerequisites": []
+        },
+        {
+          "repo": "site",
+          "key": "labels.2024",
+          "from": null,
+          "to": "2024 #000000",
+          "payload": {
+            "label": {
+              "name": "2024",
+              "color": "000000"
+            }
+          },
+          "id": "acme/site#labels.2024",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "normal",
+          "prerequisites": []
+        },
+        {
+          "repo": "site",
+          "key": "milestones.2025",
+          "from": null,
+          "to": "2025; open",
+          "payload": {
+            "milestone": {
+              "title": "2025",
+              "state": "open"
+            }
+          },
+          "id": "acme/site#milestones.2025",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "normal",
+          "prerequisites": []
+        },
+        {
+          "repo": "site",
+          "key": "environments.production",
+          "from": null,
+          "to": "no required reviewers; wait_minutes: 43200",
+          "payload": {
+            "environment": {
+              "name": "production",
+              "wait_minutes": 43200
+            }
+          },
+          "id": "acme/site#environments.production",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "sensitive",
+          "prerequisites": []
+        },
+        {
+          "repo": "site",
+          "key": "files.seed.txt",
+          "from": null,
+          "to": "seed from seed.txt (3 bytes, sha256 b6ac5bc39377)",
+          "payload": {
+            "file": {
+              "path": "seed.txt",
+              "from": "seed.txt",
+              "mode": "create-if-missing"
+            },
+            "size": 3,
+            "sha256": "b6ac5bc39377e44ee783dff946f6703a994f5eb31a438e69dc0735b40060d2e8"
+          },
+          "id": "acme/site#files.seed.txt",
+          "owner": "acme",
+          "operation": "create",
+          "risk": "normal",
+          "prerequisites": []
+        }
+      ],
+      "blocked": []
+    }
+  ]
+}

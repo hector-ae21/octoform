@@ -1,6 +1,45 @@
 import type { CliCommandContract, CliContract } from './types/cli.js';
 
-export type { CliCommandContract, CliContract, CliOptionContract } from './types/cli.js';
+export type {
+  CliChoiceContract,
+  CliCommandContract,
+  CliContract,
+  CliOptionContract,
+} from './types/cli.js';
+
+/** The formats `--format` accepts. */
+export const OUTPUT_FORMATS = ['text', 'json'] as const;
+
+/** Who can see a team, as `--privacy` accepts it. */
+export const TEAM_PRIVACIES = ['secret', 'closed'] as const;
+
+/** The groups `ops interactions limit --to` accepts. */
+export const INTERACTION_GROUPS = [
+  'existing_users',
+  'contributors_only',
+  'collaborators_only',
+] as const;
+
+/** The durations `ops interactions limit --for` accepts. */
+export const INTERACTION_DURATIONS = [
+  'one_day',
+  'three_days',
+  'one_week',
+  'one_month',
+  'six_months',
+] as const;
+
+/** The roles an invitation to an organization can carry. */
+export const INVITATION_ROLES = ['admin', 'direct_member', 'billing_manager'] as const;
+
+/** The invitation role taken when none is given. */
+export const DEFAULT_INVITATION_ROLE = 'direct_member';
+
+/** The roles a person can have on a team. */
+export const TEAM_ROLES = ['member', 'maintainer'] as const;
+
+/** The team role taken when none is given. */
+export const DEFAULT_TEAM_ROLE = 'member';
 
 /**
  * Every code a `--format json` document can carry, with its meaning. A code is
@@ -130,6 +169,7 @@ function editCommand(
   taken: string[],
   scope: 'repository' | 'organization',
   unsynchronized = true,
+  choices?: CliCommandContract['choices'],
 ): CliCommandContract {
   const sync = unsynchronized ? ['no-yaml-sync'] : [];
   const shared = [
@@ -147,6 +187,7 @@ function editCommand(
     mode: 'confirmed-write',
     options: ['config', 'owner', ...taken, 'yes', 'allow-destructive', ...sync, 'format', 'help'],
     classicScopes: scope === 'repository' ? ['repo'] : ['repo', 'admin:org'],
+    ...(choices === undefined ? {} : { choices }),
   };
 }
 
@@ -270,6 +311,8 @@ export const CLI_CONTRACT: CliContract = {
       'Put one person on a team, or move them between members and maintainers.',
       ['team', 'user', 'role'],
       'organization',
+      true,
+      { role: { values: TEAM_ROLES, default: DEFAULT_TEAM_ROLE } },
     ),
     editCommand(
       'team remove',
@@ -438,6 +481,7 @@ export const CLI_CONTRACT: CliContract = {
       mode: 'confirmed-write',
       options: ['config', 'owner', 'user', 'role', 'yes', 'strict', 'fail-fast', 'format', 'help'],
       classicScopes: ['admin:org'],
+      choices: { role: { values: INVITATION_ROLES, default: DEFAULT_INVITATION_ROLE } },
     },
     {
       path: ['members', 'remove'],
@@ -487,6 +531,7 @@ export const CLI_CONTRACT: CliContract = {
       mode: 'confirmed-write',
       options: ['config', 'owner', 'user', 'role', 'yes', 'strict', 'fail-fast', 'format', 'help'],
       classicScopes: ['admin:org'],
+      choices: { role: { values: INVITATION_ROLES, default: DEFAULT_INVITATION_ROLE } },
     },
     {
       path: ['ops', 'members', 'remove'],
@@ -741,12 +786,14 @@ export const CLI_CONTRACT: CliContract = {
     {
       id: 'to',
       syntax: '--to <group>',
+      values: INTERACTION_GROUPS,
       description:
         'ops interactions limit: existing_users, contributors_only or collaborators_only',
     },
     {
       id: 'for',
       syntax: '--for <duration>',
+      values: INTERACTION_DURATIONS,
       description: 'ops interactions limit: one_day, three_days, one_week, one_month or six_months',
     },
     {
@@ -781,6 +828,7 @@ export const CLI_CONTRACT: CliContract = {
     {
       id: 'privacy',
       syntax: '--privacy <secret|closed>',
+      values: TEAM_PRIVACIES,
       description: 'edit team: who sees the team',
     },
     {
@@ -847,6 +895,7 @@ export const CLI_CONTRACT: CliContract = {
     {
       id: 'format',
       syntax: '--format <text|json>',
+      values: OUTPUT_FORMATS,
       description: 'Output format; json writes one document to stdout',
       default: 'text',
     },

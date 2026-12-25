@@ -39,8 +39,6 @@ function looksLikeCredential(value: string): boolean {
  * Only the path is ever returned, never the value: the error this feeds must
  * be able to say where the problem is without copying the secret into a
  * terminal, a log or a bug report.
- *
- * @deprecated Use {@link loadConfig}, which refuses a configuration that holds a credential.
  */
 export function findCredentialShapedValue(value: unknown, path = ''): string | undefined {
   if (typeof value === 'string') {

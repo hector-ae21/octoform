@@ -13,8 +13,6 @@ import type { AppliedChange, Change } from '../../types/index.js';
  * repository. It also needs organization permission, where the repository's
  * own endpoint needs only the repository's — so the caller decides which is
  * worth using, and only spends the larger permission when it buys something.
- *
- * @deprecated Use {@link applyPropertyValues} with the changes of a plan.
  */
 export async function setPropertyValues(
   octokit: Octokit,

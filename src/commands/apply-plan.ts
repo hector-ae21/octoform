@@ -4,6 +4,7 @@ import type { Octokit } from '@octokit/rest';
 import {
   EXIT_BLOCKED,
   EXIT_CHANGES_PENDING,
+  EXIT_FAILED,
   EXIT_SUCCESS,
   EXIT_USAGE_ERROR,
 } from '../cli-exit-codes.js';
@@ -11,7 +12,7 @@ import { structuralDigest } from '../config/digest.js';
 import { readPlanArtifact, toPlainChange, verifyPlanArtifact } from '../config/plan-artifact.js';
 import { loadConfigWithSources } from '../config/resolve.js';
 import { authenticatedLogin, discoverOwner } from '../github/client.js';
-import { spentLimit } from '../transports/resilience.js';
+import { refusedToken, stoppedRequests } from '../transports/resilience.js';
 import { checkToken } from '../transports/rest.js';
 import { sameName } from '../core/names.js';
 import {
@@ -216,7 +217,17 @@ export async function applyPlan(
   reportOutcomes(results, placeOf, io.say);
   const { applied, failed, blocked } = summarizeApply(results, blockedCount);
   io.say(`Total — applied: ${applied}, failed: ${failed}, blocked: ${blocked}`);
-  return { status: outcomeStatus(results, blockedCount), owners };
+  const refusal = refusedToken(octokit);
+  return {
+    status: outcomeStatus(results, blockedCount),
+    owners: refusal
+      ? owners.map((owner) =>
+          owner.exitCode === EXIT_FAILED
+            ? { ...owner, error: { code: refusal.code, message: refusal.message } }
+            : owner,
+        )
+      : owners,
+  };
 }
 
 function refusedFile(error: Problem): ApplyPlanRun {
@@ -304,9 +315,9 @@ async function movedSince(
       },
       { quiet: true },
     );
-    /** A reading the limit cut short says nothing about whether the plan still holds. */
-    const limit = spentLimit(octokit);
-    if (limit) throw limit;
+    /** A reading cut short says nothing about whether the plan still holds. */
+    const stopped = stoppedRequests(octokit);
+    if (stopped) throw stopped;
 
     const unread = new Set<string>();
     for (const error of fresh.errors) {

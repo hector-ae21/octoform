@@ -1,0 +1,1533 @@
+{
+  "executable": "octoform",
+  "commands": [
+    {
+      "path": "audit",
+      "mode": "read-only",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "strict",
+        "fail-fast",
+        "format",
+        "help"
+      ],
+      "required": [],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "plan",
+      "mode": "read-only",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "type",
+        "strict",
+        "concurrency",
+        "fail-fast",
+        "out",
+        "expires-in",
+        "format",
+        "help"
+      ],
+      "required": [],
+      "requires": {
+        "expires-in": "out"
+      },
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "apply",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "type",
+        "yes",
+        "allow-destructive",
+        "strict",
+        "concurrency",
+        "fail-fast",
+        "plan",
+        "format",
+        "help"
+      ],
+      "required": [],
+      "requires": {},
+      "forms": {
+        "plan": [
+          "plan",
+          "config",
+          "yes",
+          "allow-destructive",
+          "concurrency",
+          "format",
+          "help"
+        ]
+      },
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "edit set",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "from",
+        "yes",
+        "allow-destructive",
+        "no-yaml-sync",
+        "format",
+        "help"
+      ],
+      "required": [
+        "<key>"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "edit unset",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "yes",
+        "allow-destructive",
+        "format",
+        "help"
+      ],
+      "required": [
+        "<key>"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "edit team create",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "team",
+        "name",
+        "description",
+        "privacy",
+        "parent",
+        "yes",
+        "allow-destructive",
+        "no-yaml-sync",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--team"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo",
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "edit team update",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "team",
+        "name",
+        "description",
+        "privacy",
+        "parent",
+        "yes",
+        "allow-destructive",
+        "no-yaml-sync",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--team"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo",
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "edit team delete",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "team",
+        "yes",
+        "allow-destructive",
+        "no-yaml-sync",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--team"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo",
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "edit team add",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "team",
+        "user",
+        "role",
+        "yes",
+        "allow-destructive",
+        "no-yaml-sync",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--team",
+        "--user"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {
+        "role": {
+          "values": [
+            "member",
+            "maintainer"
+          ],
+          "default": "member"
+        }
+      },
+      "classicScopes": [
+        "repo",
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "edit team remove",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "team",
+        "user",
+        "yes",
+        "allow-destructive",
+        "no-yaml-sync",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--team",
+        "--user"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo",
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "edit role grant",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "role",
+        "user",
+        "team",
+        "yes",
+        "allow-destructive",
+        "no-yaml-sync",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--role"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo",
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "edit role revoke",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "role",
+        "user",
+        "team",
+        "yes",
+        "allow-destructive",
+        "no-yaml-sync",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--role"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo",
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "edit access grant",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "permission",
+        "user",
+        "team",
+        "yes",
+        "allow-destructive",
+        "no-yaml-sync",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--repo",
+        "--permission"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "edit access revoke",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "user",
+        "team",
+        "yes",
+        "allow-destructive",
+        "no-yaml-sync",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--repo"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "edit property set",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "property",
+        "value",
+        "yes",
+        "allow-destructive",
+        "no-yaml-sync",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--repo",
+        "--property",
+        "--value"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "edit property unset",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "property",
+        "yes",
+        "allow-destructive",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--repo",
+        "--property"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "edit property define",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "property",
+        "from",
+        "yes",
+        "allow-destructive",
+        "no-yaml-sync",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--property",
+        "--from"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo",
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "edit property delete",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "property",
+        "yes",
+        "allow-destructive",
+        "no-yaml-sync",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--property"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo",
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "edit ruleset create",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "ruleset",
+        "from",
+        "repo",
+        "yes",
+        "allow-destructive",
+        "no-yaml-sync",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--ruleset",
+        "--from"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo",
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "edit ruleset update",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "ruleset",
+        "from",
+        "repo",
+        "yes",
+        "allow-destructive",
+        "no-yaml-sync",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--ruleset",
+        "--from"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo",
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "classify",
+      "mode": "conditional-write",
+      "options": [
+        "config",
+        "owner",
+        "apply",
+        "yes",
+        "strict",
+        "fail-fast",
+        "format",
+        "help"
+      ],
+      "required": [],
+      "requires": {
+        "yes": "apply"
+      },
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": [
+        "repo",
+        "admin:org"
+      ]
+    },
+    {
+      "path": "properties sync",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "yes",
+        "strict",
+        "fail-fast",
+        "format",
+        "help"
+      ],
+      "required": [],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo",
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "config validate",
+      "mode": "read-only",
+      "options": [
+        "config",
+        "format",
+        "help"
+      ],
+      "required": [],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "config migrate",
+      "mode": "conditional-write",
+      "options": [
+        "config",
+        "write",
+        "format",
+        "help"
+      ],
+      "required": [],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "inspect config",
+      "mode": "read-only",
+      "options": [
+        "config",
+        "owner",
+        "format",
+        "help"
+      ],
+      "required": [],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "inspect capabilities",
+      "mode": "read-only",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "format",
+        "strict",
+        "fail-fast",
+        "help"
+      ],
+      "required": [],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "inspect members",
+      "mode": "read-only",
+      "options": [
+        "config",
+        "owner",
+        "format",
+        "strict",
+        "fail-fast",
+        "help"
+      ],
+      "required": [],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "read:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "inspect apps",
+      "mode": "read-only",
+      "options": [
+        "config",
+        "owner",
+        "format",
+        "strict",
+        "fail-fast",
+        "help"
+      ],
+      "required": [],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "members invite",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "user",
+        "role",
+        "yes",
+        "strict",
+        "fail-fast",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--user"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {
+        "role": {
+          "values": [
+            "admin",
+            "direct_member",
+            "billing_manager"
+          ],
+          "default": "direct_member"
+        }
+      },
+      "classicScopes": [
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "members remove",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "user",
+        "yes",
+        "allow-destructive",
+        "strict",
+        "fail-fast",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--user"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "members convert",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "user",
+        "yes",
+        "allow-destructive",
+        "strict",
+        "fail-fast",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--user"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "ops members invite",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "user",
+        "role",
+        "yes",
+        "strict",
+        "fail-fast",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--user"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {
+        "role": {
+          "values": [
+            "admin",
+            "direct_member",
+            "billing_manager"
+          ],
+          "default": "direct_member"
+        }
+      },
+      "classicScopes": [
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "ops members remove",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "user",
+        "yes",
+        "allow-destructive",
+        "strict",
+        "fail-fast",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--user"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "ops members convert",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "user",
+        "yes",
+        "allow-destructive",
+        "strict",
+        "fail-fast",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--user"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "ops members withdraw",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "user",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--user"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "admin:org"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "ops workflow dispatch",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "workflow",
+        "ref",
+        "input",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--repo",
+        "--workflow"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "ops workflow enable",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "workflow",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--repo",
+        "--workflow"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "ops workflow disable",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "workflow",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--repo",
+        "--workflow"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "ops run cancel",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "run",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--repo",
+        "--run"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "ops run rerun",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "run",
+        "failed",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--repo",
+        "--run"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "ops runners list",
+      "mode": "read-only",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "strict",
+        "format",
+        "help"
+      ],
+      "required": [],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "ops runners remove",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "runner",
+        "yes",
+        "allow-destructive",
+        "strict",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--runner"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "ops webhooks deliveries",
+      "mode": "read-only",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "url",
+        "strict",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--url"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "ops webhooks redeliver",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "url",
+        "delivery",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--url",
+        "--delivery"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "ops interactions show",
+      "mode": "read-only",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "strict",
+        "format",
+        "help"
+      ],
+      "required": [],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "ops interactions limit",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "to",
+        "for",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--to",
+        "--for"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
+      "path": "ops interactions clear",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "required": [],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    }
+  ],
+  "options": [
+    {
+      "id": "config",
+      "names": [
+        "--config"
+      ],
+      "takesValue": true,
+      "default": "octoform.yml"
+    },
+    {
+      "id": "owner",
+      "names": [
+        "--owner"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "repo",
+      "names": [
+        "--repo"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "type",
+      "names": [
+        "--type"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "user",
+      "names": [
+        "--user"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "role",
+      "names": [
+        "--role"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "workflow",
+      "names": [
+        "--workflow"
+      ],
+      "takesValue": true,
+      "values": [
+        "file",
+        "id"
+      ]
+    },
+    {
+      "id": "ref",
+      "names": [
+        "--ref"
+      ],
+      "takesValue": true,
+      "default": "the default branch"
+    },
+    {
+      "id": "input",
+      "names": [
+        "--input"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "run",
+      "names": [
+        "--run"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "failed",
+      "names": [
+        "--failed"
+      ],
+      "takesValue": false
+    },
+    {
+      "id": "runner",
+      "names": [
+        "--runner"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "url",
+      "names": [
+        "--url"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "delivery",
+      "names": [
+        "--delivery"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "to",
+      "names": [
+        "--to"
+      ],
+      "takesValue": true,
+      "values": [
+        "existing_users",
+        "contributors_only",
+        "collaborators_only"
+      ]
+    },
+    {
+      "id": "for",
+      "names": [
+        "--for"
+      ],
+      "takesValue": true,
+      "values": [
+        "one_day",
+        "three_days",
+        "one_week",
+        "one_month",
+        "six_months"
+      ]
+    },
+    {
+      "id": "yes",
+      "names": [
+        "--yes",
+        "-y"
+      ],
+      "takesValue": false
+    },
+    {
+      "id": "allow-destructive",
+      "names": [
+        "--allow-destructive"
+      ],
+      "takesValue": false
+    },
+    {
+      "id": "from",
+      "names": [
+        "--from"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "no-yaml-sync",
+      "names": [
+        "--no-yaml-sync"
+      ],
+      "takesValue": false
+    },
+    {
+      "id": "team",
+      "names": [
+        "--team"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "name",
+      "names": [
+        "--name"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "description",
+      "names": [
+        "--description"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "privacy",
+      "names": [
+        "--privacy"
+      ],
+      "takesValue": true,
+      "values": [
+        "secret",
+        "closed"
+      ]
+    },
+    {
+      "id": "parent",
+      "names": [
+        "--parent"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "permission",
+      "names": [
+        "--permission"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "property",
+      "names": [
+        "--property"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "value",
+      "names": [
+        "--value"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "ruleset",
+      "names": [
+        "--ruleset"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "apply",
+      "names": [
+        "--apply"
+      ],
+      "takesValue": false
+    },
+    {
+      "id": "strict",
+      "names": [
+        "--strict"
+      ],
+      "takesValue": false
+    },
+    {
+      "id": "write",
+      "names": [
+        "--write"
+      ],
+      "takesValue": false
+    },
+    {
+      "id": "concurrency",
+      "names": [
+        "--concurrency"
+      ],
+      "takesValue": true,
+      "default": "4"
+    },
+    {
+      "id": "fail-fast",
+      "names": [
+        "--fail-fast"
+      ],
+      "takesValue": false
+    },
+    {
+      "id": "out",
+      "names": [
+        "--out"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "plan",
+      "names": [
+        "--plan"
+      ],
+      "takesValue": true
+    },
+    {
+      "id": "expires-in",
+      "names": [
+        "--expires-in"
+      ],
+      "takesValue": true,
+      "default": "60"
+    },
+    {
+      "id": "format",
+      "names": [
+        "--format"
+      ],
+      "takesValue": true,
+      "values": [
+        "text",
+        "json"
+      ],
+      "default": "text"
+    },
+    {
+      "id": "help",
+      "names": [
+        "--help",
+        "-h"
+      ],
+      "takesValue": false
+    },
+    {
+      "id": "version",
+      "names": [
+        "--version",
+        "-v"
+      ],
+      "takesValue": false
+    }
+  ],
+  "credentials": [
+    "GITHUB_TOKEN",
+    "GH_TOKEN"
+  ],
+  "exitCodes": [
+    {
+      "code": 0,
+      "meaning": "Success. No drift was found and nothing was blocked or failed."
+    },
+    {
+      "code": 1,
+      "meaning": "audit or plan found drift, or a confirmation was declined; nothing was written."
+    },
+    {
+      "code": 2,
+      "meaning": "The command line, or the resolved configuration, could not be understood."
+    },
+    {
+      "code": 3,
+      "meaning": "The token is missing, lacks a required scope, or was rejected by GitHub."
+    },
+    {
+      "code": 4,
+      "meaning": "At least one operation was blocked, or something could not be read."
+    },
+    {
+      "code": 5,
+      "meaning": "At least one operation, or the run itself, failed outright."
+    }
+  ]
+}

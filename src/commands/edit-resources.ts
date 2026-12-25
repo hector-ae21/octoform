@@ -3,6 +3,7 @@
  * table: what each takes, and the edits of the configuration it stands for.
  */
 
+import { DEFAULT_TEAM_ROLE, TEAM_ROLES } from '../cli-contract.js';
 import { findCredentialShapedValue } from '../config/credential-scan.js';
 import { parseEditKey } from '../config/edit/key.js';
 import { isMapping, sameItem, valueAt } from '../config/edit/data.js';
@@ -162,10 +163,9 @@ function demotion(slug: string, login: string, listed: boolean): EditTranslation
 function teamMember(action: 'add' | 'remove', input: ResourceInput): PreparedEdit {
   const slug = named(input.team, 'team');
   const login = named(input.user, 'user');
-  const role = input.role ?? 'member';
-  if (role !== 'member' && role !== 'maintainer') {
-    throw invalid('--role has to be one of member, maintainer.');
-  }
+  const given = input.role ?? DEFAULT_TEAM_ROLE;
+  const role = TEAM_ROLES.find((entry) => entry === given);
+  if (role === undefined) throw invalid(`--role has to be one of ${TEAM_ROLES.join(', ')}.`);
   const list = (of: string): EditKey =>
     parseEditKey(`organization.teams[${slug}].membership.${of}`);
   const members = list('members');
