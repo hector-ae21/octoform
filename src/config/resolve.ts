@@ -48,7 +48,7 @@ export const CONFIG_VERSION: ConfigVersion = 1;
  * from earlier releases.
  */
 export function loadConfig(path: string): ResolvedConfig {
-  const draft = resolveFile(resolvePath(path), [], new Map());
+  const draft = resolveFile(resolvePath(path), [], new Map(), new Map());
   return normalize(draft, path);
 }
 
@@ -67,8 +67,23 @@ export function loadConfigWithSources(path: string): {
   /** Whether the file names its account with `owner` rather than `owners`. */
   singleOwnerForm: boolean;
 } {
+  return loadConfigWithOverrides(path, new Map());
+}
+
+/**
+ * Load a configuration as {@link loadConfigWithSources} does, taking the text of
+ * some of its files from memory, so that a change can be judged before it is
+ * written.
+ *
+ * @param path - The root configuration file.
+ * @param overrides - The text to use instead of what is on disk, by absolute path.
+ */
+export function loadConfigWithOverrides(
+  path: string,
+  overrides: ReadonlyMap<string, string>,
+): ReturnType<typeof loadConfigWithSources> {
   const sources = new Map<string, string>();
-  const draft = resolveFile(resolvePath(path), [], sources);
+  const draft = resolveFile(resolvePath(path), [], sources, overrides);
   return {
     config: normalize(draft, path),
     sourceDigests: Object.fromEntries(sources),
@@ -77,7 +92,12 @@ export function loadConfigWithSources(path: string): {
 }
 
 /** Read, parse, validate and fold in this file's own imports, most general first. */
-function resolveFile(absolutePath: string, stack: string[], sources: Map<string, string>): Config {
+function resolveFile(
+  absolutePath: string,
+  stack: string[],
+  sources: Map<string, string>,
+  overrides: ReadonlyMap<string, string>,
+): Config {
   if (stack.includes(absolutePath)) {
     throw new ConfigError(
       `Circular import:\n  ${[...stack, absolutePath].map(external).join('\n  imports -> ')}`,
@@ -87,7 +107,7 @@ function resolveFile(absolutePath: string, stack: string[], sources: Map<string,
 
   let raw: string;
   try {
-    raw = readFileSync(absolutePath, 'utf8');
+    raw = overrides.get(absolutePath) ?? readFileSync(absolutePath, 'utf8');
   } catch {
     throw new ConfigError(
       `Cannot read configuration file: ${external(absolutePath)}`,
@@ -122,7 +142,7 @@ function resolveFile(absolutePath: string, stack: string[], sources: Map<string,
   for (const importPath of imports) {
     const importedAbsolute = resolvePath(dirname(absolutePath), importPath);
     refuseOtherThanConfiguration(importPath, importedAbsolute, absolutePath);
-    const imported = resolveFile(importedAbsolute, nextStack, sources);
+    const imported = resolveFile(importedAbsolute, nextStack, sources, overrides);
     merged = merged ? mergeConfig(merged, imported) : imported;
   }
 
@@ -340,7 +360,7 @@ function describe(path: string): string {
 }
 
 /** Name the declared key a misspelling is closest to, when one is close enough. */
-function suggestion(key: string, shape: ObjectShape): string {
+export function suggestion(key: string, shape: ObjectShape): string {
   const candidates = Object.keys(shape.fields)
     .map((candidate) => ({ candidate, distance: editDistance(key, candidate) }))
     .filter(({ candidate, distance }) => distance <= Math.max(2, Math.floor(candidate.length / 4)))
