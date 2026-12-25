@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Octokit } from '@octokit/rest';
-import { applyResilience, stoppedRequests } from '../src/transports/resilience.js';
+import { applyResilience, spentLimit } from '../src/transports/resilience.js';
 import { graphqlRequest } from '../src/transports/graphql.js';
 import { errorCode, errorExitStatus } from '../src/exit-status.js';
 import { createClient, paginateAll } from '../src/transports/rest.js';
@@ -434,7 +434,7 @@ test('a read that fails for a missing body is a server failure, not a refusal', 
 
   assert.equal(errorExitStatus(error), EXIT_FAILED);
   assert.equal(errorCode(error), 'github.unavailable');
-  assert.equal(stoppedRequests(octokit), undefined);
+  assert.equal(spentLimit(octokit), undefined);
   assert.deepEqual(readFailure(error), {
     code: 'read.failed',
     reason: 'GitHub answered GET /user without a body.',
