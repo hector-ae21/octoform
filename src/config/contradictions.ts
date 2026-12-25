@@ -65,10 +65,14 @@ export function contradictionProblem(scope: OwnerScope, prefix: string): string 
 
 function copilotRunnerProblem(runner: CopilotRunnerPolicy | undefined): string | undefined {
   const { type, labels, group } = runner ?? {};
-  if (type === 'labeled' && !labels?.length && !group) {
+  if (group === '') return 'an empty "group". Name one, or leave "group" out.';
+  if (labels && (labels.length === 0 || labels.includes(''))) {
+    return 'empty "labels". Name them, or leave "labels" out.';
+  }
+  if (type === 'labeled' && !labels && !group) {
     return '"type: labeled" without "labels" or "group". Declare one of them.';
   }
-  if (type === 'standard' && ((labels !== undefined && labels !== null) || Boolean(group))) {
+  if (type === 'standard' && (labels || group)) {
     return '"type: standard" with "labels" or "group", which only a labeled runner takes.';
   }
   return undefined;

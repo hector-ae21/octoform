@@ -186,17 +186,7 @@ test('a conflict on the default effort names who manages it', async () => {
   assert.match(result.stdout + result.stderr, /enterprise manages the default review effort/u);
 });
 
-test('a runner that would name nothing, or a standard one given labels, is blocked', async () => {
-  const bare = await planned(
-    account(config('runner: { labels: [], group: null }'), {
-      runner: { ...inherited, runner_group_name: null },
-    }),
-  );
-  assert.deepEqual(
-    bare.blocked.map(({ blockedCode }) => blockedCode),
-    ['declaration.invalid'],
-  );
-
+test('a standard runner given labels without a type is blocked', async () => {
   const standard = await planned(
     account(config('runner: { labels: [gpu] }'), {
       runner: { ...inherited, runner_type: 'standard', runner_labels: [] },
@@ -264,6 +254,9 @@ for (const [declared, problem] of [
     'organization: { copilot: { code_review: { runner: { type: labeled, labels: [a, A] } } } }',
     /runner\.labels/u,
   ],
+  ['organization: { copilot: { code_review: { runner: { group: "" } } } }', /empty "group"/u],
+  ['organization: { copilot: { code_review: { runner: { labels: [] } } } }', /empty "labels"/u],
+  ['organization: { copilot: { code_review: { runner: { labels: [""] } } } }', /empty "labels"/u],
   ['defaults: { copilot: { code_review: { severity_filter: high } } }', /severity_filter/u],
   ['defaults: { copilot: { code_review: { enabled: true } } }', /enabled/u],
 ] as const) {

@@ -241,6 +241,11 @@
       "merge": "replace"
     },
     {
+      "shape": "InteractionsPolicy",
+      "field": "pull_request_cap",
+      "merge": "merge-by-key"
+    },
+    {
       "shape": "LabelPolicy",
       "field": "rename_from",
       "merge": "replace"
@@ -326,6 +331,11 @@
       "merge": "merge-by-key"
     },
     {
+      "shape": "OrganizationInteractionsPolicy",
+      "field": "pull_request_cap",
+      "merge": "merge-by-key"
+    },
+    {
       "shape": "OrganizationOidcSubjectPolicy",
       "field": "claims",
       "merge": "replace"
@@ -353,6 +363,11 @@
     {
       "shape": "OrganizationPolicy",
       "field": "dependabot",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationPolicy",
+      "field": "interactions",
       "merge": "merge-by-key"
     },
     {
@@ -612,6 +627,11 @@
     },
     {
       "shape": "PolicySet",
+      "field": "interactions",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "PolicySet",
       "field": "labels",
       "merge": "replace"
     },
@@ -732,6 +752,11 @@
     },
     {
       "shape": "RepoEntry",
+      "field": "interactions",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "RepoEntry",
       "field": "labels",
       "merge": "replace"
     },
@@ -788,6 +813,11 @@
     {
       "shape": "RepoPolicy",
       "field": "topics",
+      "merge": "replace"
+    },
+    {
+      "shape": "RepositoryPullRequestCapPolicy",
+      "field": "bypass",
       "merge": "replace"
     },
     {

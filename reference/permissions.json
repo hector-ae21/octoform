@@ -54,6 +54,7 @@
         "organization-membership-commands",
         "organization-profile",
         "organization-property-definitions",
+        "organization-pull-request-cap",
         "organization-push-protection-patterns",
         "organization-role-assignment",
         "organization-rulesets",
@@ -139,6 +140,7 @@
         "repository-milestones",
         "repository-pages",
         "repository-property-values",
+        "repository-pull-request-cap",
         "repository-rulesets",
         "repository-topics",
         "repository-webhooks",
@@ -189,6 +191,7 @@
         "organization-immutable-releases",
         "organization-member-policies",
         "organization-profile",
+        "organization-pull-request-cap",
         "organization-push-protection-patterns",
         "organization-rulesets",
         "organization-security-configurations",
@@ -524,6 +527,7 @@
         "repository-guarded-changes",
         "repository-metadata",
         "repository-pages",
+        "repository-pull-request-cap",
         "repository-rulesets",
         "repository-topics",
         "ruleset-bypass-actors",
@@ -1238,6 +1242,16 @@
       ]
     },
     {
+      "route": "DELETE /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list",
+      "access": "write",
+      "capabilityIds": [
+        "repository-pull-request-cap"
+      ],
+      "permissionProfiles": [
+        "repository-administration-write"
+      ]
+    },
+    {
       "route": "DELETE /repos/{owner}/{repo}/invitations/{invitation_id}",
       "access": "write",
       "capabilityIds": [
@@ -1772,6 +1786,16 @@
       "permissionProfiles": [
         "classic-admin-org",
         "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/interaction-limits/pulls/creation-cap",
+      "access": "read",
+      "capabilityIds": [
+        "organization-pull-request-cap"
+      ],
+      "permissionProfiles": [
+        "organization-administration-write"
       ]
     },
     {
@@ -2503,6 +2527,26 @@
       ]
     },
     {
+      "route": "GET /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list",
+      "access": "read",
+      "capabilityIds": [
+        "repository-pull-request-cap"
+      ],
+      "permissionProfiles": [
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap",
+      "access": "read",
+      "capabilityIds": [
+        "repository-pull-request-cap"
+      ],
+      "permissionProfiles": [
+        "repository-administration-write"
+      ]
+    },
+    {
       "route": "GET /repos/{owner}/{repo}/invitations",
       "access": "read",
       "capabilityIds": [
@@ -2779,6 +2823,16 @@
       ]
     },
     {
+      "route": "PATCH /orgs/{org}/interaction-limits/pulls/creation-cap",
+      "access": "write",
+      "capabilityIds": [
+        "organization-pull-request-cap"
+      ],
+      "permissionProfiles": [
+        "organization-administration-write"
+      ]
+    },
+    {
       "route": "PATCH /orgs/{org}/properties/values",
       "access": "write",
       "capabilityIds": [
@@ -2892,6 +2946,16 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-webhooks-write"
+      ]
+    },
+    {
+      "route": "PATCH /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap",
+      "access": "write",
+      "capabilityIds": [
+        "repository-pull-request-cap"
+      ],
+      "permissionProfiles": [
+        "repository-administration-write"
       ]
     },
     {
@@ -3888,6 +3952,16 @@
       ],
       "permissionProfiles": [
         "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list",
+      "access": "write",
+      "capabilityIds": [
+        "repository-pull-request-cap"
+      ],
+      "permissionProfiles": [
         "repository-administration-write"
       ]
     },

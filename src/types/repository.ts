@@ -471,6 +471,8 @@ export interface OrganizationState {
   codespacesRepositoryIds?: Record<string, NameLookup>;
   copilotDefaultEffort?: ExistingCopilotDefaultEffort;
   copilotRunner?: ExistingCopilotRunner;
+  /** `false` when GitHub does not offer the cap. */
+  pullRequestCap?: ExistingPullRequestCap | false;
   /** Scalar settings, keyed the way a change names them. */
   settings?: Record<string, SettingValue>;
   /** Custom property definitions, by name. */
@@ -614,6 +616,13 @@ export interface ExistingCopilotRunner {
   configured_by: 'code_review' | 'coding_agent';
 }
 
+/** The pull request creation cap as GitHub answers it. */
+export interface ExistingPullRequestCap {
+  enabled: boolean;
+  max_open_pull_requests: number;
+  include_drafts: boolean;
+}
+
 /** The Pages site of a repository as GitHub answers it. */
 export interface ExistingPages {
   build_type?: 'legacy' | 'workflow';
@@ -704,6 +713,10 @@ export interface RepoStructure {
   dependabotSecrets?: ExistingSecret[];
   codespacesSecrets?: ExistingSecret[];
   copilotCodeReview?: ExistingCopilotCodeReview;
+  /** `false` when GitHub does not offer the cap. */
+  pullRequestCap?: ExistingPullRequestCap | false;
+  /** The logins the cap does not apply to, `false` when GitHub does not offer the list. */
+  pullRequestCapBypass?: string[] | false;
   webhooks?: ExistingWebhook[];
   autolinks?: Array<StoredEntry<AutolinkBody>>;
   deployKeys?: Array<StoredEntry<DeployKeyBody>>;

@@ -912,6 +912,33 @@ export interface CopilotPolicy {
   code_review?: CopilotCodeReviewPolicy;
 }
 
+/** How many pull requests a user can have open, a whole number from 1 to 1000. */
+export type OpenPullRequestLimit = number;
+
+/** A limit on how many pull requests a user can have open at a time. */
+export interface PullRequestCapPolicy {
+  enabled?: boolean;
+  max_open?: OpenPullRequestLimit;
+  /** Whether draft pull requests count toward the cap. */
+  include_drafts?: boolean;
+}
+
+/** The pull request cap of a repository, with who it does not apply to. */
+export interface RepositoryPullRequestCapPolicy extends PullRequestCapPolicy {
+  /** The logins the cap does not apply to, at most 100. Complete. */
+  bypass?: string[];
+}
+
+/** Desired limits on interactions with a repository. */
+export interface InteractionsPolicy {
+  pull_request_cap?: RepositoryPullRequestCapPolicy;
+}
+
+/** Desired limits on interactions with the repositories of an organization. */
+export interface OrganizationInteractionsPolicy {
+  pull_request_cap?: PullRequestCapPolicy;
+}
+
 /** Desired Codespaces configuration of a repository. */
 export interface CodespacesPolicy {
   /** Secrets by name, which GitHub compares without case. */
@@ -1012,6 +1039,7 @@ export interface PolicySet {
   dependabot?: DependabotPolicy;
   codespaces?: CodespacesPolicy;
   copilot?: CopilotPolicy;
+  interactions?: InteractionsPolicy;
   webhooks?: WebhookPolicy[];
   autolinks?: AutolinkPolicy[];
   deploy_keys?: DeployKeyPolicy[];
@@ -1275,6 +1303,7 @@ export interface OrganizationPolicy {
   dependabot?: OrganizationDependabotPolicy;
   codespaces?: OrganizationCodespacesPolicy;
   copilot?: OrganizationCopilotPolicy;
+  interactions?: OrganizationInteractionsPolicy;
   webhooks?: WebhookPolicy[];
   profile?: OrganizationProfile;
   members?: OrganizationMemberPolicy;

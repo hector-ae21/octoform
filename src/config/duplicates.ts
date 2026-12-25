@@ -153,6 +153,10 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
       exact,
     );
     refuse(policy.ensure_branches, `${path}.ensure_branches`, exact);
+    refuse(
+      policy.interactions?.pull_request_cap?.bypass,
+      `${path}.interactions.pull_request_cap.bypass`,
+    );
   };
 
   policySet(scope.defaults, 'defaults');

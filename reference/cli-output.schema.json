@@ -377,6 +377,7 @@
         "read.rate-limited",
         "read.failed",
         "read.incomplete",
+        "pull-request-cap.disabled",
         "removal.contents",
         "rename.configuration",
         "rename.preserved",
@@ -2442,6 +2443,9 @@
         "copilot": {
           "$ref": "#/definitions/OrganizationCopilotPolicy"
         },
+        "interactions": {
+          "$ref": "#/definitions/OrganizationInteractionsPolicy"
+        },
         "webhooks": {
           "type": "array",
           "items": {
@@ -3321,6 +3325,39 @@
       },
       "additionalProperties": false,
       "description": "Which runner reviews code with Copilot. A runner inherited from the coding agent that already has the declared values is left as inherited."
+    },
+    "OrganizationInteractionsPolicy": {
+      "type": "object",
+      "properties": {
+        "pull_request_cap": {
+          "$ref": "#/definitions/PullRequestCapPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired limits on interactions with the repositories of an organization."
+    },
+    "PullRequestCapPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_open": {
+          "$ref": "#/definitions/OpenPullRequestLimit"
+        },
+        "include_drafts": {
+          "type": "boolean",
+          "description": "Whether draft pull requests count toward the cap."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A limit on how many pull requests a user can have open at a time."
+    },
+    "OpenPullRequestLimit": {
+      "type": "integer",
+      "description": "How many pull requests a user can have open, a whole number from 1 to 1000.",
+      "minimum": 1,
+      "maximum": 1000
     },
     "WebhookPolicy": {
       "type": "object",
@@ -4393,6 +4430,9 @@
         },
         "copilot": {
           "$ref": "#/definitions/CopilotPolicy"
+        },
+        "interactions": {
+          "$ref": "#/definitions/InteractionsPolicy"
         },
         "webhooks": {
           "type": "array",
@@ -5744,6 +5784,40 @@
       ],
       "description": "Which severities of Copilot code review comments are held back."
     },
+    "InteractionsPolicy": {
+      "type": "object",
+      "properties": {
+        "pull_request_cap": {
+          "$ref": "#/definitions/RepositoryPullRequestCapPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired limits on interactions with a repository."
+    },
+    "RepositoryPullRequestCapPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_open": {
+          "$ref": "#/definitions/OpenPullRequestLimit"
+        },
+        "include_drafts": {
+          "type": "boolean",
+          "description": "Whether draft pull requests count toward the cap."
+        },
+        "bypass": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The logins the cap does not apply to, at most 100. Complete."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The pull request cap of a repository, with who it does not apply to."
+    },
     "AutolinkPolicy": {
       "type": "object",
       "properties": {
@@ -5975,6 +6049,9 @@
         },
         "copilot": {
           "$ref": "#/definitions/CopilotPolicy"
+        },
+        "interactions": {
+          "$ref": "#/definitions/InteractionsPolicy"
         },
         "webhooks": {
           "type": "array",

@@ -465,6 +465,27 @@
     }
   ],
   "routePermissions": {
+    "GET /orgs/{org}/interaction-limits/pulls/creation-cap": [
+      "organization-administration-write"
+    ],
+    "PATCH /orgs/{org}/interaction-limits/pulls/creation-cap": [
+      "organization-administration-write"
+    ],
+    "GET /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap": [
+      "repository-administration-write"
+    ],
+    "PATCH /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap": [
+      "repository-administration-write"
+    ],
+    "GET /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list": [
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list": [
+      "repository-administration-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list": [
+      "repository-administration-write"
+    ],
     "GET /orgs/{org}/copilot/code-review/settings": [
       "classic-read-org"
     ],
@@ -2401,6 +2422,81 @@
         "GitHub takes only a classic token here: a GitHub App or fine-grained token cannot read or change them.",
         "A default effort an enterprise or the organization manages elsewhere is blocked.",
         "A runner inherited from the coding agent that already has the declared values is left as inherited.",
+        "A personal account has none."
+      ]
+    },
+    {
+      "id": "repository-pull-request-cap",
+      "area": "repository",
+      "support": "conditional",
+      "configPaths": [
+        "interactions.pull_request_cap"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap",
+        "GET /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list"
+      ],
+      "writeRoutes": [
+        "PATCH /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap",
+        "PUT /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list",
+        "DELETE /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "Where GitHub answers 404 or 405 the changes are blocked as unsupported.",
+        "A number declared while the cap is off is written and warned about.",
+        "The bypass list is complete: a login it holds and the policy does not list is removed. It holds at most 100."
+      ]
+    },
+    {
+      "id": "organization-pull-request-cap",
+      "area": "organization",
+      "support": "organization-only",
+      "configPaths": [
+        "organization.interactions.pull_request_cap"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/interaction-limits/pulls/creation-cap"
+      ],
+      "writeRoutes": [
+        "PATCH /orgs/{org}/interaction-limits/pulls/creation-cap"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "Where GitHub answers 404 or 405 the changes are blocked as unsupported.",
+        "A number declared while the cap is off is written and warned about.",
+        "GitHub applies it across the public repositories of the organization.",
         "A personal account has none."
       ]
     },

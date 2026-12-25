@@ -61,6 +61,12 @@ export interface FakeCopilotRunner {
   configured_by: string;
 }
 
+export interface FakePullRequestCap {
+  enabled: boolean;
+  max_open_pull_requests: number;
+  include_drafts: boolean;
+}
+
 export interface FakeRepository {
   settings: Record<string, unknown>;
   properties: Record<string, unknown>;
@@ -71,6 +77,8 @@ export interface FakeRepository {
   dependabotSecrets?: FakeSecret[];
   codespacesSecrets?: FakeSecret[];
   copilotCodeReview?: FakeCopilotCodeReview;
+  pullRequestCap?: FakePullRequestCap;
+  pullRequestCapBypass?: string[];
   hooks?: FakeHook[];
   /** The Pages site, when there is one. */
   pages?: FakeSite;
@@ -291,6 +299,7 @@ export interface FakeOwner {
   codespacesSecrets?: FakeOrganizationSecret[];
   copilotEffort?: FakeCopilotEffort;
   copilotRunner?: FakeCopilotRunner;
+  pullRequestCap?: FakePullRequestCap;
   hooks?: FakeHook[];
   /** A change of events or activity drops the secret of a webhook. */
   dropsHookSecrets?: boolean;
@@ -745,6 +754,51 @@ function routes(state: FakeState): Array<[string, Handler]> {
             configured_by: 'code_review',
           };
           return ok(held.copilotRunner);
+        }),
+    ],
+  ];
+
+  const creationCap = 'interaction-limits/pulls/creation-cap';
+  const bypassList = '/repos/([^/]+)/([^/]+)/interaction-limits/pulls/bypass-list';
+  const capped = (
+    held: { pullRequestCap?: FakePullRequestCap },
+    method: string,
+    body: Record<string, unknown>,
+  ): Answer => {
+    const stored = held.pullRequestCap;
+    if (!stored) return { status: 405, data: { message: 'Method Not Allowed' } };
+    if (method === 'PATCH') {
+      if (typeof body.enabled !== 'boolean') {
+        return { status: 422, data: { message: 'Validation Failed' } };
+      }
+      Object.assign(stored, body);
+    }
+    return ok(stored);
+  };
+  const capRoutes: Array<[string, Handler]> = [
+    [
+      `(GET|PATCH) /repos/([^/]+)/([^/]+)/${creationCap}`,
+      ([method = '', o = '', r = ''], body) => withRepo(o, r, (held) => capped(held, method, body)),
+    ],
+    [
+      `(GET|PATCH) /orgs/([^/]+)/${creationCap}`,
+      ([method = '', o = ''], body) => withOrg(o, (held) => capped(held, method, body)),
+    ],
+    [
+      `(GET|PUT|DELETE) ${bypassList}`,
+      ([method = '', o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          const stored = held.pullRequestCapBypass;
+          if (!stored) return missing;
+          if (method === 'GET') return ok(stored.map((login, id) => ({ login, id })));
+          const users = body.users as string[];
+          const others = stored.filter(
+            (login) => !users.some((user) => user.toLowerCase() === login.toLowerCase()),
+          );
+          const next = method === 'PUT' ? [...others, ...users] : others;
+          if (next.length > 100) return { status: 422, data: { message: 'Validation Failed' } };
+          held.pullRequestCapBypass = next;
+          return empty;
         }),
     ],
   ];
@@ -2299,6 +2353,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
     ...hookRoutes(repo, 2, ([o = '', r = ''], answer) => withRepo(o, r, (held) => answer(held))),
     ...hookRoutes(org, 1, ([o = ''], answer) => withOrg(o, answer)),
     ...copilotRoutes,
+    ...capRoutes,
     ...runnerRoutes(repo, 2, ([o = '', r = ''], answer) => withRepo(o, r, answer)),
     ...runnerRoutes(org, 1, ([o = ''], answer) => withOrg(o, answer)),
     ...limitRoutes(repo, 2, 'repository', ([o = '', r = ''], answer) => withRepo(o, r, answer)),

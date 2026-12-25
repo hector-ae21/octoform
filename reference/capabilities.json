@@ -1173,6 +1173,42 @@
       ]
     },
     {
+      "id": "organization-pull-request-cap",
+      "area": "organization",
+      "support": "organization-only",
+      "configPaths": [
+        "organization.interactions.pull_request_cap"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/interaction-limits/pulls/creation-cap"
+      ],
+      "writeRoutes": [
+        "PATCH /orgs/{org}/interaction-limits/pulls/creation-cap"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "Where GitHub answers 404 or 405 the changes are blocked as unsupported.",
+        "A number declared while the cap is off is written and warned about.",
+        "GitHub applies it across the public repositories of the organization.",
+        "A personal account has none."
+      ]
+    },
+    {
       "id": "organization-push-protection-patterns",
       "area": "organization",
       "support": "supported",
@@ -2399,6 +2435,45 @@
         "Repositories asking for the same values are written together, up to the thirty the organization endpoint takes; a single repository uses its own endpoint, which needs only that repository's permission.",
         "A shared request has a shared outcome: GitHub does not say which repository it refused, so every repository in a failed batch is reported failed.",
         "A repository this run is also archiving or unarchiving keeps its values in its own sequence, because they have to wait for it."
+      ]
+    },
+    {
+      "id": "repository-pull-request-cap",
+      "area": "repository",
+      "support": "conditional",
+      "configPaths": [
+        "interactions.pull_request_cap"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list",
+        "GET /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap"
+      ],
+      "writeRoutes": [
+        "DELETE /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list",
+        "PATCH /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap",
+        "PUT /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "Where GitHub answers 404 or 405 the changes are blocked as unsupported.",
+        "A number declared while the cap is off is written and warned about.",
+        "The bypass list is complete: a login it holds and the policy does not list is removed. It holds at most 100."
       ]
     },
     {
