@@ -9,6 +9,16 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+### Security
+
+- On Windows, `config migrate --write` runs the `git` found in `PATH`. A
+  `git.exe` beside the configuration file could run in its place.
+
+### Fixed
+
+- A read whose answer still arrives without its body after it has been repeated
+  fails. It used to be taken as an answer, so that a listing could read as empty.
+
 ## [0.9.0] - 2026-12-25
 
 Editing: commands that change one part of the configuration file and apply only
