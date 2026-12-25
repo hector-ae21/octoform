@@ -244,6 +244,6 @@ for (const [path, body] of [
   ],
 ] as const) {
   test(`${path} with an entry twice is refused`, () => {
-    refused(file(body), new RegExp(`"${path.replace(/[.[\]]/g, '\\$&')}" declares`));
+    refused(file(body), new RegExp(`"${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" declares`));
   });
 }
