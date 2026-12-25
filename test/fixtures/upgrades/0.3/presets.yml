@@ -1,0 +1,8 @@
+defaults:
+  security:
+    vulnerability_alerts: true
+    automated_security_fixes: true
+    private_vulnerability_reporting: true
+    secret_scanning: true
+    secret_scanning_push_protection: true
+    code_scanning_default_setup: true

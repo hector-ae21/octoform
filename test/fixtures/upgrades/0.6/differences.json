@@ -1,0 +1,15 @@
+[
+  {
+    "change": "acme/app#environments.staging",
+    "was": {
+      "risk": "sensitive"
+    },
+    "now": {
+      "risk": "destructive"
+    },
+    "changelog": {
+      "version": "0.7.0",
+      "entry": "**Breaking:** opening an environment from `deploy_from: protected_branches` to `any` is destructive"
+    }
+  }
+]

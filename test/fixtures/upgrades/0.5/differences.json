@@ -1,0 +1,67 @@
+[
+  {
+    "change": "acme/app#repo.visibility",
+    "was": {
+      "risk": "sensitive"
+    },
+    "now": {
+      "risk": "destructive"
+    },
+    "changelog": {
+      "version": "0.6.0",
+      "entry": "**Breaking:** making a repository public is reported as `destructive`"
+    }
+  },
+  {
+    "change": "acme/app#files.LICENSE",
+    "was": {
+      "to": "seed from <dir>/seed.txt"
+    },
+    "now": {
+      "to": "seed from <dir>/seed.txt (7 bytes, sha256 9fea0147f50e)"
+    },
+    "changelog": {
+      "version": "0.6.0",
+      "entry": "A planned seed file shows its size and SHA-256"
+    }
+  },
+  {
+    "change": "acme/legacy#files.LICENSE",
+    "was": {
+      "to": "seed from <dir>/seed.txt"
+    },
+    "now": {
+      "to": "seed from <dir>/seed.txt (7 bytes, sha256 9fea0147f50e)"
+    },
+    "changelog": {
+      "version": "0.6.0",
+      "entry": "A planned seed file shows its size and SHA-256"
+    }
+  },
+  {
+    "change": "acme/scratch#files.LICENSE",
+    "was": {
+      "to": "seed from <dir>/seed.txt"
+    },
+    "now": {
+      "to": "seed from <dir>/seed.txt (7 bytes, sha256 9fea0147f50e)"
+    },
+    "changelog": {
+      "version": "0.6.0",
+      "entry": "A planned seed file shows its size and SHA-256"
+    }
+  },
+  {
+    "change": "acme/site#files.LICENSE",
+    "was": {
+      "to": "seed from <dir>/seed.txt"
+    },
+    "now": {
+      "to": "seed from <dir>/seed.txt (7 bytes, sha256 9fea0147f50e)"
+    },
+    "changelog": {
+      "version": "0.6.0",
+      "entry": "A planned seed file shows its size and SHA-256"
+    }
+  }
+]

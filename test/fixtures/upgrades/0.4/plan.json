@@ -1,0 +1,161 @@
+{
+  "exit": 1,
+  "owners": [
+    {
+      "owner": "acme",
+      "result": {
+        "changes": [
+          {
+            "repo": "app",
+            "key": "features.projects",
+            "from": true,
+            "to": false,
+            "id": "acme/app#features.projects",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "features.issues",
+            "from": false,
+            "to": true,
+            "id": "acme/app#features.issues",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "ensure_branches.develop",
+            "from": null,
+            "to": "branch from master",
+            "payload": {
+              "branch": "develop",
+              "from": "master"
+            },
+            "id": "acme/app#ensure_branches.develop",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "features.projects",
+            "from": true,
+            "to": false,
+            "id": "acme/site#features.projects",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "features.issues",
+            "from": false,
+            "to": true,
+            "id": "acme/site#features.issues",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "features.wiki",
+            "from": true,
+            "to": false,
+            "id": "acme/site#features.wiki",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "merge.delete_branch_on_merge",
+            "from": false,
+            "to": true,
+            "id": "acme/site#merge.delete_branch_on_merge",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          }
+        ],
+        "blocked": [],
+        "errors": [],
+        "scanned": 3
+      }
+    },
+    {
+      "owner": "solo",
+      "result": {
+        "changes": [
+          {
+            "repo": "tool",
+            "key": "features.projects",
+            "from": true,
+            "to": false,
+            "id": "solo/tool#features.projects",
+            "owner": "solo",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "tool",
+            "key": "features.issues",
+            "from": false,
+            "to": true,
+            "id": "solo/tool#features.issues",
+            "owner": "solo",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "tool",
+            "key": "features.wiki",
+            "from": true,
+            "to": false,
+            "id": "solo/tool#features.wiki",
+            "owner": "solo",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "tool",
+            "key": "merge.delete_branch_on_merge",
+            "from": false,
+            "to": true,
+            "id": "solo/tool#merge.delete_branch_on_merge",
+            "owner": "solo",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "tool",
+            "key": "security.vulnerability_alerts",
+            "from": false,
+            "to": true,
+            "id": "solo/tool#security.vulnerability_alerts",
+            "owner": "solo",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          }
+        ],
+        "blocked": [],
+        "errors": [],
+        "scanned": 1
+      }
+    }
+  ]
+}

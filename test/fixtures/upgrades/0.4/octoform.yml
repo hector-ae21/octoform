@@ -1,0 +1,30 @@
+version: 1
+imports:
+  - shared.yml
+policies:
+  tidy:
+    policies: [quiet]
+    merge: { delete_branch_on_merge: true }
+  quiet:
+    features: { projects: false }
+defaults:
+  policies: [tidy]
+  features: { wiki: false }
+exclude:
+  repos: [scratch]
+owners:
+  acme:
+    classify: { property: project-type }
+    audit: { require_type: false }
+    types:
+      library:
+        policies: [branches]
+        features: { wiki: true }
+    repos:
+      app: { type: library, merge: { delete_branch_on_merge: null } }
+      legacy: { manage: false }
+  solo:
+    exclude:
+      repos: [private-notes]
+    defaults:
+      security: { vulnerability_alerts: true }

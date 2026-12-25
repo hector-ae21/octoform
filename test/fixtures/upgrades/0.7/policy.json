@@ -1,0 +1,289 @@
+[
+  {
+    "owner": "acme",
+    "resolved": {
+      "owner": "acme",
+      "organization": {
+        "actions": {
+          "secrets": {
+            "NPM_TOKEN": {
+              "from_env": "OCTOFORM_SECRET_ONE",
+              "updated_since": "2020-06-01",
+              "visibility": "selected",
+              "repositories": [
+                "app"
+              ]
+            },
+            "OLD": {
+              "mode": "absent"
+            }
+          }
+        },
+        "dependabot": {
+          "default_level": "internal",
+          "repositories": [
+            "app"
+          ],
+          "secrets": {
+            "REGISTRY_TOKEN": {
+              "from_env": "OCTOFORM_SECRET_ONE",
+              "updated_since": "2020-06-01",
+              "visibility": "selected",
+              "repositories": [
+                "app"
+              ]
+            },
+            "STALE": {
+              "mode": "absent"
+            }
+          }
+        },
+        "webhooks": [
+          {
+            "url": "https://audit.example.com/github",
+            "events": [
+              "*"
+            ],
+            "active": true,
+            "content_type": "json",
+            "insecure_ssl": false,
+            "secret": {
+              "from_env": "OCTOFORM_SECRET_ONE"
+            }
+          },
+          {
+            "url": "https://hooks.example.com/github",
+            "rename_from": [
+              "https://previous.example.com/github"
+            ],
+            "secret": {
+              "from_env": "OCTOFORM_SECRET_ONE",
+              "updated_since": "2020-06-01"
+            }
+          },
+          {
+            "url": "https://unsigned.example.com/github",
+            "secret": {
+              "mode": "absent"
+            }
+          },
+          {
+            "url": "https://gone.example.com/github",
+            "mode": "absent"
+          }
+        ],
+        "security": {
+          "configurations": [
+            {
+              "name": "Baseline",
+              "rename_from": [
+                "Old baseline"
+              ],
+              "description": "Applied to every repository",
+              "settings": {
+                "advanced_security": "enabled",
+                "dependency_graph": "enabled",
+                "dependency_graph_autosubmit_action": "enabled",
+                "dependency_graph_autosubmit_action_options": {
+                  "labeled_runners": true
+                },
+                "dependabot_alerts": "enabled",
+                "dependabot_reachability": "not_set",
+                "dependabot_security_updates": "disabled",
+                "dependabot_delegated_alert_dismissal": "disabled",
+                "code_security": "enabled",
+                "code_scanning_default_setup": "enabled",
+                "code_scanning_default_setup_options": {
+                  "runner_type": "labeled",
+                  "runner_label": "analysis"
+                },
+                "code_scanning_options": {
+                  "allow_advanced": false
+                },
+                "code_scanning_delegated_alert_dismissal": "disabled",
+                "secret_protection": "enabled",
+                "secret_scanning": "enabled",
+                "secret_scanning_push_protection": "enabled",
+                "secret_scanning_delegated_bypass": "disabled",
+                "secret_scanning_validity_checks": "enabled",
+                "secret_scanning_non_provider_patterns": "enabled",
+                "secret_scanning_generic_secrets": "not_set",
+                "secret_scanning_generic_secrets_push_protection": "not_set",
+                "secret_scanning_delegated_alert_dismissal": "disabled",
+                "secret_scanning_extended_metadata": "enabled",
+                "private_vulnerability_reporting": "enabled"
+              },
+              "enforcement": "enforced",
+              "default_for": "public",
+              "repositories": [
+                "app"
+              ]
+            },
+            {
+              "name": "Old",
+              "mode": "absent"
+            }
+          ],
+          "immutable_releases": {
+            "enforced_repositories": "selected",
+            "repositories": [
+              "app"
+            ]
+          },
+          "push_protection_patterns": {
+            "github_token": "enabled"
+          }
+        }
+      },
+      "defaults": {
+        "security": {
+          "code_security": true,
+          "secret_scanning_non_provider_patterns": true,
+          "secret_scanning_ai_detection": true,
+          "secret_scanning_delegated_alert_dismissal": true,
+          "secret_scanning_delegated_bypass": true,
+          "secret_scanning_bypass_reviewers": [
+            {
+              "team": "platform"
+            },
+            {
+              "role": "security_manager",
+              "mode": "exempt"
+            }
+          ],
+          "code_scanning_default_setup": true,
+          "code_scanning": {
+            "languages": [
+              "actions",
+              "javascript-typescript"
+            ],
+            "query_suite": "extended",
+            "threat_model": "remote_and_local",
+            "runner": {
+              "type": "labeled",
+              "label": "code-scanning"
+            }
+          }
+        },
+        "actions": {
+          "secrets": {
+            "DEPLOY_KEY": {
+              "from_env": "OCTOFORM_SECRET_ONE"
+            },
+            "API_TOKEN": {
+              "from_env": "OCTOFORM_SECRET_ONE",
+              "updated_since": "2020-06-01"
+            },
+            "OLD_TOKEN": {
+              "mode": "absent"
+            }
+          }
+        },
+        "environments": [
+          {
+            "name": "production",
+            "secrets": {
+              "DATABASE_URL": {
+                "from_env": "OCTOFORM_SECRET_ONE",
+                "updated_since": "2020-06-01"
+              },
+              "OLD_URL": {
+                "mode": "absent"
+              }
+            }
+          },
+          {
+            "name": "staging",
+            "deploy_from": "any"
+          }
+        ],
+        "dependabot": {
+          "secrets": {
+            "REGISTRY_TOKEN": {
+              "from_env": "OCTOFORM_SECRET_ONE",
+              "updated_since": "2020-06-01"
+            },
+            "GONE": {
+              "mode": "absent"
+            }
+          }
+        },
+        "webhooks": [
+          {
+            "url": "https://ci.example.com/github",
+            "rename_from": [
+              "https://old.example.com/github"
+            ],
+            "events": [
+              "push",
+              "pull_request"
+            ],
+            "active": true,
+            "content_type": "json",
+            "insecure_ssl": true,
+            "secret": {
+              "from_env": "OCTOFORM_SECRET_ONE",
+              "updated_since": "2020-06-01"
+            }
+          },
+          {
+            "url": "https://gone.example.com/github",
+            "mode": "absent"
+          },
+          {
+            "url": "https://unsigned.example.com/github",
+            "secret": {
+              "mode": "absent"
+            }
+          }
+        ],
+        "autolinks": [
+          {
+            "prefix": "TICKET-",
+            "url": "https://tickets.example.com/<num>",
+            "alphanumeric": false
+          },
+          {
+            "prefix": "OLD-",
+            "mode": "absent"
+          }
+        ],
+        "deploy_keys": [
+          {
+            "title": "Build server",
+            "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB build@example",
+            "read_only": false
+          },
+          {
+            "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC",
+            "mode": "absent"
+          }
+        ],
+        "pages": {
+          "build": "branch",
+          "source": {
+            "branch": "gh-pages",
+            "path": "/docs"
+          },
+          "domain": "docs.example.com",
+          "https_enforced": true
+        }
+      },
+      "repos": {
+        "legacy": {
+          "pages": {
+            "mode": "absent",
+            "build": null,
+            "source": null,
+            "domain": null,
+            "https_enforced": null
+          },
+          "security": {
+            "advanced_security": true,
+            "code_security": null
+          }
+        }
+      }
+    }
+  }
+]
