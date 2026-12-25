@@ -3233,10 +3233,156 @@
             "null"
           ],
           "description": "Whether published releases and their assets become immutable. An owner can enforce this across its repositories, in which case a repository cannot turn it off and octoform reports that instead of attempting it."
+        },
+        "code_scanning": {
+          "$ref": "#/definitions/CodeScanningPolicy",
+          "description": "Options of the default setup, which has to be on."
+        },
+        "code_security": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Not to be declared together with `advanced_security`."
+        },
+        "advanced_security": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Not to be declared together with `code_security`."
+        },
+        "secret_scanning_non_provider_patterns": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "secret_scanning_ai_detection": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "secret_scanning_delegated_alert_dismissal": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "secret_scanning_delegated_bypass": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "secret_scanning_bypass_reviewers": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/BypassReviewerPolicy"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The complete list, which needs the delegated bypass on."
         }
       },
       "additionalProperties": false,
       "description": "Desired state for repository security features."
+    },
+    "CodeScanningPolicy": {
+      "type": "object",
+      "properties": {
+        "languages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CodeScanningLanguage"
+          },
+          "description": "The complete set, never empty."
+        },
+        "query_suite": {
+          "type": "string",
+          "enum": [
+            "default",
+            "extended"
+          ]
+        },
+        "threat_model": {
+          "type": "string",
+          "enum": [
+            "remote",
+            "remote_and_local"
+          ]
+        },
+        "runner": {
+          "$ref": "#/definitions/CodeScanningRunnerPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Options of the code scanning default setup."
+    },
+    "CodeScanningLanguage": {
+      "type": "string",
+      "enum": [
+        "actions",
+        "c-cpp",
+        "csharp",
+        "go",
+        "java-kotlin",
+        "javascript-typescript",
+        "python",
+        "ruby",
+        "swift"
+      ],
+      "description": "A language the default setup of code scanning analyzes."
+    },
+    "CodeScanningRunnerPolicy": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "labeled"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "description": "Needed by `labeled`, and only by it."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "Where the default setup of code scanning runs."
+    },
+    "BypassReviewerPolicy": {
+      "type": "object",
+      "properties": {
+        "team": {
+          "type": "string",
+          "description": "The slug of a team."
+        },
+        "role": {
+          "type": "string",
+          "description": "The name of an organization role."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "always",
+            "exempt"
+          ],
+          "description": "`always` when left out."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A team or an organization role that reviews requests to bypass push protection."
     },
     "RepoPolicy": {
       "type": "object",

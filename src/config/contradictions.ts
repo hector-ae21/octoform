@@ -139,7 +139,38 @@ function accessProblem(
 }
 
 function policyProblem(policy: PolicySet): string | undefined {
-  return actionsProblem(policy) ?? environmentsProblem(policy) ?? pagesProblem(policy);
+  return (
+    actionsProblem(policy) ??
+    environmentsProblem(policy) ??
+    pagesProblem(policy) ??
+    securityProblem(policy)
+  );
+}
+
+function securityProblem({ manage, security }: PolicySet): string | undefined {
+  if (manage === false || !security) return undefined;
+  const managed = (value: unknown): boolean => value !== undefined && value !== null;
+  if (managed(security.advanced_security) && managed(security.code_security)) {
+    return (
+      '"security.advanced_security" with "security.code_security". ' +
+      'GitHub sells one or the other, so set one of them to null.'
+    );
+  }
+  const dependent = [
+    ['code_scanning', 'code_scanning_default_setup'],
+    ['secret_scanning_bypass_reviewers', 'secret_scanning_delegated_bypass'],
+  ] as const;
+  for (const [held, protection] of dependent) {
+    const value = security[held];
+    const declared = Array.isArray(value) || Object.values(value ?? {}).some(managed);
+    if (declared && security[protection] === false) {
+      return (
+        `"security.${held}" with "security.${protection}: false". ` +
+        `Declare it true, or set "${held}" to null.`
+      );
+    }
+  }
+  return undefined;
 }
 
 function pagesProblem({ manage, pages }: PolicySet): string | undefined {

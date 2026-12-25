@@ -78,6 +78,58 @@ const MERGE_POLICY: ObjectShape = {
   },
 };
 
+const CODE_SCANNING_LANGUAGES: readonly unknown[] = [
+  'actions',
+  'c-cpp',
+  'csharp',
+  'go',
+  'java-kotlin',
+  'javascript-typescript',
+  'python',
+  'ruby',
+  'swift',
+];
+
+const CODE_SCANNING_RUNNER_POLICY: ObjectShape = {
+  name: 'CodeScanningRunnerPolicy',
+  fields: { type: enumeration('standard', 'labeled'), label: scalar },
+  problem: ({ type, label }) => {
+    if (typeof type !== 'string') return 'needs a "type"';
+    const labeled = typeof label === 'string' && label !== '';
+    if (type === 'labeled') return labeled ? undefined : 'needs a "label" written as text';
+    return label === undefined || label === null
+      ? undefined
+      : 'takes a "label" only with "type: labeled"';
+  },
+};
+
+const CODE_SCANNING_POLICY: ObjectShape = {
+  name: 'CodeScanningPolicy',
+  fields: {
+    languages: scalarList,
+    query_suite: enumeration('default', 'extended'),
+    threat_model: enumeration('remote', 'remote_and_local'),
+    runner: object(() => CODE_SCANNING_RUNNER_POLICY, 'replace'),
+  },
+  problem: ({ languages }) => {
+    if (!Array.isArray(languages)) return undefined;
+    return languages.length > 0 && languages.every((one) => CODE_SCANNING_LANGUAGES.includes(one))
+      ? undefined
+      : `needs "languages" that lists some of ${CODE_SCANNING_LANGUAGES.join(', ')}`;
+  },
+};
+
+const BYPASS_REVIEWER_POLICY: ObjectShape = {
+  name: 'BypassReviewerPolicy',
+  fields: { team: scalar, role: scalar, mode: enumeration('always', 'exempt') },
+  problem: ({ team, role }) => {
+    const named = [team, role].filter((value) => value !== undefined && value !== null);
+    return named.length === 1 && typeof named[0] === 'string' && named[0] !== ''
+      ? undefined
+      : 'needs a "team" or a "role", one of the two, written as text';
+  },
+};
+
 const SECURITY_POLICY: ObjectShape = {
   name: 'SecurityPolicy',
   fields: {
@@ -88,6 +140,14 @@ const SECURITY_POLICY: ObjectShape = {
     secret_scanning_push_protection: scalar,
     code_scanning_default_setup: scalar,
     immutable_releases: scalar,
+    code_scanning: object(() => CODE_SCANNING_POLICY),
+    code_security: toggle,
+    advanced_security: toggle,
+    secret_scanning_non_provider_patterns: toggle,
+    secret_scanning_ai_detection: toggle,
+    secret_scanning_delegated_alert_dismissal: toggle,
+    secret_scanning_delegated_bypass: toggle,
+    secret_scanning_bypass_reviewers: objectList(() => BYPASS_REVIEWER_POLICY),
   },
 };
 

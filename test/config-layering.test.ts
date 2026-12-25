@@ -81,6 +81,8 @@ function sample(shape: ValueShape, tag: string, key = '', references = false): u
     case 'value-or-object':
       return sampleObject(shape.of(), tag, references);
     case 'scalar-list':
+      /** Code scanning analyzes only the languages it knows. */
+      if (key === 'languages') return [tag === 'over' ? 'python' : 'go'];
       return [tag];
     case 'object':
       return sampleObject(shape.of(), tag, references);
@@ -100,7 +102,13 @@ function sampleObject(shape: ObjectShape, tag: string, references: boolean): Map
       .filter(([key]) => references || key !== 'policies')
       .map(([key, field]) => [key, sample(field.shape, tag, key, references)]),
   );
-  /** A webhook is named by URLs, which a bare tag is not. */
+  if (shape.name === 'CodeScanningRunnerPolicy') return { type: 'labeled', label: tag };
+  if (shape.name === 'BypassReviewerPolicy') return { team: tag, mode: 'always' };
+  if (shape.name === 'SecurityPolicy') {
+    /** One product excludes the other, and reviewers need their bypass on. */
+    const { advanced_security: _, ...rest } = sampled;
+    return { ...rest, secret_scanning_delegated_bypass: true };
+  }
   if (shape.name === 'PagesPolicy') {
     /** A source loads only beside the build that publishes it. */
     return { ...sampled, build: 'branch', mode: 'present' };
@@ -111,6 +119,7 @@ function sampleObject(shape: ObjectShape, tag: string, references: boolean): Map
   if (shape.name === 'DeployKeyPolicy') {
     return { ...sampled, key: publicKeyLine('ssh-ed25519', tag.charCodeAt(0)), mode: 'present' };
   }
+  /** A webhook is named by URLs, which a bare tag is not. */
   return shape.name === 'WebhookPolicy'
     ? {
         ...sampled,
@@ -226,9 +235,11 @@ function layers(entry: SemanticsEntry, field: Field): [unknown, unknown, unknown
   const shape = field.shape;
   switch (entry.merge) {
     case 'replace': {
-      const base = sample(shape, 'base');
+      const base = sample(shape, 'base', entry.field);
       const over =
-        shape.kind === 'object' && entry.shape !== 'PagesPolicy' ? {} : sample(shape, 'over');
+        shape.kind === 'object' && !['PagesPolicy', 'CodeScanningPolicy'].includes(entry.shape)
+          ? {}
+          : sample(shape, 'over', entry.field);
       return [base, over, over];
     }
     case 'union':

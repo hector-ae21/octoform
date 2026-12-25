@@ -16,6 +16,7 @@ import type {
   PolicySet,
   ReadFailure,
   ReadFailures,
+  ExistingCodeScanning,
   RepoDetail,
   RepoState,
   SettingValue,
@@ -189,10 +190,30 @@ async function immutableReleasesState(
   }
 }
 
+/** A bypass reviewer as GitHub lists it. */
+interface ListedReviewer {
+  reviewer_id: number;
+  reviewer_type: 'TEAM' | 'ROLE';
+  mode?: 'ALWAYS' | 'EXEMPT';
+}
+
+/** What the answer holds of the options, leaving out what it does not. */
+function codeScanningOptions(answer: ExistingCodeScanning): ExistingCodeScanning {
+  const { languages, query_suite, threat_model, runner_type, runner_label } = answer;
+  return {
+    ...(languages ? { languages } : {}),
+    ...(query_suite ? { query_suite } : {}),
+    ...(threat_model ? { threat_model } : {}),
+    ...(runner_type ? { runner_type } : {}),
+    ...(runner_label ? { runner_label } : {}),
+  };
+}
+
 async function codeScanningState(
   octokit: Octokit,
   owner: string,
   repo: string,
+  found: { options?: ExistingCodeScanning },
   onError: OnReadError,
 ): Promise<boolean | typeof UNREADABLE> {
   try {
@@ -200,7 +221,9 @@ async function codeScanningState(
       'GET /repos/{owner}/{repo}/code-scanning/default-setup',
       { owner, repo },
     );
-    const state = (data as { state?: string }).state;
+    const answer = data as ExistingCodeScanning & { state?: string };
+    const state = answer.state;
+    if (state === 'configured') found.options = codeScanningOptions(answer);
     if (state !== undefined) return state === 'configured';
     onError(UNANSWERED);
     return UNREADABLE;
@@ -222,11 +245,26 @@ export async function readRepositorySettings(
   owner: string,
   base: RepoState,
   policy?: PolicySet,
-): Promise<Pick<RepoDetail, 'settings' | 'nodeId' | 'enforced' | 'readFailures' | 'has_pages'>> {
+): Promise<
+  Pick<
+    RepoDetail,
+    | 'settings'
+    | 'nodeId'
+    | 'enforced'
+    | 'readFailures'
+    | 'has_pages'
+    | 'codeScanning'
+    | 'bypassReviewers'
+  >
+> {
   const { data } = await octokit.repos.get({ owner, repo: base.name });
   const analysis = (
     data as { security_and_analysis?: Record<string, { status?: string } | undefined> }
   ).security_and_analysis;
+  const reviewers = (
+    analysis?.secret_scanning_delegated_bypass_options as
+      { reviewers?: ListedReviewer[] } | undefined
+  )?.reviewers;
   const enabled = (key: string): boolean | typeof UNREADABLE => {
     const status = analysis?.[key]?.status;
     return status === undefined ? UNREADABLE : status === 'enabled';
@@ -262,6 +300,16 @@ export async function readRepositorySettings(
 
     'security.secret_scanning': enabled('secret_scanning'),
     'security.secret_scanning_push_protection': enabled('secret_scanning_push_protection'),
+    'security.advanced_security': enabled('advanced_security'),
+    'security.code_security': enabled('code_security'),
+    'security.secret_scanning_non_provider_patterns': enabled(
+      'secret_scanning_non_provider_patterns',
+    ),
+    'security.secret_scanning_ai_detection': enabled('secret_scanning_ai_detection'),
+    'security.secret_scanning_delegated_alert_dismissal': enabled(
+      'secret_scanning_delegated_alert_dismissal',
+    ),
+    'security.secret_scanning_delegated_bypass': enabled('secret_scanning_delegated_bypass'),
   };
 
   const readFailures: ReadFailures = {};
@@ -270,6 +318,7 @@ export async function readRepositorySettings(
     (error) => {
       readFailures[`security.${key}`] = error === UNANSWERED ? UNANSWERED : readFailure(error);
     };
+  const setup: { options?: ExistingCodeScanning } = {};
   const [alerts, codeScanning, autoFixes, privateReporting, immutableReleases] = await Promise.all([
     probe(
       octokit,
@@ -279,7 +328,7 @@ export async function readRepositorySettings(
       {},
       unread('vulnerability_alerts'),
     ),
-    codeScanningState(octokit, owner, base.name, unread('code_scanning_default_setup')),
+    codeScanningState(octokit, owner, base.name, setup, unread('code_scanning_default_setup')),
     enabledFlag(
       octokit,
       'GET /repos/{owner}/{repo}/automated-security-fixes',
@@ -321,5 +370,15 @@ export async function readRepositorySettings(
     ...(Object.keys(enforced).length > 0 ? { enforced } : {}),
     ...(Object.keys(readFailures).length > 0 ? { readFailures } : {}),
     ...(data.has_pages === undefined ? {} : { has_pages: data.has_pages }),
+    ...(setup.options ? { codeScanning: setup.options } : {}),
+    ...(reviewers
+      ? {
+          bypassReviewers: reviewers.map(({ reviewer_id, reviewer_type, mode }) => ({
+            reviewer_id,
+            reviewer_type,
+            mode: mode ?? 'ALWAYS',
+          })),
+        }
+      : {}),
   };
 }

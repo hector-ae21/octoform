@@ -34,6 +34,10 @@ a zero major means. Security fixes are always a patch bump. See
 - The GitHub Pages site of a repository (`pages`): creation from a workflow or a
   branch, the custom domain, enforced HTTPS and removal. A certificate that is
   not issued yet blocks enforcing HTTPS until a later run.
+- More of `security`: the languages, query suite, threat model and runner of the
+  code scanning default setup (`code_scanning`), the `code_security`,
+  `advanced_security` and further secret scanning toggles, and the reviewers of
+  the push protection bypass.
 
 ## [0.6.0] - 2026-12-25
 

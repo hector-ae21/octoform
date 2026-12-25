@@ -22,6 +22,14 @@ const failed = (error: unknown): UnattributedOutcome => ({
   error: describeError(error),
 });
 
+/** A security product the repository does not have is refused and says so. */
+export function productRefusal(error: unknown): UnattributedOutcome | undefined {
+  const named = /advanced security|code security|secret protection|upgrade|billing/i;
+  return errorStatus(error) === 403 && named.test(errorMessage(error))
+    ? refused('repository', 'unsupported.plan', error)
+    : undefined;
+}
+
 /** A setting an organization or enterprise fixes is refused with a conflict or says so. */
 export function unmadeInRepository(error: unknown): UnattributedOutcome {
   if (error instanceof SecretUnavailable) return unavailable(error);

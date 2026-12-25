@@ -3,10 +3,17 @@
 import type { Octokit } from '@octokit/rest';
 import type { UNREADABLE } from '../config/sentinels.js';
 import type { AppliedChange } from './apply.js';
-import type { OrganizationPolicy, PolicySet } from './config.js';
+import type { OrganizationPolicy, PolicySet, CodeScanningLanguage } from './config.js';
 import type { BlockedCode, BlockedState, OnReadError, Warned, WarnedState } from './diagnostics.js';
 import type { PlanOptions } from './plan.js';
-import type { Change, OwnerKind, RepoDetail, RepoState, Risk } from './repository.js';
+import type {
+  Change,
+  OwnerKind,
+  RepoDetail,
+  RepoState,
+  Risk,
+  BypassReviewer,
+} from './repository.js';
 
 /**
  * The account a run is authenticated as, asked about when an adapter has to
@@ -323,3 +330,24 @@ export interface PagesBody {
 /** What a change of a Pages site carries. */
 export type PagesPayload =
   { kind: 'remove' } | { kind: 'create' | 'source' | 'domain' | 'https'; body: PagesBody };
+
+/** The members a request to the code scanning default setup can send. */
+export interface CodeScanningBody {
+  state?: 'configured' | 'not-configured';
+  languages?: CodeScanningLanguage[];
+  query_suite?: 'default' | 'extended';
+  threat_model?: 'remote' | 'remote_and_local';
+  runner_type?: 'standard' | 'labeled';
+  runner_label?: string | null;
+}
+
+/** What a settings change carries besides the value it sets. */
+export interface SettingsPayload {
+  /** The node identity a mutation is addressed to. */
+  repositoryId?: string;
+  /** Settings that have to travel with this one, by plan key. */
+  requires?: Record<string, unknown>;
+  /** The part of the default setup request this option is. */
+  codeScanning?: CodeScanningBody;
+  reviewers?: BypassReviewer[];
+}

@@ -1,0 +1,43 @@
+exit 0
+--- stdout
+14 change(s) to apply:
+Risk: 10 normal, 3 sensitive, 1 destructive.
+
+  alpha
+    [destructive] security.code_security: false -> true
+    security.secret_scanning_non_provider_patterns: false -> true
+    security.secret_scanning_ai_detection: false -> true
+    security.secret_scanning_delegated_alert_dismissal: false -> true
+    security.secret_scanning_delegated_bypass: false -> true
+    security.code_scanning_default_setup: false -> true
+    security.code_scanning.languages: (unset) -> actions, javascript-typescript
+    security.code_scanning.query_suite: (unset) -> extended
+    security.code_scanning.threat_model: (unset) -> remote_and_local
+    security.code_scanning.runner: (unset) -> labeled code-scanning
+    [sensitive] security.secret_scanning_bypass_reviewers: (none) -> role security_manager (exempt), team security (always)
+
+  beta
+    [sensitive] security.advanced_security: true -> false
+    [sensitive] security.code_scanning.query_suite: extended -> default
+    security.code_scanning.runner: labeled code-scanning -> standard
+
+Destructive changes:
+  acme/alpha  [destructive] security.code_security: false -> true
+
+  alpha  security.code_security: done
+  alpha  security.secret_scanning_non_provider_patterns: done
+  alpha  security.secret_scanning_ai_detection: done
+  alpha  security.secret_scanning_delegated_alert_dismissal: done
+  alpha  security.secret_scanning_delegated_bypass: done
+  alpha  security.secret_scanning_bypass_reviewers: done
+  alpha  security.code_scanning_default_setup: done
+  alpha  security.code_scanning.languages: done
+  alpha  security.code_scanning.query_suite: done
+  alpha  security.code_scanning.threat_model: done
+  alpha  security.code_scanning.runner: done
+  beta  security.advanced_security: done
+  beta  security.code_scanning.query_suite: done
+  beta  security.code_scanning.runner: done
+
+All changes applied.
+--- stderr

@@ -1345,6 +1345,68 @@ owners:
   },
 };
 
+const codeSecurity: Scenario = {
+  name: 'code-security',
+  config: `version: 1
+owners:
+  acme:
+    repos:
+      alpha:
+        security:
+          code_security: true
+          secret_scanning_non_provider_patterns: true
+          secret_scanning_ai_detection: true
+          secret_scanning_delegated_alert_dismissal: true
+          secret_scanning_delegated_bypass: true
+          secret_scanning_bypass_reviewers:
+            - { team: security }
+            - { role: security_manager, mode: exempt }
+          code_scanning_default_setup: true
+          code_scanning:
+            languages: [actions, javascript-typescript]
+            query_suite: extended
+            threat_model: remote_and_local
+            runner: { type: labeled, label: code-scanning }
+      beta:
+        security:
+          advanced_security: false
+          code_scanning:
+            query_suite: default
+            runner: { type: standard }
+`,
+  owners: {
+    acme: {
+      ...organization(11, {
+        alpha: repository({
+          settings: {
+            visibility: 'private',
+            security_and_analysis: {
+              code_security: { status: 'disabled' },
+              secret_scanning_non_provider_patterns: { status: 'disabled' },
+              secret_scanning_ai_detection: { status: 'disabled' },
+              secret_scanning_delegated_alert_dismissal: { status: 'disabled' },
+              secret_scanning_delegated_bypass: { status: 'disabled' },
+            },
+          },
+        }),
+        beta: repository({
+          settings: { security_and_analysis: { advanced_security: { status: 'enabled' } } },
+          codeScanning: true,
+          codeScanningOptions: {
+            languages: ['python'],
+            query_suite: 'extended',
+            threat_model: 'remote',
+            runner_type: 'labeled',
+            runner_label: 'code-scanning',
+          },
+        }),
+      }),
+      teams: { security: { id: 31, name: 'security', members: {} } },
+      roles: [{ id: 41, name: 'security_manager', users: [], teams: [] }],
+    },
+  },
+};
+
 export const SCENARIOS: readonly Scenario[] = [
   repositorySettings,
   renamesAndBranches,
@@ -1371,4 +1433,5 @@ export const SCENARIOS: readonly Scenario[] = [
   webhooks,
   autolinksAndDeployKeys,
   pages,
+  codeSecurity,
 ];
