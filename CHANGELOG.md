@@ -9,6 +9,11 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-25
+
+Editing: commands that change one part of the configuration file and apply only
+that change. Values of the wrong type are now refused when the file loads.
+
 ### Changed
 
 - **Breaking:** a value of the wrong type is refused when the configuration

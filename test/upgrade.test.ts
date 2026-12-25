@@ -143,7 +143,7 @@ describe('configurations of earlier versions', { concurrency: true }, () => {
 });
 
 describe('saved plans of earlier versions', { concurrency: true }, () => {
-  /** Version 0.3 could not save a plan, and a 0.8 plan belongs to the current minor. */
+  /** Version 0.3 could not save a plan. */
   for (const version of ['0.4', '0.5', '0.6', '0.7']) {
     test(`a plan saved by ${version} is refused as another version's`, async () => {
       const source = join(ROOT, version);
