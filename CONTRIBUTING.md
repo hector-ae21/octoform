@@ -103,6 +103,35 @@ npm run octoform -- audit --config octoform.yml
 (`npm run octoform --` forwards arguments to `node bin/octoform.js`, which
 runs against `dist/`, so `npm run build` first if you have not already.)
 
+## Live test
+
+Before a release, a maintainer checks against real GitHub that what octoform
+writes is what GitHub stores. It writes to an organization you own, so run it
+only there, with a token that can administer it:
+
+```bash
+export GITHUB_TOKEN=...
+npm run live-test -- --owner example-org --repo octoform-live-test \
+  --confirm example-org/octoform-live-test --report live-report.md
+```
+
+Create the repository first, with a README so that it has one branch to
+protect. Its name has to contain `live-test`, and the run is refused when it
+holds another branch, a protected branch, environments, rulesets, variables or
+labels beyond GitHub's defaults, or when the organization already has a
+resource named `octoform-live-test`.
+
+The suite creates no repository and invites or removes nobody. It reads the
+organization and all its repositories, applies its policies through the built
+CLI, removes what it created, restores what it changed, also after a failure or
+Ctrl+C, and reads everything again. It exits with 1 when a phase fails, when
+something could not be cleaned up, or when the two readings differ. Changes
+still pending after an apply are planned again after 5, 10 and 20 seconds, since
+GitHub can answer with the old value just after a write; the report says when a
+step needed that. `--only <phase>` runs one of `create`, `update`,
+`saved-plan`, `organization-actions`, `remove` or `restore`. Do not change the
+organization while it runs.
+
 ## Project layout
 
 ```
