@@ -9,6 +9,25 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** a value of the wrong type is refused when the configuration
+  loads, instead of being sent to GitHub. Write booleans as `true` or `false`,
+  without quotes: `yes`, `no`, `on` and `off` are text. Write numbers without
+  quotes. Quote text that YAML reads as a number or a boolean, such as
+  `name: '2024'`, `color: '000000'`, `owner: '2024'` or a custom property value
+  `'true'`. Lists take no empty item.
+- **Breaking:** numbers outside the range GitHub takes are refused:
+  `required_approvals` (0 to 10 in a ruleset, 0 to 6 in branch protection), the
+  merge queue counts (0 to 100) and waits (0 to 360, and 1 to 360 for the check
+  timeout), `max_file_size` (1 to 100), and `max_file_path_length`,
+  `repository_id` and bypass role ids (at least 1). `allowed_merge_methods`
+  takes only `merge`, `squash` and `rebase`.
+- **Breaking:** an entry of `labels`, `milestones`, `environments`, `rulesets`,
+  `branch_protection` or `files` without the field that names it is refused.
+- The `default_value` of a property definition takes a list, as the published
+  schema already did.
+
 ### Added
 
 - `octoform edit set` and `octoform edit unset`, which change one key of the

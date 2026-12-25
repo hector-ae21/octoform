@@ -396,6 +396,25 @@ describe('edit set', () => {
     assert.equal(read(held), 'owner: acme\n');
   });
 
+  test('refuses a value of the wrong type before anything is asked of GitHub', async () => {
+    const held = one('owner: acme\n');
+    for (const value of ['maybe', 'no']) {
+      const run = await held.run([
+        'edit',
+        'set',
+        'features.wiki',
+        value,
+        '--repo',
+        'alpha',
+        '--yes',
+      ]);
+      assert.equal(run.status, 2, run.stderr);
+      assert.match(run.stderr, /must be true or false/u);
+      assert.deepEqual(run.writes, []);
+    }
+    assert.equal(read(held), 'owner: acme\n');
+  });
+
   test('needs a key and a value', async () => {
     const held = one('owner: acme\n');
     for (const [args, said] of [
@@ -595,7 +614,7 @@ describe('edit unset', () => {
     const held = one(config);
     const run = await held.run(unset('labels[bug].name'));
     assert.equal(run.status, 2, run.stderr);
-    assert.match(run.stderr, /names the entry/u);
+    assert.match(run.stderr, /needs a "name" written as text/u);
     assert.equal(read(held), config);
   });
 

@@ -129,16 +129,7 @@ export function prepareEdit(request: EditRequest): PreparedEdit {
   }
   const text = fullKey(request);
   const key = parseEditKey(text, repo);
-  if (action === 'unset') {
-    const [entry, field] = key.steps.slice(-2);
-    if (entry?.kind === 'entry' && field?.name === entry.identity.field) {
-      throw new ConfigError(
-        `"${external(text)}" is what names the entry, so remove the entry itself.`,
-        'usage.invalid-value',
-      );
-    }
-    return { action, key, operation: { op: 'unset' } };
-  }
+  if (action === 'unset') return { action, key, operation: { op: 'unset' } };
   if (value === undefined || value === null) {
     throw new ConfigError(
       'edit set needs a value. To stop managing a key, use "octoform edit unset".',

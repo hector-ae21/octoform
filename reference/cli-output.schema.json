@@ -3855,7 +3855,7 @@
           "description": "Require a pull request. The keys below configure it and imply it."
         },
         "required_approvals": {
-          "type": "number"
+          "$ref": "#/definitions/RulesetApprovals"
         },
         "dismiss_stale_reviews": {
           "type": "boolean"
@@ -3975,10 +3975,10 @@
           }
         },
         "max_file_size": {
-          "type": "number"
+          "$ref": "#/definitions/FileSizeMegabytes"
         },
         "max_file_path_length": {
-          "type": "number"
+          "$ref": "#/definitions/PositiveInteger"
         },
         "required_workflows": {
           "type": "array",
@@ -4040,6 +4040,12 @@
       "additionalProperties": false,
       "description": "A ruleset an organization applies to repositories it selects, rather than one a repository carries.\n\nThe rules are the same rules, which is why this extends the repository policy instead of restating it. What it adds is the only thing an organization ruleset has that a repository's cannot: a way of saying which repositories it is about."
     },
+    "RulesetApprovals": {
+      "type": "integer",
+      "description": "Approving reviews a ruleset asks for, a whole number from 0 to 10.",
+      "minimum": 0,
+      "maximum": 10
+    },
     "MergeQueueRule": {
       "type": "object",
       "properties": {
@@ -4059,23 +4065,41 @@
           ]
         },
         "max_entries_to_build": {
-          "type": "number"
+          "$ref": "#/definitions/MergeQueueEntries"
         },
         "max_entries_to_merge": {
-          "type": "number"
+          "$ref": "#/definitions/MergeQueueEntries"
         },
         "min_entries_to_merge": {
-          "type": "number"
+          "$ref": "#/definitions/MergeQueueEntries"
         },
         "min_entries_to_merge_wait_minutes": {
-          "type": "number"
+          "$ref": "#/definitions/MergeQueueWaitMinutes"
         },
         "check_response_timeout_minutes": {
-          "type": "number"
+          "$ref": "#/definitions/CheckTimeoutMinutes"
         }
       },
       "additionalProperties": false,
       "description": "Desired merge queue behavior, when a ruleset requires one."
+    },
+    "MergeQueueEntries": {
+      "type": "integer",
+      "description": "Entries of a merge queue, a whole number from 0 to 100.",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "MergeQueueWaitMinutes": {
+      "type": "integer",
+      "description": "Minutes a merge queue waits for its group, a whole number from 0 to 360.",
+      "minimum": 0,
+      "maximum": 360
+    },
+    "CheckTimeoutMinutes": {
+      "type": "integer",
+      "description": "Minutes a required check has to report, a whole number from 1 to 360.",
+      "minimum": 1,
+      "maximum": 360
     },
     "CodeScanningRule": {
       "type": "object",
@@ -4146,6 +4170,12 @@
       ],
       "description": "How a pattern rule compares the text it is given."
     },
+    "FileSizeMegabytes": {
+      "type": "integer",
+      "description": "The largest file a push may hold, in megabytes, a whole number from 1 to 100.",
+      "minimum": 1,
+      "maximum": 100
+    },
     "WorkflowRequirement": {
       "type": "object",
       "properties": {
@@ -4158,7 +4188,7 @@
           "description": "`owner/name` of the repository holding it. Defaults to this repository."
         },
         "repository_id": {
-          "type": "number",
+          "$ref": "#/definitions/PositiveInteger",
           "description": "The id of  {@link  WorkflowRequirement.repository } , resolved or written."
         },
         "ref": {
@@ -4216,7 +4246,7 @@
         "roles": {
           "type": "array",
           "items": {
-            "type": "number"
+            "$ref": "#/definitions/PositiveInteger"
           },
           "description": "Repository role ids."
         },
@@ -4511,7 +4541,7 @@
           "additionalProperties": false
         },
         "max_topics": {
-          "type": "number"
+          "$ref": "#/definitions/NonNegativeInteger"
         },
         "require_type": {
           "type": "boolean"
@@ -4519,6 +4549,11 @@
       },
       "additionalProperties": false,
       "description": "Audit-only expectations. These never mutate anything; they exist so that \"every public repository must have a description\" is a line of configuration rather than a branch in the code."
+    },
+    "NonNegativeInteger": {
+      "type": "integer",
+      "description": "A whole number of at least zero.",
+      "minimum": 0
     },
     "PolicySet": {
       "type": "object",
@@ -5173,7 +5208,7 @@
           "description": "Require a pull request. The review keys below configure it and imply it."
         },
         "required_approvals": {
-          "type": "number"
+          "$ref": "#/definitions/ProtectionApprovals"
         },
         "dismiss_stale_reviews": {
           "type": "boolean"
@@ -5231,6 +5266,12 @@
       "additionalProperties": false,
       "description": "Classic branch protection for one branch, named."
     },
+    "ProtectionApprovals": {
+      "type": "integer",
+      "description": "Approving reviews classic branch protection asks for, a whole number from 0 to 6.",
+      "minimum": 0,
+      "maximum": 6
+    },
     "BranchRestrictions": {
       "type": "object",
       "properties": {
@@ -5264,7 +5305,7 @@
           "description": "Require a pull request. The keys below configure it and imply it."
         },
         "required_approvals": {
-          "type": "number"
+          "$ref": "#/definitions/RulesetApprovals"
         },
         "dismiss_stale_reviews": {
           "type": "boolean"
@@ -5384,10 +5425,10 @@
           }
         },
         "max_file_size": {
-          "type": "number"
+          "$ref": "#/definitions/FileSizeMegabytes"
         },
         "max_file_path_length": {
-          "type": "number"
+          "$ref": "#/definitions/PositiveInteger"
         },
         "required_workflows": {
           "type": "array",
