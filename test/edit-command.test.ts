@@ -237,6 +237,21 @@ describe('edit set', () => {
     assert.match(read(held), /00ff00/u);
   });
 
+  test('accepts a null for a field of a list entry, which leaves it unmanaged', async () => {
+    const held = one('owner: acme\nrepos:\n  alpha:\n    labels: [{ name: bug, color: ff0000 }]\n');
+    const run = await held.run([
+      'edit',
+      'set',
+      'labels[bug]',
+      '{ color: null, description: broken }',
+      '--repo',
+      'alpha',
+      '--yes',
+    ]);
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(read(held), /description: broken/u);
+  });
+
   test('takes the value of --from, from a file', async () => {
     const held = one('owner: acme\n');
     write(held, 'topics.json', '["x", "y"]');
@@ -570,6 +585,27 @@ describe('edit set', () => {
     const run = await held.run(['edit', 'set', 'repo.topics', '[b]', '--repo', 'alpha', '--yes']);
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /^- {8}- a # why a$/mu);
+  });
+
+  test('says how many comments a change removes, before asking and with --yes', async () => {
+    const config =
+      'owner: acme\nrepos:\n  alpha:\n    repo:\n      topics:\n        - a # why a\n        - b # why b\n        - c # why c\n';
+    const args = ['edit', 'set', 'repo.topics', '[b]', '--repo', 'alpha'];
+    const note = /^Note: this change removes 2 comment\(s\) under "repo\.topics"\.$/mu;
+
+    const asked = await one(config).run(args, 'n\n');
+    assert.match(asked.stdout, note);
+
+    const held = one(config);
+    const run = await held.run([...args, '--yes']);
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, note);
+    assert.match(read(held), /- b # why b$/mu);
+  });
+
+  test('says nothing about comments when the change removes none', async () => {
+    const run = await one('owner: acme\n# kept\n').run([...wiki, '--yes']);
+    assert.doesNotMatch(run.stdout, /comment\(s\)/u);
   });
 });
 

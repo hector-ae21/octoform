@@ -142,6 +142,11 @@ const PLANNED_ELSEWHERE: ReadonlySet<string> = new Set([
   'security.secret_scanning_bypass_reviewers',
 ]);
 
+/** Topics as GitHub stores them: in lowercase, each one once. */
+function storedTopics(topics: readonly string[]): string[] {
+  return [...new Set(topics.map((topic) => topic.toLowerCase()))];
+}
+
 export function planScalars(
   repo: RepoDetail,
   policy: PolicySet,
@@ -152,10 +157,11 @@ export function planScalars(
     const declared = policy[group] as Record<string, unknown> | undefined;
     if (!declared) continue;
 
-    for (const [name, wanted] of Object.entries(declared)) {
-      if (!isManaged(wanted)) continue;
+    for (const [name, written] of Object.entries(declared)) {
+      if (!isManaged(written)) continue;
 
       const key = `${group}.${name}`;
+      const wanted = key === 'repo.topics' ? storedTopics(written as string[]) : written;
       if (PLANNED_ELSEWHERE.has(key)) continue;
       const current = repo.settings[key];
 
