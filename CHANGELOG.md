@@ -9,6 +9,12 @@ first. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+### Changed
+
+- `0.x` gets no more fixes. `1.0.0` said that it would get security fixes for one
+  year. Update to `1.x`: configurations, commands and output from `0.9` need no
+  change.
+
 ## [1.0.0] - 2026-12-25
 
 The first stable version. What works in `1.0` keeps working in every `1.x`, and a

@@ -1,7 +1,7 @@
 name: CI
 
 # Runs on pull requests and on pushes to a version branch. Version branches
-# are named vMAJOR.x (v1.x and v0.x today) — one per major line that is still alive,
+# are named vMAJOR.x (v1.x today) — one per major line that is still alive,
 # with the highest one as the default branch. See SECURITY.md for what that
 # scheme means for which versions get fixes.
 on:

@@ -48,6 +48,6 @@ Three more changes can arrive without a major version:
 
 ## Support of older versions
 
-The newest `1.x` gets features and fixes. `0.x` gets security fixes for one year
-after `1.0.0`, as patches of `0.9`. [SECURITY.md](../.github/SECURITY.md) explains how
+The newest `1.x` gets features and fixes. `0.x` gets no more fixes: update
+to `1.x`. [SECURITY.md](../.github/SECURITY.md) explains how
 the branches and the npm tags show which versions are supported.

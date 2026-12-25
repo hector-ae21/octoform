@@ -342,8 +342,7 @@ Octoform uses complete Semantic Versioning numbers without prerelease or build
 suffixes. A breaking change increments the major version, and
 [what stays the same in `1.x`](docs/compatibility.md) lists the contracts that a
 minor or patch version keeps. Version branches use `vMAJOR.x` and the highest
-supported line is the default branch. `0.x` gets security fixes for one year after
-`1.0.0`.
+supported line is the default branch. `0.x` gets no more fixes.
 
 The `1.0` documentation URL follows the newest published `1.0.x` package while
 immutable patch URLs remain available. Review the
