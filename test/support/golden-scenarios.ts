@@ -571,6 +571,206 @@ owners:
   state: { users: { dana: 600 } },
 };
 
+const repositoryActions: Scenario = {
+  name: 'repository-actions',
+  config: `version: 1
+owners:
+  acme:
+    defaults:
+      actions:
+        enabled: true
+        allowed_actions: selected
+        selected_actions: { github_owned: true, verified: false, patterns: ['acme/*'] }
+        sha_pinning_required: true
+        workflow_permissions: { default: read, can_approve_pull_requests: false }
+        access_level: organization
+        fork_pull_requests:
+          approval: all_external_contributors
+          private:
+            run_workflows: true
+            send_write_tokens: false
+            send_secrets_and_variables: false
+            require_approval: true
+        retention_days: 30
+        cache: { retention_days: 14, size_gb: 5 }
+        oidc_subject: { use_default: false, claims: [repo, context], immutable: true }
+        variables:
+          NODE_VERSION: '24'
+          REGION: { value: eu-west-1 }
+          OLD_NAME: { mode: absent }
+    repos:
+      beta:
+        actions: { retention_days: 400 }
+`,
+  owners: {
+    acme: organization(11, {
+      alpha: repository({
+        settings: { private: true, visibility: 'private' },
+        actions: { 'permissions/workflow': { default_workflow_permissions: 'write' } },
+        variables: [
+          { name: 'REGION', value: 'us-east-1' },
+          { name: 'OLD_NAME', value: 'gone' },
+          { name: 'UNDECLARED', value: 'kept' },
+        ],
+      }),
+      beta: repository({
+        actions: {
+          permissions: { enabled: true, allowed_actions: 'selected' },
+          'permissions/selected-actions': { patterns_allowed: ['other/*'] },
+        },
+      }),
+    }),
+  },
+};
+
+const repositoryEnvironments: Scenario = {
+  name: 'repository-environments',
+  config: `version: 1
+owners:
+  acme:
+    defaults:
+      environments:
+        - name: production
+          reviewers: [dana]
+          team_reviewers: [platform]
+          prevent_self_review: true
+          wait_minutes: 10
+          deploy_from: protected_branches
+        - name: Release
+          deploy_from:
+            branches: [main, 'release/*']
+            tags: ['v*']
+          protection_apps: [my-gate-app]
+          variables:
+            REGION: eu-west-1
+            OLD_NAME: { mode: absent }
+        - name: preview
+          deploy_from: any
+        - name: build/linux
+          protection_apps: [my-gate-app]
+          variables: { REGION: eu-west-1 }
+        - { name: old, mode: absent }
+`,
+  owners: {
+    acme: {
+      ...organization(11, {
+        alpha: repository({
+          environments: [
+            {
+              name: 'production',
+              protection_rules: [
+                {
+                  type: 'required_reviewers',
+                  prevent_self_review: false,
+                  reviewers: [{ type: 'User', reviewer: { id: 700, login: 'sam' } }],
+                },
+              ],
+              deployment_branch_policy: null,
+            },
+            {
+              name: 'release',
+              protection_rules: [],
+              deployment_branch_policy: {
+                protected_branches: false,
+                custom_branch_policies: true,
+              },
+              branch_policies: [
+                { id: 1, name: 'main', type: 'branch' },
+                { id: 2, name: 'hotfix/*', type: 'branch' },
+              ],
+              protection_apps: [{ id: 3, enabled: true, app: { id: 9, slug: 'other-app' } }],
+              variables: [
+                { name: 'OLD_NAME', value: 'gone' },
+                { name: 'UNDECLARED', value: 'kept' },
+              ],
+            },
+            {
+              name: 'preview',
+              protection_rules: [],
+              deployment_branch_policy: {
+                protected_branches: false,
+                custom_branch_policies: true,
+              },
+            },
+            { name: 'old', protection_rules: [], deployment_branch_policy: null },
+          ],
+        }),
+      }),
+      teams: { platform: { id: 40, name: 'platform', members: {} } },
+    },
+  },
+  state: { users: { dana: 600, sam: 700 }, apps: { 'my-gate-app': 8 } },
+};
+
+const organizationActions: Scenario = {
+  name: 'organization-actions',
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      properties:
+        team: { value_type: string }
+      actions:
+        enabled_repositories: selected
+        repositories: [api, web]
+        allowed_actions: selected
+        selected_actions: { github_owned: true, verified: false, patterns: ['acme/*'] }
+        sha_pinning_required: true
+        workflow_permissions: { default: write, can_approve_pull_requests: false }
+        fork_pull_requests:
+          approval: all_external_contributors
+          private: { run_workflows: true }
+        retention_days: 30
+        self_hosted_runners:
+          enabled_repositories: selected
+          repositories: [api]
+        oidc_subject:
+          claims: [repo, context, job_workflow_ref]
+          immutable: true
+          properties: [team]
+        runner_groups:
+          Production:
+            visibility: selected
+            repositories: [api]
+            allows_public_repositories: false
+            workflows: ['acme/deploy/.github/workflows/deploy.yml@refs/heads/main']
+          build:
+            visibility: selected
+            repositories: [web]
+          open: { workflows: [] }
+          old-group: { mode: absent }
+        variables:
+          REGISTRY: { value: ghcr.io, visibility: selected, repositories: [api] }
+          REGION: { value: eu-west-1, visibility: all }
+          SHARED: { repositories: [api, web] }
+          OLD_NAME: { mode: absent }
+`,
+  owners: {
+    acme: {
+      ...organization(11, { api: repository(), web: repository() }),
+      oidcProperties: [{ custom_property_name: 'legacy', inclusion_source: 'organization' }],
+      runnerGroups: [
+        { id: 1, name: 'Default', visibility: 'all', default: true },
+        { id: 2, name: 'production', visibility: 'all' },
+        {
+          id: 3,
+          name: 'open',
+          visibility: 'all',
+          restricted_to_workflows: true,
+          selected_workflows: ['acme/x/.github/workflows/x.yml@refs/heads/main'],
+        },
+        { id: 4, name: 'old-group', visibility: 'all' },
+      ],
+      variables: [
+        { name: 'REGION', value: 'us-east-1', visibility: 'private' },
+        { name: 'SHARED', value: 'x', visibility: 'selected', repositories: [11000] },
+        { name: 'OLD_NAME', value: 'gone', visibility: 'all' },
+        { name: 'UNDECLARED', value: 'kept', visibility: 'all' },
+      ],
+    },
+  },
+};
+
 const missingSeedFile: Scenario = {
   name: 'missing-seed-file',
   config: `version: 1
@@ -930,6 +1130,9 @@ export const SCENARIOS: readonly Scenario[] = [
   access,
   labelsAndMilestones,
   environmentsAndFiles,
+  repositoryActions,
+  repositoryEnvironments,
+  organizationActions,
   missingSeedFile,
   organizationSettings,
   teamsAndRoles,

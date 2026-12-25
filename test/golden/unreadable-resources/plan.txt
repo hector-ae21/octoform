@@ -7,27 +7,27 @@ exit 4
 
 18 not applied:
 
-  (acme: the organisation itself)
+  (acme: the organization itself)
     organization.profile.description: (unreadable) -> Governed  [skipped: current value could not be read, so the change was not attempted]
-    organization.properties.kind: (unreadable) -> string  [skipped: could not read the current custom property definitions, and writing one replaces every field of it]
-    organization.teams.core: (unreadable) -> core; Core  [skipped: could not read the organisation teams]
-    organization.roles.Auditor.users.dana: (unset) -> Auditor  [skipped: could not read the organisation roles]
-    organization.rulesets.org: (unreadable) -> branch: main; repositories ~ALL  [skipped: could not read the existing organisation rulesets]
+    organization.properties.kind: (unreadable) -> string  [skipped: could not read the current custom property definitions, and writing one replaces every field of it: GitHub answered 403 (forced 403)]
+    organization.teams.core: (unreadable) -> core; Core  [skipped: could not read the organization teams: GitHub answered 500 (forced 500)]
+    organization.roles.Auditor.users.dana: (unset) -> Auditor  [skipped: could not read the organization roles: GitHub answered 500 (forced 500)]
+    organization.rulesets.org: (unreadable) -> branch: main; repositories ~ALL  [skipped: could not read the existing organization rulesets: GitHub answered 500 (forced 500)]
 
   alpha
-    security.vulnerability_alerts: (unreadable) -> true  [skipped: current value could not be read, so the change was not attempted]
+    security.vulnerability_alerts: (unreadable) -> true  [skipped: current value could not be read, so the change was not attempted: GitHub answered 500 (forced 500)]
     security.secret_scanning: (unreadable) -> true  [skipped: current value could not be read, so the change was not attempted]
-    security.immutable_releases: (unreadable) -> true  [skipped: current value could not be read, so the change was not attempted]
-    ensure_branches.develop: (unreadable) -> exists  [skipped: could not read the repository branches]
-    branch_protection.other: (unreadable) -> admins included  [skipped: could not read the current branch protection]
-    rulesets.repo: (unreadable) -> branch: main; no deletion  [skipped: could not read the existing rulesets]
-    access.users.dana: (unreadable) -> write  [skipped: could not read who already has access]
-    access.teams.core: (unreadable) -> write  [skipped: could not read which teams have access]
-    labels.bug: (unreadable) -> bug  [skipped: could not read the existing labels]
-    milestones.First: (unreadable) -> First  [skipped: could not read the existing milestones]
-    properties.kind: (unreadable) -> tool  [skipped: could not read the current custom property values]
-    environments.production: (unreadable) -> no required reviewers  [skipped: could not read the existing environments]
-    files.LICENSE: (unreadable) -> <dir>/seed.txt  [skipped: could not check whether the file is already there]
+    security.immutable_releases: (unreadable) -> true  [skipped: current value could not be read, so the change was not attempted: GitHub answered 500 (forced 500)]
+    ensure_branches.develop: (unreadable) -> exists  [skipped: could not read the repository branches: GitHub answered 500 (forced 500)]
+    access.users.dana: (unreadable) -> write  [skipped: could not read who already has access: GitHub answered 500 (forced 500)]
+    access.teams.core: (unreadable) -> write  [skipped: could not read which teams have access: GitHub answered 500 (forced 500)]
+    labels.bug: (unreadable) -> bug  [skipped: could not read the existing labels: GitHub answered 500 (forced 500)]
+    milestones.First: (unreadable) -> First  [skipped: could not read the existing milestones: GitHub answered 500 (forced 500)]
+    properties.kind: (unreadable) -> tool  [skipped: could not read the current custom property values: GitHub answered 500 (forced 500)]
+    environments.production: (unreadable) -> present  [skipped: could not read the existing environments: GitHub answered 500 (forced 500)]
+    branch_protection.other: (unreadable) -> admins included  [skipped: could not read the current branch protection: GitHub answered 500 (forced 500)]
+    rulesets.repo: (unreadable) -> branch: main; no deletion  [skipped: could not read the existing rulesets: GitHub answered 500 (forced 500)]
+    files.LICENSE: (unreadable) -> <dir>/seed.txt  [skipped: could not check whether the file is already there: GitHub answered 500 (forced 500)]
 
 1 repositories could not be examined:
 

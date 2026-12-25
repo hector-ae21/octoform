@@ -25,6 +25,9 @@ try {
   const apiSurfaceConfig = parseJson(
     await readFile(resolve(referenceRoot, 'github-api-surface.config.json'), 'utf8'),
   );
+  const permissionSnapshot = parseJson(
+    await readFile(resolve(referenceRoot, 'github-permissions.json'), 'utf8'),
+  );
   const cliContract = await loadTypeScriptExport(
     resolve(root, 'src/cli-contract.ts'),
     'CLI_CONTRACT',
@@ -36,10 +39,12 @@ try {
   const docsLine = documentationLine(packageMetadata.version);
   const schema = generateConfigurationSchema(docsLine);
   const planArtifactSchema = generatePlanArtifactSchema(docsLine);
+  const cliOutputSchema = generateCliOutputSchema(docsLine);
   const capabilities = generateCapabilities(capabilityConfig, packageMetadata.version);
   const permissions = generatePermissions(
     capabilityConfig,
     apiSurfaceConfig,
+    permissionSnapshot,
     packageMetadata.version,
   );
   const cli = { ...cliContract, productVersion: packageMetadata.version };
@@ -47,6 +52,7 @@ try {
   const generated = new Map([
     ['config.schema.json', json(schema)],
     ['plan-artifact.schema.json', json(planArtifactSchema)],
+    ['cli-output.schema.json', json(cliOutputSchema)],
     ['config-model.json', json(configModel)],
     ['cli.json', json(cli)],
     ['capabilities.json', json(capabilities)],
@@ -109,7 +115,7 @@ function generateConfigurationSchema(docsLine) {
   }).createSchema('Config');
   return {
     $id: schemaUrl(docsLine, 'config.schema.json'),
-    ...generated,
+    ...constrainIntegers(generated),
   };
 }
 
@@ -126,8 +132,40 @@ function generatePlanArtifactSchema(docsLine) {
   }).createSchema('PlanArtifact');
   return {
     $id: schemaUrl(docsLine, 'plan-artifact.schema.json'),
-    ...generated,
+    ...constrainIntegers(generated),
   };
+}
+
+function generateCliOutputSchema(docsLine) {
+  const generated = createGenerator({
+    path: resolve(root, 'src/types/output.ts'),
+    tsconfig: resolve(root, 'tsconfig.json'),
+    type: 'CliOutput',
+    expose: 'export',
+    jsDoc: 'extended',
+    skipTypeCheck: false,
+    additionalProperties: false,
+    sortProps: true,
+  }).createSchema('CliOutput');
+  return {
+    $id: schemaUrl(docsLine, 'cli-output.schema.json'),
+    ...constrainIntegers(generated),
+  };
+}
+
+/**
+ * TypeScript has no integer type, so the named ones the configuration uses are
+ * narrowed in every schema that holds them.
+ */
+function constrainIntegers(schema) {
+  for (const [name, bounds] of [
+    ['PositiveInteger', { minimum: 1 }],
+    ['WaitMinutes', { minimum: 0, maximum: 43200 }],
+  ]) {
+    const integer = schema.definitions?.[name];
+    if (integer) Object.assign(integer, { type: 'integer', ...bounds });
+  }
+  return schema;
 }
 
 async function loadTypeScriptExport(path, name) {
@@ -173,7 +211,7 @@ function generateCapabilities(config, productVersion) {
   };
 }
 
-function generatePermissions(config, apiSurfaceConfig, productVersion) {
+function generatePermissions(config, apiSurfaceConfig, permissionSnapshot, productVersion) {
   const implementedRoutes = Object.values(apiSurfaceConfig.rest.implementedRoutes).flat().sort();
   const knownRoutes = new Set(implementedRoutes);
   const usedRoutes = new Set(
@@ -225,20 +263,28 @@ function generatePermissions(config, apiSurfaceConfig, productVersion) {
         throw new Error(`${route} references unknown permission profile ${permission}`);
       }
     }
+    const flagged = permissionSnapshot.routes[route]?.some((entry) => entry.additionalPermissions);
+    const alternatives = config.alternativeProfiles[route];
+    const unlisted = config.unlistedRoutes[route];
     return {
       route,
       access,
       capabilityIds: matching.map((capability) => capability.id).sort(),
       permissionProfiles: permissions,
+      ...(flagged ? { additionalPermissions: true } : {}),
+      ...(alternatives ? { alternativeProfiles: [...alternatives].sort() } : {}),
+      ...(unlisted ? { unlistedReason: unlisted } : {}),
     };
   });
+  assertAgreesWithGitHub(config, apiSurfaceConfig, permissionSnapshot, operations);
 
   return {
     schemaVersion: config.schemaVersion,
     productVersion,
     sources: config.sources,
     tokenModel:
-      'Profiles for classic and fine-grained credentials are alternatives, not cumulative grants.',
+      "Profiles for classic and fine-grained credentials are alternatives, not cumulative grants. The fine-grained profiles of an operation are what GitHub's permission data lists for its route. Where alternativeProfiles is present, any one of those is enough. additionalPermissions repeats GitHub's mark that the route involves additional permissions; the data does not say when each applies.",
+    fineGrainedSource: permissionSnapshot.source,
     profiles: config.permissions
       .map((permission) => ({
         ...permission,
@@ -252,6 +298,60 @@ function generatePermissions(config, apiSurfaceConfig, productVersion) {
       .sort((left, right) => left.id.localeCompare(right.id)),
     operations,
   };
+}
+
+/**
+ * Fails unless every implemented route states exactly the fine-grained
+ * permissions the pinned snapshot records for it, or says why the snapshot has
+ * none.
+ */
+function assertAgreesWithGitHub(config, apiSurfaceConfig, snapshot, operations) {
+  const pin = apiSurfaceConfig.permissionSource;
+  if (snapshot.source.url !== pin.url || snapshot.source.sha256 !== pin.sha256) {
+    throw new Error(
+      'The permission snapshot is not the pinned one. Run npm run permission-snapshot.',
+    );
+  }
+  const profiles = new Map(config.permissions.map((permission) => [permission.id, permission]));
+  const problems = [];
+  for (const { route, permissionProfiles } of operations) {
+    const stated = permissionProfiles
+      .map((id) => profiles.get(id))
+      .filter((profile) => profile.tokenType === 'fine-grained')
+      .map((profile) => `${profile.githubPermission}:${profile.access}`)
+      .sort()
+      .join(', ');
+    const listed = snapshot.routes[route];
+    if (listed) {
+      const expected = listed
+        .map((entry) => `${entry.permission}:${entry.access}`)
+        .sort()
+        .join(', ');
+      if (stated !== expected) {
+        problems.push(`${route} states ${stated || 'nothing'}; GitHub lists ${expected}`);
+      }
+      if (config.unlistedRoutes[route]) {
+        problems.push(`${route} is in unlistedRoutes but GitHub lists it`);
+      }
+    } else if (!snapshot.unlisted.includes(route)) {
+      problems.push(`${route} is not in the snapshot. Run npm run permission-snapshot`);
+    } else if (!config.unlistedRoutes[route]) {
+      problems.push(`${route} is not listed by GitHub and unlistedRoutes gives no reason`);
+    }
+  }
+  const implemented = new Set(operations.map((operation) => operation.route));
+  for (const route of Object.keys(config.unlistedRoutes)) {
+    if (!implemented.has(route)) problems.push(`unlistedRoutes names an unknown route: ${route}`);
+  }
+  for (const [route, alternatives] of Object.entries(config.alternativeProfiles)) {
+    const stated = operations.find((operation) => operation.route === route)?.permissionProfiles;
+    if (alternatives.length < 2 || !alternatives.every((id) => stated?.includes(id))) {
+      problems.push(`alternativeProfiles for ${route} are not profiles that route states`);
+    }
+  }
+  if (problems.length > 0) {
+    throw new Error(`Permissions disagree with GitHub's data:\n${problems.join('\n')}`);
+  }
 }
 
 function validateCapabilityConfig(config) {
@@ -287,6 +387,7 @@ async function generateChecksums(generated) {
   const releaseAssets = [
     'api.json',
     'capabilities.json',
+    'cli-output.schema.json',
     'cli.json',
     'config-model.json',
     'config.schema.json',

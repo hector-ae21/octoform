@@ -1,27 +1,23 @@
 import type { Octokit } from '@octokit/rest';
 import { isExcluded, repoType, resolvePolicy } from '../config/resolve.js';
-import { entryNamed, includesName, sameName } from '../core/names.js';
+import { includesName, sameName } from '../core/names.js';
 import {
   authenticatedLogin,
   detectOwnerKind,
   detectRulesetCapability,
-  getOrganizationDetail,
-  getRepoDetail,
   listRepos,
-  readOrganizationRoles,
-  readOrganizationRulesets,
-  readPropertyDefinitions,
   readPropertyValues,
-  readTeamMembers,
-  readTeams,
-  resolveOwnerNames,
+  readRepoDetail,
 } from '../github/client.js';
 import { capability } from '../github/capabilities.js';
 import { DEFAULT_CONCURRENCY, mapWithConcurrency } from '../core/concurrency.js';
 import { planRepo } from '../core/plan.js';
 import { planOrganization } from '../core/organization.js';
-import { namesToResolve } from '../core/identity.js';
-import { formatChange, groupByRepo, printable } from '../report/format.js';
+import { linkToOrganization, observeResources } from '../resources/engine.js';
+import { RESOURCES } from '../resources/index.js';
+import { runningAccount } from '../resources/account.js';
+import { renderPlan } from '../report/plan.js';
+import { TEXT_IO } from '../report/io.js';
 import type {
   Change,
   OrganizationPolicy,
@@ -31,6 +27,7 @@ import type {
   PlanSelector,
   PlanSummary,
   RepoState,
+  RunningAccount,
   SkippedRepository,
 } from '../types/index.js';
 
@@ -57,6 +54,7 @@ export async function plan(
    * it, and the answer cannot change while the run is in progress.
    */
   const actor = await authenticatedLogin(octokit);
+  const account = runningAccount(octokit, async () => actor);
   const all = await listRepos(octokit, scope.owner, kind);
 
   const property = scope.classify?.property;
@@ -93,12 +91,12 @@ export async function plan(
   const organization = (only?.organization ?? !narrowed) ? scope.organization : undefined;
 
   if (targets.length === 0 && !organization) {
-    if (!opts?.quiet) console.log('No repositories match.');
+    if (!opts?.quiet) TEXT_IO.say('No repositories match.');
     return { changes: [], blocked: [], errors: [], scanned: 0 };
   }
 
   /**
-   * The organisation itself is planned before its repositories, and only when
+   * The organization itself is planned before its repositories, and only when
    * a policy asks about it: reading it otherwise would spend a request to
    * compare nothing.
    */
@@ -106,7 +104,9 @@ export async function plan(
     ? planOrganization(
         scope.owner,
         kind,
-        kind === 'org' ? await readOrganization(octokit, scope.owner, organization) : undefined,
+        kind === 'org'
+          ? await readOrganization(octokit, scope.owner, organization, account)
+          : undefined,
         organization,
         actor,
       )
@@ -141,7 +141,7 @@ export async function plan(
               'resource-state',
             )
           : await detectRulesetCapability(octokit, scope.owner, repo.name, repo.default_branch);
-      const detail = await getRepoDetail(octokit, scope.owner, repo, policy);
+      const detail = await readRepoDetail(octokit, scope.owner, repo, policy, account);
       return {
         repo: repo.name,
         changes: planRepo(scope.owner, detail, policy, {
@@ -165,7 +165,9 @@ export async function plan(
       errors.push({ repo: result.repo, message: result.error });
       continue;
     }
-    for (const change of result.changes) (change.blocked ? blocked : changes).push(change);
+    for (const change of linkToOrganization(RESOURCES, organizationChanges, result.changes)) {
+      (change.blocked ? blocked : changes).push(change);
+    }
   }
 
   const result: PlanResult = {
@@ -175,65 +177,19 @@ export async function plan(
     scanned: targets.length,
     ...(skipped.length === 0 ? {} : { skipped }),
   };
-  if (!opts?.quiet) report(result);
+  if (!opts?.quiet) renderPlan(result, TEXT_IO.say);
   return result;
 }
 
-/**
- * Gather the organisation, asking only about what the policy declares.
- *
- * The property definitions cost a request of their own, so a file that
- * declares no property never pays for it. A file that does gets them read
- * before anything is planned, because a write sends the whole definition and
- * there is nothing to carry forward from a listing that was never fetched.
- */
+/** Gather the organization, asking only about what the policy declares. */
 async function readOrganization(
   octokit: Octokit,
   owner: string,
   policy: OrganizationPolicy,
+  account: RunningAccount,
 ): Promise<OrganizationState> {
-  const settings = await getOrganizationDetail(octokit, owner);
-  const properties = policy.properties ? await readPropertyDefinitions(octokit, owner) : undefined;
-  const rulesets = policy.rulesets?.length
-    ? await readOrganizationRulesets(octokit, owner)
-    : undefined;
-  const teams = policy.teams ? await readTeams(octokit, owner) : undefined;
-  /**
-   * Who is on a team is only read for the teams whose policy asks about it,
-   * and only for the ones that already exist. It costs several requests each,
-   * and a file that declares a team's name and nothing about its people has
-   * not asked a question that needs answering.
-   */
-  for (const [slug, declared] of Object.entries(policy.teams ?? {})) {
-    if (!declared || declared.membership === undefined) continue;
-    /** A team about to be renamed is still found under its old slug. */
-    const team = [slug, ...(declared.rename_from ?? [])]
-      .map((name) => entryNamed(teams, name)?.[1])
-      .find((found) => found !== undefined);
-    if (team === undefined) continue;
-    team.members = await readTeamMembers(octokit, owner, team.slug);
-  }
-  const roles = policy.roles
-    ? await readOrganizationRoles(octokit, owner, Object.keys(policy.roles))
-    : undefined;
-  /**
-   * The names a ruleset has to send as numbers are looked up once for the
-   * whole organisation, so a team named by three rulesets costs one request
-   * and a name nobody can find becomes a blocked line rather than an
-   * exception raised part way through applying.
-   */
-  const resolved = policy.rulesets?.length
-    ? await resolveOwnerNames(octokit, owner, namesToResolve({ rulesets: policy.rulesets }, ''))
-    : undefined;
-
-  return {
-    ...(settings === undefined ? {} : { settings }),
-    ...(properties === undefined ? {} : { properties }),
-    ...(rulesets === undefined ? {} : { rulesets }),
-    ...(teams === undefined ? {} : { teams }),
-    ...(roles === undefined ? {} : { roles }),
-    ...(resolved === undefined ? {} : { resolved }),
-  };
+  const context = { octokit, owner, account };
+  return (await observeResources(RESOURCES, 'organization', policy, context)) ?? {};
 }
 
 /**
@@ -262,57 +218,6 @@ export function summarizePlan(result: PlanResult): PlanSummary {
   };
 }
 
-function report(result: PlanResult): void {
-  const { changes, blocked, errors, skipped = [] } = result;
-  if (changes.length === 0 && blocked.length === 0 && errors.length === 0) {
-    reportSkipped(skipped);
-    console.log(
-      `${result.scanned - skipped.length} repositories match the configuration. Nothing to do.`,
-    );
-    return;
-  }
-
-  if (changes.length > 0) {
-    console.log(`${changes.length} change(s) across ${countRepos(changes)} repositories:\n`);
-    for (const [repo, group] of groupByRepo(changes)) {
-      console.log(`  ${printable(repo)}`);
-      for (const change of group) console.log(`    ${formatChange(change)}`);
-      console.log('');
-    }
-  }
-
-  if (blocked.length > 0) {
-    console.log(`${blocked.length} not applied:\n`);
-    for (const [repo, group] of groupByRepo(blocked)) {
-      console.log(`  ${printable(repo)}`);
-      for (const change of group) console.log(`    ${formatChange(change)}`);
-      console.log('');
-    }
-  }
-
-  reportUnexamined(errors);
-  reportSkipped(skipped);
-  console.log('Nothing was changed. This command only reports.');
-}
-
-/** Name the repositories planning could not examine, when there are any. */
-export function reportUnexamined(errors: PlanResult['errors']): void {
-  if (errors.length === 0) return;
-  console.log(`${errors.length} repositories could not be examined:\n`);
-  for (const error of [...errors].sort((a, b) => a.repo.localeCompare(b.repo))) {
-    console.log(`  ${printable(error.repo)}: ${printable(error.message)}`);
-  }
-  console.log('');
-}
-
-/** Say how many repositories were skipped for being archived, and which. */
-export function reportSkipped(skipped: readonly SkippedRepository[]): void {
-  if (skipped.length === 0) return;
-  const noun = skipped.length === 1 ? 'repository' : 'repositories';
-  const names = skipped.map((entry) => printable(entry.repo)).join(', ');
-  console.log(`${skipped.length} archived ${noun} skipped: ${names}\n`);
-}
-
 /**
  * The repositories a set of changes touches. A change belonging to the owner
  * itself touches none, so it is left out rather than counted as a repository
@@ -322,8 +227,4 @@ function repositoriesIn(changes: Change[]): Set<string> {
   return new Set(
     changes.map((change) => change.repo).filter((name): name is string => name !== undefined),
   );
-}
-
-function countRepos(changes: Change[]): number {
-  return repositoriesIn(changes).size;
 }

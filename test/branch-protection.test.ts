@@ -5,8 +5,8 @@ import {
   protectionBody,
   readProtection,
   sameProtection,
-} from '../src/core/branch-protection.js';
-import { coversBranch } from '../src/core/rulesets.js';
+} from '../src/resources/protection/branch-model.js';
+import { coversBranch } from '../src/resources/rules/rulesets.js';
 
 const stored = readProtection({
   required_status_checks: { strict: true, contexts: ['CI'] },

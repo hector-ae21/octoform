@@ -49,7 +49,7 @@ test('null cancels an inherited policy without cancelling its neighbours', () =>
   };
   const policy = resolvePolicy(scope, repo());
 
-  assert.equal(isManaged(policy.merge?.delete_branch_on_merge), false, 'cancelled');
+  assert.equal(isManaged(policy.merge?.delete_branch_on_merge), false, 'canceled');
   assert.equal(policy.merge?.allow_squash, true, 'sibling key is unaffected');
 });
 

@@ -1,70 +1,83 @@
 {
   "exit": 1,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": {
-      "owner": "acme",
-      "changes": [
-        {
-          "id": "acme#organization.profile.description",
-          "owner": "acme",
-          "key": "organization.profile.description",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": "Old",
-          "to": "Governed"
-        },
-        {
-          "repo": "alpha",
-          "key": "features.projects",
-          "from": true,
-          "to": false,
-          "id": "acme/alpha#features.projects",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "features.wiki",
-          "from": false,
-          "to": true,
-          "id": "acme/alpha#features.wiki",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "beta",
-          "key": "features.projects",
-          "from": true,
-          "to": false,
-          "id": "acme/beta#features.projects",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "beta",
-          "key": "features.wiki",
-          "from": true,
-          "to": false,
-          "id": "acme/beta#features.wiki",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
+    "exitCode": 1,
+    "warnings": [
+      {
+        "code": "config.legacy-owner",
+        "message": "this configuration uses the single \"owner\" form. It keeps working in 0.x; 'octoform config migrate' converts it."
+      }
+    ],
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 1,
+        "result": {
+          "changes": [
+            {
+              "id": "acme#organization.profile.description",
+              "owner": "acme",
+              "key": "organization.profile.description",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": "Old",
+              "to": "Governed"
+            },
+            {
+              "repo": "alpha",
+              "key": "features.projects",
+              "from": true,
+              "to": false,
+              "id": "acme/alpha#features.projects",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "features.wiki",
+              "from": false,
+              "to": true,
+              "id": "acme/alpha#features.wiki",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "features.projects",
+              "from": true,
+              "to": false,
+              "id": "acme/beta#features.projects",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "features.wiki",
+              "from": true,
+              "to": false,
+              "id": "acme/beta#features.wiki",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            }
+          ],
+          "blocked": [],
+          "errors": [],
+          "scanned": 2
         }
-      ],
-      "blocked": [],
-      "errors": [],
-      "scanned": 2
-    }
+      }
+    ]
   },
-  "stderr": ""
+  "stderr": "Note: this configuration uses the single \"owner\" form. It keeps working in 0.x; 'octoform config migrate' converts it.\n"
 }

@@ -1,5 +1,8 @@
 /** Types describing the stable customer-facing command-line contract. */
 
+import type { OwnerScope } from './config.js';
+import type { Problem } from './output.js';
+
 /** A command-line option exposed by Octoform. */
 export interface CliOptionContract {
   id: string;
@@ -15,6 +18,13 @@ export interface CliCommandContract {
   summary: string;
   mode: 'read-only' | 'confirmed-write' | 'conditional-write' | 'write';
   options: string[];
+  /** Options that have an effect only beside another one, by option id. */
+  requires?: Record<string, string>;
+  /**
+   * By the id of an option that switches the command to another form, the only
+   * options that form uses.
+   */
+  forms?: Record<string, string[]>;
   classicScopes: string[];
   mutationClassicScopes?: string[];
 }
@@ -35,5 +45,63 @@ export interface CliContract {
     code: number;
     meaning: string;
   }>;
+  errorCodes: Array<{
+    code: string;
+    meaning: string;
+  }>;
   notes: string[];
+}
+
+/** What the command line asked for. */
+export interface CliArguments {
+  command?: string;
+  subcommand?: string;
+  config: string;
+  help: boolean;
+  owners: string[];
+  repo?: string;
+  type?: string;
+  yes: boolean;
+  allowDestructive: boolean;
+  apply: boolean;
+  strict: boolean;
+  write: boolean;
+  failFast: boolean;
+  concurrency?: number;
+  out?: string;
+  planFile?: string;
+  expiresIn?: number;
+  user?: string;
+  role?: string;
+  format: 'text' | 'json';
+  /** The options given, by their id in the CLI contract. */
+  flags: string[];
+}
+
+/** A command that asks GitHub, with what only that command takes. */
+export type OnlineCommand =
+  | { name: 'audit' | 'plan' | 'apply' | 'classify' | 'properties' }
+  | { name: 'members'; action: 'invite' | 'remove' | 'convert'; login: string }
+  | { name: 'inspect'; listing: 'capabilities' | 'members' };
+
+/** Why the arguments name no command that can run. */
+export interface UsageRefusal {
+  refusal: string;
+  code: 'usage.unknown-command' | 'usage.missing-value';
+}
+
+/** The owners and, when narrowed, the single repository name a run should touch. */
+export interface Selection {
+  owners: OwnerScope[];
+  repoName?: string;
+}
+
+/** What one owner's run of a command reported, for isolation and the cross-owner summary. */
+export interface CommandOutcome {
+  status: number;
+  /** Present for plan and apply, whose results reduce to stable named counts. */
+  summary?: Record<string, number>;
+  /** What this owner contributes to the document. */
+  result?: object;
+  error?: Problem;
 }

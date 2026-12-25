@@ -2,7 +2,7 @@ exit 1
 --- stdout
 Note: no values found for the "kind" custom property. Either none are set yet, or no repository is visible. Types declared in the configuration file are still used.
 
-Organisation: acme
+Organization: acme
 
 REPO   TYPE            VISIBILITY
 beta   -               public
@@ -16,6 +16,7 @@ Excluded (1): sandbox
   beta   no description
 
 --- stderr
+Note: this configuration uses the single "owner" form. It keeps working in 0.x; 'octoform config migrate' converts it.
 --- requests
 {
   "writes": [],

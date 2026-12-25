@@ -1,40 +1,49 @@
 {
   "exit": 4,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": {
-      "owner": "acme",
-      "changes": [],
-      "blocked": [
-        {
-          "repo": "steady",
-          "key": "default_branch.name",
-          "from": "legacy",
-          "to": "main",
-          "blocked": "current default branch \"legacy\" is not in rename_from (trunk)",
-          "id": "acme/steady#default_branch.name",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "unnamed",
-          "key": "repo.name",
-          "from": "unnamed",
-          "to": "other",
-          "blocked": "a repository rename must declare repo.rename_from, so that a shared policy layer cannot rename every repository it covers",
-          "id": "acme/unnamed#repo.name",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": []
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 4,
+        "result": {
+          "changes": [],
+          "blocked": [
+            {
+              "repo": "steady",
+              "key": "default_branch.name",
+              "from": "legacy",
+              "to": "main",
+              "blocked": "current default branch \"legacy\" is not in rename_from (trunk)",
+              "blockedCode": "conflict.current-name",
+              "id": "acme/steady#default_branch.name",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "unnamed",
+              "key": "repo.name",
+              "from": "unnamed",
+              "to": "other",
+              "blocked": "a repository rename must declare repo.rename_from, so that a shared policy layer cannot rename every repository it covers",
+              "blockedCode": "declaration.missing",
+              "id": "acme/unnamed#repo.name",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            }
+          ],
+          "errors": [],
+          "scanned": 3
         }
-      ],
-      "errors": [],
-      "scanned": 3
-    }
+      }
+    ]
   },
   "stderr": ""
 }

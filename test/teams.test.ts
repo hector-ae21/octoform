@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { planOrganization } from '../src/core/organization.js';
-import { describeTeam, readTeam, sameTeam, teamBody, teamProblems } from '../src/core/teams.js';
-import type { ExistingTeam, OrganizationPolicy, TeamPolicy } from '../src/types/index.js';
+import {
+  describeTeam,
+  readTeam,
+  sameTeam,
+  teamBody,
+  teamProblems,
+} from '../src/resources/teams/model.js';
+import type { Blocked, ExistingTeam, OrganizationPolicy, TeamPolicy } from '../src/types/index.js';
+
+const texts = (problems: readonly Blocked[] = []): string[] =>
+  problems.map((problem) => problem.blocked);
 
 const platform = readTeam({
   id: 1,
@@ -73,7 +82,7 @@ test('a team that already says what the policy declares is not a change', () => 
 test('a parent that is neither declared nor existing is refused', () => {
   const problems = teamProblems(map({ child: { parent: 'nobody' } }), held);
 
-  assert.match((problems.get('child') ?? []).join('; '), /neither declared nor an existing team/u);
+  assert.match(texts(problems.get('child')).join('; '), /neither declared nor an existing team/u);
 });
 
 test('a nested team cannot be secret, and neither can one with children', () => {
@@ -83,8 +92,8 @@ test('a nested team cannot be secret, and neither can one with children', () => 
     held,
   );
 
-  assert.match((nested.get('child') ?? []).join('; '), /with a parent cannot be secret/u);
-  assert.match((withChildren.get('platform') ?? []).join('; '), /with children cannot be secret/u);
+  assert.match(texts(nested.get('child')).join('; '), /with a parent cannot be secret/u);
+  assert.match(texts(withChildren.get('platform')).join('; '), /with children cannot be secret/u);
 });
 
 test('deleting a parent whose children the file declares is refused', () => {
@@ -93,10 +102,7 @@ test('deleting a parent whose children the file declares is refused', () => {
     held,
   );
 
-  assert.match(
-    (problems.get('platform') ?? []).join('; '),
-    /would delete platform-oncall with it/u,
-  );
+  assert.match(texts(problems.get('platform')).join('; '), /would delete platform-oncall with it/u);
 });
 
 test('a team declared under a parent that is itself being deleted is refused', () => {
@@ -105,14 +111,14 @@ test('a team declared under a parent that is itself being deleted is refused', (
     held,
   );
 
-  assert.match((problems.get('child') ?? []).join('; '), /declared absent/u);
+  assert.match(texts(problems.get('child')).join('; '), /declared absent/u);
 });
 
 test('parents that lead back round are refused rather than waited on forever', () => {
   const problems = teamProblems(map({ a: { parent: 'b' }, b: { parent: 'a' } }), {});
 
-  assert.match((problems.get('a') ?? []).join('; '), /lead back to itself/u);
-  assert.match((problems.get('b') ?? []).join('; '), /lead back to itself/u);
+  assert.match(texts(problems.get('a')).join('; '), /lead back to itself/u);
+  assert.match(texts(problems.get('b')).join('; '), /lead back to itself/u);
 });
 
 test('a matching team is not planned', () => {
@@ -169,7 +175,7 @@ test('a team nobody has and nobody declared absent is nothing to do', () => {
 test('teams that could not be read block rather than being created again', () => {
   const [change] = planOrganization('acme', 'org', {}, { teams: { design: {} } });
 
-  assert.match(String(change?.blocked), /could not read the organisation teams/u);
+  assert.match(String(change?.blocked), /could not read the organization teams/u);
 });
 
 test('a personal account is told it has no teams', () => {

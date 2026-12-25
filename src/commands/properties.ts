@@ -6,10 +6,37 @@ import {
   readPropertyValues,
   setPropertyValues,
 } from '../github/client.js';
-import { MAX_REPOSITORIES_PER_BATCH, definitionBody } from '../core/properties.js';
+import {
+  definitionBody,
+  describeDefinition,
+  sameDefinition,
+} from '../resources/property-definitions/model.js';
+import { MAX_REPOSITORIES_PER_BATCH } from '../resources/properties/batch.js';
 import { entryNamed } from '../core/names.js';
-import { EXIT_BLOCKED, EXIT_FAILED, EXIT_SUCCESS, EXIT_USAGE_ERROR } from '../cli-exit-codes.js';
-import type { OwnerScope } from '../types/index.js';
+import {
+  EXIT_BLOCKED,
+  EXIT_CHANGES_PENDING,
+  EXIT_FAILED,
+  EXIT_SUCCESS,
+  EXIT_USAGE_ERROR,
+} from '../cli-exit-codes.js';
+import { abortMessage, confirm } from '../cli-prompt.js';
+import { printable } from '../report/format.js';
+import { TEXT_IO, complain } from '../report/io.js';
+import { errorCode } from '../exit-status.js';
+import type {
+  ErrorCode,
+  ExistingProperty,
+  Io,
+  OwnerRun,
+  OwnerScope,
+  PropertiesOutput,
+  PropertiesSyncOptions,
+  PropertyDefinition,
+  PropertyOutcome,
+} from '../types/index.js';
+
+export type { PropertiesSyncOptions } from '../types/index.js';
 
 /**
  * Bring the custom property that stores each repository's type into line with
@@ -21,42 +48,61 @@ import type { OwnerScope } from '../types/index.js';
  * `npm-package` is a type; asking for it twice only creates somewhere for the
  * two answers to differ.
  *
- * Organisations only, and not because of an oversight: custom properties are
- * an organisation-level feature and a personal account has no such API. There,
+ * Everything is read and shown first, and nothing is written until the answer
+ * is yes, unless `yes` is set. A schema that already matches is not written.
+ *
+ * Organizations only, and not because of an oversight: custom properties are
+ * an organization-level feature and a personal account has no such API. There,
  * `repos.<name>.type` in the configuration file is the only store there is,
  * and it already works without this command.
  *
- * @returns The exit class: `0`, `2` when there is nothing this command can
- *   sync for the owner, `4` when something could not be read, or `5` when a
+ * @returns The exit class: `0`, `1` when the question is declined, `2` when
+ *   there is nothing this command can sync for the owner, `4` when something could not be read, or `5` when a
  *   write failed.
  */
-export async function propertiesSync(octokit: Octokit, scope: OwnerScope): Promise<number> {
+export async function propertiesSync(
+  octokit: Octokit,
+  scope: OwnerScope,
+  options: PropertiesSyncOptions = {},
+): Promise<number> {
+  return (await syncProperties(octokit, scope, options, TEXT_IO)).status;
+}
+
+/** {@link propertiesSync}, returning what it did and printing and asking where `io` says. */
+export async function syncProperties(
+  octokit: Octokit,
+  scope: OwnerScope,
+  options: PropertiesSyncOptions,
+  io: Io,
+): Promise<OwnerRun<PropertiesOutput>> {
   const property = scope.classify?.property;
   if (!property) {
-    console.error('No classify.property declared in the configuration — nothing to sync.');
-    return EXIT_USAGE_ERROR;
+    return refuse(
+      'config.invalid',
+      'No classify.property declared in the configuration — nothing to sync.',
+    );
   }
 
   const kind = await detectOwnerKind(octokit, scope.owner);
   if (kind !== 'org') {
-    console.error(
-      `"${scope.owner}" is a personal account. Custom properties are an organisation-only ` +
+    return refuse(
+      'config.not-applicable',
+      `"${scope.owner}" is a personal account. Custom properties are an organization-only ` +
         `feature, so there is nothing to sync — declare types under repos.<name>.type instead.`,
     );
-    return EXIT_USAGE_ERROR;
   }
 
   const allowedValues = Object.keys(scope.types ?? {});
   if (allowedValues.length === 0) {
-    console.error(
+    return refuse(
+      'config.invalid',
       'No types declared under "types" — the allowed values of the property are taken from ' +
         'there, so there would be nothing to allow.',
     );
-    return EXIT_USAGE_ERROR;
   }
 
-  console.log(`Property "${property}" on ${scope.owner}`);
-  console.log(`  allowed values: ${allowedValues.join(', ')}`);
+  io.say(`Property "${printable(property)}" on ${printable(scope.owner)}`);
+  io.say(`  allowed values: ${allowedValues.map(printable).join(', ')}`);
 
   /**
    * The definition is read before it is written. GitHub does not document what
@@ -65,81 +111,173 @@ export async function propertiesSync(octokit: Octokit, scope: OwnerScope): Promi
    */
   const definitions = await readPropertyDefinitions(octokit, scope.owner);
   if (definitions === undefined) {
-    console.error(
+    return refuse(
+      'github.error',
       '  schema: FAILED — could not read the current property definitions, and writing one ' +
         'replaces every field of it.',
+      EXIT_BLOCKED,
     );
-    return EXIT_BLOCKED;
   }
 
-  try {
-    const body = definitionBody(
-      { value_type: 'single_select', allowed_values: allowedValues },
-      definitions[property],
-    );
-    await putPropertySchema(octokit, scope.owner, property, body);
-    console.log('  schema: up to date');
-  } catch (error) {
-    console.error(`  schema: FAILED — ${(error as Error).message}`);
-    return EXIT_FAILED;
-  }
+  const declaredSchema: PropertyDefinition = {
+    value_type: 'single_select',
+    allowed_values: allowedValues,
+  };
+  const held = definitions[property];
+  const schema =
+    held && sameDefinition(held, declaredSchema) ? undefined : definitionBody(declaredSchema, held);
 
   const declared = new Map<string, string>();
   for (const [name, entry] of Object.entries(scope.repos ?? {})) {
     if (entry?.type) declared.set(name, entry.type);
   }
 
-  if (declared.size === 0) {
-    console.log('\nNo repos.<name>.type declared, so no values to record.');
-    return EXIT_SUCCESS;
-  }
-
-  const current = await readPropertyValues(octokit, scope.owner, property);
-  if (current === undefined) {
-    console.error(
-      '  values: FAILED — could not read the recorded values, so which ones differ is unknown.',
-    );
-    return EXIT_BLOCKED;
-  }
-  const recorded = Object.fromEntries(current);
   const byType = new Map<string, string[]>();
-  for (const [repo, type] of declared) {
-    const held = entryNamed(recorded, repo);
-    if (held?.[1] === type) continue;
-    const list = byType.get(type) ?? [];
-    list.push(held?.[0] ?? repo);
-    byType.set(type, list);
+  if (declared.size > 0) {
+    const current = await readPropertyValues(octokit, scope.owner, property);
+    if (current === undefined) {
+      return refuse(
+        'github.error',
+        '  values: FAILED — could not read the recorded values, so which ones differ is unknown.',
+        EXIT_BLOCKED,
+      );
+    }
+    const recorded = Object.fromEntries(current);
+    for (const [repo, type] of declared) {
+      const value = entryNamed(recorded, repo);
+      if (value?.[1] === type) continue;
+      const list = byType.get(type) ?? [];
+      list.push(value?.[0] ?? repo);
+      byType.set(type, list);
+    }
   }
 
-  if (byType.size === 0) {
-    console.log('\nEvery declared type is already recorded. Nothing to do.');
-    return EXIT_SUCCESS;
+  preview(schema, held, declared.size, byType, io.say);
+  const count = [...byType.values()].reduce((sum, repos) => sum + repos.length, 0);
+  const result: PropertiesOutput = {
+    property,
+    schema:
+      schema === undefined
+        ? { action: 'unchanged' }
+        : { action: held ? 'update' : 'create', definition: schema },
+    values: [...byType].flatMap(([type, repos]) =>
+      repos.map((repository) => ({ repository, type })),
+    ),
+    outcomes: [],
+  };
+  if (schema === undefined && count === 0) return { status: EXIT_SUCCESS, result };
+
+  if (!options.yes) {
+    const what = [
+      schema === undefined ? undefined : `the "${printable(property)}" schema`,
+      count === 0 ? undefined : `${count} value(s)`,
+    ].filter(Boolean);
+    const answer = await confirm(
+      `Write ${what.join(' and ')} to ${printable(scope.owner)}?`,
+      io.asks,
+    );
+    if (answer !== 'yes') {
+      const message = abortMessage(answer);
+      io.say(message);
+      return {
+        status: EXIT_CHANGES_PENDING,
+        result: { ...result, declined: true },
+        error: { code: 'run.declined', message },
+      };
+    }
   }
 
-  console.log('');
+  const outcomes: PropertyOutcome[] = result.outcomes;
+  if (schema !== undefined) {
+    try {
+      await putPropertySchema(octokit, scope.owner, property, schema);
+      io.say(`  schema: ${held ? 'updated' : 'created'}`);
+      outcomes.push({ target: 'schema', outcome: 'applied' });
+    } catch (error) {
+      const reason = (error as Error).message;
+      complain(`  schema: FAILED — ${printable(reason)}`);
+      outcomes.push({ target: 'schema', outcome: 'failed', error: reason });
+      return { status: EXIT_FAILED, result, error: { code: errorCode(error), message: reason } };
+    }
+  }
+  if (count === 0) return { status: EXIT_SUCCESS, result };
+
+  io.say('');
   let failures = 0;
+  let code: ErrorCode | undefined;
   for (const [type, repos] of byType) {
     /**
-     * The endpoint takes thirty repositories at a time, and an organisation
+     * The endpoint takes thirty repositories at a time, and an organization
      * with more than thirty of one type is the ordinary case rather than the
      * edge one — sending them all in a single request would fail for the
-     * organisations that most need this command.
+     * organizations that most need this command.
      */
     for (let start = 0; start < repos.length; start += MAX_REPOSITORIES_PER_BATCH) {
       const batch = repos.slice(start, start + MAX_REPOSITORIES_PER_BATCH);
+      const written = { target: 'values' as const, type, repositories: batch };
       try {
         await setPropertyValues(octokit, scope.owner, batch, [
           { property_name: property, value: type },
         ]);
-        console.log(`  ${type}: ${batch.join(', ')}`);
+        io.say(`  ${printable(type)}: ${batch.map(printable).join(', ')}`);
+        outcomes.push({ ...written, outcome: 'applied' });
       } catch (error) {
         failures++;
-        console.log(`  ${type}: FAILED — ${(error as Error).message}`);
+        code ??= errorCode(error);
+        const reason = (error as Error).message;
+        io.say(`  ${printable(type)}: FAILED — ${printable(reason)}`);
+        outcomes.push({ ...written, outcome: 'failed', error: reason });
       }
     }
   }
 
-  console.log('');
-  console.log(failures === 0 ? 'Property values recorded.' : `${failures} failed — see above.`);
-  return failures === 0 ? EXIT_SUCCESS : EXIT_FAILED;
+  io.say('');
+  const message = failures === 0 ? 'Property values recorded.' : `${failures} failed — see above.`;
+  io.say(message);
+  return failures === 0
+    ? { status: EXIT_SUCCESS, result }
+    : { status: EXIT_FAILED, result, error: { code: code ?? 'github.error', message } };
+}
+
+/** Say on stderr why nothing can be done. */
+function refuse(
+  code: ErrorCode,
+  text: string,
+  status: number = EXIT_USAGE_ERROR,
+): OwnerRun<PropertiesOutput> {
+  complain(text);
+  return { status, error: { code, message: text.trim() } };
+}
+
+/** Print what a run would write, before anything is written. */
+function preview(
+  schema: Record<string, unknown> | undefined,
+  held: ExistingProperty | undefined,
+  declaredCount: number,
+  byType: ReadonlyMap<string, readonly string[]>,
+  say: Io['say'],
+): void {
+  if (schema === undefined) {
+    say('  schema: up to date');
+  } else if (held === undefined) {
+    say(`  schema: to be created: ${printable(describeDefinition(schema))}`);
+  } else {
+    say(
+      `  schema: to be updated: ${printable(describeDefinition(held))} -> ` +
+        printable(describeDefinition(schema)),
+    );
+  }
+
+  if (declaredCount === 0) {
+    say('\nNo repos.<name>.type declared, so no values to record.');
+  } else if (byType.size === 0) {
+    say(
+      `\nEvery declared type is already recorded.${schema === undefined ? ' Nothing to do.' : ''}`,
+    );
+  } else {
+    say('\nValues to record:');
+    for (const [type, repos] of byType) {
+      say(`  ${printable(type)}: ${repos.map((repo) => printable(repo)).join(', ')}`);
+    }
+  }
 }

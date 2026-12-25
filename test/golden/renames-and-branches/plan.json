@@ -1,97 +1,108 @@
 {
   "exit": 4,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": {
-      "owner": "acme",
-      "changes": [
-        {
-          "repo": "old-name",
-          "key": "features.wiki",
-          "from": true,
-          "to": false,
-          "id": "acme/old-name#features.wiki",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "old-name",
-          "key": "repo.name",
-          "from": "old-name",
-          "to": "new-name",
-          "warning": "repositories are declared under repos.<name>, so the entry for \"old-name\" will stop matching once this is applied",
-          "id": "acme/old-name#repo.name",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "old-name",
-          "key": "default_branch.name",
-          "from": "master",
-          "to": "main",
-          "warning": ".github/workflows/ci.yml name \"master\" and will stop triggering until updated",
-          "payload": {
-            "from": "master",
-            "to": "main"
-          },
-          "id": "acme/old-name#default_branch.name",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "old-name",
-          "key": "ensure_branches.develop",
-          "from": null,
-          "to": "branch from main",
-          "payload": {
-            "branch": "develop",
-            "from": "main"
-          },
-          "id": "acme/old-name#ensure_branches.develop",
-          "owner": "acme",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": [
-            "acme/old-name#default_branch.name"
-          ]
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 4,
+        "result": {
+          "changes": [
+            {
+              "repo": "old-name",
+              "key": "features.wiki",
+              "from": true,
+              "to": false,
+              "id": "acme/old-name#features.wiki",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "old-name",
+              "key": "repo.name",
+              "from": "old-name",
+              "to": "new-name",
+              "warning": "repositories are declared under repos.<name>, so the entry for \"old-name\" will stop matching once this is applied",
+              "warningCode": "rename.configuration",
+              "id": "acme/old-name#repo.name",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "old-name",
+              "key": "default_branch.name",
+              "from": "master",
+              "to": "main",
+              "warning": ".github/workflows/ci.yml name \"master\" and will stop triggering until updated",
+              "warningCode": "workflow.affected",
+              "payload": {
+                "from": "master",
+                "to": "main"
+              },
+              "id": "acme/old-name#default_branch.name",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "old-name",
+              "key": "ensure_branches.develop",
+              "from": null,
+              "to": "branch from main",
+              "payload": {
+                "branch": "develop",
+                "from": "main"
+              },
+              "id": "acme/old-name#ensure_branches.develop",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": [
+                "acme/old-name#default_branch.name"
+              ]
+            }
+          ],
+          "blocked": [
+            {
+              "repo": "steady",
+              "key": "default_branch.name",
+              "from": "legacy",
+              "to": "main",
+              "blocked": "current default branch \"legacy\" is not in rename_from (trunk)",
+              "blockedCode": "conflict.current-name",
+              "id": "acme/steady#default_branch.name",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "unnamed",
+              "key": "repo.name",
+              "from": "unnamed",
+              "to": "other",
+              "blocked": "a repository rename must declare repo.rename_from, so that a shared policy layer cannot rename every repository it covers",
+              "blockedCode": "declaration.missing",
+              "id": "acme/unnamed#repo.name",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            }
+          ],
+          "errors": [],
+          "scanned": 3
         }
-      ],
-      "blocked": [
-        {
-          "repo": "steady",
-          "key": "default_branch.name",
-          "from": "legacy",
-          "to": "main",
-          "blocked": "current default branch \"legacy\" is not in rename_from (trunk)",
-          "id": "acme/steady#default_branch.name",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "unnamed",
-          "key": "repo.name",
-          "from": "unnamed",
-          "to": "other",
-          "blocked": "a repository rename must declare repo.rename_from, so that a shared policy layer cannot rename every repository it covers",
-          "id": "acme/unnamed#repo.name",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": []
-        }
-      ],
-      "errors": [],
-      "scanned": 3
-    }
+      }
+    ]
   },
   "stderr": ""
 }

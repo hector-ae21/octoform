@@ -1,12 +1,13 @@
 exit 5
 --- stdout
 10 change(s) to apply:
+Risk: 8 normal, 2 sensitive, 0 destructive.
 
-  (acme: the organisation itself)
+  (acme: the organization itself)
     organization.teams.parent: (unset) -> parent; closed
     organization.teams.child: (unset) -> child; closed; under parent
     organization.membership.child.dana: (unset) -> member
-    organization.roles.Auditor.teams.parent: (unset) -> Auditor
+    [sensitive] organization.roles.Auditor.teams.parent: (unset) -> Auditor
 
   partial
     features.wiki: true -> false
@@ -15,7 +16,7 @@ exit 5
 
   reviving
     features.wiki: true -> false
-    repo.archived: true -> false
+    [sensitive] repo.archived: true -> false
     repo.description: (unset) -> Back
 
 (1 more are blocked and will not be attempted — see 'octoform plan')

@@ -9,6 +9,250 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
+GitHub Actions settings, complete environments, GitHub App tokens and a stable
+JSON output for every command. Read the next two changes before you upgrade a
+job that runs unattended or reads the JSON output.
+
+**`--yes` no longer authorizes destructive changes.** An unattended
+`apply --yes` whose plan removes something now applies nothing for that owner
+and exits `4`; `apply --plan --yes` applies nothing from the file, for any
+owner. To let it through, add `--allow-destructive`:
+`octoform apply --yes --allow-destructive`. Library callers of `apply` add
+`allowDestructive: true`.
+
+**The `--format json` document is now `schemaVersion: 2`.** What version 1 had
+under `data` is under `owners[].result`. `owners` is always a list, so a run
+over one owner is a list of one, not a single object. `owner` is on the entry,
+not inside its result, and an owner's error is `{ code, message }` instead of a
+string.
+
+### Added
+
+- Every blocked change and every warning carries a stable code, `blockedCode`
+  and `warningCode`, beside its text, as do blocked outcomes. The lists are
+  exported as `BLOCKED_CODES` and `WARNING_CODES` and published as enums in
+  `reference/cli-output.schema.json`.
+- A change blocked, or warned, because something could not be read says why:
+  the status and GitHub's message, a rate limit, or that GitHub could not be
+  reached. A saved plan is not stale because that reason differs the second
+  time.
+- Every command that writes works with the token of a GitHub App installation,
+  and with the one GitHub Actions provides, within their permissions. Such a
+  token acts as the bot account of its app, such as `my-app[bot]`, and a saved
+  plan can be applied by a later token of the same app. Of a personal account it
+  lists the repositories the installation covers, private ones included. A bot
+  account cannot be on a team or hold an organization role, so an authoritative
+  membership or role does not have to name it. It does not remove or convert an
+  organization owner. In the library, `authenticatedLogin` returns the bot login
+  for such a token.
+- The block `organization.actions`: which repositories run Actions, allowed
+  actions, workflow token permissions, fork pull requests, retention,
+  self-hosted runner access, the OIDC subject and its custom properties, runner
+  groups and variables. Lists of repositories are complete, and a name that
+  matches no repository blocks the change.
+- Environments manage `team_reviewers`, `prevent_self_review`, `wait_minutes`,
+  `deploy_from` (any, protected branches, or branch and tag patterns),
+  `protection_apps`, `variables` and `mode: absent`. A team that already
+  reviews an environment no longer blocks it.
+- The repository block `actions`: permissions, selected actions, workflow token
+  permissions, access level, fork pull request settings, artifact, log and cache
+  limits, the OIDC subject and variables. Only the keys written are managed.
+  Variable values are printed in plans.
+- `--format json` works with every command. A run writes exactly one document
+  to standard output, also when it fails, and everything meant for people,
+  questions included, goes to standard error. The document names
+  `octoformVersion`, `command` and `exitCode`, and carries `warnings`.
+- Errors and warnings in that document have a stable `code`. The list is
+  exported as `ERROR_CODES` and published in `reference/cli.json`.
+- `reference/cli-output.schema.json`, the JSON Schema of the document, is
+  published with each release.
+- The library exports the types of the document, `ErrorCode` and `Problem`.
+  `ConfigError`, `AuthError` and `RateLimitError` have a `code`, and
+  `createClient` takes `ClientOptions`. `apply` also returns `outcomes`,
+  `blocked`, `errors`, `skipped`, `declined` and `refused`, and audit findings
+  have a `code`.
+- `apply --allow-destructive`, and `allowDestructive` in `ApplyOptions`. With
+  `--yes` it authorizes destructive changes. Without `--yes` it replaces typing
+  the owner login by the usual `y/N`.
+- `apply` and `apply --plan` count the listed changes as normal, sensitive and
+  destructive, mark each sensitive and destructive line, and list the
+  destructive ones together before the question.
+- `classify --apply` and `properties sync` accept `--yes`.
+- A configuration with a single `owner` gets one note on standard error. It
+  keeps working in `0.x`, and `octoform config migrate` converts it.
+  `loadConfigWithSources` returns `singleOwnerForm`.
+- Reads are sent again after a network failure or a `500`, `502`, `503` or
+  `504`, up to three more times with increasing delays. A change is never sent
+  twice after such a failure, since it may already have taken effect.
+- A rate limit is waited out, for any request, when GitHub asks for a minute or
+  less, at most twice, with a note on standard error. A longer one fails at once
+  and says when it resets. A `403` for a missing permission is not repeated.
+
+### Changed
+
+- **Breaking:** making a repository public is reported as `destructive`, so an
+  unattended run needs `--allow-destructive` for it. It is also sent only after
+  the planned rulesets, branch protection, access and environments of that
+  repository, and not at all when one of them fails. Settings GitHub takes only
+  on a public repository are sent after it, in the same run.
+- Turning off a `security.` setting is reported as `sensitive`.
+- **Breaking:** an environment declared without `reviewers` keeps the stored
+  ones; `reviewers: []` removes them. Until now leaving the key out planned
+  their removal.
+- Printed text, help, schema descriptions and reference data use American
+  spelling throughout. Audit output now starts with `Organization:`.
+- `plan --out` writes the file whole or not at all, readable by its owner only
+  even when it replaces a file that allowed more. It refuses, with exit status
+  `2` and the code `plan.unwritable`, a path whose folder is missing or that
+  holds anything but a regular file, such as a symbolic link, a device or a
+  directory.
+- An unsupported Node.js version and a stale build report
+  `run.unsupported-node` and `run.stale-build` in the JSON document.
+- **Breaking:** the `--format json` document is `schemaVersion: 2`. `data` is
+  now `owners[].result`, one owner is a list of one, and `inspect config`
+  follows the same shape. The `OutputEnvelope` type is removed in favor of
+  `CliOutput`.
+- **Breaking:** Node.js 22 or newer is required, since Node.js 20 reached end of
+  life. On an older version the `octoform` command says so and exits with status
+  `2`.
+- **`--yes` does not authorize destructive changes.** Add
+  `--allow-destructive` to unattended runs that are meant to remove something.
+  Nothing is applied for an owner that has one without it, nor anything from a
+  saved plan that holds one, and the exit status is `4`. A change whose risk is
+  `cost` is treated the same way.
+- With destructive changes, `apply` asks for the owner login to be typed
+  instead of `y`.
+- `classify --apply` and `properties sync` show what they would write and ask
+  first. Unattended runs need `--yes`. Declining writes nothing and exits `1`.
+  The same applies to the `classify` and `propertiesSync` functions, which
+  take `yes`.
+- An option that a command does not use is a usage error (exit `2`) instead of
+  being ignored. So are `--expires-in` without `--out`, `classify --yes`
+  without `--apply`, and, with `apply --plan`, anything but `--yes`,
+  `--allow-destructive` and `--concurrency`. `--config`, `--strict` and
+  `--fail-fast` were silently ignored there.
+- A question that gets no answer says that an unattended run needs `--yes`.
+- `@octokit/rest` is updated to version 22.
+- REST requests ask for GitHub API version `2026-03-10`. Earlier releases
+  declared `2022-11-28` but never sent it, so GitHub applied that version by
+  default. `REST_API_VERSION` changes with it.
+- A list that names one entry twice is refused when the configuration loads,
+  naming the entry and its path. This covers labels, milestones, environments
+  and their reviewers, rulesets and their bypass actors, branch protection and
+  its restrictions, files, `ensure_branches`, team members and role holders.
+  Some of these files loaded before and planned the same change twice, or a
+  change that never went away. Two layers naming the same entry remain valid.
+- A plan lists the changes of a repository in the order they are applied:
+  environments, access, labels, milestones and properties now come before
+  branch protection and rulesets. The changes themselves are the same.
+- A planned seed file shows its size and SHA-256, and the change carries both.
+  A saved plan whose seed file changed afterwards is refused, and `apply` does
+  not write a file that differs from the planned one.
+- A change that waits for an organization creation the plan blocked, such as a
+  property value whose definition cannot be created, is blocked too.
+- Removing a team with admin access to a repository, or lowering it, is blocked
+  when the account the run is authenticated as has admin only through it, when
+  that cannot be read, or when the account is unknown. Organization role
+  revocations and team deletions that would take the account's own role are
+  blocked unless it owns the organization, and so is demoting it from
+  maintainer.
+- Library callers that build a repository's `structure` by hand have to give
+  `seedFiles` for each file to seed and, for `planRepo` with a team losing
+  admin, `teamReach`. Without them those changes are blocked.
+- The GitHub API register tells planned work from work nobody promised. An
+  operation is `planned` only with a release still to come, `not-planned` with
+  no target and a reason otherwise, or `excluded`. It used to report reads,
+  events and releases already published as planned. `schemaVersion` is now `2`
+  and the summary counts operations by status.
+
+### Deprecated
+
+- Programmatic exports that serve the internals of a plan or an apply:
+  `readPropertyDefinitions`, `readOrganizationRoles`,
+  `readOrganizationRulesets`, `readTeamMembers` and `resolveOwnerNames` (use
+  `plan`); `putPropertySchema` and `deletePropertySchema` (use
+  `applyOrganizationChanges`); `setPropertyValues` (use
+  `applyPropertyValues`); `findCredentialShapedValue` (use `loadConfig`);
+  `APPLICABILITY` (use `notApplicable`); `PRECEDENCE`, `collectionSemantics`
+  and `configModel` (read `reference/config-model.json`); `detectLimits` (use
+  `inspectCapabilities`); `parseRepoSelector` and `narrowToQualifiedRepo` (use
+  `selectOwners` with a `PlanSelector`). All of them still work.
+
+### Fixed
+
+- A mistyped command or subcommand is refused as such, with exit status `2`,
+  before the configuration is loaded, a token is looked for or GitHub is asked.
+  So is a word a command does not take: `apply <name>` used to apply to every
+  repository. Use `--repo <name>` for one.
+- A read GitHub answered with `408`, or with a `200` whose body was lost on the
+  way, is sent again like any other passing failure.
+- Text from GitHub, from the configuration, from arguments and from file names
+  is escaped wherever it is printed, including GitHub error messages and the
+  keys of changes, so it cannot act on the terminal or forge a line. The JSON
+  document keeps the text as it is.
+- The README no longer says that `reference/permissions.json` ships with the
+  package, and says which commands accept an installation token.
+- `properties sync` no longer writes a property schema that already matches,
+  and reads everything before it writes anything. It used to write the schema
+  before finding that the recorded values could not be read.
+- The help of `inspect config` no longer says that secrets are redacted.
+  Credential-shaped values are refused when the configuration loads.
+- The help lists `--strict` and `--fail-fast` for the commands that honor them.
+- An organization role held only through a team no longer counts as held by the
+  person. It is not planned for revocation, and a declared user is granted it.
+- An organization owner declared as a team member no longer plans a change that
+  never goes away.
+- Deleting a team warns about the child teams GitHub deletes with it that the
+  configuration does not declare.
+- Organization rulesets, property values, team grants, seed files and branch
+  protection wait for the property, team or branch the same run creates.
+  Protection of a branch listed in `ensure_branches` is planned instead of
+  blocked while the branch does not exist.
+- Environments, labels and organization roles are matched without case, as
+  GitHub does. A label that differs only in case is renamed.
+- A team that has access through an organization role or the enterprise is no
+  longer planned for removal or lowering on every run; the change is blocked
+  with the reason.
+- A `merge_queue` rule declared in part converges: the other parameters keep
+  what GitHub holds, or take GitHub's defaults on a new rule.
+- `reference/permissions.json` and `reference/capabilities.json` state the
+  fine-grained permissions GitHub's own data lists for each route. A token built
+  from the previous data was refused on organization role assignment and its
+  reads, reading a team, reading collaborators, environments, private
+  vulnerability reporting and repository property values, and renaming a branch.
+  Reading a repository, a branch or a file, and writing property values, no
+  longer ask for more than GitHub does. For labels and milestones either Issues
+  or Pull requests is enough. Operations gain `additionalPermissions`,
+  `alternativeProfiles` and `unlistedReason`, and fine-grained profiles gain
+  `githubPermission`.
+- `apply --plan` checks the classic scopes of the token as `apply` does, so a
+  missing one is refused with exit status `3` before anything is written, and it
+  warns when few API requests remain.
+- `inspect capabilities` warns when few API requests remain. A missing scope
+  still does not make it fail.
+
+### Security
+
+- A `files[].from` source has to be a regular file that stays beside the
+  configuration once links are followed, and outside `.git`. It is checked again
+  when it is read, and plans show its real path.
+- `imports` reads only `.yml`, `.yaml` and `.json` files.
+- `apply --plan` refuses a file that no longer holds a change another of its
+  changes waits for, or that holds a change or an owner twice.
+- `apply --plan` shows the configuration the plan names, also in the JSON
+  document as `configPath`. With `--config` it refuses a plan made with another
+  one. The plan has to record every configuration file that is loaded.
+- A token is trimmed, and one holding whitespace or a control character is
+  refused without being printed.
+- A declared repository name that now leads to a renamed or transferred
+  repository blocks the change with `reference.not-found`.
+- A required workflow `repository` has to be written as `owner/name`. A bare
+  name was looked up as `name/name`, which can belong to someone else.
+- A saved plan whose configuration cannot be loaded no longer quotes why, since
+  that can show a line of whatever file the plan names.
+
 ## [0.5.2] - 2026-12-24
 
 A corrective release for organizations. Upgrade if a configuration gives an

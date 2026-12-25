@@ -2,7 +2,10 @@
 
 import type { UNREADABLE } from '../config/sentinels.js';
 import type {
+  ActionsAccessLevel,
+  AllowedActions,
   BranchProtectionSettings,
+  ForkApprovalPolicy,
   PropertyEditors,
   PropertyValue,
   PropertyValueType,
@@ -11,12 +14,14 @@ import type {
   RulesetRepositories,
   RulesetTarget,
   TeamRole,
+  WorkflowTokenPermission,
 } from './config.js';
 import type { Resolution, StoredActor } from './identity.js';
+import type { BlockedCode, ReadFailures, WarningCode } from './diagnostics.js';
 
 /**
- * Whether `owner` turned out to be an organisation or a personal account.
- * Several features are organisation-only (custom properties, organisation
+ * Whether `owner` turned out to be an organization or a personal account.
+ * Several features are organization-only (custom properties, organization
  * rulesets), so this changes what gets probed and how findings are worded —
  * never what the configuration is allowed to say.
  */
@@ -51,7 +56,7 @@ export interface ExistingRuleset {
   include: string[];
   exclude: string[];
   /**
-   * Which repositories the ruleset reaches, for an organisation's.
+   * Which repositories the ruleset reaches, for an organization's.
    *
    * Absent on a repository's own ruleset, which reaches the repository it is
    * on and has no condition saying so. Kept for the same reason the bypass
@@ -78,7 +83,7 @@ export interface ExistingRuleset {
    */
   unmodelled: unknown[];
   /**
-   * Stored parameters of modelled rules that no policy key describes, by rule
+   * Stored parameters of modeled rules that no policy key describes, by rule
    * type and as GitHub returned them. Absent when there are none.
    */
   unmodelledParameters?: Record<string, Record<string, unknown>>;
@@ -101,24 +106,63 @@ export interface ExistingBranchProtection extends BranchProtectionSettings {
 
 /**
  * An environment as it exists on GitHub right now, reduced to what octoform
- * compares.
- *
- * `reviewers` is `UNREADABLE` rather than an empty list when the
- * environment's required-reviewers rule includes a team: octoform only ever
- * resolves a declared reviewer to a *user* id (see `resolveReviewers` in
- * github/apply.ts), so it has no way to represent a team's protection — and
- * must not silently overwrite it. Reading it as "no reviewers" would make
- * `plan` propose what looks like a pure addition but would actually replace
- * the team when applied.
+ * compares. `reviewers` is `UNREADABLE`, never an empty list, when the rules
+ * were not described or hold a reviewer that could not be sent back.
  */
 export interface ExistingEnvironment {
   name: string;
+  /** Logins of the users that review it. */
   reviewers: string[] | typeof UNREADABLE;
+  /** Slugs of the teams that review it. Absent when none does. */
+  team_reviewers?: string[];
+  /** Ids of its reviewers, keyed by `user:<login>` or `team:<slug>` in lower case. */
+  reviewer_ids?: Record<string, number>;
   /**
    * The rest of what the environment enforces, which an update has to send
    * back. An update is blocked when this is absent or `UNREADABLE`.
    */
   protection?: EnvironmentProtection | typeof UNREADABLE;
+  /** Read when the policy lists deployment patterns. */
+  patterns?: ExistingDeploymentPattern[] | typeof UNREADABLE;
+  /** The App rules enabled on it, read when the policy lists protection apps. */
+  protection_apps?: ExistingProtectionApp[] | typeof UNREADABLE;
+  /** The Apps that can be enabled on it, read when one the policy lists is not. */
+  available_apps?: DeploymentApp[] | typeof UNREADABLE;
+  /** Read when the policy declares variables for it. */
+  variables?: ExistingVariable[] | typeof UNREADABLE;
+}
+
+/** One branch or tag pattern that may deploy to an environment. */
+export interface ExistingDeploymentPattern {
+  id: number;
+  name: string;
+  type: 'branch' | 'tag';
+}
+
+/** A GitHub App that can guard a deployment. */
+export interface DeploymentApp {
+  id: number;
+  slug: string;
+}
+
+/** An App rule enabled on an environment. */
+export interface ExistingProtectionApp {
+  /** The id of the rule, which removing it names. */
+  id: number;
+  slug: string;
+}
+
+/** What a declared name resolved to, or why it did not. */
+export type NameLookup = { id: number } | { problem: string; code?: BlockedCode };
+
+/**
+ * The declared reviewers and protection apps that no environment holds yet, by
+ * their name in lower case. A name left out is looked up when it is written.
+ */
+export interface EnvironmentReferences {
+  users: Record<string, NameLookup>;
+  teams: Record<string, NameLookup>;
+  apps: Record<string, NameLookup>;
 }
 
 /** Environment settings no policy declares, spelled as GitHub's endpoint takes them. */
@@ -130,6 +174,74 @@ export interface EnvironmentProtection {
     protected_branches: boolean;
     custom_branch_policies: boolean;
   } | null;
+}
+
+/** Whether Actions runs, and what it may run, as GitHub answers it. */
+export interface ExistingActionsPermissions {
+  enabled: boolean;
+  /** Absent while Actions is disabled. */
+  allowed_actions?: AllowedActions;
+  sha_pinning_required?: boolean;
+}
+
+/** What is let through while `allowed_actions` is `selected`. */
+export interface ExistingSelectedActions {
+  github_owned_allowed?: boolean;
+  verified_allowed?: boolean;
+  patterns_allowed?: string[];
+}
+
+/** The defaults of the workflow token. */
+export interface ExistingWorkflowPermissions {
+  default_workflow_permissions: WorkflowTokenPermission;
+  can_approve_pull_request_reviews: boolean;
+}
+
+/** Who outside a private repository may use its actions and workflows. */
+export interface ExistingActionsAccess {
+  access_level: ActionsAccessLevel;
+}
+
+/** Which pull requests from forks wait for approval. */
+export interface ExistingForkApproval {
+  approval_policy: ForkApprovalPolicy;
+}
+
+/** What pull requests from forks of a private repository may do. */
+export interface ExistingPrivateForkWorkflows {
+  run_workflows_from_fork_pull_requests: boolean;
+  send_write_tokens_to_workflows: boolean;
+  send_secrets_and_variables: boolean;
+  require_approval_for_fork_pr_workflows: boolean;
+}
+
+/** How long artifacts and logs are kept, and the longest that may be asked for. */
+export interface ExistingArtifactRetention {
+  days: number;
+  maximum_allowed_days: number;
+}
+
+/** How long a cache is kept. */
+export interface ExistingCacheRetention {
+  max_cache_retention_days?: number;
+}
+
+/** How much cache is kept. */
+export interface ExistingCacheStorage {
+  max_cache_size_gb?: number;
+}
+
+/** The subject claim of the OpenID Connect token. */
+export interface ExistingOidcSubject {
+  use_default: boolean;
+  include_claim_keys?: string[];
+  use_immutable_subject?: boolean;
+}
+
+/** A configuration variable. */
+export interface ExistingVariable {
+  name: string;
+  value: string;
 }
 
 /** A label as it exists on GitHub right now. */
@@ -154,7 +266,7 @@ export interface ExistingMilestone {
 }
 
 /**
- * A custom property definition as the organisation holds it right now.
+ * A custom property definition as the organization holds it right now.
  *
  * Read in full even though a policy rarely states all of it. GitHub does not
  * document what writing a definition does with an omitted field, so the fields
@@ -172,7 +284,7 @@ export interface ExistingProperty {
   /** Pattern a value of a `string` property has to match. No policy key declares it. */
   regex?: string;
   /**
-   * Where the definition comes from. An organisation can see the properties
+   * Where the definition comes from. An organization can see the properties
    * its enterprise defines and cannot change them, and nothing else in the
    * payload distinguishes one of those from its own.
    */
@@ -203,7 +315,7 @@ export interface ExistingTeam {
  * Who is on a team, with the people who have been asked kept apart from the
  * people who have answered.
  *
- * Adding someone who is not yet an organisation member sends them an email
+ * Adding someone who is not yet an organization member sends them an email
  * invitation, and the membership stays `pending` until they accept. Reading
  * only the active side would see the same person missing on every run and
  * invite them again on every run.
@@ -215,14 +327,14 @@ export interface TeamMembers {
    * Role by login, for invitations sent and not yet accepted.
    *
    * The invitation listing cannot answer this on its own: the `role` it
-   * carries is the organisation invitation role, not the team one, which is
+   * carries is the organization invitation role, not the team one, which is
    * why the team role is asked for per pending person instead of assumed.
    */
   pending: Record<string, TeamRole>;
 }
 
 /**
- * An organisation role as it stands, with who holds it.
+ * An organization role as it stands, with who holds it.
  *
  * The id is kept because the assignment endpoints take one, and unlike a
  * ruleset's repository roles there is a listing that maps the name to it — so
@@ -231,27 +343,65 @@ export interface TeamMembers {
 export interface ExistingRole {
   id: number;
   name: string;
-  /** Where the role came from: the organisation, its enterprise, or GitHub. */
+  /** Where the role came from: the organization, its enterprise, or GitHub. */
   source: 'Organization' | 'Enterprise' | 'Predefined';
   /** Logins holding it directly, absent when they could not be read. */
   users?: string[];
-  /** Team slugs holding it, absent when they could not be read. */
+  /** Team slugs holding it directly, absent when they could not be read. */
   teams?: string[];
+  /** Logins holding it only through a team. */
+  indirect?: string[];
+  /**
+   * Whether the running account is a member of each team in `teams`, gathered
+   * only when a planned change could take the role from it. A team that is
+   * absent could not be read.
+   */
+  actorTeams?: Record<string, boolean>;
+  /**
+   * Whether the running account owns the organization, gathered only when a
+   * planned change would otherwise be refused.
+   */
+  actorOwner?: boolean;
 }
 
 /**
- * The organisation itself as it stands, gathered before anything is planned.
+ * Whether the running account keeps its admin access to a repository without a
+ * team: `needed` when it would not, `spare` when it would, `unread` when that
+ * could not be told.
+ */
+export type TeamReach = 'needed' | 'spare' | 'unread';
+
+/** What a seed file holds: its size in bytes and the SHA-256 of them. */
+export interface SeedFile {
+  size: number;
+  sha256: string;
+}
+
+/**
+ * The organization itself as it stands, gathered before anything is planned.
  *
  * Each field is absent when it could not be read, and an absent field blocks
- * rather than being treated as empty: writing an organisation setting over
+ * rather than being treated as empty: writing an organization setting over
  * settings nobody managed to read is the one thing worse than not writing it.
  */
 export interface OrganizationState {
+  /** Why a part could not be read, when a request said so. */
+  readFailures?: ReadFailures;
+  /** What each Actions endpoint answered, by the name of the endpoint. */
+  actionsEndpoints?: Record<string, Record<string, unknown>>;
+  /** The repositories selected for Actions, by the policy path that lists them. */
+  actionsRepositories?: Record<string, ExistingRepositoryRef[]>;
+  /** The custom properties added to the OpenID Connect token. */
+  actionsOidcProperties?: ExistingOidcProperty[];
+  actionsRunnerGroups?: ExistingRunnerGroup[];
+  actionsVariables?: ExistingOrganizationVariable[];
+  /** What declared repository names resolved to, by the name in lower case. */
+  actionsRepositoryIds?: Record<string, NameLookup>;
   /** Scalar settings, keyed the way a change names them. */
   settings?: Record<string, SettingValue>;
   /** Custom property definitions, by name. */
   properties?: Record<string, ExistingProperty>;
-  /** Rulesets the organisation applies to its repositories. */
+  /** Rulesets the organization applies to its repositories. */
   rulesets?: ExistingRuleset[];
   /**
    * Teams, by slug.
@@ -262,10 +412,53 @@ export interface OrganizationState {
    * reported as the failure it is instead of being retried.
    */
   teams?: Record<string, ExistingTeam>;
-  /** Organisation roles, by name, with who holds each one. */
+  /**
+   * Logins of the organization owners, gathered only when a declared member is
+   * reported as a maintainer.
+   */
+  owners?: string[];
+  /** Organization roles, by name, with who holds each one. */
   roles?: Record<string, ExistingRole>;
   /** The names a ruleset has to send as numbers, already looked up. */
   resolved?: Resolution;
+  /** Declared repository names that lead elsewhere now, with where each one does. */
+  movedRepositories?: Record<string, string>;
+}
+
+/** A repository as a selection lists it. */
+export interface ExistingRepositoryRef {
+  id: number;
+  name: string;
+}
+
+/** A custom property added to the OpenID Connect token. */
+export interface ExistingOidcProperty {
+  name: string;
+  /** Whether an enterprise added it, which the organization cannot remove. */
+  inherited: boolean;
+}
+
+/** A runner group as GitHub answers it. */
+export interface ExistingRunnerGroup {
+  id: number;
+  name: string;
+  visibility: string;
+  default: boolean;
+  inherited: boolean;
+  allows_public_repositories: boolean;
+  restricted_to_workflows: boolean;
+  selected_workflows: string[];
+  workflow_restrictions_read_only: boolean;
+  network_configuration_id?: string;
+  /** Read when the policy lists the repositories of a group that selects them. */
+  repositories?: ExistingRepositoryRef[] | typeof UNREADABLE;
+}
+
+/** An organization variable as GitHub answers it. */
+export interface ExistingOrganizationVariable extends ExistingVariable {
+  visibility: string;
+  /** Read when the policy lists the repositories of a variable that selects them. */
+  repositories?: ExistingRepositoryRef[] | typeof UNREADABLE;
 }
 
 /** A repository invitation that has been sent and not yet answered. */
@@ -284,8 +477,24 @@ export interface ExistingInvitation {
  * the two would make `plan` offer to create things it simply failed to look at.
  */
 export interface RepoStructure {
+  /** Why a part could not be read, when a request said so. */
+  readFailures?: ReadFailures;
+  actionsPermissions?: ExistingActionsPermissions;
+  /** Read only while `allowed_actions` is `selected`. */
+  actionsSelected?: ExistingSelectedActions;
+  actionsWorkflow?: ExistingWorkflowPermissions;
+  actionsAccess?: ExistingActionsAccess;
+  actionsForkApproval?: ExistingForkApproval;
+  actionsForkPrivate?: ExistingPrivateForkWorkflows;
+  actionsRetention?: ExistingArtifactRetention;
+  actionsCacheRetention?: ExistingCacheRetention;
+  actionsCacheStorage?: ExistingCacheStorage;
+  actionsOidc?: ExistingOidcSubject;
+  actionsVariables?: ExistingVariable[];
   /** Environments that exist, each with its current required reviewers. */
   environments?: ExistingEnvironment[];
+  /** What the declared names of reviewers and protection apps resolved to. */
+  environmentReferences?: EnvironmentReferences;
   rulesets?: ExistingRuleset[];
   /**
    * Classic protection by branch, for the branches a policy names. `null` is a
@@ -297,7 +506,7 @@ export interface RepoStructure {
    * Direct collaborators by login, with the level each one holds.
    *
    * Direct only. The unfiltered listing also returns everyone who reaches the
-   * repository through a team or the organisation's base permission, and
+   * repository through a team or the organization's base permission, and
    * reconciling against that would offer to revoke grants that were never made
    * here — GitHub would accept the request and nothing would change.
    */
@@ -312,6 +521,17 @@ export interface RepoStructure {
   invitations?: Record<string, ExistingInvitation>;
   /** Teams granted access to this repository, with the level each one holds. */
   teamAccess?: Record<string, string | typeof UNREADABLE>;
+  /**
+   * For each team whose level in {@link RepoStructure.teamAccess} does not come
+   * from a grant on this repository, where it comes from, by slug. Such a level
+   * cannot be removed or lowered here.
+   */
+  inheritedTeamAccess?: Record<string, 'organization' | 'enterprise'>;
+  /**
+   * What the running account would lose with each team, by slug, for the teams
+   * a policy removes or lowers from admin.
+   */
+  teamReach?: Record<string, TeamReach>;
   /** Every label the repository has, by name. */
   labels?: Record<string, ExistingLabel>;
   /**
@@ -324,11 +544,16 @@ export interface RepoStructure {
   milestones?: Record<string, ExistingMilestone>;
   /**
    * Custom property values that are set on the repository, by property name.
-   * A property the organisation defines but nobody has set is simply absent.
+   * A property the organization defines but nobody has set is simply absent.
    */
   propertyValues?: Record<string, string | string[]>;
   /** Existence state by path for the paths named by a `files` policy. */
   files?: Record<string, boolean>;
+  /**
+   * The local files that would be seeded, by the path they are read from. A
+   * file that could not be read is absent.
+   */
+  seedFiles?: Record<string, SeedFile>;
   /** Existence state by branch for the branches named by `ensure_branches`. */
   branches?: Record<string, boolean>;
   /**
@@ -356,6 +581,8 @@ export interface RepoStructure {
    * through writing one.
    */
   resolved?: Resolution;
+  /** Declared repository names that lead elsewhere now, with where each one does. */
+  movedRepositories?: Record<string, string>;
 }
 
 /**
@@ -365,6 +592,8 @@ export interface RepoStructure {
  */
 export interface RepoDetail extends RepoState {
   settings: Record<string, SettingValue>;
+  /** Why a setting could not be read, by key, when the cause is known. */
+  readFailures?: ReadFailures;
   /**
    * GitHub's node identity for the repository, which its GraphQL mutations
    * address it by instead of by owner and name.
@@ -419,7 +648,7 @@ export interface Change {
   owner: string;
   /**
    * The repository this change belongs to, absent when it belongs to the
-   * owner itself. An organisation setting has no repository to name, and
+   * owner itself. An organization setting has no repository to name, and
    * inventing one would make it sort and group as though it did.
    */
   repo?: string;
@@ -437,11 +666,15 @@ export interface Change {
   to: unknown;
   /** Set when the change cannot be applied; explains why, in plain words. */
   blocked?: string;
+  /** Present exactly when {@link Change.blocked} is. */
+  blockedCode?: BlockedCode;
   /**
    * Set when the change will be applied but has a consequence the operator
    * should know about first. Distinct from `blocked`: this one still happens.
    */
   warning?: string;
+  /** Present exactly when {@link Change.warning} is. */
+  warningCode?: WarningCode;
   /**
    * What `apply` needs to carry the change out, for the changes whose `to` is
    * a sentence meant for a human rather than a value an endpoint accepts. A

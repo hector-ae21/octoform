@@ -1,8 +1,9 @@
 exit 0
 --- stdout
 5 change(s) to apply:
+Risk: 5 normal, 0 sensitive, 0 destructive.
 
-  (acme: the organisation itself)
+  (acme: the organization itself)
     organization.profile.description: Old -> Governed
 
   alpha
@@ -22,3 +23,4 @@ exit 0
 
 All changes applied.
 --- stderr
+Note: this configuration uses the single "owner" form. It keeps working in 0.x; 'octoform config migrate' converts it.

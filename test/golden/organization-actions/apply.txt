@@ -1,0 +1,69 @@
+exit 0
+--- stdout
+27 change(s) to apply:
+Risk: 2 normal, 22 sensitive, 3 destructive.
+
+  (acme: the organization itself)
+    organization.properties.team: (unset) -> string
+    [sensitive] organization.actions.enabled_repositories: all -> selected
+    [sensitive] organization.actions.allowed_actions: all -> selected
+    [sensitive] organization.actions.sha_pinning_required: false -> true
+    [sensitive] organization.actions.selected_actions.github_owned: (unset) -> true
+    [sensitive] organization.actions.selected_actions.verified: (unset) -> false
+    [sensitive] organization.actions.selected_actions.patterns: (unset) -> acme/*
+    [sensitive] organization.actions.workflow_permissions.default: read -> write
+    [sensitive] organization.actions.fork_pull_requests.approval: first_time_contributors -> all_external_contributors
+    [sensitive] organization.actions.fork_pull_requests.private.run_workflows: false -> true
+    organization.actions.retention_days: 90 -> 30
+    [sensitive] organization.actions.self_hosted_runners.enabled_repositories: all -> selected
+    [sensitive] organization.actions.oidc_subject.claims: repo, context -> repo, context, job_workflow_ref
+    [sensitive] organization.actions.oidc_subject.immutable: (unset) -> true
+    [sensitive] organization.actions.repositories: (unset) -> api, web
+    [sensitive] organization.actions.self_hosted_runners.repositories: (unset) -> api
+    [sensitive] organization.actions.oidc_subject.properties.team: (unset) -> team
+    [sensitive] organization.actions.oidc_subject.properties.legacy: legacy -> (unset)
+    [sensitive] organization.actions.runner_groups.Production: visibility: all; workflows: none -> visibility: selected; workflows: acme/deploy/.github/workflows/deploy.yml@refs/heads/main
+    [sensitive] organization.actions.runner_groups.Production.repositories: (unset) -> api
+    [sensitive] organization.actions.runner_groups.build: (unset) -> visibility: selected; repositories: web
+    [destructive] organization.actions.runner_groups.open: workflows: acme/x/.github/workflows/x.yml@refs/heads/main -> workflows: none
+    [destructive] organization.actions.runner_groups.old-group: old-group -> (unset)
+    [sensitive] organization.actions.variables.REGISTRY: (unset) -> ghcr.io (visibility: selected); repositories: api
+    [sensitive] organization.actions.variables.REGION: us-east-1 (visibility: private) -> eu-west-1 (visibility: all)
+    [sensitive] organization.actions.variables.SHARED.repositories: api -> api, web
+    [destructive] organization.actions.variables.OLD_NAME: gone -> (unset)
+
+Destructive changes:
+  acme  [destructive] organization.actions.runner_groups.open: workflows: acme/x/.github/workflows/x.yml@refs/heads/main -> workflows: none
+  acme  [destructive] organization.actions.runner_groups.old-group: old-group -> (unset)
+  acme  [destructive] organization.actions.variables.OLD_NAME: gone -> (unset)
+
+  acme  organization.properties.team: done
+  acme  organization.actions.enabled_repositories: done
+  acme  organization.actions.allowed_actions: done
+  acme  organization.actions.sha_pinning_required: done
+  acme  organization.actions.selected_actions.github_owned: done
+  acme  organization.actions.selected_actions.verified: done
+  acme  organization.actions.selected_actions.patterns: done
+  acme  organization.actions.workflow_permissions.default: done
+  acme  organization.actions.fork_pull_requests.approval: done
+  acme  organization.actions.fork_pull_requests.private.run_workflows: done
+  acme  organization.actions.retention_days: done
+  acme  organization.actions.self_hosted_runners.enabled_repositories: done
+  acme  organization.actions.oidc_subject.claims: done
+  acme  organization.actions.oidc_subject.immutable: done
+  acme  organization.actions.repositories: done
+  acme  organization.actions.self_hosted_runners.repositories: done
+  acme  organization.actions.oidc_subject.properties.team: done
+  acme  organization.actions.oidc_subject.properties.legacy: done
+  acme  organization.actions.runner_groups.Production: done
+  acme  organization.actions.runner_groups.Production.repositories: done
+  acme  organization.actions.runner_groups.build: done
+  acme  organization.actions.runner_groups.open: done
+  acme  organization.actions.runner_groups.old-group: done
+  acme  organization.actions.variables.REGISTRY: done
+  acme  organization.actions.variables.REGION: done
+  acme  organization.actions.variables.SHARED.repositories: done
+  acme  organization.actions.variables.OLD_NAME: done
+
+All changes applied.
+--- stderr

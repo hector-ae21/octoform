@@ -13,6 +13,7 @@
     "GET /repos/acme/alpha/private-vulnerability-reporting",
     "GET /repos/acme/alpha/vulnerability-alerts",
     "GET /user",
-    "GET /user"
+    "GET /user",
+    "GET /users/dana"
   ]
 }

@@ -22,7 +22,24 @@ export type ValueShape =
    * the loader rejects anything else by name, rather than letting GitHub
    * refuse the whole request later for a value that was knowably wrong.
    */
-  | { readonly kind: 'scalar'; readonly values?: readonly string[] }
+  | {
+      readonly kind: 'scalar';
+      readonly values?: readonly string[];
+      /** The only type of value accepted, when one is. */
+      readonly type?: 'boolean' | 'integer';
+      /** The smallest integer accepted. */
+      readonly minimum?: number;
+      /** The largest integer accepted. */
+      readonly maximum?: number;
+      /** How a name has to be written, when it has one form. */
+      readonly form?: 'owner/name';
+    }
+  /** One of the closed set of `values`, or an object of the given shape. */
+  | {
+      readonly kind: 'value-or-object';
+      readonly values: readonly string[];
+      readonly of: () => ObjectShape;
+    }
   | { readonly kind: 'any' }
   | { readonly kind: 'scalar-list' }
   | { readonly kind: 'object'; readonly of: () => ObjectShape }
@@ -31,7 +48,13 @@ export type ValueShape =
    * `foldsCase` marks a map keyed by names GitHub treats without case, where
    * two spellings of a key are the same entry.
    */
-  | { readonly kind: 'map'; readonly of: () => ValueShape; readonly foldsCase?: true };
+  | {
+      readonly kind: 'map';
+      readonly of: () => ValueShape;
+      readonly foldsCase?: true;
+      /** What is wrong with one entry, phrased to follow its path, when something is. */
+      readonly entryProblem?: (name: string, value: unknown) => string | undefined;
+    };
 
 /** One declared field of one object. */
 export interface Field {

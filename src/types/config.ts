@@ -2,7 +2,7 @@
  * The configuration model: what an author may write in a YAML file, and what
  * `loadConfig` normalizes it into.
  *
- * Everything specific to a particular organisation lives in a YAML file, never
+ * Everything specific to a particular organization lives in a YAML file, never
  * here. This module knows that a policy exists and how it is resolved; it does
  * not know that "moodle-plugin" or "npm-package" mean anything.
  */
@@ -185,7 +185,7 @@ export interface CodeScanningRule {
   security_alerts_threshold: 'none' | 'critical' | 'high_or_higher' | 'medium_or_higher' | 'all';
 }
 
-/** Desired merge queue behaviour, when a ruleset requires one. */
+/** Desired merge queue behavior, when a ruleset requires one. */
 export interface MergeQueueRule {
   merge_method?: 'MERGE' | 'SQUASH' | 'REBASE';
   grouping_strategy?: 'ALLGREEN' | 'HEADGREEN';
@@ -206,7 +206,7 @@ export interface MergeQueueRule {
  * translated somewhere and this is the boundary that does it.
  *
  * Every key is optional and only a declared one is compared or sent. A rule
- * octoform never modelled, or one the policy simply did not mention, survives
+ * octoform never modeled, or one the policy simply did not mention, survives
  * an update untouched.
  */
 export interface RuleSettings {
@@ -300,7 +300,7 @@ export type BypassMode = 'always' | 'pull_request' | 'exempt';
  *
  * Everything here is named except `roles`. GitHub's ruleset endpoints take a
  * repository role as a numeric id, and its REST surface has no route that maps
- * a repository-role name to one: only *organisation* roles can be listed. So
+ * a repository-role name to one: only *organization* roles can be listed. So
  * the number is what a policy writes, rather than a name octoform would have
  * to translate through a table it cannot verify.
  */
@@ -309,7 +309,7 @@ export interface RulesetBypass {
   mode?: BypassMode;
   /** GitHub logins. */
   users?: string[];
-  /** Team slugs. Organisation repositories only. */
+  /** Team slugs. Organization repositories only. */
   teams?: string[];
   /** GitHub App slugs. */
   apps?: string[];
@@ -317,7 +317,7 @@ export interface RulesetBypass {
   roles?: number[];
   /** Every deploy key on the repository, which GitHub grants as one actor. */
   deploy_keys?: boolean;
-  /** Organisation owners. Organisation repositories only. */
+  /** Organization owners. Organization repositories only. */
   organization_admins?: boolean;
 }
 
@@ -353,7 +353,7 @@ export interface RulesetPolicy extends RuleSettings {
 }
 
 /**
- * Who holds an organisation role.
+ * Who holds an organization role.
  *
  * The same shape and the same default as a team's membership, because it is
  * the same question: additive unless the file says otherwise, so nobody loses
@@ -407,7 +407,7 @@ export interface TeamPolicy {
   description?: string;
   /**
    * `secret` is visible only to its own members and the owners; `closed` is
-   * visible to the whole organisation. A nested team cannot be secret, and
+   * visible to the whole organization. A nested team cannot be secret, and
    * neither can a team that has children.
    */
   privacy?: 'secret' | 'closed';
@@ -427,8 +427,8 @@ export interface TeamPolicy {
 /**
  * A custom property a repository must carry for a ruleset to reach it.
  *
- * `source` distinguishes a property the organisation defined from one GitHub
- * maintains itself, and defaults to the organisation's own — which is the only
+ * `source` distinguishes a property the organization defined from one GitHub
+ * maintains itself, and defaults to the organization's own — which is the only
  * kind anything else in this configuration can declare.
  */
 export interface RulesetPropertyMatch {
@@ -439,7 +439,7 @@ export interface RulesetPropertyMatch {
 }
 
 /**
- * Which repositories an organisation ruleset reaches.
+ * Which repositories an organization ruleset reaches.
  *
  * By name or by property, never both: GitHub's conditions take one repository
  * form beside the refs, and a ruleset declaring two would be a question the
@@ -462,12 +462,12 @@ export interface RulesetRepositories {
 }
 
 /**
- * A ruleset an organisation applies to repositories it selects, rather than
+ * A ruleset an organization applies to repositories it selects, rather than
  * one a repository carries.
  *
  * The rules are the same rules, which is why this extends the repository
  * policy instead of restating it. What it adds is the only thing an
- * organisation ruleset has that a repository's cannot: a way of saying which
+ * organization ruleset has that a repository's cannot: a way of saying which
  * repositories it is about.
  */
 export interface OrganizationRulesetPolicy extends RulesetPolicy {
@@ -512,7 +512,7 @@ export interface BranchProtectionSettings {
   dismissal_restrictions?: BranchRestrictions;
   /** Who may merge without the required reviews. */
   bypass_pull_request_allowances?: BranchRestrictions;
-  /** Who may push at all. Organisation repositories only. */
+  /** Who may push at all. Organization repositories only. */
   restrict_pushes?: BranchRestrictions;
   require_linear_history?: boolean;
   allow_force_pushes?: boolean;
@@ -539,8 +539,8 @@ export interface BranchProtectionPolicy extends BranchProtectionSettings {
  * and a collaborator reads back as whichever the API of the day prefers — so
  * both spellings are accepted here and translated at the boundary.
  *
- * The set is open because an organisation can define custom repository roles,
- * which are granted by name. Anything octoform does not recognise as built-in
+ * The set is open because an organization can define custom repository roles,
+ * which are granted by name. Anything octoform does not recognize as built-in
  * is passed through as one of those.
  *
  * `none` is octoform's own word, not GitHub's: it revokes the grant. It has to
@@ -559,7 +559,7 @@ export type AccessLevel = string;
 export interface AccessPolicy {
   /** GitHub logins, each with the level to grant them directly. */
   users?: Record<string, Managed<AccessLevel>>;
-  /** Team slugs, each with the level to grant them. Organisations only. */
+  /** Team slugs, each with the level to grant them. Organizations only. */
   teams?: Record<string, Managed<AccessLevel>>;
 }
 
@@ -622,11 +622,11 @@ export type PropertyValueType = 'string' | 'url' | 'true_false' | 'single_select
 export type PropertyEditors = 'org_actors' | 'org_and_repo_actors';
 
 /**
- * A custom property as the organisation defines it, rather than as a
+ * A custom property as the organization defines it, rather than as a
  * repository answers it.
  *
  * Every field is optional except the type, and an unstated field keeps
- * whatever the organisation has: GitHub does not document what a write does
+ * whatever the organization has: GitHub does not document what a write does
  * with an omitted field, so octoform reads the current definition and sends
  * the declared fields on top of it.
  */
@@ -649,11 +649,38 @@ export interface PropertyDefinition {
   mode?: CollectionMode;
 }
 
-/** Desired deployment environment and its user reviewers. */
+/** Minutes a deployment waits, a whole number from 0 to 43200. */
+export type WaitMinutes = number;
+
+/** The branch and tag patterns that may deploy. Both lists are complete. */
+export interface DeploymentPatterns {
+  branches?: string[];
+  tags?: string[];
+}
+
+/** What may deploy to an environment. */
+export type DeploymentSource = 'any' | 'protected_branches' | DeploymentPatterns;
+
+/** Desired deployment environment. Only the keys written are managed. */
 export interface EnvironmentPolicy {
   name: string;
-  /** GitHub logins that must approve a deployment to this environment. */
+  /**
+   * GitHub logins that must approve a deployment. With `team_reviewers`, at most
+   * six.
+   */
   reviewers?: string[];
+  /** Team slugs that may approve a deployment. Organizations only. */
+  team_reviewers?: string[];
+  prevent_self_review?: Toggle;
+  /** Minutes a deployment waits before it may proceed. */
+  wait_minutes?: Managed<WaitMinutes>;
+  deploy_from?: Managed<DeploymentSource>;
+  /** Slugs of the GitHub Apps that guard a deployment. The list is complete. */
+  protection_apps?: string[];
+  /** Variables by name, which GitHub compares without case. */
+  variables?: Record<string, Managed<VariableDeclaration>>;
+  /** `absent` removes the environment, with its secrets and variables. */
+  mode?: CollectionMode;
 }
 
 /**
@@ -696,6 +723,98 @@ export interface FilePolicy {
   branch?: string;
 }
 
+/** A whole number of at least one. */
+export type PositiveInteger = number;
+
+/** Which actions and reusable workflows may run. */
+export type AllowedActions = 'all' | 'local_only' | 'selected';
+
+/** What the workflow token may do to the repository by default. */
+export type WorkflowTokenPermission = 'read' | 'write';
+
+/** Which other repositories may use the actions and workflows of a private one. */
+export type ActionsAccessLevel = 'none' | 'user' | 'organization';
+
+/** Whose pull requests from forks wait for approval before workflows run. */
+export type ForkApprovalPolicy =
+  'first_time_contributors_new_to_github' | 'first_time_contributors' | 'all_external_contributors';
+
+/** What `allowed_actions: selected` lets through. */
+export interface SelectedActionsPolicy {
+  /** Actions published by GitHub. */
+  github_owned?: Toggle;
+  /** Actions by creators GitHub has verified. */
+  verified?: Toggle;
+  /** Further actions and reusable workflows. The list is complete. */
+  patterns?: Managed<string[]>;
+}
+
+/** The defaults of the token handed to workflows. */
+export interface WorkflowPermissionsPolicy {
+  default?: Managed<WorkflowTokenPermission>;
+  /** Whether workflows may approve pull requests. */
+  can_approve_pull_requests?: Toggle;
+}
+
+/** What workflows of pull requests from forks of a private repository may do. */
+export interface PrivateForkPolicy {
+  run_workflows?: Toggle;
+  send_write_tokens?: Toggle;
+  send_secrets_and_variables?: Toggle;
+  require_approval?: Toggle;
+}
+
+/** How workflows of pull requests from forks are treated. */
+export interface ForkPullRequestsPolicy {
+  approval?: Managed<ForkApprovalPolicy>;
+  /** Private and internal repositories only. */
+  private?: PrivateForkPolicy;
+}
+
+/** Limits of the Actions cache. */
+export interface ActionsCachePolicy {
+  retention_days?: Managed<PositiveInteger>;
+  size_gb?: Managed<PositiveInteger>;
+}
+
+/** The subject claim of the OpenID Connect token issued to workflows. */
+export interface OidcSubjectPolicy {
+  use_default?: Toggle;
+  /** Claim keys in the order they make up the subject. Needs `use_default: false`. */
+  claims?: Managed<string[]>;
+  /** Whether the subject identifies the repository by immutable ids. */
+  immutable?: Toggle;
+}
+
+/** A variable written as a mapping. */
+export interface VariableSetting {
+  value?: string;
+  /** `absent` removes the variable. */
+  mode?: CollectionMode;
+}
+
+/** A variable's value, alone or in a mapping. Variables are not secrets. */
+export type VariableDeclaration = string | VariableSetting;
+
+/** Desired GitHub Actions configuration of a repository. */
+export interface ActionsPolicy {
+  enabled?: Toggle;
+  allowed_actions?: Managed<AllowedActions>;
+  /** Needs `allowed_actions: selected`. */
+  selected_actions?: SelectedActionsPolicy;
+  sha_pinning_required?: Toggle;
+  workflow_permissions?: WorkflowPermissionsPolicy;
+  /** Private and internal repositories only. */
+  access_level?: Managed<ActionsAccessLevel>;
+  fork_pull_requests?: ForkPullRequestsPolicy;
+  /** Days that artifacts and logs are kept. */
+  retention_days?: Managed<PositiveInteger>;
+  cache?: ActionsCachePolicy;
+  oidc_subject?: OidcSubjectPolicy;
+  /** Variables by name, which GitHub compares without case. */
+  variables?: Record<string, Managed<VariableDeclaration>>;
+}
+
 /** Everything that can be declared at any level of the precedence chain. */
 export interface PolicySet {
   /**
@@ -724,22 +843,23 @@ export interface PolicySet {
   access?: AccessPolicy;
   labels?: LabelPolicy[];
   milestones?: MilestonePolicy[];
-  /** Custom property values, by property name. Organisations only. */
+  /** Custom property values, by property name. Organizations only. */
   properties?: Record<string, Managed<PropertyValue>>;
   environments?: EnvironmentPolicy[];
+  actions?: ActionsPolicy;
   files?: FilePolicy[];
 }
 
 /**
- * The level of access every organisation member has to every repository the
- * organisation owns, before any team or collaborator grant adds to it.
+ * The level of access every organization member has to every repository the
+ * organization owns, before any team or collaborator grant adds to it.
  *
  * `none` is the only value that makes a repository's own access policy the
  * whole story; anything else is a floor no repository can go below.
  */
 export type BasePermission = 'none' | 'read' | 'write' | 'admin';
 
-/** Desired state for the organisation's public profile. */
+/** Desired state for the organization's public profile. */
 export interface OrganizationProfile {
   /** Display name, which is not the login and does not change the login. */
   name?: Managed<string>;
@@ -754,7 +874,7 @@ export interface OrganizationProfile {
 }
 
 /**
- * What organisation members may do without being asked.
+ * What organization members may do without being asked.
  *
  * `members_allowed_repository_creation_type` is deliberately absent. GitHub
  * documents it as closing down, and says that using it overrides
@@ -770,12 +890,12 @@ export interface OrganizationMemberPolicy {
   create_private_repositories?: Toggle;
   /** Enterprise Cloud only; GitHub ignores it elsewhere. */
   create_internal_repositories?: Toggle;
-  /** Whether a private repository of this organisation can be forked at all. */
+  /** Whether a private repository of this organization can be forked at all. */
   fork_private_repositories?: Toggle;
   create_pages?: Toggle;
   create_public_pages?: Toggle;
   create_private_pages?: Toggle;
-  /** Require every web commit to be signed off, across the organisation. */
+  /** Require every web commit to be signed off, across the organization. */
   web_commit_signoff_required?: Toggle;
   /** Whether repositories may use deploy keys at all. */
   deploy_keys_enabled?: Toggle;
@@ -783,28 +903,99 @@ export interface OrganizationMemberPolicy {
   repository_projects?: Toggle;
 }
 
+/** Which repositories a setting of an organization reaches. */
+export type RepositorySelection = 'all' | 'none' | 'selected';
+
+/** Which repositories of an organization can use a runner group or a variable. */
+export type OrganizationVisibility = 'all' | 'private' | 'selected';
+
+/** Which repositories may use self-hosted runners. */
+export interface SelfHostedRunnersPolicy {
+  enabled_repositories?: Managed<RepositorySelection>;
+  /** Complete. Needs `enabled_repositories: selected`. */
+  repositories?: Managed<string[]>;
+}
+
+/** What the OpenID Connect subject of an organization's workflows holds. */
+export interface OrganizationOidcSubjectPolicy {
+  /** Claim keys in the order they make up the subject. */
+  claims?: Managed<string[]>;
+  /** Whether the subject identifies repositories by immutable ids. */
+  immutable?: Toggle;
+  /** Custom properties added to the token. Complete. */
+  properties?: Managed<string[]>;
+}
+
+/** Desired runner group. Only the keys written are managed. */
+export interface RunnerGroupPolicy {
+  visibility?: Managed<OrganizationVisibility>;
+  /** Complete. Needs `visibility: selected`. */
+  repositories?: Managed<string[]>;
+  allows_public_repositories?: Toggle;
+  /** The workflows that may use the group. An empty list lifts the restriction. */
+  workflows?: Managed<string[]>;
+  /** `absent` removes the group. */
+  mode?: CollectionMode;
+}
+
+/** An organization variable written as a mapping. */
+export interface OrganizationVariableSetting {
+  value?: string;
+  /** Needed to create the variable. */
+  visibility?: OrganizationVisibility;
+  /** Complete. Needs `visibility: selected`, which needs it too. */
+  repositories?: string[];
+  /** `absent` removes the variable. */
+  mode?: CollectionMode;
+}
+
+/** An organization variable's value, alone or in a mapping. */
+export type OrganizationVariableDeclaration = string | OrganizationVariableSetting;
+
+/** Desired GitHub Actions configuration of an organization. */
+export interface OrganizationActionsPolicy {
+  enabled_repositories?: Managed<RepositorySelection>;
+  /** Complete. Needs `enabled_repositories: selected`. */
+  repositories?: Managed<string[]>;
+  allowed_actions?: Managed<AllowedActions>;
+  /** Needs `allowed_actions: selected`. */
+  selected_actions?: SelectedActionsPolicy;
+  sha_pinning_required?: Toggle;
+  workflow_permissions?: WorkflowPermissionsPolicy;
+  fork_pull_requests?: ForkPullRequestsPolicy;
+  /** Days that artifacts and logs are kept. */
+  retention_days?: Managed<PositiveInteger>;
+  self_hosted_runners?: SelfHostedRunnersPolicy;
+  oidc_subject?: OrganizationOidcSubjectPolicy;
+  /** Runner groups by name, which GitHub compares without case. */
+  runner_groups?: Record<string, Managed<RunnerGroupPolicy>>;
+  /** Variables by name, which GitHub compares without case. */
+  variables?: Record<string, Managed<OrganizationVariableDeclaration>>;
+}
+
 /**
- * Desired state for the organisation itself, rather than for its repositories.
+ * Desired state for the organization itself, rather than for its repositories.
  *
  * The security defaults for new repositories are absent on purpose: GitHub
- * documents every one of them as closing down on this endpoint, in favour of
+ * documents every one of them as closing down on this endpoint, in favor of
  * code security configurations, and a governance tool has no business writing
  * a setting whose own API says to stop using it.
  */
 export interface OrganizationPolicy {
+  actions?: OrganizationActionsPolicy;
   profile?: OrganizationProfile;
   members?: OrganizationMemberPolicy;
   /**
    * Custom property definitions, by name.
    *
-   * The organisation defines a property; a repository gives it a value under
+   * The organization defines a property; a repository gives it a value under
    * its own `properties`. The same word twice is GitHub's, and the two are not
    * interchangeable: nothing can be declared here that a repository could
    * answer, and no repository can answer a property nobody defined.
    */
   properties?: Record<string, Managed<PropertyDefinition>>;
   /**
-   * Rulesets the organisation applies to repositories it selects.
+   * Rulesets the organization applies to repositories it selects.
    *
    * The same rules a repository can carry, aimed from above. A repository can
    * neither weaken nor remove one, which is what makes this the level at which
@@ -820,10 +1011,10 @@ export interface OrganizationPolicy {
    */
   teams?: Record<string, Managed<TeamPolicy>>;
   /**
-   * Who holds each organisation role, by the role's name.
+   * Who holds each organization role, by the role's name.
    *
    * Assignment only. GitHub's description offers no endpoint that creates an
-   * organisation role and none at all for custom repository roles, so a name
+   * organization role and none at all for custom repository roles, so a name
    * here is a role that already exists — naming one that does not is refused
    * rather than treated as a request to define it.
    */
@@ -905,9 +1096,9 @@ export interface Config {
    */
   version?: ConfigVersion;
   /**
-   * A GitHub login: an organisation or a personal account. octoform tells
+   * A GitHub login: an organization or a personal account. octoform tells
    * which one it is by asking the API, not by anything declared here — an
-   * organisation and a user with the same login are indistinguishable in
+   * organization and a user with the same login are indistinguishable in
    * configuration, and forcing the author to say which invites the file to
    * be wrong about it.
    */

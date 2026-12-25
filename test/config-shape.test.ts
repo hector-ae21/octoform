@@ -8,6 +8,8 @@ import type { ObjectShape, ValueShape } from '../src/types/index.js';
 interface SchemaNode {
   $ref?: string;
   type?: string;
+  minimum?: number;
+  maximum?: number;
   enum?: unknown[];
   const?: unknown;
   properties?: Record<string, SchemaNode>;
@@ -79,6 +81,15 @@ function closedSet(node: SchemaNode): string[] | undefined {
   return values?.map(String).sort();
 }
 
+/** The branches of a union, followed all the way down, without the absent ones. */
+function alternatives(node: SchemaNode): SchemaNode[] {
+  const resolved = deref(node);
+  if (!resolved.anyOf) return [resolved];
+  return resolved.anyOf
+    .filter((branch) => branch.type !== 'null' && branch.not === undefined)
+    .flatMap(alternatives);
+}
+
 function compareValue(node: SchemaNode, shape: ValueShape, path: string): void {
   const resolved = deref(node);
   switch (shape.kind) {
@@ -95,10 +106,25 @@ function compareValue(node: SchemaNode, shape: ValueShape, path: string): void {
         shape.values === undefined ? undefined : [...shape.values].sort(),
         path,
       );
+      if (shape.type !== undefined) {
+        const published = [resolved.type].flat().filter((type) => type !== 'null');
+        assert.deepEqual(published, [shape.type], path);
+        assert.equal(resolved.minimum, shape.minimum, path);
+        assert.equal(resolved.maximum, shape.maximum, path);
+      }
       return;
     case 'any':
       assert.notEqual(resolved.type, 'array', path);
       return;
+    case 'value-or-object': {
+      const branches = alternatives(resolved);
+      const values = branches.flatMap((branch) => closedSet(branch) ?? []);
+      assert.deepEqual(values.sort(), [...shape.values].sort(), path);
+      const objects = branches.filter((branch) => branch.properties);
+      assert.equal(objects.length, 1, path);
+      compareObject(objects[0] as SchemaNode, shape.of(), path);
+      return;
+    }
     case 'scalar-list':
       assert.equal(resolved.type, 'array', path);
       return;

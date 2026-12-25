@@ -6,7 +6,7 @@ import {
   normalizeFailures,
   requireComplete,
   valueOrUnreadable,
-} from '../src/github/graphql.js';
+} from '../src/transports/graphql.js';
 import type { GraphqlOutcome, GraphqlRetryPolicy } from '../src/types/index.js';
 import type { Octokit } from '@octokit/rest';
 

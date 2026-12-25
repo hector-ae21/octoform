@@ -2,10 +2,18 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { fixture } from './support/cli-harness.js';
 import type { CliRun, Fixture } from './support/cli-harness.js';
 import type { FakeOwner, FakeRepository } from './support/fake-github.js';
@@ -66,8 +74,16 @@ function status(run: CliRun, expected: number): void {
 
 interface Document {
   schemaVersion: number;
+  octoformVersion: string;
   command: string;
-  data: unknown;
+  exitCode: number;
+  error?: { code: string; message: string };
+  owners?: Array<{
+    owner: string;
+    exitCode?: number;
+    result?: object;
+    error?: { code: string; message: string };
+  }>;
 }
 
 /** The whole of stdout, which has to be one JSON document. */
@@ -149,7 +165,8 @@ describe('exit classes', { concurrency: true }, () => {
   });
 
   test('an unexpected error is failed, with its message', async () => {
-    const run = await one().run(['plan', '--out', join('missing', 'plan.json')]);
+    /** A name longer than any file system takes. */
+    const run = await one().run(['plan', '--out', 'x'.repeat(300)]);
     status(run, 5);
     assert.match(run.stderr, /unexpected/i);
     assert.doesNotMatch(run.stderr, /^ {4}at /m);
@@ -222,7 +239,7 @@ describe('archived repositories', { concurrency: true }, () => {
       assert.match(run.stdout, /1 archived repositor[^\n]*skipped[^\n]*old/i);
     }
     const run = await one(wikiOff, owner()).run(['plan', '--format', 'json']);
-    const data = document(run).data as { skipped: unknown };
+    const data = document(run).owners?.[0]?.result as { skipped: unknown };
     assert.deepEqual(data.skipped, [{ repo: 'old', reason: 'archived' }]);
   });
 
@@ -236,13 +253,24 @@ describe('archived repositories', { concurrency: true }, () => {
 });
 
 describe('--format json', { concurrency: true }, () => {
-  test('one owner keeps its envelope, with everything else on stderr', async () => {
+  test('one owner is a list of one, with everything else on stderr', async () => {
     const run = await one().run(['plan', '--repo', 'alpha', '--format', 'json']);
     status(run, 1);
     const found = document(run);
-    assert.deepEqual(Object.keys(found), ['schemaVersion', 'command', 'data']);
-    assert.deepEqual(Object.keys(found.data as object), [
-      'owner',
+    assert.deepEqual(Object.keys(found), [
+      'schemaVersion',
+      'octoformVersion',
+      'command',
+      'exitCode',
+      'warnings',
+      'owners',
+    ]);
+    assert.equal(found.exitCode, 1);
+    assert.deepEqual(
+      found.owners?.map((entry) => entry.owner),
+      ['acme'],
+    );
+    assert.deepEqual(Object.keys(found.owners?.[0]?.result ?? {}), [
       'changes',
       'blocked',
       'errors',
@@ -269,11 +297,11 @@ describe('--format json', { concurrency: true }, () => {
       const run = await target.run([...args, '--format', 'json']);
       const found = document(run);
       assert.equal(found.command, command);
-      const data = found.data as Array<{ owner?: string; error?: string }>;
-      assert.equal(data.length, 2);
+      assert.equal(found.exitCode, run.status);
+      assert.equal(found.owners?.length, 2);
       if (command === 'plan' || command === 'inspect members') {
-        assert.equal(data[0]?.owner, 'acme');
-        assert.match(data[0]?.error ?? '', /500|forced/);
+        assert.equal(found.owners?.[0]?.owner, 'acme');
+        assert.match(found.owners?.[0]?.error?.message ?? '', /500|forced/);
       }
     });
   }
@@ -281,15 +309,15 @@ describe('--format json', { concurrency: true }, () => {
   test('a single owner that fails is still one document', async () => {
     const run = await failing(one(), { 'GET /orgs/acme/repos': 500 }, ['plan', '--format', 'json']);
     status(run, 5);
-    const data = document(run).data as { owner: string; error: string };
-    assert.equal(data.owner, 'acme');
-    assert.ok(data.error);
+    const [entry] = document(run).owners ?? [];
+    assert.equal(entry?.owner, 'acme');
+    assert.equal(entry?.error?.code, 'github.unavailable');
   });
 
   test('an owner a command cannot serve, or one not run, is in the document', async () => {
     const personal = await one(wikiOff, person()).run(['inspect', 'members', '--format', 'json']);
     status(personal, 2);
-    assert.match((document(personal).data as { error: string }).error, /personal account/);
+    assert.match(document(personal).owners?.[0]?.error?.message ?? '', /personal account/);
 
     const stopped = await failing(two(), { 'GET /orgs/acme/repos': 500 }, [
       'plan',
@@ -297,29 +325,13 @@ describe('--format json', { concurrency: true }, () => {
       'json',
       '--fail-fast',
     ]);
-    const data = document(stopped).data as Array<{ owner: string; error: string }>;
+    const { owners = [] } = document(stopped);
     assert.deepEqual(
-      data.map((entry) => entry.owner),
+      owners.map((entry) => entry.owner),
       ['acme', 'globex'],
     );
-    assert.match(data[1]?.error ?? '', /not run/);
-  });
-
-  test('a command without it refuses it', async () => {
-    for (const args of [
-      ['audit'],
-      ['apply', '--yes'],
-      ['classify'],
-      ['properties', 'sync'],
-      ['members', 'remove', '--user', 'x'],
-      ['config', 'validate'],
-      ['config', 'migrate'],
-    ]) {
-      const run = await one().run([...args, '--format', 'json']);
-      status(run, 2);
-      assert.match(run.stderr, /--format/);
-      assert.deepEqual(run.requests, []);
-    }
+    assert.equal(owners[1]?.error?.code, 'run.not-attempted');
+    assert.equal(owners[1]?.exitCode, undefined);
   });
 });
 
@@ -354,17 +366,47 @@ organization:
 });
 
 /** A copy of the published entry point over a build made up for one case. */
-function installed(cli: string | undefined, stale: boolean) {
+function installed(
+  cli: string | undefined,
+  stale: boolean,
+  nodeVersion?: string,
+  args: string[] = [],
+) {
   const root = mkdtempSync(join(tmpdir(), 'octoform-bin-'));
   for (const folder of ['bin', 'src', 'dist']) mkdirSync(join(root, folder));
   copyFileSync('bin/octoform.js', join(root, 'bin', 'octoform.js'));
-  writeFileSync(join(root, 'package.json'), '{"type":"module"}');
+  writeFileSync(join(root, 'package.json'), '{"type":"module","version":"0.0.0"}');
   writeFileSync(join(root, 'src', 'cli.ts'), '');
   if (cli !== undefined) writeFileSync(join(root, 'dist', 'cli.js'), cli);
   const when = new Date(Date.now() + (stale ? 60_000 : -60_000));
   utimesSync(join(root, 'src', 'cli.ts'), when, when);
-  return spawnSync(process.execPath, [join(root, 'bin', 'octoform.js')], { encoding: 'utf8' });
+  const flags: string[] = [];
+  if (nodeVersion !== undefined) {
+    writeFileSync(
+      join(root, 'pretend.mjs'),
+      `Object.defineProperty(process, 'versions', { value: { node: '${nodeVersion}' } });`,
+    );
+    flags.push('--import', pathToFileURL(join(root, 'pretend.mjs')).href);
+  }
+  return spawnSync(process.execPath, [...flags, join(root, 'bin', 'octoform.js'), ...args], {
+    encoding: 'utf8',
+  });
 }
+
+test('the entry point refuses a Node older than the package declares', () => {
+  const { engines } = JSON.parse(readFileSync('package.json', 'utf8')) as {
+    engines: { node: string };
+  };
+  const minimum = Number(/^>=(\d+)$/.exec(engines.node)?.[1]);
+  const cli = 'export async function main() { return 0; }';
+
+  const refused = installed(cli, false, `${minimum - 1}.99.0`);
+  assert.equal(refused.status, 2, refused.stderr);
+  assert.match(refused.stderr, new RegExp(`requires Node\\.js ${minimum} or newer`));
+
+  const accepted = installed(cli, false, `${minimum}.0.0`);
+  assert.equal(accepted.status, 0, accepted.stderr);
+});
 
 test('the published entry point never exits 1 on its own account', () => {
   const stale = installed('export async function main() { return 0; }', true);
@@ -378,4 +420,17 @@ test('the published entry point never exits 1 on its own account', () => {
   assert.doesNotMatch(rejected.stderr, /^ {4}at /m);
 
   assert.equal(installed('import "./absent.js";', false).status, 5);
+});
+
+test('the entry point names why it refused to start in the document', () => {
+  const cli = 'export async function main() { return 0; }';
+  const args = ['plan', '--format', 'json'];
+  for (const [run, code] of [
+    [installed(cli, false, '1.0.0', args), 'run.unsupported-node'],
+    [installed(cli, true, undefined, args), 'run.stale-build'],
+  ] as const) {
+    assert.equal(run.status, 2, run.stderr);
+    const document = JSON.parse(run.stdout) as { error: { code: string } };
+    assert.equal(document.error.code, code);
+  }
 });

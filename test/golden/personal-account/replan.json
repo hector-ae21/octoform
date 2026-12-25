@@ -1,144 +1,165 @@
 {
   "exit": 4,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": {
-      "owner": "solo",
-      "changes": [],
-      "blocked": [
-        {
-          "id": "solo#organization.profile.description",
-          "owner": "solo",
-          "key": "organization.profile.description",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": null,
-          "to": "Mine",
-          "blocked": "\"solo\" is a personal account, which has none of the organisation settings"
-        },
-        {
-          "id": "solo#organization.properties.kind",
-          "owner": "solo",
-          "key": "organization.properties.kind",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": null,
-          "to": "string",
-          "blocked": "custom properties are an organisation feature, and a personal account has none"
-        },
-        {
-          "id": "solo#organization.teams.core",
-          "owner": "solo",
-          "key": "organization.teams.core",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": null,
-          "to": "core; Core",
-          "blocked": "\"solo\" is a personal account, which has no teams"
-        },
-        {
-          "id": "solo#organization.roles.Auditor.users.dana",
-          "owner": "solo",
-          "key": "organization.roles.Auditor.users.dana",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": null,
-          "to": "Auditor",
-          "blocked": "\"solo\" is a personal account, which has no organisation roles"
-        },
-        {
-          "id": "solo#organization.rulesets.all",
-          "owner": "solo",
-          "key": "organization.rulesets.all",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": null,
-          "to": "branch: main; repositories ~ALL",
-          "blocked": "\"solo\" is a personal account, which has no rulesets of its own to aim at repositories"
-        },
-        {
-          "repo": "tool",
-          "key": "branch_protection.main",
-          "from": null,
-          "to": "admins included",
-          "payload": {
-            "protection": {
-              "branch": "main",
-              "enforce_admins": true
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "solo",
+        "exitCode": 4,
+        "result": {
+          "changes": [],
+          "blocked": [
+            {
+              "id": "solo#organization.profile.description",
+              "owner": "solo",
+              "key": "organization.profile.description",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": null,
+              "to": "Mine",
+              "blocked": "\"solo\" is a personal account, which has none of the organization settings",
+              "blockedCode": "unsupported.owner-kind"
             },
-            "existing": null
-          },
-          "blocked": "the ruleset \"own\" both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
-          "id": "solo/tool#branch_protection.main",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "rulesets.own",
-          "from": null,
-          "to": "branch: main; no deletion; bypass: team:core, OrganizationAdmin",
-          "blocked": "branch_protection both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
-          "id": "solo/tool#rulesets.own",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "access.users.eli",
-          "from": null,
-          "to": "admin",
-          "blocked": "a personal repository grants collaborators write access and nothing else, so no other level can be asked for",
-          "id": "solo/tool#access.users.eli",
-          "owner": "solo",
-          "operation": "attach",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "access.teams.core",
-          "from": null,
-          "to": "write",
-          "blocked": "there are no teams on a personal repository, so \"core\" cannot be granted access",
-          "id": "solo/tool#access.teams.core",
-          "owner": "solo",
-          "operation": "attach",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "tool",
-          "key": "properties.kind",
-          "from": null,
-          "to": "tool",
-          "blocked": "custom properties are defined by an organisation, and a personal account has none to set",
-          "id": "solo/tool#properties.kind",
-          "owner": "solo",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
+            {
+              "id": "solo#organization.properties.kind",
+              "owner": "solo",
+              "key": "organization.properties.kind",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": null,
+              "to": "string",
+              "blocked": "custom properties are an organization feature, and a personal account has none",
+              "blockedCode": "unsupported.owner-kind"
+            },
+            {
+              "id": "solo#organization.teams.core",
+              "owner": "solo",
+              "key": "organization.teams.core",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": null,
+              "to": "core; Core",
+              "blocked": "\"solo\" is a personal account, which has no teams",
+              "blockedCode": "unsupported.owner-kind"
+            },
+            {
+              "id": "solo#organization.roles.Auditor.users.dana",
+              "owner": "solo",
+              "key": "organization.roles.Auditor.users.dana",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "Auditor",
+              "blocked": "\"solo\" is a personal account, which has no organization roles",
+              "blockedCode": "unsupported.owner-kind"
+            },
+            {
+              "id": "solo#organization.rulesets.all",
+              "owner": "solo",
+              "key": "organization.rulesets.all",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "branch: main; repositories ~ALL",
+              "blocked": "\"solo\" is a personal account, which has no rulesets of its own to aim at repositories",
+              "blockedCode": "unsupported.owner-kind"
+            },
+            {
+              "repo": "tool",
+              "key": "access.users.eli",
+              "from": null,
+              "to": "admin",
+              "blocked": "a personal repository grants collaborators write access and nothing else, so no other level can be asked for",
+              "blockedCode": "unsupported.owner-kind",
+              "id": "solo/tool#access.users.eli",
+              "owner": "solo",
+              "operation": "attach",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "access.teams.core",
+              "from": null,
+              "to": "write",
+              "blocked": "there are no teams on a personal repository, so \"core\" cannot be granted access",
+              "blockedCode": "unsupported.owner-kind",
+              "id": "solo/tool#access.teams.core",
+              "owner": "solo",
+              "operation": "attach",
+              "risk": "sensitive",
+              "prerequisites": [
+                "solo#organization.teams.core"
+              ]
+            },
+            {
+              "repo": "tool",
+              "key": "properties.kind",
+              "from": null,
+              "to": "tool",
+              "blocked": "custom properties are defined by an organization, and a personal account has none to set",
+              "blockedCode": "unsupported.owner-kind",
+              "id": "solo/tool#properties.kind",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [
+                "solo#organization.properties.kind"
+              ]
+            },
+            {
+              "repo": "tool",
+              "key": "branch_protection.main",
+              "from": null,
+              "to": "admins included",
+              "payload": {
+                "protection": {
+                  "branch": "main",
+                  "enforce_admins": true
+                },
+                "existing": null
+              },
+              "blocked": "the ruleset \"own\" both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+              "blockedCode": "declaration.invalid",
+              "id": "solo/tool#branch_protection.main",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "tool",
+              "key": "rulesets.own",
+              "from": null,
+              "to": "branch: main; no deletion; bypass: team:core, OrganizationAdmin",
+              "blocked": "branch_protection both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+              "blockedCode": "declaration.invalid",
+              "id": "solo/tool#rulesets.own",
+              "owner": "solo",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            }
+          ],
+          "errors": [],
+          "scanned": 2,
+          "skipped": [
+            {
+              "repo": "finished",
+              "reason": "archived"
+            }
+          ]
         }
-      ],
-      "errors": [],
-      "scanned": 2,
-      "skipped": [
-        {
-          "repo": "finished",
-          "reason": "archived"
-        }
-      ]
-    }
+      }
+    ]
   },
   "stderr": ""
 }

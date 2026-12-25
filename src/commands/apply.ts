@@ -1,15 +1,25 @@
 import type { Octokit } from '@octokit/rest';
-import { confirm } from '../cli-prompt.js';
 import { EXIT_BLOCKED, EXIT_CHANGES_PENDING, EXIT_SUCCESS } from '../cli-exit-codes.js';
-import { plan, reportSkipped, reportUnexamined } from './plan.js';
+import { plan } from './plan.js';
+import { reportSkipped, reportUnexamined } from '../report/plan.js';
+import { reportOutcomes } from '../report/outcomes.js';
+import { TEXT_IO } from '../report/io.js';
 import { worstStatus } from '../exit-status.js';
-import { executeChanges, outcomeStatus, reportOutcomes } from './execute.js';
-import { formatChange, groupByRepo, printable } from '../report/format.js';
+import { executeChanges, outcomeStatus } from './execute.js';
+import {
+  confirmChanges,
+  formatListed,
+  recapDestructive,
+  refuseUnauthorized,
+  riskSummary,
+} from './confirmation.js';
+import { groupByRepo, printable } from '../report/format.js';
 import type {
   AppliedChange,
   ApplyOptions,
   ApplyRunResult,
   ApplySummary,
+  Io,
   OwnerScope,
 } from '../types/index.js';
 
@@ -22,6 +32,9 @@ export type { ApplyOptions, ApplyRunResult } from '../types/index.js';
  * Reuses `plan` for the diff itself rather than recomputing it, so `apply`
  * can never disagree with what `octoform plan` just told you it would do.
  *
+ * Destructive changes need the owner login typed, or `allowDestructive`; with
+ * `yes` and without it nothing is applied for the owner and the status is 4.
+ *
  * A repository that could not be examined is named and counted, and keeps the
  * status from being a success.
  */
@@ -29,6 +42,16 @@ export async function apply(
   octokit: Octokit,
   scope: OwnerScope,
   options: ApplyOptions = {},
+): Promise<ApplyRunResult> {
+  return await applyOwner(octokit, scope, options, TEXT_IO);
+}
+
+/** {@link apply}, printing and asking where `io` says. */
+export async function applyOwner(
+  octokit: Octokit,
+  scope: OwnerScope,
+  options: ApplyOptions,
+  io: Io,
 ): Promise<ApplyRunResult> {
   const {
     changes,
@@ -43,18 +66,19 @@ export async function apply(
     { quiet: true },
   );
 
-  reportUnexamined(errors);
-  reportSkipped(skipped);
+  reportUnexamined(errors, io.say);
+  reportSkipped(skipped, io.say);
   const unread = errors.length > 0 ? EXIT_BLOCKED : EXIT_SUCCESS;
   const leftAlone = {
     ...(errors.length === 0 ? {} : { unread: errors.length }),
     ...(skipped.length === 0 ? {} : { skipped: skipped.length }),
   };
   const nothingDone = { applied: 0, failed: 0, blocked: blocked.length, ...leftAlone };
+  const held = { outcomes: [], blocked, errors, skipped };
 
   if (changes.length === 0) {
     const narrowed = options.repo !== undefined || options.type !== undefined;
-    console.log(
+    io.say(
       blocked.length > 0
         ? `Nothing to apply. ${blocked.length} change(s) are blocked — run 'octoform plan' to see why.`
         : errors.length > 0
@@ -66,32 +90,52 @@ export async function apply(
     return {
       status: worstStatus(unread, blocked.length > 0 ? EXIT_BLOCKED : EXIT_SUCCESS),
       summary: nothingDone,
+      ...held,
     };
   }
 
-  console.log(`${changes.length} change(s) to apply:\n`);
+  io.say(`${changes.length} change(s) to apply:`);
+  io.say(`${riskSummary(changes)}\n`);
   for (const [repoName, group] of groupByRepo(changes)) {
-    console.log(`  ${printable(repoName)}`);
-    for (const change of group) console.log(`    ${formatChange(change)}`);
-    console.log('');
+    io.say(`  ${printable(repoName)}`);
+    for (const change of group) io.say(`    ${formatListed(change)}`);
+    io.say('');
   }
   if (blocked.length > 0) {
-    console.log(
+    io.say(
       `(${blocked.length} more are blocked and will not be attempted — see 'octoform plan')\n`,
     );
   }
 
-  if (!options.yes && !(await confirm(`Apply ${changes.length} change(s)?`))) {
-    console.log('Aborted. Nothing was changed.');
-    return { status: worstStatus(unread, EXIT_CHANGES_PENDING), summary: nothingDone };
+  recapDestructive(changes, io.say);
+
+  const refused = refuseUnauthorized(changes, options, `nothing was applied for ${scope.owner}`);
+  if (refused !== undefined) {
+    return {
+      ...held,
+      refused,
+      status: worstStatus(unread, EXIT_BLOCKED),
+      summary: { ...nothingDone, blocked: blocked.length + changes.length },
+    };
+  }
+  const declined = await confirmChanges([{ owner: scope.owner, changes }], options, io);
+  if (declined !== undefined) {
+    return {
+      ...held,
+      declined,
+      status: worstStatus(unread, EXIT_CHANGES_PENDING),
+      summary: nothingDone,
+    };
   }
 
-  console.log('');
+  io.say('');
   const results = await executeChanges(octokit, scope.owner, changes, {
     concurrency: options.concurrency,
   });
-  reportOutcomes(results, (result) => result.repo ?? scope.owner);
+  reportOutcomes(results, (result) => result.repo ?? scope.owner, io.say);
   return {
+    ...held,
+    outcomes: results,
     status: worstStatus(unread, outcomeStatus(results, blocked.length)),
     summary: { ...summarizeApply(results, blocked.length), ...leftAlone },
   };

@@ -1,16 +1,35 @@
 /** Types describing what `apply` accepts and what it produces. */
 
+import type { PlanError, SkippedRepository } from './plan.js';
 import type { Change } from './repository.js';
 
 /** Repository selection and confirmation controls for {@link apply}. */
 export interface ApplyOptions {
   repo?: string;
   type?: string;
-  /** Skip the confirmation prompt. */
+  /** Skip the confirmation prompt. Does not authorize destructive changes. */
   yes?: boolean;
+  /**
+   * Authorize destructive changes. With `yes`, without it nothing is applied
+   * for an owner that has one. Without `yes`, the question is y/N instead of
+   * asking for the owner login.
+   */
+  allowDestructive?: boolean;
   /** Repositories applied to at once. Defaults to the documented concurrency default. */
   concurrency?: number;
 }
+
+/** How a set of changes is allowed to go ahead. */
+export type ConfirmationOptions = Pick<ApplyOptions, 'yes' | 'allowDestructive'>;
+
+/** The changes about to be applied to one owner. */
+export interface OwnerChanges {
+  owner: string;
+  changes: readonly Change[];
+}
+
+/** How a question was answered. `unanswered` means the input ended first. */
+export type Answer = 'yes' | 'no' | 'unanswered';
 
 /** The outcome of carrying out one change against the GitHub API. */
 export interface AppliedChange extends Change {
@@ -21,7 +40,10 @@ export interface AppliedChange extends Change {
    * rather than the failed one.
    */
   outcome: 'applied' | 'failed' | 'blocked';
-  /** The failure, or the reason nothing was attempted. */
+  /**
+   * The failure, or the reason nothing was attempted. A `blocked` outcome
+   * carries a {@link Change.blockedCode} for it.
+   */
   error?: string;
 }
 
@@ -41,4 +63,16 @@ export interface ApplySummary {
 export interface ApplyRunResult {
   status: number;
   summary: ApplySummary;
+  /** What became of each change that was attempted. */
+  outcomes: AppliedChange[];
+  /** What planning refused to hand over. */
+  blocked: Change[];
+  /** Repositories planning could not examine. */
+  errors: PlanError[];
+  /** Repositories skipped by design. */
+  skipped: SkippedRepository[];
+  /** What was said when the operator did not agree to apply. */
+  declined?: string;
+  /** Why nothing was applied for lack of `allowDestructive`. */
+  refused?: string;
 }

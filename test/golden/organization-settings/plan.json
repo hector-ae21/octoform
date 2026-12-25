@@ -1,196 +1,203 @@
 {
   "exit": 1,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": {
-      "owner": "acme",
-      "changes": [
-        {
-          "id": "acme#organization.profile.name",
-          "owner": "acme",
-          "key": "organization.profile.name",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": "Old",
-          "to": "Acme"
-        },
-        {
-          "id": "acme#organization.profile.description",
-          "owner": "acme",
-          "key": "organization.profile.description",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": null,
-          "to": "Makes things"
-        },
-        {
-          "id": "acme#organization.profile.company",
-          "owner": "acme",
-          "key": "organization.profile.company",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": "",
-          "to": "Acme"
-        },
-        {
-          "id": "acme#organization.profile.website",
-          "owner": "acme",
-          "key": "organization.profile.website",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": "",
-          "to": "https://example.org"
-        },
-        {
-          "id": "acme#organization.profile.location",
-          "owner": "acme",
-          "key": "organization.profile.location",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": "",
-          "to": "Somewhere"
-        },
-        {
-          "id": "acme#organization.profile.email",
-          "owner": "acme",
-          "key": "organization.profile.email",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": "",
-          "to": "hello@example.org"
-        },
-        {
-          "id": "acme#organization.profile.twitter_username",
-          "owner": "acme",
-          "key": "organization.profile.twitter_username",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": null,
-          "to": "acme"
-        },
-        {
-          "id": "acme#organization.members.base_permission",
-          "owner": "acme",
-          "key": "organization.members.base_permission",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": "write",
-          "to": "read"
-        },
-        {
-          "id": "acme#organization.members.create_repositories",
-          "owner": "acme",
-          "key": "organization.members.create_repositories",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": true,
-          "to": false
-        },
-        {
-          "id": "acme#organization.members.create_public_repositories",
-          "owner": "acme",
-          "key": "organization.members.create_public_repositories",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": true,
-          "to": false
-        },
-        {
-          "id": "acme#organization.members.create_internal_repositories",
-          "owner": "acme",
-          "key": "organization.members.create_internal_repositories",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": true,
-          "to": false
-        },
-        {
-          "id": "acme#organization.members.fork_private_repositories",
-          "owner": "acme",
-          "key": "organization.members.fork_private_repositories",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": true,
-          "to": false
-        },
-        {
-          "id": "acme#organization.members.create_pages",
-          "owner": "acme",
-          "key": "organization.members.create_pages",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": true,
-          "to": false
-        },
-        {
-          "id": "acme#organization.members.create_public_pages",
-          "owner": "acme",
-          "key": "organization.members.create_public_pages",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": true,
-          "to": false
-        },
-        {
-          "id": "acme#organization.members.web_commit_signoff_required",
-          "owner": "acme",
-          "key": "organization.members.web_commit_signoff_required",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": false,
-          "to": true
-        },
-        {
-          "id": "acme#organization.members.deploy_keys_enabled",
-          "owner": "acme",
-          "key": "organization.members.deploy_keys_enabled",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": true,
-          "to": false
-        },
-        {
-          "id": "acme#organization.members.organization_projects",
-          "owner": "acme",
-          "key": "organization.members.organization_projects",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": true,
-          "to": false
-        },
-        {
-          "id": "acme#organization.members.repository_projects",
-          "owner": "acme",
-          "key": "organization.members.repository_projects",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": true,
-          "to": false
+    "exitCode": 1,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 1,
+        "result": {
+          "changes": [
+            {
+              "id": "acme#organization.profile.name",
+              "owner": "acme",
+              "key": "organization.profile.name",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": "Old",
+              "to": "Acme"
+            },
+            {
+              "id": "acme#organization.profile.description",
+              "owner": "acme",
+              "key": "organization.profile.description",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": null,
+              "to": "Makes things"
+            },
+            {
+              "id": "acme#organization.profile.company",
+              "owner": "acme",
+              "key": "organization.profile.company",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": "",
+              "to": "Acme"
+            },
+            {
+              "id": "acme#organization.profile.website",
+              "owner": "acme",
+              "key": "organization.profile.website",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": "",
+              "to": "https://example.org"
+            },
+            {
+              "id": "acme#organization.profile.location",
+              "owner": "acme",
+              "key": "organization.profile.location",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": "",
+              "to": "Somewhere"
+            },
+            {
+              "id": "acme#organization.profile.email",
+              "owner": "acme",
+              "key": "organization.profile.email",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": "",
+              "to": "hello@example.org"
+            },
+            {
+              "id": "acme#organization.profile.twitter_username",
+              "owner": "acme",
+              "key": "organization.profile.twitter_username",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": null,
+              "to": "acme"
+            },
+            {
+              "id": "acme#organization.members.base_permission",
+              "owner": "acme",
+              "key": "organization.members.base_permission",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": "write",
+              "to": "read"
+            },
+            {
+              "id": "acme#organization.members.create_repositories",
+              "owner": "acme",
+              "key": "organization.members.create_repositories",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": true,
+              "to": false
+            },
+            {
+              "id": "acme#organization.members.create_public_repositories",
+              "owner": "acme",
+              "key": "organization.members.create_public_repositories",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": true,
+              "to": false
+            },
+            {
+              "id": "acme#organization.members.create_internal_repositories",
+              "owner": "acme",
+              "key": "organization.members.create_internal_repositories",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": true,
+              "to": false
+            },
+            {
+              "id": "acme#organization.members.fork_private_repositories",
+              "owner": "acme",
+              "key": "organization.members.fork_private_repositories",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": true,
+              "to": false
+            },
+            {
+              "id": "acme#organization.members.create_pages",
+              "owner": "acme",
+              "key": "organization.members.create_pages",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": true,
+              "to": false
+            },
+            {
+              "id": "acme#organization.members.create_public_pages",
+              "owner": "acme",
+              "key": "organization.members.create_public_pages",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": true,
+              "to": false
+            },
+            {
+              "id": "acme#organization.members.web_commit_signoff_required",
+              "owner": "acme",
+              "key": "organization.members.web_commit_signoff_required",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": false,
+              "to": true
+            },
+            {
+              "id": "acme#organization.members.deploy_keys_enabled",
+              "owner": "acme",
+              "key": "organization.members.deploy_keys_enabled",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": true,
+              "to": false
+            },
+            {
+              "id": "acme#organization.members.organization_projects",
+              "owner": "acme",
+              "key": "organization.members.organization_projects",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": true,
+              "to": false
+            },
+            {
+              "id": "acme#organization.members.repository_projects",
+              "owner": "acme",
+              "key": "organization.members.repository_projects",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": true,
+              "to": false
+            }
+          ],
+          "blocked": [],
+          "errors": [],
+          "scanned": 0
         }
-      ],
-      "blocked": [],
-      "errors": [],
-      "scanned": 0
-    }
+      }
+    ]
   },
   "stderr": ""
 }

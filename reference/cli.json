@@ -7,7 +7,7 @@
       "path": [
         "audit"
       ],
-      "usage": "octoform audit      [--config <path>] [--owner <login>]... [--repo <name>] [--fail-fast]",
+      "usage": "octoform audit      [--config <path>] [--owner <login>]... [--repo <name>] [--strict] [--fail-fast] [--format <text|json>]",
       "summary": "Inspect repositories and report configured audit findings.",
       "mode": "read-only",
       "options": [
@@ -16,6 +16,7 @@
         "repo",
         "strict",
         "fail-fast",
+        "format",
         "help"
       ],
       "classicScopes": [
@@ -26,7 +27,7 @@
       "path": [
         "plan"
       ],
-      "usage": "octoform plan       [--config <path>] [--owner <login>]... [--repo <name>] [--type <type>] [--concurrency <n>] [--fail-fast] [--out <path>] [--expires-in <minutes>] [--format <text|json>]",
+      "usage": "octoform plan       [--config <path>] [--owner <login>]... [--repo <name>] [--type <type>] [--strict] [--concurrency <n>] [--fail-fast] [--out <path>] [--expires-in <minutes>] [--format <text|json>]",
       "summary": "Compare desired and observed state without changing GitHub.",
       "mode": "read-only",
       "options": [
@@ -42,6 +43,9 @@
         "format",
         "help"
       ],
+      "requires": {
+        "expires-in": "out"
+      },
       "classicScopes": [
         "repo"
       ]
@@ -50,8 +54,8 @@
       "path": [
         "apply"
       ],
-      "usage": "octoform apply      [--config <path>] [--owner <login>]... [--repo <name>] [--type <type>] [--yes] [--concurrency <n>] [--fail-fast] | octoform apply --plan <path> [--yes]",
-      "summary": "Plan again, request confirmation, and apply unblocked changes; or apply exactly a saved plan with --plan.",
+      "usage": "octoform apply      [--config <path>] [--owner <login>]... [--repo <name>] [--type <type>] [--yes] [--allow-destructive] [--strict] [--concurrency <n>] [--fail-fast] [--format <text|json>] | octoform apply --plan <path> [--config <path>] [--yes] [--allow-destructive] [--concurrency <n>] [--format <text|json>]",
+      "summary": "Plan again, request confirmation according to risk, and apply unblocked changes; or apply exactly a saved plan with --plan.",
       "mode": "confirmed-write",
       "options": [
         "config",
@@ -59,12 +63,25 @@
         "repo",
         "type",
         "yes",
+        "allow-destructive",
         "strict",
         "concurrency",
         "fail-fast",
         "plan",
+        "format",
         "help"
       ],
+      "forms": {
+        "plan": [
+          "plan",
+          "config",
+          "yes",
+          "allow-destructive",
+          "concurrency",
+          "format",
+          "help"
+        ]
+      },
       "classicScopes": [
         "repo"
       ]
@@ -73,17 +90,22 @@
       "path": [
         "classify"
       ],
-      "usage": "octoform classify   [--config <path>] [--owner <login>]... [--apply] [--fail-fast]",
-      "summary": "Propose repository types and optionally write organization property values.",
+      "usage": "octoform classify   [--config <path>] [--owner <login>]... [--apply] [--yes] [--strict] [--fail-fast] [--format <text|json>]",
+      "summary": "Propose repository types and optionally write organization property values, after confirmation.",
       "mode": "conditional-write",
       "options": [
         "config",
         "owner",
         "apply",
+        "yes",
         "strict",
         "fail-fast",
+        "format",
         "help"
       ],
+      "requires": {
+        "yes": "apply"
+      },
       "classicScopes": [
         "repo"
       ],
@@ -97,14 +119,16 @@
         "properties",
         "sync"
       ],
-      "usage": "octoform properties sync [--config <path>] [--owner <login>]... [--fail-fast]",
-      "summary": "Synchronize the organization property schema and declared repository values.",
-      "mode": "write",
+      "usage": "octoform properties sync [--config <path>] [--owner <login>]... [--yes] [--strict] [--fail-fast] [--format <text|json>]",
+      "summary": "Synchronize the organization property schema and declared repository values, after confirmation.",
+      "mode": "confirmed-write",
       "options": [
         "config",
         "owner",
+        "yes",
         "strict",
         "fail-fast",
+        "format",
         "help"
       ],
       "classicScopes": [
@@ -117,11 +141,12 @@
         "config",
         "validate"
       ],
-      "usage": "octoform config validate [--config <path>]",
+      "usage": "octoform config validate [--config <path>] [--format <text|json>]",
       "summary": "Load and resolve a configuration, reporting its owners. Never contacts GitHub.",
       "mode": "read-only",
       "options": [
         "config",
+        "format",
         "help"
       ],
       "classicScopes": []
@@ -131,12 +156,13 @@
         "config",
         "migrate"
       ],
-      "usage": "octoform config migrate  [--config <path>] [--write]",
+      "usage": "octoform config migrate  [--config <path>] [--write] [--format <text|json>]",
       "summary": "Convert a legacy single-owner file to the multi-owner shape. Never contacts GitHub.",
       "mode": "conditional-write",
       "options": [
         "config",
         "write",
+        "format",
         "help"
       ],
       "classicScopes": [],
@@ -148,7 +174,7 @@
         "config"
       ],
       "usage": "octoform inspect config       [--config <path>] [--owner <login>]... [--format <text|json>]",
-      "summary": "Print the fully resolved configuration for the selection, with secrets redacted. Never contacts GitHub.",
+      "summary": "Print the fully resolved configuration for the selection, without credential values, which are refused when it loads. Never contacts GitHub.",
       "mode": "read-only",
       "options": [
         "config",
@@ -163,7 +189,7 @@
         "inspect",
         "capabilities"
       ],
-      "usage": "octoform inspect capabilities [--config <path>] [--owner <login>]... [--repo <name>] [--format <text|json>]",
+      "usage": "octoform inspect capabilities [--config <path>] [--owner <login>]... [--repo <name>] [--format <text|json>] [--strict] [--fail-fast]",
       "summary": "Print what octoform determined each selected owner supports, and the evidence why. With --repo, also whether rulesets can be managed on that repository.",
       "mode": "read-only",
       "options": [
@@ -171,6 +197,8 @@
         "owner",
         "repo",
         "format",
+        "strict",
+        "fail-fast",
         "help"
       ],
       "classicScopes": [
@@ -182,13 +210,15 @@
         "inspect",
         "members"
       ],
-      "usage": "octoform inspect members      [--config <path>] [--owner <login>]... [--format <text|json>]",
-      "summary": "Print who owns, belongs to and collaborates on the organisation, which invitations are waiting or failed, and which people the configuration names are not in it. Organisations only. Changes nothing.",
+      "usage": "octoform inspect members      [--config <path>] [--owner <login>]... [--format <text|json>] [--strict] [--fail-fast]",
+      "summary": "Print who owns, belongs to and collaborates on the organization, which invitations are waiting or failed, and which people the configuration names are not in it. Organizations only. Changes nothing.",
       "mode": "read-only",
       "options": [
         "config",
         "owner",
         "format",
+        "strict",
+        "fail-fast",
         "help"
       ],
       "classicScopes": [
@@ -200,7 +230,7 @@
         "members",
         "invite"
       ],
-      "usage": "octoform members invite  --user <login> [--role <role>] [--owner <login>] [--yes]",
+      "usage": "octoform members invite  --user <login> [--role <role>] [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]",
       "summary": "Invite one person to the organization. Asks first, and emails them. Organizations only.",
       "mode": "confirmed-write",
       "options": [
@@ -209,6 +239,9 @@
         "user",
         "role",
         "yes",
+        "strict",
+        "fail-fast",
+        "format",
         "help"
       ],
       "classicScopes": [
@@ -220,14 +253,17 @@
         "members",
         "remove"
       ],
-      "usage": "octoform members remove  --user <login> [--owner <login>] [--yes]",
-      "summary": "Remove one person from the organization, or withdraw the invitation they never answered. Refused for the last owner and for the account running it.",
+      "usage": "octoform members remove  --user <login> [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]",
+      "summary": "Remove one person from the organization, or withdraw the invitation they never answered. Refused for the last owner, for the account running it and, when that is a GitHub App, for any owner.",
       "mode": "confirmed-write",
       "options": [
         "config",
         "owner",
         "user",
         "yes",
+        "strict",
+        "fail-fast",
+        "format",
         "help"
       ],
       "classicScopes": [
@@ -239,7 +275,7 @@
         "members",
         "convert"
       ],
-      "usage": "octoform members convert --user <login> [--owner <login>] [--yes]",
+      "usage": "octoform members convert --user <login> [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]",
       "summary": "Turn one member into an outside collaborator, keeping only the repositories their teams allow. Guarded like a removal.",
       "mode": "confirmed-write",
       "options": [
@@ -247,6 +283,9 @@
         "owner",
         "user",
         "yes",
+        "strict",
+        "fail-fast",
+        "format",
         "help"
       ],
       "classicScopes": [
@@ -290,7 +329,12 @@
     {
       "id": "yes",
       "syntax": "--yes, -y",
-      "description": "Apply without asking for confirmation"
+      "description": "Write without asking; does not authorize destructive changes"
+    },
+    {
+      "id": "allow-destructive",
+      "syntax": "--allow-destructive",
+      "description": "apply: authorize destructive changes; needed beside --yes, and without it replaces typing the owner login by y/N"
     },
     {
       "id": "apply",
@@ -321,7 +365,7 @@
     {
       "id": "out",
       "syntax": "--out <path>",
-      "description": "plan: also save the plan as a JSON file apply --plan can consume; nothing is saved if an owner cannot be planned"
+      "description": "plan: also save the plan as a JSON file apply --plan can consume; nothing is saved if an owner cannot be planned, and a path holding anything but a regular file is refused"
     },
     {
       "id": "plan",
@@ -337,7 +381,7 @@
     {
       "id": "format",
       "syntax": "--format <text|json>",
-      "description": "Output format for commands that support it",
+      "description": "Output format; json writes one document to stdout",
       "default": "text"
     },
     {
@@ -363,7 +407,7 @@
     },
     {
       "code": 1,
-      "meaning": "audit or plan found drift, or apply was declined; nothing was applied."
+      "meaning": "audit or plan found drift, or a confirmation was declined; nothing was written."
     },
     {
       "code": 2,
@@ -382,9 +426,199 @@
       "meaning": "At least one operation, or the run itself, failed outright."
     }
   ],
+  "errorCodes": [
+    {
+      "code": "usage.unknown-command",
+      "meaning": "The command or subcommand does not exist, or an argument is left over."
+    },
+    {
+      "code": "usage.unknown-option",
+      "meaning": "The option does not exist."
+    },
+    {
+      "code": "usage.unused-option",
+      "meaning": "The command does not use the option, alone or beside the others."
+    },
+    {
+      "code": "usage.invalid-value",
+      "meaning": "The value given to an option is not accepted."
+    },
+    {
+      "code": "usage.missing-value",
+      "meaning": "An option, or the value an option needs, is missing."
+    },
+    {
+      "code": "config.not-found",
+      "meaning": "A configuration file could not be read from disk."
+    },
+    {
+      "code": "config.invalid",
+      "meaning": "The configuration could not be understood."
+    },
+    {
+      "code": "config.unknown-key",
+      "meaning": "The configuration has a key that is not declared."
+    },
+    {
+      "code": "config.not-applicable",
+      "meaning": "A declaration or a command does not apply to the owner."
+    },
+    {
+      "code": "config.legacy-owner",
+      "meaning": "The configuration uses the single \"owner\" form."
+    },
+    {
+      "code": "config.unknown-selection",
+      "meaning": "A selector names something the run does not have."
+    },
+    {
+      "code": "auth.missing",
+      "meaning": "No token was found."
+    },
+    {
+      "code": "auth.rejected",
+      "meaning": "GitHub refused the token."
+    },
+    {
+      "code": "auth.scope",
+      "meaning": "The token lacks a required scope."
+    },
+    {
+      "code": "auth.no-user",
+      "meaning": "No user is behind the token."
+    },
+    {
+      "code": "github.error",
+      "meaning": "A request to GitHub failed, or did not answer what was needed."
+    },
+    {
+      "code": "github.rate-limit",
+      "meaning": "A GitHub rate limit was reached or is close."
+    },
+    {
+      "code": "github.unavailable",
+      "meaning": "GitHub answered with a server error."
+    },
+    {
+      "code": "github.not-found",
+      "meaning": "What was asked for does not exist on GitHub, or the token cannot see it."
+    },
+    {
+      "code": "plan.unsupported-schema-version",
+      "meaning": "The saved plan has a schema version that is not supported."
+    },
+    {
+      "code": "plan.octoform-version-mismatch",
+      "meaning": "The saved plan was made by another octoform version."
+    },
+    {
+      "code": "plan.expired",
+      "meaning": "The saved plan has expired."
+    },
+    {
+      "code": "plan.actor-mismatch",
+      "meaning": "The saved plan was made by another account."
+    },
+    {
+      "code": "plan.owner-identity-mismatch",
+      "meaning": "An owner is not the account the saved plan was made against."
+    },
+    {
+      "code": "plan.config-digest-mismatch",
+      "meaning": "The resolved configuration changed since the plan was saved."
+    },
+    {
+      "code": "plan.source-digest-mismatch",
+      "meaning": "A configuration file changed since the plan was saved."
+    },
+    {
+      "code": "plan.unreadable",
+      "meaning": "The plan file could not be read, or is not a saved plan."
+    },
+    {
+      "code": "plan.stale",
+      "meaning": "GitHub no longer matches what the saved plan recorded."
+    },
+    {
+      "code": "plan.incomplete",
+      "meaning": "The saved plan leaves out what could not be read."
+    },
+    {
+      "code": "plan.not-saved",
+      "meaning": "No plan file was written."
+    },
+    {
+      "code": "plan.unwritable",
+      "meaning": "The path given cannot take a saved plan, which goes to a regular file."
+    },
+    {
+      "code": "run.not-attempted",
+      "meaning": "The owner was not run."
+    },
+    {
+      "code": "run.declined",
+      "meaning": "The question was declined, or got no answer."
+    },
+    {
+      "code": "run.needs-permission",
+      "meaning": "Destructive changes were not authorized by their flag."
+    },
+    {
+      "code": "run.refused",
+      "meaning": "The command refused to do what was asked, to protect the account."
+    },
+    {
+      "code": "run.unexpected",
+      "meaning": "Something failed that octoform did not expect."
+    },
+    {
+      "code": "run.unsupported-node",
+      "meaning": "This Node.js is older than octoform requires."
+    },
+    {
+      "code": "run.stale-build",
+      "meaning": "The build is older than the source it was built from."
+    },
+    {
+      "code": "run.repository-excluded",
+      "meaning": "The repository asked for is excluded by the configuration."
+    },
+    {
+      "code": "run.repository-archived",
+      "meaning": "The repository asked for is archived."
+    },
+    {
+      "code": "run.organization-left-out",
+      "meaning": "A narrowed run leaves organization changes out."
+    },
+    {
+      "code": "run.no-property-values",
+      "meaning": "No repository holds a value of the property that stores types."
+    },
+    {
+      "code": "audit.no-type",
+      "meaning": "A repository has no type recorded."
+    },
+    {
+      "code": "audit.no-description",
+      "meaning": "A repository has no description."
+    },
+    {
+      "code": "audit.no-topics",
+      "meaning": "A repository has no topics."
+    },
+    {
+      "code": "audit.too-many-topics",
+      "meaning": "A repository has more topics than the limit."
+    }
+  ],
   "notes": [
     "audit, plan, and classify without --apply are read-only.",
-    "apply displays the current plan and requests confirmation unless --yes is present.",
+    "apply displays the current plan, counts the changes by risk, marks the sensitive and destructive ones, and requests confirmation unless --yes is present.",
+    "With destructive changes apply asks for the owner login to be typed instead of y. --yes does not authorize them: without --allow-destructive nothing is applied for that owner and the exit status is 4. apply --plan then applies nothing for any owner.",
+    "classify --apply and properties sync show what they would write and then ask, unless --yes is present.",
+    "A question that gets no answer is declined, so an unattended run needs --yes.",
+    "An option a command does not use, or one that would have no effect beside the others, is a usage error.",
     "Fine-grained tokens are authorized by GitHub per endpoint because they do not expose classic scope headers.",
     "A configuration that names several owners runs each of them in turn, in the order it names them.",
     "config validate and config migrate never contact GitHub.",
@@ -393,9 +627,9 @@
     "--repo has to name a repository a selected owner has, and --type a type the configuration declares or uses.",
     "Archived repositories are reported as skipped, unless the policy unarchives them.",
     "A run against more than one owner prints a total across every owner it reached.",
-    "apply --plan verifies the octoform version, actor, owner identity, source and configuration digests, expiry and the current state on GitHub before applying anything; a stale or altered plan is refused, never repaired. It cannot be combined with --owner, --repo or --type.",
+    "apply --plan verifies the octoform version, actor, owner identity, source and configuration digests, expiry and the current state on GitHub before applying anything; a stale or altered plan is refused, never repaired. Only --config, --yes, --allow-destructive and --concurrency can accompany it. With --config, a plan made with another configuration file is refused.",
     "Exit codes are frozen for the v0 line: their meaning never changes once published here.",
-    "--format json prints one versioned envelope on stdout and everything else on stderr. With several owners, data is an array with one entry per owner. Supported by plan, inspect config, inspect capabilities, and inspect members; other commands refuse it."
+    "--format json writes exactly one document to stdout, also when the run fails, and everything meant for people, questions included, to stderr. Its owners array has one entry per owner, in run order. --help stays text."
   ],
-  "productVersion": "0.5.2"
+  "productVersion": "0.6.0"
 }

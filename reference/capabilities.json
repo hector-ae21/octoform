@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "productVersion": "0.5.2",
+  "productVersion": "0.6.0",
   "sources": {
     "githubRestApiVersion": "2026-03-10",
     "apiSurface": "github-api-surface.json",
@@ -63,7 +63,7 @@
       ],
       "writePermissions": [],
       "limitations": [
-        "Some token types do not expose an authenticated user login or classic scope headers."
+        "A token of an app installation has no user and no classic scope headers; the bot account of the app is read over GraphQL."
       ]
     },
     {
@@ -128,7 +128,8 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-administration-read"
+        "repository-administration-read",
+        "repository-contents-read"
       ],
       "writePermissions": [
         "classic-repo",
@@ -202,14 +203,17 @@
       ],
       "writePermissions": [
         "classic-repo",
-        "repository-contents-write"
+        "repository-contents-write",
+        "repository-workflows-write"
       ],
       "limitations": [
         "Only create-if-missing is supported; existing files are never overwritten or deleted.",
         "Existing content is never fetched to compare against, since a difference octoform refuses to correct is not worth reporting on every run.",
         "A files[].from that resolves outside the directory of the file declaring it is refused when the configuration loads, as is one that cannot be read.",
         "The source is copied byte for byte, so a file that is not text survives.",
-        "Existence is probed on the branch the file would be created on, not on the default branch."
+        "Existence is probed on the branch the file would be created on, not on the default branch.",
+        "GitHub also lists Workflows write for this write, marked as an additional permission, without saying when it applies.",
+        "A source has to be a regular file which, with links followed, stays in the folder of the configuration file that names it and outside any .git there."
       ]
     },
     {
@@ -243,10 +247,79 @@
       ],
       "writePermissions": [
         "classic-repo",
-        "repository-administration-write"
+        "repository-contents-write"
       ],
       "limitations": [
         "Rename is guarded by rename_from and workflow references are reported but never rewritten."
+      ]
+    },
+    {
+      "id": "deployment-environment-team-reviewers",
+      "area": "environments",
+      "support": "supported",
+      "configPaths": [
+        "environments.team_reviewers"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/teams/{team_slug}"
+      ],
+      "writeRoutes": [
+        "PUT /repos/{owner}/{repo}/environments/{environment_name}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-read-org",
+        "organization-members-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "Blocked on a personal repository: teams belong to an organization."
+      ]
+    },
+    {
+      "id": "deployment-environment-variables",
+      "area": "environments",
+      "support": "supported",
+      "configPaths": [
+        "environments.variables"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/variables"
+      ],
+      "writeRoutes": [
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}",
+        "PATCH /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}",
+        "POST /repos/{owner}/{repo}/environments/{environment_name}/variables"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-environments-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-environments-write"
+      ],
+      "limitations": [
+        "Variables are not secrets: plans print their values."
       ]
     },
     {
@@ -265,15 +338,25 @@
         "personal"
       ],
       "readRoutes": [
+        "GET /apps/{app_slug}",
         "GET /repos/{owner}/{repo}/environments",
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies",
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules",
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/apps",
         "GET /users/{username}"
       ],
       "writeRoutes": [
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}",
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies/{branch_policy_id}",
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/{protection_rule_id}",
+        "POST /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies",
+        "POST /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules",
         "PUT /repos/{owner}/{repo}/environments/{environment_name}"
       ],
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
+        "repository-actions-read",
         "repository-administration-read"
       ],
       "writePermissions": [
@@ -281,7 +364,10 @@
         "repository-administration-write"
       ],
       "limitations": [
-        "Declared reviewers resolve to users only; an observed team reviewer blocks replacement."
+        "At most six users and teams review one environment.",
+        "GitHub may not offer prevent_self_review and wait_minutes to a private repository on every plan; a refusal is reported when applying.",
+        "The setting that lets administrators bypass protection is not offered.",
+        "An environment the policy does not name is left alone; removing one is spelled mode: absent."
       ]
     },
     {
@@ -313,10 +399,12 @@
       ],
       "writePermissions": [
         "classic-repo",
-        "repository-contents-write"
+        "repository-contents-write",
+        "repository-workflows-write"
       ],
       "limitations": [
-        "A missing branch is created from the current default branch; existing branches are never changed or deleted."
+        "A missing branch is created from the current default branch; existing branches are never changed or deleted.",
+        "GitHub also lists Workflows write for this write, marked as an additional permission, without saying when it applies."
       ]
     },
     {
@@ -385,6 +473,113 @@
         "repository-administration-write"
       ],
       "limitations": []
+    },
+    {
+      "id": "organization-actions",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.actions.allowed_actions",
+        "organization.actions.enabled_repositories",
+        "organization.actions.fork_pull_requests",
+        "organization.actions.oidc_subject",
+        "organization.actions.repositories",
+        "organization.actions.retention_days",
+        "organization.actions.selected_actions",
+        "organization.actions.self_hosted_runners",
+        "organization.actions.sha_pinning_required",
+        "organization.actions.workflow_permissions"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/actions/oidc/customization/properties/repo",
+        "GET /orgs/{org}/actions/oidc/customization/sub",
+        "GET /orgs/{org}/actions/permissions",
+        "GET /orgs/{org}/actions/permissions/artifact-and-log-retention",
+        "GET /orgs/{org}/actions/permissions/fork-pr-contributor-approval",
+        "GET /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos",
+        "GET /orgs/{org}/actions/permissions/repositories",
+        "GET /orgs/{org}/actions/permissions/selected-actions",
+        "GET /orgs/{org}/actions/permissions/self-hosted-runners",
+        "GET /orgs/{org}/actions/permissions/self-hosted-runners/repositories",
+        "GET /orgs/{org}/actions/permissions/workflow",
+        "GET /repos/{owner}/{repo}"
+      ],
+      "writeRoutes": [
+        "DELETE /orgs/{org}/actions/oidc/customization/properties/repo/{custom_property_name}",
+        "POST /orgs/{org}/actions/oidc/customization/properties/repo",
+        "PUT /orgs/{org}/actions/oidc/customization/sub",
+        "PUT /orgs/{org}/actions/permissions",
+        "PUT /orgs/{org}/actions/permissions/artifact-and-log-retention",
+        "PUT /orgs/{org}/actions/permissions/fork-pr-contributor-approval",
+        "PUT /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos",
+        "PUT /orgs/{org}/actions/permissions/repositories",
+        "PUT /orgs/{org}/actions/permissions/selected-actions",
+        "PUT /orgs/{org}/actions/permissions/self-hosted-runners",
+        "PUT /orgs/{org}/actions/permissions/self-hosted-runners/repositories",
+        "PUT /orgs/{org}/actions/permissions/workflow"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-read",
+        "repository-metadata-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "Lists of repositories are complete; a name that matches no repository blocks the change.",
+        "A repository renamed by the same run is found only under its current name.",
+        "A custom property an enterprise added to the token is left in place.",
+        "A setting an enterprise fixes is known only when GitHub refuses the write, and is then reported as blocked.",
+        "A declared repository name that now leads to a renamed or transferred repository blocks the change."
+      ]
+    },
+    {
+      "id": "organization-actions-variables",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.actions.variables"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/actions/variables",
+        "GET /orgs/{org}/actions/variables/{name}/repositories"
+      ],
+      "writeRoutes": [
+        "DELETE /orgs/{org}/actions/variables/{name}",
+        "PATCH /orgs/{org}/actions/variables/{name}",
+        "POST /orgs/{org}/actions/variables",
+        "PUT /orgs/{org}/actions/variables/{name}/repositories"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-variables-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-variables-write"
+      ],
+      "limitations": [
+        "Variables are not secrets: plans print their values.",
+        "A declared repository name that now leads to a renamed or transferred repository blocks the change."
+      ]
     },
     {
       "id": "organization-custom-properties",
@@ -490,8 +685,8 @@
       ],
       "limitations": [
         "The base permission and the creation switches reach every repository the organization owns, including ones no policy names, so they are reported as sensitive.",
-        "members_allowed_repository_creation_type is not modelled: GitHub documents it as closing down and says using it overrides members_can_create_repositories.",
-        "The security defaults for new repositories are not modelled: GitHub documents every one of them as closing down in favour of code security configurations.",
+        "members_allowed_repository_creation_type is not modeled: GitHub documents it as closing down and says using it overrides members_can_create_repositories.",
+        "The security defaults for new repositories are not modeled: GitHub documents every one of them as closing down in favor of code security configurations.",
         "Applied before any repository change, so a lowered base permission is never briefly wider than the policy asks for.",
         "Every declared setting is sent in one request, so they succeed or fail together."
       ]
@@ -629,9 +824,11 @@
         "organization"
       ],
       "readRoutes": [
+        "GET /orgs/{org}/memberships/{username}",
         "GET /orgs/{org}/organization-roles",
         "GET /orgs/{org}/organization-roles/{role_id}/teams",
-        "GET /orgs/{org}/organization-roles/{role_id}/users"
+        "GET /orgs/{org}/organization-roles/{role_id}/users",
+        "GET /orgs/{org}/teams/{team_slug}/memberships/{username}"
       ],
       "writeRoutes": [
         "DELETE /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}",
@@ -642,11 +839,12 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-admin-org",
-        "organization-administration-read"
+        "organization-custom-roles-read",
+        "organization-members-read"
       ],
       "writePermissions": [
         "classic-admin-org",
-        "organization-administration-write"
+        "organization-members-write"
       ],
       "limitations": [
         "Blocked on a personal account, which has no organization roles.",
@@ -655,7 +853,9 @@
         "The role listing is what turns a declared name into the id the assignment endpoints take, which repository roles in a ruleset bypass have no equivalent of.",
         "Granting and revoking are both sensitive: an organization role carries permissions across every repository the organization owns.",
         "Additive unless the block says authoritative, with the same two guards team membership uses.",
-        "A team granted a role waits for a team the same run is creating."
+        "A team granted a role waits for a team the same run is creating.",
+        "Only a role held directly counts as held; one held through a team is neither revoked from the person nor taken as the grant a declared user asks for.",
+        "A role the running account holds only through teams is not revoked from the last of them that gives it, unless it owns the organization."
       ]
     },
     {
@@ -683,7 +883,7 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-admin-org",
-        "organization-administration-read"
+        "organization-administration-write"
       ],
       "writePermissions": [
         "classic-admin-org",
@@ -697,6 +897,46 @@
         "A required workflow must name the repository it comes from, since there is no current repository to default to.",
         "Applied after the property definitions, so a condition can name a property the same run defines.",
         "A ruleset nobody declared is left alone, and none is ever deleted."
+      ]
+    },
+    {
+      "id": "organization-runner-groups",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.actions.runner_groups"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/actions/runner-groups",
+        "GET /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories"
+      ],
+      "writeRoutes": [
+        "DELETE /orgs/{org}/actions/runner-groups/{runner_group_id}",
+        "PATCH /orgs/{org}/actions/runner-groups/{runner_group_id}",
+        "POST /orgs/{org}/actions/runner-groups",
+        "PUT /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-runners-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-runners-write"
+      ],
+      "limitations": [
+        "The default group and the ones inherited from an enterprise cannot be removed, and no group is renamed.",
+        "Not every plan has custom runner groups; a refusal is reported as blocked.",
+        "Runners and their registration are not managed.",
+        "A declared repository name that now leads to a renamed or transferred repository blocks the change."
       ]
     },
     {
@@ -735,8 +975,9 @@
         "A team is declared under the slug GitHub addresses it by; a rename says which slug it currently has, the way a label does.",
         "A child team waits for a parent the same run is creating, and is blocked when that creation fails.",
         "A team with a parent, or with children, cannot be secret; declaring it so is refused.",
-        "Deleting a team is destructive: GitHub deletes its child teams with it, so a parent whose children the file declares is refused.",
-        "The permission field is not modelled: GitHub documents it as closing down.",
+        "Deleting a team is destructive: GitHub deletes its child teams with it, so a parent whose children the file declares is refused, and the children the file does not declare are named in a warning.",
+        "A team that alone gives the running account a declared organization role is not deleted. Repository access lost with a deleted team is not checked.",
+        "The permission field is not modeled: GitHub documents it as closing down.",
         "The listing is what the token can see, so a secret team it cannot see reads as absent."
       ]
     },
@@ -765,7 +1006,8 @@
       "writeRoutes": [],
       "writeMutations": [],
       "readPermissions": [
-        "classic-repo"
+        "classic-repo",
+        "organization-administration-read"
       ],
       "writePermissions": [],
       "limitations": [
@@ -818,7 +1060,7 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-administration-read"
+        "repository-metadata-read"
       ],
       "writePermissions": [
         "classic-repo",
@@ -826,6 +1068,168 @@
       ],
       "limitations": [
         "A forbidden or unavailable endpoint is reported as unreadable state."
+      ]
+    },
+    {
+      "id": "repository-actions",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [
+        "actions.access_level",
+        "actions.allowed_actions",
+        "actions.cache.retention_days",
+        "actions.enabled",
+        "actions.fork_pull_requests",
+        "actions.retention_days",
+        "actions.selected_actions",
+        "actions.sha_pinning_required",
+        "actions.workflow_permissions"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/actions/cache/retention-limit",
+        "GET /repos/{owner}/{repo}/actions/permissions",
+        "GET /repos/{owner}/{repo}/actions/permissions/access",
+        "GET /repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention",
+        "GET /repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval",
+        "GET /repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos",
+        "GET /repos/{owner}/{repo}/actions/permissions/selected-actions",
+        "GET /repos/{owner}/{repo}/actions/permissions/workflow"
+      ],
+      "writeRoutes": [
+        "PUT /repos/{owner}/{repo}/actions/cache/retention-limit",
+        "PUT /repos/{owner}/{repo}/actions/permissions",
+        "PUT /repos/{owner}/{repo}/actions/permissions/access",
+        "PUT /repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention",
+        "PUT /repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval",
+        "PUT /repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos",
+        "PUT /repos/{owner}/{repo}/actions/permissions/selected-actions",
+        "PUT /repos/{owner}/{repo}/actions/permissions/workflow"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "Access level and private fork settings are blocked on a public repository.",
+        "A retention longer than the maximum GitHub reports for the repository is blocked.",
+        "GitHub documents the list of selected action patterns for public repositories only.",
+        "A setting an organization or enterprise fixes is known only when GitHub refuses the write, and is then reported as blocked."
+      ]
+    },
+    {
+      "id": "repository-actions-cache-storage",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [
+        "actions.cache.size_gb"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/actions/cache/storage-limit"
+      ],
+      "writeRoutes": [
+        "PUT /repos/{owner}/{repo}/actions/cache/storage-limit"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-actions-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": []
+    },
+    {
+      "id": "repository-actions-oidc",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [
+        "actions.oidc_subject"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/actions/oidc/customization/sub"
+      ],
+      "writeRoutes": [
+        "PUT /repos/{owner}/{repo}/actions/oidc/customization/sub"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-actions-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-actions-write"
+      ],
+      "limitations": [
+        "Claim keys are blocked while the default subject stays in use."
+      ]
+    },
+    {
+      "id": "repository-actions-variables",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [
+        "actions.variables"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/actions/variables"
+      ],
+      "writeRoutes": [
+        "DELETE /repos/{owner}/{repo}/actions/variables/{name}",
+        "PATCH /repos/{owner}/{repo}/actions/variables/{name}",
+        "POST /repos/{owner}/{repo}/actions/variables"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-variables-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-variables-write"
+      ],
+      "limitations": [
+        "Variables are not secrets: plans print their values.",
+        "A variable the policy does not name is left alone; removing one is spelled mode: absent."
       ]
     },
     {
@@ -887,8 +1291,10 @@
       ],
       "writeMutations": [],
       "readPermissions": [
+        "account-private-repository-invitations-read",
         "classic-repo",
-        "repository-administration-read"
+        "repository-administration-read",
+        "repository-metadata-read"
       ],
       "writePermissions": [
         "classic-repo",
@@ -900,7 +1306,8 @@
         "A pending invitation is amended rather than re-sent, and cannot be amended to a custom repository role.",
         "A personal repository grants collaborators write access only; any other level is blocked.",
         "The account octoform authenticates as cannot revoke its own admin access.",
-        "A login the policy does not name is never revoked; revoking is spelled none."
+        "A login the policy does not name is never revoked; revoking is spelled none.",
+        "For reading invitations, GitHub lists a Private repository invitations permission beside Administration read and flags additional permissions."
       ]
     },
     {
@@ -1045,7 +1452,9 @@
         "A rename must declare repo.rename_from, so that a shared policy layer cannot rename every repository it covers.",
         "Repositories are declared under repos.<name>, so the entry that asked for a rename stops matching once it is applied; the plan reports that as a warning.",
         "GitHub reports internal visibility but does not accept it back, so leaving it is reported as a change the configuration cannot reverse.",
-        "Archiving is sent after every other change and only if they all succeeded; unarchiving is sent before them. An archived repository with no unarchive declared is not planned against at all."
+        "Archiving is sent after every other change and only if they all succeeded; unarchiving is sent before them. An archived repository with no unarchive declared is not planned against at all.",
+        "Making a repository public is reported as destructive. It waits for the planned rulesets, branch protection, access and environments of the repository and is not sent when one of them fails; one blocked in the plan does not stop it.",
+        "Secret scanning, push protection, private vulnerability reporting, code scanning default setup, the fork pull request approval and the selected action patterns are sent after the repository is made public, and not at all when it is not."
       ]
     },
     {
@@ -1068,6 +1477,7 @@
         "personal"
       ],
       "readRoutes": [
+        "GET /installation/repositories",
         "GET /orgs/{org}/repos",
         "GET /repos/{owner}/{repo}",
         "GET /user/repos",
@@ -1081,7 +1491,8 @@
       ],
       "writePermissions": [],
       "limitations": [
-        "Another personal account exposes public repositories only; the authenticated owner can expose repositories granted to the token."
+        "Another personal account exposes public repositories only; the authenticated owner can expose repositories granted to the token.",
+        "A token of an app installation sees, of a personal account, only the repositories the installation covers."
       ]
     },
     {
@@ -1110,16 +1521,19 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-issues-read"
+        "repository-issues-read",
+        "repository-pull-requests-read"
       ],
       "writePermissions": [
         "classic-repo",
-        "repository-issues-write"
+        "repository-issues-write",
+        "repository-pull-requests-write"
       ],
       "limitations": [
         "A label the policy does not name is left alone; removing one is spelled mode: absent.",
         "Deleting a label removes it from every issue and pull request that carries it, so it is reported as destructive.",
-        "rename_from renames an existing label rather than creating a second one, which is what keeps it on the issues it already marks."
+        "rename_from renames an existing label rather than creating a second one, which is what keeps it on the issues it already marks.",
+        "With a fine-grained token, either the Issues or the Pull requests permission is enough."
       ]
     },
     {
@@ -1183,16 +1597,19 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-issues-read"
+        "repository-issues-read",
+        "repository-pull-requests-read"
       ],
       "writePermissions": [
         "classic-repo",
-        "repository-issues-write"
+        "repository-issues-write",
+        "repository-pull-requests-write"
       ],
       "limitations": [
         "Closed milestones are read as well as open ones, since GitHub does not refuse a second milestone with the same title.",
         "A due date is compared as a calendar day; the time GitHub attaches to it is not something a policy states.",
-        "Deleting a milestone detaches it from every issue in it, so it is reported as destructive."
+        "Deleting a milestone detaches it from every issue in it, so it is reported as destructive.",
+        "With a fine-grained token, either the Issues or the Pull requests permission is enough."
       ]
     },
     {
@@ -1219,7 +1636,7 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-custom-properties-read"
+        "repository-metadata-read"
       ],
       "writePermissions": [
         "classic-repo",
@@ -1227,7 +1644,7 @@
         "repository-custom-properties-write"
       ],
       "limitations": [
-        "Blocked on a personal repository: custom properties are defined by an organisation.",
+        "Blocked on a personal repository: custom properties are defined by an organization.",
         "An empty value unsets the property, since null already means stop managing it.",
         "Every declared value is sent in one request, so they succeed or fail together.",
         "Repositories asking for the same values are written together, up to the thirty the organization endpoint takes; a single repository uses its own endpoint, which needs only that repository's permission.",
@@ -1263,6 +1680,7 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
+        "organization-administration-write",
         "repository-administration-read"
       ],
       "writePermissions": [
@@ -1334,6 +1752,7 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
+        "organization-members-read",
         "repository-administration-read"
       ],
       "writePermissions": [
@@ -1373,15 +1792,17 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-administration-read"
+        "repository-administration-read",
+        "repository-metadata-read"
       ],
       "writePermissions": [
         "classic-repo",
         "repository-administration-write"
       ],
       "limitations": [
-        "A workflow's repository is declared by name and resolved to the id GitHub stores; writing repository_id directly skips the lookup.",
-        "A declared workflow is compared against the stored one through that id, so the same path in another repository is a different requirement."
+        "A workflow's repository is declared as owner/name and resolved to the id GitHub stores; writing repository_id directly skips the lookup.",
+        "A declared workflow is compared against the stored one through that id, so the same path in another repository is a different requirement.",
+        "A declared repository name that now leads to a renamed or transferred repository blocks the change."
       ]
     },
     {
@@ -1409,7 +1830,7 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-administration-read"
+        "repository-metadata-read"
       ],
       "writePermissions": [
         "classic-repo",
@@ -1434,6 +1855,7 @@
         "organization"
       ],
       "readRoutes": [
+        "GET /orgs/{org}/members",
         "GET /orgs/{org}/teams/{team_slug}/invitations",
         "GET /orgs/{org}/teams/{team_slug}/members",
         "GET /orgs/{org}/teams/{team_slug}/memberships/{username}"
@@ -1455,6 +1877,8 @@
         "Additive unless the block says authoritative: nobody is removed for not appearing in a file.",
         "An authoritative block that names nobody is refused, because emptying a team is not something a blank section should say.",
         "An authoritative block that would remove the account the run is authenticated as is refused.",
+        "The account the run is authenticated as is not demoted from maintainer.",
+        "GitHub reports organization owners as maintainers, so an owner declared as a member is satisfied.",
         "A pending invitation counts as somebody already asked, so nobody is invited twice.",
         "The team role of a pending invitation is asked for per person: the role on the invitation listing is the organization invitation role, not the team one.",
         "An invitation sent to an email address has no login and is skipped, since nothing in the file can name it.",
@@ -1477,6 +1901,9 @@
         "organization"
       ],
       "readRoutes": [
+        "GET /orgs/{org}/memberships/{username}",
+        "GET /orgs/{org}/teams/{team_slug}/memberships/{username}",
+        "GET /repos/{owner}/{repo}/collaborators",
         "GET /repos/{owner}/{repo}/teams"
       ],
       "writeRoutes": [
@@ -1486,15 +1913,23 @@
       "writeMutations": [],
       "readPermissions": [
         "classic-repo",
-        "repository-administration-read"
+        "organization-members-read",
+        "repository-administration-read",
+        "repository-metadata-read"
       ],
       "writePermissions": [
         "classic-repo",
+        "organization-members-read",
         "repository-administration-write"
       ],
       "limitations": [
         "Blocked on a personal repository, which has no teams.",
-        "A team the policy does not name keeps whatever access it has; revoking is spelled none."
+        "A team the policy does not name keeps whatever access it has; revoking is spelled none.",
+        "Access a team has through an organization role or the enterprise cannot be removed or lowered here; such a change is blocked.",
+        "A child team is listed with the level of its parent when that is higher, so a lower grant of its own is not visible.",
+        "A team with admin access is not removed or lowered when the account the run is authenticated as is on it, is on no other team that keeps admin, does not own the organization and has no direct admin, or when that cannot be read.",
+        "A grant to a team the same run creates or renames waits for it.",
+        "For granting and removing team access, GitHub lists Members read beside Administration write and flags additional permissions, without saying when each applies."
       ]
     },
     {

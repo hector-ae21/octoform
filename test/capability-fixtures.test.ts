@@ -58,7 +58,12 @@ const STRUCTURE: RepoStructure = {
   milestones: {},
   propertyValues: {},
   environments: [],
+  actionsPermissions: { enabled: true, allowed_actions: 'all', sha_pinning_required: false },
+  actionsOidc: { use_default: true },
+  actionsCacheStorage: { max_cache_size_gb: 10 },
+  actionsVariables: [],
   files: { '.github/x.yml': true },
+  seedFiles: { '/tmp/new.yml': { size: 1, sha256: '0'.repeat(64) } },
   resolved: new Map([['user:hector', 1]]),
 };
 
@@ -195,6 +200,30 @@ const EXERCISES: Readonly<Record<string, { policy: PolicySet; key: string }>> = 
     policy: { environments: [{ name: 'prod' }] },
     key: 'environments.prod',
   },
+  'deployment-environment-team-reviewers': {
+    policy: { environments: [{ name: 'prod', team_reviewers: ['core'] }] },
+    key: 'environments.prod',
+  },
+  'deployment-environment-variables': {
+    policy: { environments: [{ name: 'prod', variables: { REGION: 'eu' } }] },
+    key: 'environments.prod.variables.REGION',
+  },
+  'repository-actions': {
+    policy: { actions: { sha_pinning_required: true } },
+    key: 'actions.sha_pinning_required',
+  },
+  'repository-actions-cache-storage': {
+    policy: { actions: { cache: { size_gb: 5 } } },
+    key: 'actions.cache.size_gb',
+  },
+  'repository-actions-oidc': {
+    policy: { actions: { oidc_subject: { immutable: true } } },
+    key: 'actions.oidc_subject.immutable',
+  },
+  'repository-actions-variables': {
+    policy: { actions: { variables: { REGION: 'eu' } } },
+    key: 'actions.variables.REGION',
+  },
   'create-if-missing-files': {
     policy: { files: [{ path: 'new.yml', from: '/tmp/new.yml', mode: 'create-if-missing' }] },
     key: 'files.new.yml',
@@ -210,8 +239,12 @@ const NOT_PLANNED_PER_REPOSITORY: ReadonlySet<string> = new Set([
   /**
    * Planned against the owner rather than a repository, so there is no
    * repository to plan them on. Their own cases live in organization.test.ts,
-   * properties.definitions.test.ts and organization-rulesets.test.ts.
+   * properties.definitions.test.ts, organization-rulesets.test.ts and
+   * organization-actions.test.ts.
    */
+  'organization-actions',
+  'organization-runner-groups',
+  'organization-actions-variables',
   'organization-profile',
   'organization-member-policies',
   'organization-property-definitions',
@@ -270,7 +303,7 @@ for (const entry of register.capabilities) {
       }
     });
 
-    test(`${entry.id}: organisation + ${visibility} is never blocked by owner kind`, () => {
+    test(`${entry.id}: organization + ${visibility} is never blocked by owner kind`, () => {
       const change = planned(exercise.policy, 'org', visibility).find(
         (candidate) => candidate.key === exercise.key,
       );

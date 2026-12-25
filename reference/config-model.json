@@ -21,6 +21,36 @@
       "merge": "merge-by-key"
     },
     {
+      "shape": "ActionsPolicy",
+      "field": "cache",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "ActionsPolicy",
+      "field": "fork_pull_requests",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "ActionsPolicy",
+      "field": "oidc_subject",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "ActionsPolicy",
+      "field": "selected_actions",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "ActionsPolicy",
+      "field": "variables",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "ActionsPolicy",
+      "field": "workflow_permissions",
+      "merge": "merge-by-key"
+    },
+    {
       "shape": "AuditConfig",
       "field": "require_description",
       "merge": "replace"
@@ -137,13 +167,33 @@
     },
     {
       "shape": "EnvironmentPolicy",
+      "field": "protection_apps",
+      "merge": "replace"
+    },
+    {
+      "shape": "EnvironmentPolicy",
       "field": "reviewers",
       "merge": "replace"
+    },
+    {
+      "shape": "EnvironmentPolicy",
+      "field": "team_reviewers",
+      "merge": "replace"
+    },
+    {
+      "shape": "EnvironmentPolicy",
+      "field": "variables",
+      "merge": "merge-by-key"
     },
     {
       "shape": "ExcludeConfig",
       "field": "repos",
       "merge": "union"
+    },
+    {
+      "shape": "ForkPullRequestsPolicy",
+      "field": "private",
+      "merge": "merge-by-key"
     },
     {
       "shape": "LabelPolicy",
@@ -154,6 +204,66 @@
       "shape": "MilestonePolicy",
       "field": "rename_from",
       "merge": "replace"
+    },
+    {
+      "shape": "OidcSubjectPolicy",
+      "field": "claims",
+      "merge": "replace"
+    },
+    {
+      "shape": "OrganizationActionsPolicy",
+      "field": "fork_pull_requests",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationActionsPolicy",
+      "field": "oidc_subject",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationActionsPolicy",
+      "field": "repositories",
+      "merge": "replace"
+    },
+    {
+      "shape": "OrganizationActionsPolicy",
+      "field": "runner_groups",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationActionsPolicy",
+      "field": "selected_actions",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationActionsPolicy",
+      "field": "self_hosted_runners",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationActionsPolicy",
+      "field": "variables",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationActionsPolicy",
+      "field": "workflow_permissions",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationOidcSubjectPolicy",
+      "field": "claims",
+      "merge": "replace"
+    },
+    {
+      "shape": "OrganizationOidcSubjectPolicy",
+      "field": "properties",
+      "merge": "replace"
+    },
+    {
+      "shape": "OrganizationPolicy",
+      "field": "actions",
+      "merge": "merge-by-key"
     },
     {
       "shape": "OrganizationPolicy",
@@ -322,6 +432,11 @@
     },
     {
       "shape": "PolicySet",
+      "field": "actions",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "PolicySet",
       "field": "branch_protection",
       "merge": "replace"
     },
@@ -398,6 +513,11 @@
     {
       "shape": "RepoEntry",
       "field": "access",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "RepoEntry",
+      "field": "actions",
       "merge": "merge-by-key"
     },
     {
@@ -626,6 +746,26 @@
       "merge": "replace"
     },
     {
+      "shape": "RunnerGroupPolicy",
+      "field": "repositories",
+      "merge": "replace"
+    },
+    {
+      "shape": "RunnerGroupPolicy",
+      "field": "workflows",
+      "merge": "replace"
+    },
+    {
+      "shape": "SelectedActionsPolicy",
+      "field": "patterns",
+      "merge": "replace"
+    },
+    {
+      "shape": "SelfHostedRunnersPolicy",
+      "field": "repositories",
+      "merge": "replace"
+    },
+    {
       "shape": "TeamMembership",
       "field": "maintainers",
       "merge": "replace"
@@ -646,5 +786,5 @@
       "merge": "replace"
     }
   ],
-  "productVersion": "0.5.2"
+  "productVersion": "0.6.0"
 }

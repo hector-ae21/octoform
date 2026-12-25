@@ -1,289 +1,297 @@
 {
   "exit": 4,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": {
-      "owner": "acme",
-      "changes": [
-        {
-          "id": "acme#organization.teams.platform",
-          "owner": "acme",
-          "key": "organization.teams.platform",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": null,
-          "to": "platform; closed; notifications off; Platform",
-          "payload": {
-            "team": "platform",
-            "body": {
-              "name": "platform",
-              "description": "Platform",
-              "privacy": "closed",
-              "notification_setting": "notifications_disabled"
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 4,
+        "result": {
+          "changes": [
+            {
+              "id": "acme#organization.teams.platform",
+              "owner": "acme",
+              "key": "organization.teams.platform",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": null,
+              "to": "platform; closed; notifications off; Platform",
+              "payload": {
+                "team": "platform",
+                "body": {
+                  "name": "platform",
+                  "description": "Platform",
+                  "privacy": "closed",
+                  "notification_setting": "notifications_disabled"
+                }
+              }
+            },
+            {
+              "id": "acme#organization.membership.platform.eli",
+              "owner": "acme",
+              "key": "organization.membership.platform.eli",
+              "operation": "attach",
+              "risk": "normal",
+              "prerequisites": [
+                "acme#organization.teams.platform"
+              ],
+              "from": null,
+              "to": "member",
+              "payload": {
+                "team": "platform",
+                "login": "eli",
+                "role": "member"
+              }
+            },
+            {
+              "id": "acme#organization.membership.platform.dana",
+              "owner": "acme",
+              "key": "organization.membership.platform.dana",
+              "operation": "attach",
+              "risk": "sensitive",
+              "prerequisites": [
+                "acme#organization.teams.platform"
+              ],
+              "from": null,
+              "to": "maintainer",
+              "payload": {
+                "team": "platform",
+                "login": "dana",
+                "role": "maintainer"
+              }
+            },
+            {
+              "id": "acme#organization.teams.platform-oncall",
+              "owner": "acme",
+              "key": "organization.teams.platform-oncall",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": [
+                "acme#organization.teams.platform"
+              ],
+              "from": null,
+              "to": "platform-oncall; closed; under platform",
+              "payload": {
+                "team": "platform-oncall",
+                "body": {
+                  "name": "platform-oncall",
+                  "privacy": "closed",
+                  "parent_team_slug": "platform"
+                }
+              }
+            },
+            {
+              "id": "acme#organization.membership.platform-oncall.dana",
+              "owner": "acme",
+              "key": "organization.membership.platform-oncall.dana",
+              "operation": "attach",
+              "risk": "normal",
+              "prerequisites": [
+                "acme#organization.teams.platform-oncall"
+              ],
+              "from": null,
+              "to": "member",
+              "payload": {
+                "team": "platform-oncall",
+                "login": "dana",
+                "role": "member"
+              }
+            },
+            {
+              "id": "acme#organization.membership.makers.fay",
+              "owner": "acme",
+              "key": "organization.membership.makers.fay",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": "maintainer",
+              "to": "member",
+              "payload": {
+                "team": "makers",
+                "login": "fay",
+                "role": "member"
+              }
+            },
+            {
+              "id": "acme#organization.membership.makers.admin",
+              "owner": "acme",
+              "key": "organization.membership.makers.admin",
+              "operation": "attach",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "maintainer",
+              "payload": {
+                "team": "makers",
+                "login": "admin",
+                "role": "maintainer"
+              }
+            },
+            {
+              "id": "acme#organization.membership.makers.hal",
+              "owner": "acme",
+              "key": "organization.membership.makers.hal",
+              "operation": "detach",
+              "risk": "destructive",
+              "prerequisites": [],
+              "from": "member",
+              "to": null,
+              "payload": {
+                "team": "makers",
+                "login": "hal",
+                "remove": true
+              }
+            },
+            {
+              "id": "acme#organization.teams.builders",
+              "owner": "acme",
+              "key": "organization.teams.builders",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": "makers; secret; at the top",
+              "to": "builders",
+              "payload": {
+                "team": "makers",
+                "body": {
+                  "name": "builders"
+                }
+              }
+            },
+            {
+              "id": "acme#organization.teams.legacy",
+              "owner": "acme",
+              "key": "organization.teams.legacy",
+              "operation": "delete",
+              "risk": "destructive",
+              "prerequisites": [],
+              "from": "legacy; secret; at the top",
+              "to": null,
+              "payload": {
+                "team": "legacy",
+                "remove": true
+              }
+            },
+            {
+              "id": "acme#organization.roles.Auditor.users.eli",
+              "owner": "acme",
+              "key": "organization.roles.Auditor.users.eli",
+              "operation": "attach",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "Auditor",
+              "payload": {
+                "role": 8,
+                "kind": "users",
+                "name": "eli"
+              }
+            },
+            {
+              "id": "acme#organization.roles.Auditor.teams.platform",
+              "owner": "acme",
+              "key": "organization.roles.Auditor.teams.platform",
+              "operation": "attach",
+              "risk": "sensitive",
+              "prerequisites": [
+                "acme#organization.teams.platform"
+              ],
+              "from": null,
+              "to": "Auditor",
+              "payload": {
+                "role": 8,
+                "kind": "teams",
+                "name": "platform"
+              }
+            },
+            {
+              "id": "acme#organization.roles.Operator.users.admin",
+              "owner": "acme",
+              "key": "organization.roles.Operator.users.admin",
+              "operation": "attach",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "Operator",
+              "payload": {
+                "role": 9,
+                "kind": "users",
+                "name": "admin"
+              }
+            },
+            {
+              "id": "acme#organization.roles.Operator.teams.builders",
+              "owner": "acme",
+              "key": "organization.roles.Operator.teams.builders",
+              "operation": "attach",
+              "risk": "sensitive",
+              "prerequisites": [
+                "acme#organization.teams.builders"
+              ],
+              "from": null,
+              "to": "Operator",
+              "payload": {
+                "role": 9,
+                "kind": "teams",
+                "name": "builders"
+              }
+            },
+            {
+              "id": "acme#organization.roles.Operator.users.hal",
+              "owner": "acme",
+              "key": "organization.roles.Operator.users.hal",
+              "operation": "detach",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": "Operator",
+              "to": null,
+              "payload": {
+                "role": 9,
+                "kind": "users",
+                "name": "hal",
+                "remove": true
+              }
+            },
+            {
+              "id": "acme#organization.roles.Operator.teams.steady",
+              "owner": "acme",
+              "key": "organization.roles.Operator.teams.steady",
+              "operation": "detach",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": "Operator",
+              "to": null,
+              "payload": {
+                "role": 9,
+                "kind": "teams",
+                "name": "steady",
+                "remove": true
+              }
             }
-          }
-        },
-        {
-          "id": "acme#organization.membership.platform.eli",
-          "owner": "acme",
-          "key": "organization.membership.platform.eli",
-          "operation": "attach",
-          "risk": "normal",
-          "prerequisites": [
-            "acme#organization.teams.platform"
           ],
-          "from": null,
-          "to": "member",
-          "payload": {
-            "team": "platform",
-            "login": "eli",
-            "role": "member"
-          }
-        },
-        {
-          "id": "acme#organization.membership.platform.dana",
-          "owner": "acme",
-          "key": "organization.membership.platform.dana",
-          "operation": "attach",
-          "risk": "sensitive",
-          "prerequisites": [
-            "acme#organization.teams.platform"
-          ],
-          "from": null,
-          "to": "maintainer",
-          "payload": {
-            "team": "platform",
-            "login": "dana",
-            "role": "maintainer"
-          }
-        },
-        {
-          "id": "acme#organization.teams.platform-oncall",
-          "owner": "acme",
-          "key": "organization.teams.platform-oncall",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": [
-            "acme#organization.teams.platform"
-          ],
-          "from": null,
-          "to": "platform-oncall; closed; under platform",
-          "payload": {
-            "team": "platform-oncall",
-            "body": {
-              "name": "platform-oncall",
-              "privacy": "closed",
-              "parent_team_slug": "platform"
+          "blocked": [
+            {
+              "id": "acme#organization.roles.Unknown.users.dana",
+              "owner": "acme",
+              "key": "organization.roles.Unknown.users.dana",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "Unknown",
+              "blocked": "no organization role called \"Unknown\", and there is no endpoint that creates one, so this is a name rather than a definition",
+              "blockedCode": "reference.not-found"
             }
-          }
-        },
-        {
-          "id": "acme#organization.membership.platform-oncall.dana",
-          "owner": "acme",
-          "key": "organization.membership.platform-oncall.dana",
-          "operation": "attach",
-          "risk": "normal",
-          "prerequisites": [
-            "acme#organization.teams.platform-oncall"
           ],
-          "from": null,
-          "to": "member",
-          "payload": {
-            "team": "platform-oncall",
-            "login": "dana",
-            "role": "member"
-          }
-        },
-        {
-          "id": "acme#organization.membership.makers.fay",
-          "owner": "acme",
-          "key": "organization.membership.makers.fay",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": "maintainer",
-          "to": "member",
-          "payload": {
-            "team": "makers",
-            "login": "fay",
-            "role": "member"
-          }
-        },
-        {
-          "id": "acme#organization.membership.makers.admin",
-          "owner": "acme",
-          "key": "organization.membership.makers.admin",
-          "operation": "attach",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": null,
-          "to": "maintainer",
-          "payload": {
-            "team": "makers",
-            "login": "admin",
-            "role": "maintainer"
-          }
-        },
-        {
-          "id": "acme#organization.membership.makers.hal",
-          "owner": "acme",
-          "key": "organization.membership.makers.hal",
-          "operation": "detach",
-          "risk": "destructive",
-          "prerequisites": [],
-          "from": "member",
-          "to": null,
-          "payload": {
-            "team": "makers",
-            "login": "hal",
-            "remove": true
-          }
-        },
-        {
-          "id": "acme#organization.teams.builders",
-          "owner": "acme",
-          "key": "organization.teams.builders",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": "makers; secret; at the top",
-          "to": "builders",
-          "payload": {
-            "team": "makers",
-            "body": {
-              "name": "builders"
-            }
-          }
-        },
-        {
-          "id": "acme#organization.teams.legacy",
-          "owner": "acme",
-          "key": "organization.teams.legacy",
-          "operation": "delete",
-          "risk": "destructive",
-          "prerequisites": [],
-          "from": "legacy; secret; at the top",
-          "to": null,
-          "payload": {
-            "team": "legacy",
-            "remove": true
-          }
-        },
-        {
-          "id": "acme#organization.roles.Auditor.users.eli",
-          "owner": "acme",
-          "key": "organization.roles.Auditor.users.eli",
-          "operation": "attach",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": null,
-          "to": "Auditor",
-          "payload": {
-            "role": 8,
-            "kind": "users",
-            "name": "eli"
-          }
-        },
-        {
-          "id": "acme#organization.roles.Auditor.teams.platform",
-          "owner": "acme",
-          "key": "organization.roles.Auditor.teams.platform",
-          "operation": "attach",
-          "risk": "sensitive",
-          "prerequisites": [
-            "acme#organization.teams.platform"
-          ],
-          "from": null,
-          "to": "Auditor",
-          "payload": {
-            "role": 8,
-            "kind": "teams",
-            "name": "platform"
-          }
-        },
-        {
-          "id": "acme#organization.roles.Operator.users.admin",
-          "owner": "acme",
-          "key": "organization.roles.Operator.users.admin",
-          "operation": "attach",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": null,
-          "to": "Operator",
-          "payload": {
-            "role": 9,
-            "kind": "users",
-            "name": "admin"
-          }
-        },
-        {
-          "id": "acme#organization.roles.Operator.teams.builders",
-          "owner": "acme",
-          "key": "organization.roles.Operator.teams.builders",
-          "operation": "attach",
-          "risk": "sensitive",
-          "prerequisites": [
-            "acme#organization.teams.builders"
-          ],
-          "from": null,
-          "to": "Operator",
-          "payload": {
-            "role": 9,
-            "kind": "teams",
-            "name": "builders"
-          }
-        },
-        {
-          "id": "acme#organization.roles.Operator.users.hal",
-          "owner": "acme",
-          "key": "organization.roles.Operator.users.hal",
-          "operation": "detach",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": "Operator",
-          "to": null,
-          "payload": {
-            "role": 9,
-            "kind": "users",
-            "name": "hal",
-            "remove": true
-          }
-        },
-        {
-          "id": "acme#organization.roles.Operator.teams.steady",
-          "owner": "acme",
-          "key": "organization.roles.Operator.teams.steady",
-          "operation": "detach",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": "Operator",
-          "to": null,
-          "payload": {
-            "role": 9,
-            "kind": "teams",
-            "name": "steady",
-            "remove": true
-          }
+          "errors": [],
+          "scanned": 0
         }
-      ],
-      "blocked": [
-        {
-          "id": "acme#organization.roles.Unknown.users.dana",
-          "owner": "acme",
-          "key": "organization.roles.Unknown.users.dana",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": null,
-          "to": "Unknown",
-          "blocked": "no organisation role called \"Unknown\", and there is no endpoint that creates one, so this is a name rather than a definition"
-        }
-      ],
-      "errors": [],
-      "scanned": 0
-    }
+      }
+    ]
   },
   "stderr": ""
 }

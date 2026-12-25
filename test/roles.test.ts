@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { planOrganization } from '../src/core/organization.js';
-import { describeHolders, holderProblems, readRole } from '../src/core/roles.js';
-import type { ExistingRole, OrganizationPolicy, RoleHolders } from '../src/types/index.js';
+import { describeHolders, holderProblems, readRole } from '../src/resources/roles/model.js';
+import type { Blocked, ExistingRole, OrganizationPolicy, RoleHolders } from '../src/types/index.js';
+
+const texts = (problems: readonly Blocked[] = []): string[] =>
+  problems.map((problem) => problem.blocked);
 
 const securityManager: ExistingRole = {
   ...(readRole({ id: 8, name: 'Security manager', source: 'Predefined' }) as ExistingRole),
@@ -48,13 +51,13 @@ test('an unrecognised source is treated as the organisation’s own', () => {
 test('an authoritative role naming nobody is refused rather than revoked from all', () => {
   const problems = holderProblems({ authoritative: true });
 
-  assert.match(problems.join('; '), /revoke it from everyone/u);
+  assert.match(texts(problems).join('; '), /revoke it from everyone/u);
 });
 
 test('an authoritative role that would revoke the running account is refused', () => {
   const problems = holderProblems({ users: ['ana'], authoritative: true }, 'octoform-bot');
 
-  assert.match(problems.join('; '), /the account this run is authenticated as/u);
+  assert.match(texts(problems).join('; '), /the account this run is authenticated as/u);
   assert.deepEqual(holderProblems({ users: ['ana'], authoritative: true }, 'ana'), []);
 });
 
@@ -101,7 +104,7 @@ test('a personal account is told about an authoritative role naming nobody', () 
   });
 
   assert.equal(change?.key, 'organization.roles.Security manager');
-  assert.match(String(change?.blocked), /has no organisation roles/u);
+  assert.match(String(change?.blocked), /has no organization roles/u);
 });
 
 test('an additive role naming nobody asks for nothing', () => {
@@ -145,14 +148,14 @@ test('a user and a team of the same name do not collide', () => {
 test('a role nobody defined is a name, not a request to define one', () => {
   const [change] = planned({ Invented: { users: ['ana'] } });
 
-  assert.match(String(change?.blocked), /no organisation role called "Invented"/u);
+  assert.match(String(change?.blocked), /no organization role called "Invented"/u);
   assert.match(String(change?.blocked), /no endpoint that creates one/u);
 });
 
 test('roles that could not be read block rather than being granted again', () => {
   const [change] = planned({ 'Security manager': { users: ['ana'] } }, unread);
 
-  assert.match(String(change?.blocked), /could not read the organisation roles/u);
+  assert.match(String(change?.blocked), /could not read the organization roles/u);
 });
 
 test('holders that could not be read block, distinct from a role that has none', () => {
@@ -206,7 +209,7 @@ test('a personal account is told it has no organisation roles', () => {
     roles: { 'Security manager': { users: ['ana'] } },
   });
 
-  assert.match(String(change?.blocked), /has no organisation roles/u);
+  assert.match(String(change?.blocked), /has no organization roles/u);
 });
 
 test('a cancelled role is not a change', () => {

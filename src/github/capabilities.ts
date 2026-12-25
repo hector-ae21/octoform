@@ -8,36 +8,3 @@ export function capability(
 ): CapabilityResult {
   return { status, reason, source, observedAt: new Date().toISOString() };
 }
-
-/**
- * The HTTP status of a thrown Octokit error, or `undefined` for anything that
- * is not one — a network failure, for instance, has no status to classify by
- * and must not be mistaken for a `404`.
- *
- * Centralized so every capability probe classifies an error the same way,
- * rather than each repeating its own `(error as { status?: number }).status`
- * cast.
- */
-export function errorStatus(error: unknown): number | undefined {
-  const status = (error as { status?: unknown } | null)?.status;
-  return typeof status === 'number' ? status : undefined;
-}
-
-/**
- * Whether GitHub refused because no user is behind the token, as with one
- * issued to an app installation. Any other refusal is a real failure.
- */
-export function isUserlessTokenRefusal(error: unknown): boolean {
-  return (
-    errorStatus(error) === 403 &&
-    /resource not accessible by integration/i.test(errorMessage(error))
-  );
-}
-
-/** GitHub's own error message, when the response body carried one. */
-export function errorMessage(error: unknown): string {
-  const typed = error as { message?: unknown; response?: { data?: { message?: unknown } } } | null;
-  const fromBody = typed?.response?.data?.message;
-  if (typeof fromBody === 'string') return fromBody;
-  return typeof typed?.message === 'string' ? typed.message : '';
-}

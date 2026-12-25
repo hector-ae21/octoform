@@ -1,148 +1,159 @@
 {
   "exit": 1,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": {
-      "owner": "acme",
-      "changes": [
-        {
-          "id": "acme#organization.properties.kind",
-          "owner": "acme",
-          "key": "organization.properties.kind",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": null,
-          "to": "single_select; allowed_values=service|docs",
-          "payload": {
-            "property": "kind",
-            "body": {
-              "value_type": "single_select",
-              "allowed_values": [
-                "service",
-                "docs"
+    "exitCode": 1,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 1,
+        "result": {
+          "changes": [
+            {
+              "id": "acme#organization.properties.kind",
+              "owner": "acme",
+              "key": "organization.properties.kind",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": null,
+              "to": "single_select; allowed_values=service|docs",
+              "payload": {
+                "property": "kind",
+                "body": {
+                  "value_type": "single_select",
+                  "allowed_values": [
+                    "service",
+                    "docs"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "acme#organization.properties.tier",
+              "owner": "acme",
+              "key": "organization.properties.tier",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "single_select; description=How closely it is watched; required; default_value=bronze; allowed_values=bronze|silver|gold; values_editable_by=org_actors; require_explicit_values",
+              "payload": {
+                "property": "tier",
+                "body": {
+                  "value_type": "single_select",
+                  "description": "How closely it is watched",
+                  "required": true,
+                  "default_value": "bronze",
+                  "allowed_values": [
+                    "bronze",
+                    "silver",
+                    "gold"
+                  ],
+                  "values_editable_by": "org_actors",
+                  "require_explicit_values": true
+                }
+              }
+            },
+            {
+              "id": "acme#organization.properties.notes",
+              "owner": "acme",
+              "key": "organization.properties.notes",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": "string; description=Old",
+              "to": "string; description=Free text",
+              "payload": {
+                "property": "notes",
+                "body": {
+                  "value_type": "string",
+                  "description": "Free text",
+                  "required": false,
+                  "require_explicit_values": false,
+                  "regex": "^[a-z ]*$"
+                }
+              }
+            },
+            {
+              "id": "acme#organization.properties.retired",
+              "owner": "acme",
+              "key": "organization.properties.retired",
+              "operation": "delete",
+              "risk": "destructive",
+              "prerequisites": [],
+              "from": "string",
+              "to": null,
+              "payload": {
+                "property": "retired",
+                "remove": true
+              }
+            },
+            {
+              "repo": "alpha",
+              "key": "features.wiki",
+              "from": true,
+              "to": false,
+              "id": "acme/alpha#features.wiki",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "properties.tier",
+              "from": null,
+              "to": "gold",
+              "payload": {
+                "property": "tier",
+                "value": "gold"
+              },
+              "id": "acme/alpha#properties.tier",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [
+                "acme#organization.properties.tier"
               ]
+            },
+            {
+              "repo": "beta",
+              "key": "properties.tier",
+              "from": null,
+              "to": "gold",
+              "payload": {
+                "property": "tier",
+                "value": "gold"
+              },
+              "id": "acme/beta#properties.tier",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [
+                "acme#organization.properties.tier"
+              ]
+            },
+            {
+              "repo": "gamma",
+              "key": "features.wiki",
+              "from": null,
+              "to": true,
+              "id": "acme/gamma#features.wiki",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "normal",
+              "prerequisites": []
             }
-          }
-        },
-        {
-          "id": "acme#organization.properties.tier",
-          "owner": "acme",
-          "key": "organization.properties.tier",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": null,
-          "to": "single_select; description=How closely it is watched; required; default_value=bronze; allowed_values=bronze|silver|gold; values_editable_by=org_actors; require_explicit_values",
-          "payload": {
-            "property": "tier",
-            "body": {
-              "value_type": "single_select",
-              "description": "How closely it is watched",
-              "required": true,
-              "default_value": "bronze",
-              "allowed_values": [
-                "bronze",
-                "silver",
-                "gold"
-              ],
-              "values_editable_by": "org_actors",
-              "require_explicit_values": true
-            }
-          }
-        },
-        {
-          "id": "acme#organization.properties.notes",
-          "owner": "acme",
-          "key": "organization.properties.notes",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": [],
-          "from": "string; description=Old",
-          "to": "string; description=Free text",
-          "payload": {
-            "property": "notes",
-            "body": {
-              "value_type": "string",
-              "description": "Free text",
-              "required": false,
-              "require_explicit_values": false,
-              "regex": "^[a-z ]*$"
-            }
-          }
-        },
-        {
-          "id": "acme#organization.properties.retired",
-          "owner": "acme",
-          "key": "organization.properties.retired",
-          "operation": "delete",
-          "risk": "destructive",
-          "prerequisites": [],
-          "from": "string",
-          "to": null,
-          "payload": {
-            "property": "retired",
-            "remove": true
-          }
-        },
-        {
-          "repo": "alpha",
-          "key": "features.wiki",
-          "from": true,
-          "to": false,
-          "id": "acme/alpha#features.wiki",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "properties.tier",
-          "from": null,
-          "to": "gold",
-          "payload": {
-            "property": "tier",
-            "value": "gold"
-          },
-          "id": "acme/alpha#properties.tier",
-          "owner": "acme",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "beta",
-          "key": "properties.tier",
-          "from": null,
-          "to": "gold",
-          "payload": {
-            "property": "tier",
-            "value": "gold"
-          },
-          "id": "acme/beta#properties.tier",
-          "owner": "acme",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "gamma",
-          "key": "features.wiki",
-          "from": null,
-          "to": true,
-          "id": "acme/gamma#features.wiki",
-          "owner": "acme",
-          "operation": "create",
-          "risk": "normal",
-          "prerequisites": []
+          ],
+          "blocked": [],
+          "errors": [],
+          "scanned": 3
         }
-      ],
-      "blocked": [],
-      "errors": [],
-      "scanned": 3
-    }
+      }
+    ]
   },
   "stderr": ""
 }

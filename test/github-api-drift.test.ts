@@ -40,6 +40,17 @@ test('new operations and structural contract changes require review', async () =
   assert.match(result.report, /createRepository/);
 });
 
+test('a change in the permissions GitHub lists for an implemented route requires review', async () => {
+  const unchanged = await runAudit(baselineRest(), [graphqlField('updateRepository')], 'read');
+  assert.equal(unchanged.status, 0, unchanged.report);
+  assert.match(unchanged.report, /Route permissions \| 1 \| 1 \| 0 \| 0 \| 0/);
+
+  const changed = await runAudit(baselineRest(), [graphqlField('updateRepository')], 'write');
+  assert.equal(changed.status, 1, changed.report);
+  assert.match(changed.report, /Route permissions \| 1 \| 1 \| 0 \| 0 \| 1/);
+  assert.match(changed.report, /GET \/repos\/\{owner\}\/\{repo\}/);
+});
+
 test('reports only through stdout and rejects caller-controlled output paths', async () => {
   const directory = await mkdtemp(resolve(tmpdir(), 'octoform-api-drift-output-'));
   try {
@@ -55,7 +66,74 @@ test('reports only through stdout and rejects caller-controlled output paths', a
   }
 });
 
-async function runAudit(currentRest: RestDescription, graphql: GraphqlField[]) {
+test('a report with many differences lists every one', async () => {
+  const names = Array.from({ length: 120 }, (_unused, index) => `mutation${index}`);
+  const result = await runAudit(baselineRest(), [
+    graphqlField('updateRepository'),
+    ...names.map(graphqlField),
+  ]);
+  assert.equal(result.status, 1, result.stderr);
+  for (const name of names) assert.ok(result.report.includes(`- \`${name}\``), name);
+  assert.doesNotMatch(result.report, /and \d+ more/);
+});
+
+test('a report that fits an issue is carried whole', async () => {
+  const body = await issueBody('# Drift\n\n- one\n');
+  assert.match(body, /requires maintainer review/);
+  assert.match(body, /\(https:\/\/example\.test\/run\)/);
+  assert.ok(body.includes('# Drift\n\n- one\n'));
+  assert.doesNotMatch(body, /is cut/);
+});
+
+test('a longer report is cut under the limit of an issue and says where the rest is', async () => {
+  const lines = Array.from({ length: 4000 }, (_unused, index) => `- change number ${index}`);
+  const body = await issueBody(['| summary |', ...lines].join('\n'));
+  assert.ok(body.length <= 65_536, String(body.length));
+  assert.ok(body.length > 55_000, 'as much as fits is kept');
+  assert.match(body, /This report is cut/);
+  assert.match(
+    body,
+    /`drift-report` artifact of \[the workflow run\]\(https:\/\/example\.test\/run\)/,
+  );
+  assert.match(body, /\| summary \|/);
+  const kept = body.split('\n').filter((line) => line.startsWith('- change number '));
+  assert.deepEqual(kept, lines.slice(0, kept.length), 'only whole lines are kept');
+  assert.match(body, new RegExp(`_${lines.length - kept.length} more lines are in`));
+});
+
+test('an issue is still written when there is no report', async () => {
+  assert.match(await issueBody(undefined), /did not produce a report/);
+});
+
+async function issueBody(report: string | undefined): Promise<string> {
+  const directory = await mkdtemp(resolve(tmpdir(), 'octoform-api-drift-issue-'));
+  try {
+    const path = resolve(directory, 'report.md');
+    if (report !== undefined) await writeFile(path, report);
+    const execution = spawnSync(
+      process.execPath,
+      [
+        resolve(process.cwd(), 'scripts/github-api-drift-issue.mjs'),
+        path,
+        '--artifact',
+        'drift-report',
+        '--run-url',
+        'https://example.test/run',
+      ],
+      { encoding: 'utf8' },
+    );
+    assert.equal(execution.status, 0, execution.stderr);
+    return execution.stdout;
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+async function runAudit(
+  currentRest: RestDescription,
+  graphql: GraphqlField[],
+  currentAccess?: string,
+) {
   const directory = await mkdtemp(resolve(tmpdir(), 'octoform-api-drift-'));
   try {
     const baselinePath = resolve(directory, 'baseline.json');
@@ -66,10 +144,28 @@ async function runAudit(currentRest: RestDescription, graphql: GraphqlField[]) {
     await writeFile(baselinePath, baseline);
     await writeFile(currentPath, JSON.stringify(currentRest));
     await writeFile(graphqlPath, JSON.stringify(graphql));
+    const permissionsPath = resolve(directory, 'permissions.json');
+    const currentPermissionsPath = resolve(directory, 'permissions-current.json');
+    const permissions = Buffer.from(JSON.stringify(permissionData('read')));
+    await writeFile(permissionsPath, permissions);
+    await writeFile(
+      currentPermissionsPath,
+      JSON.stringify(permissionData(currentAccess ?? 'read')),
+    );
     await writeFile(
       configPath,
       JSON.stringify({
+        ...(currentAccess
+          ? {
+              permissionSource: {
+                url: permissionsPath,
+                driftUrl: currentPermissionsPath,
+                sha256: createHash('sha256').update(permissions).digest('hex'),
+              },
+            }
+          : {}),
         rest: {
+          implementedRoutes: { repository: ['GET /repos/{owner}/{repo}'] },
           source: {
             apiVersion: '2026-03-10',
             url: baselinePath,
@@ -132,6 +228,14 @@ function baselineRest(): RestDescription {
           properties: { id: { type: 'integer' } },
         },
       },
+    },
+  };
+}
+
+function permissionData(access: string) {
+  return {
+    metadata: {
+      permissions: [{ verb: 'get', requestPath: '/repos/{owner}/{repo}', access }],
     },
   };
 }

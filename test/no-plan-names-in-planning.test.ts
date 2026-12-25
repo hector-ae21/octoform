@@ -10,7 +10,27 @@ import { test } from 'node:test';
  * structural — these modules do not import from the GitHub transport at all,
  * so there is nothing plan-shaped for them to see even by accident.
  */
-const PURE_PLANNING_DIRECTORIES = ['src/core', 'src/config'];
+const PURE_PLANNING_DIRECTORIES = [
+  'src/core',
+  'src/config',
+  'src/resources',
+  'src/resources/access',
+  'src/resources/default-branch',
+  'src/resources/ensure-branches',
+  'src/resources/environments',
+  'src/resources/files',
+  'src/resources/labels',
+  'src/resources/milestones',
+  'src/resources/organization-rulesets',
+  'src/resources/organization-settings',
+  'src/resources/properties',
+  'src/resources/property-definitions',
+  'src/resources/protection',
+  'src/resources/roles',
+  'src/resources/rules',
+  'src/resources/settings',
+  'src/resources/teams',
+];
 const FORBIDDEN_IMPORT = /from\s+['"](\.\.\/)*github\/client(\.js)?['"]/;
 
 test('pure planning modules never import the GitHub transport', () => {

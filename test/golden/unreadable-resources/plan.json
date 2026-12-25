@@ -1,227 +1,254 @@
 {
   "exit": 4,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": {
-      "owner": "acme",
-      "changes": [
-        {
-          "repo": "alpha",
-          "key": "features.wiki",
-          "from": true,
-          "to": false,
-          "id": "acme/alpha#features.wiki",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 4,
+        "result": {
+          "changes": [
+            {
+              "repo": "alpha",
+              "key": "features.wiki",
+              "from": true,
+              "to": false,
+              "id": "acme/alpha#features.wiki",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            }
+          ],
+          "blocked": [
+            {
+              "id": "acme#organization.profile.description",
+              "owner": "acme",
+              "key": "organization.profile.description",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "to": "Governed",
+              "blocked": "current value could not be read, so the change was not attempted",
+              "blockedCode": "read.incomplete"
+            },
+            {
+              "id": "acme#organization.properties.kind",
+              "owner": "acme",
+              "key": "organization.properties.kind",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "to": "string",
+              "blocked": "could not read the current custom property definitions, and writing one replaces every field of it: GitHub answered 403 (forced 403)",
+              "blockedCode": "read.forbidden"
+            },
+            {
+              "id": "acme#organization.teams.core",
+              "owner": "acme",
+              "key": "organization.teams.core",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "to": "core; Core",
+              "blocked": "could not read the organization teams: GitHub answered 500 (forced 500)",
+              "blockedCode": "read.failed"
+            },
+            {
+              "id": "acme#organization.roles.Auditor.users.dana",
+              "owner": "acme",
+              "key": "organization.roles.Auditor.users.dana",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "Auditor",
+              "blocked": "could not read the organization roles: GitHub answered 500 (forced 500)",
+              "blockedCode": "read.failed"
+            },
+            {
+              "id": "acme#organization.rulesets.org",
+              "owner": "acme",
+              "key": "organization.rulesets.org",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "to": "branch: main; repositories ~ALL",
+              "blocked": "could not read the existing organization rulesets: GitHub answered 500 (forced 500)",
+              "blockedCode": "read.failed"
+            },
+            {
+              "repo": "alpha",
+              "key": "security.vulnerability_alerts",
+              "to": true,
+              "blocked": "current value could not be read, so the change was not attempted: GitHub answered 500 (forced 500)",
+              "blockedCode": "read.failed",
+              "id": "acme/alpha#security.vulnerability_alerts",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "security.secret_scanning",
+              "to": true,
+              "blocked": "current value could not be read, so the change was not attempted",
+              "blockedCode": "read.incomplete",
+              "id": "acme/alpha#security.secret_scanning",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "security.immutable_releases",
+              "to": true,
+              "blocked": "current value could not be read, so the change was not attempted: GitHub answered 500 (forced 500)",
+              "blockedCode": "read.failed",
+              "id": "acme/alpha#security.immutable_releases",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "ensure_branches.develop",
+              "to": "exists",
+              "blocked": "could not read the repository branches: GitHub answered 500 (forced 500)",
+              "blockedCode": "read.failed",
+              "id": "acme/alpha#ensure_branches.develop",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "access.users.dana",
+              "to": "write",
+              "blocked": "could not read who already has access: GitHub answered 500 (forced 500)",
+              "blockedCode": "read.failed",
+              "id": "acme/alpha#access.users.dana",
+              "owner": "acme",
+              "operation": "attach",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "access.teams.core",
+              "to": "write",
+              "blocked": "could not read which teams have access: GitHub answered 500 (forced 500)",
+              "blockedCode": "read.failed",
+              "id": "acme/alpha#access.teams.core",
+              "owner": "acme",
+              "operation": "attach",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "labels.bug",
+              "to": "bug",
+              "blocked": "could not read the existing labels: GitHub answered 500 (forced 500)",
+              "blockedCode": "read.failed",
+              "id": "acme/alpha#labels.bug",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "milestones.First",
+              "to": "First",
+              "blocked": "could not read the existing milestones: GitHub answered 500 (forced 500)",
+              "blockedCode": "read.failed",
+              "id": "acme/alpha#milestones.First",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "properties.kind",
+              "to": "tool",
+              "blocked": "could not read the current custom property values: GitHub answered 500 (forced 500)",
+              "blockedCode": "read.failed",
+              "id": "acme/alpha#properties.kind",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [
+                "acme#organization.properties.kind"
+              ]
+            },
+            {
+              "repo": "alpha",
+              "key": "environments.production",
+              "to": "present",
+              "blocked": "could not read the existing environments: GitHub answered 500 (forced 500)",
+              "blockedCode": "read.failed",
+              "id": "acme/alpha#environments.production",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "branch_protection.other",
+              "to": "admins included",
+              "blocked": "could not read the current branch protection: GitHub answered 500 (forced 500)",
+              "blockedCode": "read.failed",
+              "id": "acme/alpha#branch_protection.other",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "rulesets.repo",
+              "to": "branch: main; no deletion",
+              "blocked": "could not read the existing rulesets: GitHub answered 500 (forced 500)",
+              "blockedCode": "read.failed",
+              "id": "acme/alpha#rulesets.repo",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "files.LICENSE",
+              "to": "<dir>/seed.txt",
+              "blocked": "could not check whether the file is already there: GitHub answered 500 (forced 500)",
+              "blockedCode": "read.failed",
+              "id": "acme/alpha#files.LICENSE",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            }
+          ],
+          "errors": [
+            {
+              "repo": "broken",
+              "message": "forced 500"
+            }
+          ],
+          "scanned": 2
         }
-      ],
-      "blocked": [
-        {
-          "id": "acme#organization.profile.description",
-          "owner": "acme",
-          "key": "organization.profile.description",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": [],
-          "to": "Governed",
-          "blocked": "current value could not be read, so the change was not attempted"
-        },
-        {
-          "id": "acme#organization.properties.kind",
-          "owner": "acme",
-          "key": "organization.properties.kind",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": [],
-          "to": "string",
-          "blocked": "could not read the current custom property definitions, and writing one replaces every field of it"
-        },
-        {
-          "id": "acme#organization.teams.core",
-          "owner": "acme",
-          "key": "organization.teams.core",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": [],
-          "to": "core; Core",
-          "blocked": "could not read the organisation teams"
-        },
-        {
-          "id": "acme#organization.roles.Auditor.users.dana",
-          "owner": "acme",
-          "key": "organization.roles.Auditor.users.dana",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": null,
-          "to": "Auditor",
-          "blocked": "could not read the organisation roles"
-        },
-        {
-          "id": "acme#organization.rulesets.org",
-          "owner": "acme",
-          "key": "organization.rulesets.org",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "to": "branch: main; repositories ~ALL",
-          "blocked": "could not read the existing organisation rulesets"
-        },
-        {
-          "repo": "alpha",
-          "key": "security.vulnerability_alerts",
-          "to": true,
-          "blocked": "current value could not be read, so the change was not attempted",
-          "id": "acme/alpha#security.vulnerability_alerts",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "security.secret_scanning",
-          "to": true,
-          "blocked": "current value could not be read, so the change was not attempted",
-          "id": "acme/alpha#security.secret_scanning",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "security.immutable_releases",
-          "to": true,
-          "blocked": "current value could not be read, so the change was not attempted",
-          "id": "acme/alpha#security.immutable_releases",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "ensure_branches.develop",
-          "to": "exists",
-          "blocked": "could not read the repository branches",
-          "id": "acme/alpha#ensure_branches.develop",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "branch_protection.other",
-          "to": "admins included",
-          "blocked": "could not read the current branch protection",
-          "id": "acme/alpha#branch_protection.other",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "rulesets.repo",
-          "to": "branch: main; no deletion",
-          "blocked": "could not read the existing rulesets",
-          "id": "acme/alpha#rulesets.repo",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "access.users.dana",
-          "to": "write",
-          "blocked": "could not read who already has access",
-          "id": "acme/alpha#access.users.dana",
-          "owner": "acme",
-          "operation": "attach",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "access.teams.core",
-          "to": "write",
-          "blocked": "could not read which teams have access",
-          "id": "acme/alpha#access.teams.core",
-          "owner": "acme",
-          "operation": "attach",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "labels.bug",
-          "to": "bug",
-          "blocked": "could not read the existing labels",
-          "id": "acme/alpha#labels.bug",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "milestones.First",
-          "to": "First",
-          "blocked": "could not read the existing milestones",
-          "id": "acme/alpha#milestones.First",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "properties.kind",
-          "to": "tool",
-          "blocked": "could not read the current custom property values",
-          "id": "acme/alpha#properties.kind",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "environments.production",
-          "to": "no required reviewers",
-          "blocked": "could not read the existing environments",
-          "id": "acme/alpha#environments.production",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "sensitive",
-          "prerequisites": []
-        },
-        {
-          "repo": "alpha",
-          "key": "files.LICENSE",
-          "to": "<dir>/seed.txt",
-          "blocked": "could not check whether the file is already there",
-          "id": "acme/alpha#files.LICENSE",
-          "owner": "acme",
-          "operation": "update",
-          "risk": "normal",
-          "prerequisites": []
-        }
-      ],
-      "errors": [
-        {
-          "repo": "broken",
-          "message": "forced 500"
-        }
-      ],
-      "scanned": 2
-    }
+      }
+    ]
   },
   "stderr": ""
 }

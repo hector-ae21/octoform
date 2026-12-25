@@ -1,9 +1,9 @@
 /**
- * Deliberate, one-person-at-a-time changes to who is in an organisation.
+ * Deliberate, one-person-at-a-time changes to who is in an organization.
  *
  * These are commands rather than declarations, and that is the whole design.
  * Everything else octoform manages is a state a file can describe and a run
- * can converge on. Organisation membership is not: an invitation is an act
+ * can converge on. Organization membership is not: an invitation is an act
  * addressed to a person, who is then emailed about it, and a file that listed
  * members authoritatively would remove somebody the first time a name was
  * mistyped. Neither belongs in something that runs on a schedule.
@@ -14,7 +14,7 @@
  */
 
 import type { Octokit } from '@octokit/rest';
-import { confirm } from '../cli-prompt.js';
+import { abortMessage, confirm } from '../cli-prompt.js';
 import {
   EXIT_AUTH_ERROR,
   EXIT_BLOCKED,
@@ -23,20 +23,29 @@ import {
   EXIT_SUCCESS,
   EXIT_USAGE_ERROR,
 } from '../cli-exit-codes.js';
-import { errorExitStatus } from '../exit-status.js';
+import { errorCode, errorExitStatus } from '../exit-status.js';
+import { TEXT_IO, complain } from '../report/io.js';
 import { readOrganizationPeople } from '../github/client.js';
 import { readInvitation, removalProblems } from '../core/members.js';
-import { findName, includesName, sameName } from '../core/names.js';
-import { errorStatus } from '../github/capabilities.js';
+import { findName, includesName, isBotLogin, sameName } from '../core/names.js';
+import { errorStatus } from '../transports/errors.js';
 import { printable } from '../report/format.js';
-import type { MembershipOptions, OrganizationPeople, OwnerScope } from '../types/index.js';
+import type {
+  ErrorCode,
+  Io,
+  MembershipOptions,
+  MembersOutput,
+  OrganizationPeople,
+  OwnerRun,
+  OwnerScope,
+} from '../types/index.js';
 
 export type { MembershipOptions } from '../types/index.js';
 
 /** The roles GitHub's invitation endpoint accepts, in its own spelling. */
 export const INVITATION_ROLES = ['admin', 'direct_member', 'billing_manager'] as const;
 
-/** The login as the organisation spells it, when it knows the person at all. */
+/** The login as the organization spells it, when it knows the person at all. */
 function heldAs(people: OrganizationPeople, login: string): string {
   const known = [
     ...people.admins,
@@ -49,20 +58,41 @@ function heldAs(people: OrganizationPeople, login: string): string {
 
 /**
  * {@link removalProblems}, and the refusal to take administrator rights from
- * anybody while the actor is unknown, since it could be the one doing it.
+ * anybody while the actor is unknown, since it could be the one doing it, or
+ * while it is the bot account of an app.
  */
 function guardRemoval(login: string, admins: readonly string[], actor?: string): string[] {
   const problems = removalProblems(login, admins, actor);
   if (actor === undefined && includesName(admins, login)) {
     problems.push(
-      `"${login}" is an owner of this organisation, and the account this run is authenticated as is unknown, so it may be removing itself`,
+      `"${login}" is an owner of this organization, and the account this run is authenticated as is unknown, so it may be removing itself`,
+    );
+  }
+  if (actor !== undefined && isBotLogin(actor) && includesName(admins, login)) {
+    problems.push(
+      `"${login}" is an owner of this organization, and this run is authenticated as a GitHub App, which does not remove or convert owners`,
     );
   }
   return problems;
 }
 
+/** How one run ended, as the document reports it. */
+function ended(
+  status: number,
+  action: MembersOutput['action'],
+  person: string,
+  outcome: MembersOutput['outcome'],
+  error?: { code: ErrorCode; message: string },
+): OwnerRun<MembersOutput> {
+  return {
+    status,
+    result: { person, action, outcome },
+    ...(error === undefined ? {} : { error }),
+  };
+}
+
 /**
- * Invite somebody to the organisation.
+ * Invite somebody to the organization.
  *
  * The endpoint takes a numeric user id or an email address — not a login — so
  * a login is looked up first and the invitation is refused when nothing
@@ -75,28 +105,42 @@ export async function inviteMember(
   login: string,
   options: MembershipOptions = {},
 ): Promise<number> {
+  return (await runInvite(octokit, scope, login, options, TEXT_IO)).status;
+}
+
+/** {@link inviteMember}, returning what it did and printing and asking where `io` says. */
+export async function runInvite(
+  octokit: Octokit,
+  scope: OwnerScope,
+  login: string,
+  options: MembershipOptions,
+  io: Io,
+): Promise<OwnerRun<MembersOutput>> {
   const role = options.role ?? 'direct_member';
   if (!INVITATION_ROLES.includes(role as (typeof INVITATION_ROLES)[number])) {
-    console.error(
-      `"${printable(role)}" is not an invitation role. Use one of: ${INVITATION_ROLES.join(', ')}.`,
-    );
-    return EXIT_USAGE_ERROR;
+    const message = (quote: (value: string) => string): string =>
+      `"${quote(role)}" is not an invitation role. Use one of: ${INVITATION_ROLES.join(', ')}.`;
+    complain(message(printable));
+    return ended(EXIT_USAGE_ERROR, 'invite', login, 'refused', {
+      code: 'usage.invalid-value',
+      message: message(String),
+    });
   }
 
   const people = await readOrganizationPeople(octokit, scope.owner);
   if (includesName([...people.admins, ...people.members], login)) {
-    console.log(`${printable(login)} is already a member of ${printable(scope.owner)}.`);
-    return EXIT_SUCCESS;
+    io.say(`${printable(login)} is already a member of ${printable(scope.owner)}.`);
+    return ended(EXIT_SUCCESS, 'invite', login, 'unchanged');
   }
 
   const waiting = people.pending
     .map((raw) => readInvitation(raw))
     .find((invitation) => invitation.login !== null && sameName(invitation.login, login));
   if (waiting) {
-    console.log(
+    io.say(
       `${printable(login)} was already invited as ${printable(waiting.role)} and has been waiting ${waiting.waitingDays} day(s). Nothing was sent.`,
     );
-    return EXIT_SUCCESS;
+    return ended(EXIT_SUCCESS, 'invite', login, 'unchanged');
   }
 
   let inviteeId: number;
@@ -105,38 +149,57 @@ export async function inviteMember(
     inviteeId = (data as { id: number }).id;
   } catch (error) {
     if (errorStatus(error) !== 404) {
-      console.error(
-        `Could not read the account "${printable(login)}", so nothing was sent: ${printable((error as Error).message)}`,
+      const message = (quote: (value: string) => string): string =>
+        `Could not read the account "${quote(login)}", so nothing was sent: ${quote((error as Error).message)}`;
+      complain(message(printable));
+      return ended(
+        errorExitStatus(error) === EXIT_AUTH_ERROR ? EXIT_AUTH_ERROR : EXIT_BLOCKED,
+        'invite',
+        login,
+        'failed',
+        { code: errorCode(error), message: message(String) },
       );
-      return errorExitStatus(error) === EXIT_AUTH_ERROR ? EXIT_AUTH_ERROR : EXIT_BLOCKED;
     }
-    console.error(
-      `No GitHub account called "${printable(login)}". The invitation endpoint takes a user id rather than a login, so there is nothing to invite.`,
-    );
-    return EXIT_BLOCKED;
+    const message = (quote: (value: string) => string): string =>
+      `No GitHub account called "${quote(login)}". The invitation endpoint takes a user id rather than a login, so there is nothing to invite.`;
+    complain(message(printable));
+    return ended(EXIT_BLOCKED, 'invite', login, 'failed', {
+      code: 'github.not-found',
+      message: message(String),
+    });
   }
 
-  console.log(
+  io.say(
     `Invite ${printable(login)} to ${printable(scope.owner)} as ${printable(role)}. They will be emailed about it.`,
   );
-  if (!options.yes && !(await confirm('Send the invitation?'))) {
-    console.log('Aborted. Nothing was sent.');
-    return EXIT_CHANGES_PENDING;
+  if (!options.yes) {
+    const answer = await confirm('Send the invitation?', io.asks);
+    if (answer !== 'yes') {
+      const message = abortMessage(answer, 'Aborted. Nothing was sent.');
+      io.say(message);
+      return ended(EXIT_CHANGES_PENDING, 'invite', login, 'declined', {
+        code: 'run.declined',
+        message,
+      });
+    }
   }
 
   try {
     const route: string = 'POST /orgs/{org}/invitations';
     await octokit.request(route, { org: scope.owner, invitee_id: inviteeId, role });
-    console.log('Invitation sent.');
-    return EXIT_SUCCESS;
+    io.say('Invitation sent.');
+    return ended(EXIT_SUCCESS, 'invite', login, 'invited');
   } catch (error) {
-    console.error(`FAILED — ${printable((error as Error).message)}`);
-    return EXIT_FAILED;
+    complain(`FAILED — ${printable((error as Error).message)}`);
+    return ended(EXIT_FAILED, 'invite', login, 'failed', {
+      code: errorCode(error),
+      message: (error as Error).message,
+    });
   }
 }
 
 /**
- * Take somebody out of the organisation, or withdraw the invitation they never
+ * Take somebody out of the organization, or withdraw the invitation they never
  * answered.
  *
  * One endpoint does both, which is why this command does not need to know
@@ -149,31 +212,50 @@ export async function removeMember(
   requested: string,
   options: MembershipOptions = {},
 ): Promise<number> {
+  return (await runRemove(octokit, scope, requested, options, TEXT_IO)).status;
+}
+
+/** {@link removeMember}, returning what it did and printing and asking where `io` says. */
+export async function runRemove(
+  octokit: Octokit,
+  scope: OwnerScope,
+  requested: string,
+  options: MembershipOptions,
+  io: Io,
+): Promise<OwnerRun<MembersOutput>> {
   const people = await readOrganizationPeople(octokit, scope.owner);
   const login = heldAs(people, requested);
   const problems = guardRemoval(login, people.admins, options.actor);
   if (problems.length > 0) {
-    console.error(`Refused: ${problems.join('; ')}.`);
-    return EXIT_BLOCKED;
+    const message = `Refused: ${problems.join('; ')}.`;
+    complain(printable(message));
+    return ended(EXIT_BLOCKED, 'remove', login, 'refused', { code: 'run.refused', message });
   }
 
   const invited = people.pending.some((invitation) => invitation.login === login);
   const member = [...people.admins, ...people.members].includes(login);
   if (!member && !invited) {
-    console.log(
+    io.say(
       `${printable(login)} is not a member of ${printable(scope.owner)} and has no invitation waiting.`,
     );
-    return EXIT_SUCCESS;
+    return ended(EXIT_SUCCESS, 'remove', login, 'unchanged');
   }
 
-  console.log(
+  io.say(
     invited && !member
       ? `Withdraw the invitation to ${printable(login)}.`
-      : `Remove ${printable(login)} from ${printable(scope.owner)}${people.admins.includes(login) ? ', who is an owner of it' : ''}. They lose every team and every repository the organisation gave them.`,
+      : `Remove ${printable(login)} from ${printable(scope.owner)}${people.admins.includes(login) ? ', who is an owner of it' : ''}. They lose every team and every repository the organization gave them.`,
   );
-  if (!options.yes && !(await confirm('Do it?'))) {
-    console.log('Aborted. Nothing was changed.');
-    return EXIT_CHANGES_PENDING;
+  if (!options.yes) {
+    const answer = await confirm('Do it?', io.asks);
+    if (answer !== 'yes') {
+      const message = abortMessage(answer);
+      io.say(message);
+      return ended(EXIT_CHANGES_PENDING, 'remove', login, 'declined', {
+        code: 'run.declined',
+        message,
+      });
+    }
   }
 
   try {
@@ -181,19 +263,22 @@ export async function removeMember(
       org: scope.owner,
       username: login,
     });
-    console.log(invited && !member ? 'Invitation withdrawn.' : 'Removed.');
+    io.say(invited && !member ? 'Invitation withdrawn.' : 'Removed.');
     /**
      * Worth saying because the request looks like it did more than it did:
-     * membership granted through an enterprise team is not the organisation's
+     * membership granted through an enterprise team is not the organization's
      * to take away, and survives this.
      */
-    console.log(
+    io.say(
       'Any membership they hold through an enterprise team is unaffected, and has to be removed there.',
     );
-    return EXIT_SUCCESS;
+    return ended(EXIT_SUCCESS, 'remove', login, invited && !member ? 'withdrawn' : 'removed');
   } catch (error) {
-    console.error(`FAILED — ${printable((error as Error).message)}`);
-    return EXIT_FAILED;
+    complain(`FAILED — ${printable((error as Error).message)}`);
+    return ended(EXIT_FAILED, 'remove', login, 'failed', {
+      code: errorCode(error),
+      message: (error as Error).message,
+    });
   }
 }
 
@@ -202,7 +287,7 @@ export async function removeMember(
  *
  * They stop being a member and keep only the repositories their current teams
  * gave them, which is a narrowing rather than a removal — but it is a removal
- * from the organisation, so it is guarded exactly like one.
+ * from the organization, so it is guarded exactly like one.
  */
 export async function convertMember(
   octokit: Octokit,
@@ -210,31 +295,53 @@ export async function convertMember(
   requested: string,
   options: MembershipOptions = {},
 ): Promise<number> {
+  return (await runConvert(octokit, scope, requested, options, TEXT_IO)).status;
+}
+
+/** {@link convertMember}, returning what it did and printing and asking where `io` says. */
+export async function runConvert(
+  octokit: Octokit,
+  scope: OwnerScope,
+  requested: string,
+  options: MembershipOptions,
+  io: Io,
+): Promise<OwnerRun<MembersOutput>> {
   const people = await readOrganizationPeople(octokit, scope.owner);
   const login = heldAs(people, requested);
   const problems = guardRemoval(login, people.admins, options.actor);
   if (problems.length > 0) {
-    console.error(`Refused: ${problems.join('; ')}.`);
-    return EXIT_BLOCKED;
+    const message = `Refused: ${problems.join('; ')}.`;
+    complain(printable(message));
+    return ended(EXIT_BLOCKED, 'convert', login, 'refused', { code: 'run.refused', message });
   }
 
   if (people.outsideCollaborators.includes(login)) {
-    console.log(`${printable(login)} is already an outside collaborator.`);
-    return EXIT_SUCCESS;
+    io.say(`${printable(login)} is already an outside collaborator.`);
+    return ended(EXIT_SUCCESS, 'convert', login, 'unchanged');
   }
   if (![...people.admins, ...people.members].includes(login)) {
-    console.error(
-      `${printable(login)} is not a member of ${printable(scope.owner)}, so there is no membership to convert.`,
-    );
-    return EXIT_BLOCKED;
+    const message = (quote: (value: string) => string): string =>
+      `${quote(login)} is not a member of ${quote(scope.owner)}, so there is no membership to convert.`;
+    complain(message(printable));
+    return ended(EXIT_BLOCKED, 'convert', login, 'refused', {
+      code: 'run.refused',
+      message: message(String),
+    });
   }
 
-  console.log(
+  io.say(
     `Convert ${printable(login)} to an outside collaborator. They stop being a member and keep only the repositories their current teams allow.`,
   );
-  if (!options.yes && !(await confirm('Do it?'))) {
-    console.log('Aborted. Nothing was changed.');
-    return EXIT_CHANGES_PENDING;
+  if (!options.yes) {
+    const answer = await confirm('Do it?', io.asks);
+    if (answer !== 'yes') {
+      const message = abortMessage(answer);
+      io.say(message);
+      return ended(EXIT_CHANGES_PENDING, 'convert', login, 'declined', {
+        code: 'run.declined',
+        message,
+      });
+    }
   }
 
   try {
@@ -242,10 +349,13 @@ export async function convertMember(
       org: scope.owner,
       username: login,
     });
-    console.log('Converted.');
-    return EXIT_SUCCESS;
+    io.say('Converted.');
+    return ended(EXIT_SUCCESS, 'convert', login, 'converted');
   } catch (error) {
-    console.error(`FAILED — ${printable((error as Error).message)}`);
-    return EXIT_FAILED;
+    complain(`FAILED — ${printable((error as Error).message)}`);
+    return ended(EXIT_FAILED, 'convert', login, 'failed', {
+      code: errorCode(error),
+      message: (error as Error).message,
+    });
   }
 }

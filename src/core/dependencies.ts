@@ -9,7 +9,7 @@
  * name did not happen. The result is protection attached to a branch nobody
  * asked for, reported as applied.
  *
- * Modelling the edges instead of the sequence fixes both halves at once. The
+ * Modeling the edges instead of the sequence fixes both halves at once. The
  * order falls out of the graph, and a dependent whose prerequisite failed is
  * blocked rather than attempted — which is the same answer octoform already
  * gives whenever it cannot prove an operation is safe.
@@ -20,45 +20,14 @@
  * existing. Nothing depends on another account.
  */
 
-import type { Change } from '../types/index.js';
+import { RESOURCES } from '../resources/index.js';
+import { ARCHIVE_KEY } from '../resources/settings/keys.js';
+import type { Change, DependencyRule } from '../types/index.js';
 
-/** One reason an operation cannot be attempted before another. */
-export interface DependencyRule {
-  /** Key, or key prefix, of the operation that has to wait. */
-  dependent: string;
-  /** Key of the operation it waits for. */
-  requires: string;
-  /** Why, phrased to be read as the blocked reason when the prerequisite fails. */
-  because: string;
-}
+export type { DependencyRule } from '../types/index.js';
 
-/**
- * Every edge octoform can currently draw.
- *
- * All three point at the default-branch rename for the same reason: each one
- * names a branch, and until the rename happens the name they were planned
- * against does not exist yet.
- */
-export const DEPENDENCY_RULES: readonly DependencyRule[] = [
-  {
-    dependent: 'rulesets.',
-    requires: 'default_branch.name',
-    because: 'it targets branches by name and the default branch was not renamed',
-  },
-  {
-    dependent: 'ensure_branches.',
-    requires: 'default_branch.name',
-    because: 'it branches from the default branch, which was not renamed',
-  },
-  {
-    dependent: 'files.',
-    requires: 'default_branch.name',
-    because: 'it writes to the default branch, which was not renamed',
-  },
-];
-
-/** The change that archives or unarchives a repository, planned by this run. */
-const ARCHIVE_KEY = 'repo.archived';
+/** Every edge between keys, as the resource families state them. */
+export const DEPENDENCY_RULES: readonly DependencyRule[] = RESOURCES.requires;
 
 /** Why a change was not attempted because the repository stayed archived. */
 const STILL_ARCHIVED = 'the repository could not be unarchived, and an archived one refuses writes';
@@ -66,6 +35,33 @@ const STILL_ARCHIVED = 'the repository could not be unarchived, and an archived 
 /** Why archiving was not attempted after something else failed. */
 const WOULD_FREEZE_A_FAILURE =
   'archiving would have frozen the repository with a change that failed to apply';
+
+/** The change that shows or hides a repository. */
+const VISIBILITY_KEY = 'repo.visibility';
+
+/** The keys of what protects a repository, which publishing waits for. */
+const PROTECTIONS = ['rulesets.', 'branch_protection.', 'access.', 'environments.'];
+
+/** The settings GitHub takes only on a public repository once they are turned on. */
+const PUBLIC_ONCE_ON: ReadonlySet<string> = new Set([
+  'security.secret_scanning',
+  'security.secret_scanning_push_protection',
+  'security.private_vulnerability_reporting',
+  'security.code_scanning_default_setup',
+]);
+
+/** The approval asked of fork pull requests, which only a public repository has. */
+const FORK_APPROVAL_KEY = 'actions.fork_pull_requests.approval';
+
+/** The selection of actions, sent as one, whose patterns apply to public repositories. */
+const SELECTION = 'actions.selected_actions.';
+
+/** Why a setting of a public repository was not sent to one that was not made public. */
+const STILL_NOT_PUBLIC = 'GitHub takes it on a public repository, and this one was not made public';
+
+/** Why a repository was not made public after something else failed. */
+const WOULD_PUBLISH_UNPROTECTED =
+  'the repository would have become public without a protection that failed to apply';
 
 /**
  * Fill in each change's prerequisites from the rules, for one repository's
@@ -81,18 +77,43 @@ const WOULD_FREEZE_A_FAILURE =
  * waits for everything else — otherwise a run could freeze a repository in a
  * state one of its own failed changes left behind.
  *
+ * Making a repository public also depends on the value: it waits for the
+ * changes to what protects it, so that it is never public before them. It does
+ * not wait for a blocked one, since some protections exist only on a public
+ * repository. What GitHub takes only on a public repository waits in turn for
+ * a publication that is not blocked.
+ *
  * @param changes - Every change planned for one repository.
+ * @param rules - The edges to draw between them.
  */
-export function withPrerequisites(changes: readonly Change[]): Change[] {
+export function withPrerequisites(
+  changes: readonly Change[],
+  rules: readonly DependencyRule[] = DEPENDENCY_RULES,
+): Change[] {
   const byKey = new Map(changes.map((change) => [change.key, change.id]));
   const archive = changes.find((change) => change.key === ARCHIVE_KEY);
   const others = changes.filter((change) => change.key !== ARCHIVE_KEY).map((change) => change.id);
 
-  return changes.map((change) => {
-    const prerequisites = DEPENDENCY_RULES.filter(
-      (rule) => matches(change.key, rule.dependent) && byKey.has(rule.requires),
-    ).map((rule) => byKey.get(rule.requires) as string);
+  const protections = changes
+    .filter((change) => change.blocked === undefined)
+    .filter((change) => PROTECTIONS.some((claim) => matches(change.key, claim)))
+    .map((change) => change.id);
 
+  const publication = changes.find((change) => publishes(change) && change.blocked === undefined);
+  const patterns = changes.some((change) => change.key === `${SELECTION}patterns`);
+  const needsPublic = ({ key, to, blocked }: Change): boolean =>
+    blocked === undefined &&
+    ((PUBLIC_ONCE_ON.has(key) && to === true) ||
+      key === FORK_APPROVAL_KEY ||
+      (patterns && key.startsWith(SELECTION)));
+
+  return changes.map((change) => {
+    const prerequisites = rules
+      .filter((rule) => matches(change.key, rule.dependent) && byKey.has(rule.requires))
+      .map((rule) => byKey.get(rule.requires) as string);
+
+    if (publishes(change)) prerequisites.push(...protections);
+    if (publication && needsPublic(change)) prerequisites.push(publication.id);
     if (archive?.to === true && change.key === ARCHIVE_KEY) prerequisites.push(...others);
     if (archive?.to === false && change.key !== ARCHIVE_KEY) prerequisites.push(archive.id);
 
@@ -143,22 +164,34 @@ export function orderByDependency(changes: readonly Change[]): Change[] {
  *
  * @param change - The change about to be attempted.
  * @param failed - Ids of changes that were attempted and did not succeed.
+ * @param rules - The edges that explain why it waited.
  */
 export function blockedByPrerequisite(
   change: Change,
   failed: ReadonlySet<string>,
+  rules: readonly DependencyRule[] = DEPENDENCY_RULES,
 ): string | undefined {
   const unmet = change.prerequisites.find((id) => failed.has(id));
   if (unmet === undefined) return undefined;
 
   if (change.key === ARCHIVE_KEY) return `not attempted: ${WOULD_FREEZE_A_FAILURE}`;
   if (unmet.endsWith(`#${ARCHIVE_KEY}`)) return `not attempted: ${STILL_ARCHIVED}`;
+  if (unmet.endsWith(`#${VISIBILITY_KEY}`)) return `not attempted: ${STILL_NOT_PUBLIC}`;
+  if (publishes(change)) return `not attempted: ${WOULD_PUBLISH_UNPROTECTED}`;
 
-  const rule = DEPENDENCY_RULES.find(
-    (candidate) => matches(change.key, candidate.dependent) && unmet.endsWith(candidate.requires),
+  const rule = rules.find(
+    (candidate) =>
+      matches(change.key, candidate.dependent) &&
+      (candidate.requires.endsWith('.')
+        ? unmet.includes(`#${candidate.requires}`)
+        : unmet.endsWith(candidate.requires)),
   );
   const because = rule?.because ?? 'an operation it depends on failed';
   return `not attempted: ${because}`;
+}
+
+function publishes(change: Change): boolean {
+  return change.key === VISIBILITY_KEY && change.to === 'public';
 }
 
 function matches(key: string, dependent: string): boolean {

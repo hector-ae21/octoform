@@ -1,27 +1,35 @@
 {
   "exit": 4,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": {
-      "owner": "acme",
-      "changes": [],
-      "blocked": [
-        {
-          "id": "acme#organization.roles.Unknown.users.dana",
-          "owner": "acme",
-          "key": "organization.roles.Unknown.users.dana",
-          "operation": "create",
-          "risk": "sensitive",
-          "prerequisites": [],
-          "from": null,
-          "to": "Unknown",
-          "blocked": "no organisation role called \"Unknown\", and there is no endpoint that creates one, so this is a name rather than a definition"
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 4,
+        "result": {
+          "changes": [],
+          "blocked": [
+            {
+              "id": "acme#organization.roles.Unknown.users.dana",
+              "owner": "acme",
+              "key": "organization.roles.Unknown.users.dana",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "Unknown",
+              "blocked": "no organization role called \"Unknown\", and there is no endpoint that creates one, so this is a name rather than a definition",
+              "blockedCode": "reference.not-found"
+            }
+          ],
+          "errors": [],
+          "scanned": 0
         }
-      ],
-      "errors": [],
-      "scanned": 0
-    }
+      }
+    ]
   },
   "stderr": ""
 }

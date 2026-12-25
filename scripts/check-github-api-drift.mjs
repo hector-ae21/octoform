@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { download } from './download.mjs';
+import { routePermissionData } from './permission-data.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const { values } = parseArgs({
@@ -10,6 +12,7 @@ const { values } = parseArgs({
     config: { type: 'string', default: resolve(root, 'reference/github-api-surface.config.json') },
     'rest-current': { type: 'string' },
     'graphql-current': { type: 'string' },
+    'permissions-current': { type: 'string' },
   },
   strict: true,
 });
@@ -19,7 +22,7 @@ let exitCode = 0;
 try {
   const config = await readJson(values.config);
   const baselineBytes = await readBytes(config.rest.source.url);
-  assertDigest(baselineBytes, config.rest.source.sha256);
+  assertDigest(baselineBytes, config.rest.source.sha256, 'REST');
   const baselineRest = parseJson(baselineBytes);
   const currentRest = await readJson(values['rest-current'] ?? config.rest.source.driftUrl);
   const currentGraphql = values['graphql-current']
@@ -33,8 +36,11 @@ try {
     buildGraphqlContracts(config.graphql.mutations),
     buildGraphqlContracts(currentGraphql),
   );
-  report = renderReport(config, rest, graphql);
-  if (hasDrift(rest) || hasDrift(graphql)) exitCode = 1;
+  const permissions = config.permissionSource
+    ? await comparePermissions(config, values['permissions-current'])
+    : undefined;
+  report = renderReport(config, rest, graphql, permissions);
+  if ([rest, graphql, permissions].some((result) => result && hasDrift(result))) exitCode = 1;
 } catch (error) {
   exitCode = 2;
   report = `# GitHub API contract drift\n\nThe read-only audit could not complete.\n\n\`\`\`text\n${message(error)}\n\`\`\`\n`;
@@ -87,6 +93,17 @@ function buildGraphqlContracts(fields) {
   return contracts;
 }
 
+async function comparePermissions(config, currentLocation) {
+  const { url, sha256, driftUrl } = config.permissionSource;
+  const bytes = await readBytes(url);
+  assertDigest(bytes, sha256, 'permission');
+  const routes = Object.values(config.rest.implementedRoutes).flat();
+  return compareContracts(
+    routePermissionData(parseJson(bytes), routes),
+    routePermissionData(await readJson(currentLocation ?? driftUrl), routes),
+  );
+}
+
 function compareContracts(baseline, current) {
   const added = [...current.keys()].filter((key) => !baseline.has(key)).sort();
   const removed = [...baseline.keys()].filter((key) => !current.has(key)).sort();
@@ -96,21 +113,20 @@ function compareContracts(baseline, current) {
     const after = current.get(key);
     if (JSON.stringify(before) === JSON.stringify(after)) continue;
     const paths = [];
-    collectChangedPaths(before, after, '', paths, 12);
+    collectChangedPaths(before, after, '', paths);
     changed.push({ key, paths });
   }
   return { baseline: baseline.size, current: current.size, added, removed, changed };
 }
 
-function collectChangedPaths(before, after, path, paths, limit) {
-  if (paths.length >= limit || JSON.stringify(before) === JSON.stringify(after)) return;
+function collectChangedPaths(before, after, path, paths) {
+  if (JSON.stringify(before) === JSON.stringify(after)) return;
   if (!isObject(before) || !isObject(after)) {
     paths.push(path || 'value');
     return;
   }
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort();
   for (const key of keys) {
-    if (paths.length >= limit) return;
     const next = path ? `${path}.${key}` : key;
     if (!(key in before) || !(key in after)) {
       paths.push(next);
@@ -120,7 +136,7 @@ function collectChangedPaths(before, after, path, paths, limit) {
       if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) paths.push(next);
       continue;
     }
-    collectChangedPaths(before[key], after[key], next, paths, limit);
+    collectChangedPaths(before[key], after[key], next, paths);
   }
 }
 
@@ -216,13 +232,7 @@ async function readJson(location) {
 }
 
 async function readBytes(location) {
-  if (/^https:\/\//.test(location)) {
-    const response = await fetch(location, {
-      headers: { accept: 'application/json', 'user-agent': 'octoform-contract-drift' },
-    });
-    if (!response.ok) throw new Error(`Could not read ${location}: HTTP ${response.status}`);
-    return Buffer.from(await response.arrayBuffer());
-  }
+  if (/^https:\/\//.test(location)) return download(location);
   return readFile(resolve(location));
 }
 
@@ -230,11 +240,11 @@ function parseJson(bytes) {
   return JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''));
 }
 
-function assertDigest(bytes, expected) {
+function assertDigest(bytes, expected, label) {
   const actual = createHash('sha256').update(bytes).digest('hex');
   if (actual !== expected.toLowerCase()) {
     throw new Error(
-      `Pinned REST source failed integrity verification: expected ${expected}, received ${actual}`,
+      `Pinned ${label} source failed integrity verification: expected ${expected}, received ${actual}`,
     );
   }
 }
@@ -247,7 +257,7 @@ function hasDrift(result) {
   return result.added.length > 0 || result.removed.length > 0 || result.changed.length > 0;
 }
 
-function renderReport(config, rest, graphql) {
+function renderReport(config, rest, graphql, permissions) {
   const lines = [
     '# GitHub API contract drift',
     '',
@@ -257,11 +267,17 @@ function renderReport(config, rest, graphql) {
     '| --- | ---: | ---: | ---: | ---: | ---: |',
     `| REST | ${rest.baseline} | ${rest.current} | ${rest.added.length} | ${rest.removed.length} | ${rest.changed.length} |`,
     `| GraphQL mutations | ${graphql.baseline} | ${graphql.current} | ${graphql.added.length} | ${graphql.removed.length} | ${graphql.changed.length} |`,
-    '',
   ];
+  if (permissions) {
+    lines.push(
+      `| Route permissions | ${permissions.baseline} | ${permissions.current} | ${permissions.added.length} | ${permissions.removed.length} | ${permissions.changed.length} |`,
+    );
+  }
+  lines.push('');
   appendChanges(lines, 'REST', rest);
   appendChanges(lines, 'GraphQL mutations', graphql);
-  if (!hasDrift(rest) && !hasDrift(graphql)) {
+  if (permissions) appendChanges(lines, 'Route permissions', permissions);
+  if (![rest, graphql, permissions].some((result) => result && hasDrift(result))) {
     lines.push('No contract drift detected. The reviewed baseline remains current.', '');
   } else {
     lines.push(
@@ -279,10 +295,9 @@ function appendChanges(lines, title, result) {
   appendList(lines, 'Removed', result.removed);
   if (result.changed.length > 0) {
     lines.push('### Changed', '');
-    for (const change of result.changed.slice(0, 50)) {
+    for (const change of result.changed) {
       lines.push(`- \`${change.key}\`: ${change.paths.map((path) => `\`${path}\``).join(', ')}`);
     }
-    if (result.changed.length > 50) lines.push(`- …and ${result.changed.length - 50} more.`);
     lines.push('');
   }
 }
@@ -290,8 +305,7 @@ function appendChanges(lines, title, result) {
 function appendList(lines, title, values) {
   if (values.length === 0) return;
   lines.push(`### ${title}`, '');
-  for (const value of values.slice(0, 50)) lines.push(`- \`${value}\``);
-  if (values.length > 50) lines.push(`- …and ${values.length - 50} more.`);
+  for (const value of values) lines.push(`- \`${value}\``);
   lines.push('');
 }
 

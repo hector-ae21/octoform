@@ -2,9 +2,9 @@
 
 [![npm version](https://img.shields.io/npm/v/%40hector21%2Foctoform.svg?logo=npm)](https://www.npmjs.com/package/@hector21/octoform)
 [![CI](https://img.shields.io/github/actions/workflow/status/hector-ae21/octoform/ci.yml?branch=v0.x&logo=github&label=CI)](https://github.com/hector-ae21/octoform/actions/workflows/ci.yml)
-[![Documentation](https://img.shields.io/badge/docs-versioned-59d5e0)](https://hector-ae21.github.io/octoform-docs/0.5/)
+[![Documentation](https://img.shields.io/badge/docs-versioned-59d5e0)](https://hector-ae21.github.io/octoform-docs/0.6/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-20%20%7C%2022%20%7C%2024-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/en/about/previous-releases)
+[![Node.js](https://img.shields.io/badge/Node.js-22%20%7C%2024%20%7C%2026-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/en/about/previous-releases)
 
 Declarative governance for GitHub organizations and repositories. Describe the
 state you intend, review a deterministic plan, and apply only the changes you
@@ -16,9 +16,9 @@ properties and the rulesets it aims at the repositories it owns. It derives
 availability from the authenticated owner, repository, token, and GitHub API
 evidence instead of hard-coding commercial plan names.
 
-[Read the documentation](https://hector-ae21.github.io/octoform-docs/0.5/)
-· [Start safely](https://hector-ae21.github.io/octoform-docs/0.5/getting-started/)
-· [Browse validated examples](https://hector-ae21.github.io/octoform-docs/0.5/examples/)
+[Read the documentation](https://hector-ae21.github.io/octoform-docs/0.6/)
+· [Start safely](https://hector-ae21.github.io/octoform-docs/0.6/getting-started/)
+· [Browse validated examples](https://hector-ae21.github.io/octoform-docs/0.6/examples/)
 
 ## Why Octoform
 
@@ -27,7 +27,8 @@ in repositories that already exist. Octoform reconciles those existing
 repositories from an explicit YAML policy.
 
 - **Review before mutation.** `audit` and `plan` are read-only. `apply` presents
-  the plan and asks for confirmation before writing.
+  the plan and asks for confirmation before writing, and asks for more when the
+  plan removes something.
 - **Omission means unmanaged.** A setting that is absent from the policy is
   left untouched; `false` is an explicit desired value.
 - **Uncertainty blocks changes.** An unreadable or unsupported setting is
@@ -49,9 +50,10 @@ organization, and supports:
 | Branches | Default-branch rename, ensured branches, repository rulesets, and classic branch protection |
 | Access | Direct collaborators and team grants, with revocation stated rather than inferred |
 | Collections | Labels, milestones, and repository custom-property values |
-| Environments | Creation and required user reviewers |
+| Environments | Creation and removal, user and team reviewers, self-review, wait time, deployment branches and tags, protection apps, and variables |
+| Actions | Repository permissions and allowed actions, workflow token, access, fork pull requests, retention, cache limits, OIDC subject, and variables |
 | Files | Safe create-if-missing seeding without overwrite or deletion |
-| Organization | Profile, member policies, custom-property definitions, and organization rulesets targeted by repository name or property |
+| Organization | Profile, member policies, custom-property definitions, organization rulesets targeted by repository name or property, and Actions permissions, runner groups, and variables |
 | Teams | Creation, nesting, visibility, and who is on each one |
 | Roles | Who holds each organization role, by users and by teams |
 | People | Read-only inventory, and explicit one-person invite, removal and conversion |
@@ -63,7 +65,7 @@ a command that asks first rather than a line in a file a schedule reconciles.
 
 Unsupported, unavailable, and intentionally excluded operations remain visible
 in the plan. See the
-[capability boundary](https://hector-ae21.github.io/octoform-docs/0.5/reference/)
+[capability boundary](https://hector-ae21.github.io/octoform-docs/0.6/reference/)
 for the exact versioned contract and known limitations.
 
 ## Install
@@ -72,7 +74,7 @@ Install the scoped package globally; the executable remains `octoform`:
 
 `npm install --global @hector21/octoform`
 
-Node.js 20 or newer is required. Node.js 20, 22, and 24 are tested.
+Node.js 22 or newer is required. Node.js 22, 24, and 26 are tested.
 
 ## Safe quick start
 
@@ -94,8 +96,26 @@ octoform plan --config octoform.yml
 ```
 
 For a fine-grained personal access token, select only the repositories and
-permission families needed by the declared policy. GitHub App installation
-tokens are preferred for automation. Never put a token in the YAML file.
+permission families needed by the declared policy. Never put a token in the
+YAML file.
+
+Which token a command accepts depends on whether it writes:
+
+| Command | Personal access token | Installation token (GitHub App, or Actions `GITHUB_TOKEN`) |
+| --- | --- | --- |
+| `config validate`, `config migrate`, `inspect config` | none needed | none needed |
+| `plan`, `audit`, `classify`, `inspect capabilities`, `inspect members` | accepted | accepted |
+| `plan --out`, `apply`, `apply --plan` | accepted | accepted |
+| `classify --apply`, `properties sync` | accepted | accepted |
+| `members invite`, `members remove`, `members convert` | accepted | accepted, except removing or converting an owner |
+
+An installation token has no user behind it, so it acts as the bot account of
+its app, such as `my-app[bot]`, and a saved plan records that login: a later
+token of the same app can apply it. It can change only what the permissions of
+the installation allow. An installation that covers only some repositories of an
+account or organization does not give octoform the other private ones. A classic
+token also has to carry the scopes a command asks for: `repo`, and `admin:org`
+or `read:org` for organization work.
 
 Review every proposed and blocked operation. Apply only when the plan matches
 your intent:
@@ -105,13 +125,23 @@ octoform apply --config octoform.yml
 ```
 
 The apply command plans again, displays the result, and requests confirmation.
-Use `--yes` only inside an independently protected automation boundary.
+The listing counts normal, sensitive and destructive changes and marks the last
+two. With destructive changes, type the owner login instead of `y`.
+
+Use `--yes` only inside an independently protected automation boundary. It does
+not authorize destructive changes: without `--allow-destructive`, nothing is
+applied for an owner that has one, and the exit status is `4`. A saved plan is
+refused whole: nothing in it is applied for any owner.
+`--allow-destructive` without `--yes` asks the usual `y/N`.
+
+`classify --apply` and `properties sync` also show what they would write and
+ask first. A question that gets no answer is declined.
 
 Continue with the complete
-[installation](https://hector-ae21.github.io/octoform-docs/0.5/getting-started/installation/),
-[authentication](https://hector-ae21.github.io/octoform-docs/0.5/getting-started/authentication/),
-[first-plan](https://hector-ae21.github.io/octoform-docs/0.5/getting-started/first-plan/),
-and [safe-apply](https://hector-ae21.github.io/octoform-docs/0.5/getting-started/safe-apply/)
+[installation](https://hector-ae21.github.io/octoform-docs/0.6/getting-started/installation/),
+[authentication](https://hector-ae21.github.io/octoform-docs/0.6/getting-started/authentication/),
+[first-plan](https://hector-ae21.github.io/octoform-docs/0.6/getting-started/first-plan/),
+and [safe-apply](https://hector-ae21.github.io/octoform-docs/0.6/getting-started/safe-apply/)
 guides.
 
 ## Configuration model
@@ -141,7 +171,7 @@ Pass `--strict` to fail on them instead.
 
 For complete field shapes, precedence, selectors, capability behavior, and
 examples, use the versioned
-[configuration reference](https://hector-ae21.github.io/octoform-docs/0.5/configuration/).
+[configuration reference](https://hector-ae21.github.io/octoform-docs/0.6/configuration/).
 
 ## Commands
 
@@ -150,8 +180,8 @@ examples, use the versioned
 | `octoform audit` | Read-only inventory and configurable findings |
 | `octoform plan` | Read-only desired-state comparison with blocked-operation reasons |
 | `octoform apply` | Confirmed mutation based on a freshly produced plan |
-| `octoform classify` | Read-only type proposals, or explicit organization-property writes with `--apply` |
-| `octoform properties sync` | Organization custom-property schema and declared value synchronization |
+| `octoform classify` | Read-only type proposals, or confirmed organization-property writes with `--apply` |
+| `octoform properties sync` | Confirmed synchronization of the organization custom-property schema and declared values |
 | `octoform config validate` | Offline load and resolution report. Never contacts GitHub |
 | `octoform config migrate` | Offline conversion from a single-owner file to the multi-owner shape |
 | `octoform inspect config` | Offline. The fully resolved configuration for the selected owners |
@@ -168,7 +198,8 @@ owner. Planning and apply can also be narrowed with `--type <type>`, bounded
 with `--concurrency <n>`, and told to stop at the first failing owner with
 `--fail-fast` instead of continuing through the rest. The `members` commands
 take the one person they are about as `--user <login>`, and `members invite`
-takes the organization role to offer as `--role <role>`.
+takes the organization role to offer as `--role <role>`. An option that a
+command does not use is a usage error.
 
 The three `members` commands refuse two things whatever else is true: removing
 or converting the only remaining owner, which would leave an organization
@@ -177,12 +208,12 @@ authenticated as, which could not put itself back.
 
 `octoform plan --out plan.json` saves the reviewed plan, and
 `octoform apply --plan plan.json` performs exactly that plan or refuses,
-naming which check failed. `--format json` wraps output in a versioned
-envelope. Exit status is a frozen set of classes: `0` success, `1` drift found
-or apply declined, `2` usage or configuration error, `3` authentication or
+naming which check failed. With `--format json`, every command
+writes one versioned document to standard output, also when it fails. Exit status is a frozen set of classes: `0` success, `1` drift found
+or a confirmation declined, `2` usage or configuration error, `3` authentication or
 permission failure, `4` an operation was blocked, `5` an operation or the run
 itself failed. The
-[command reference](https://hector-ae21.github.io/octoform-docs/0.5/commands/)
+[command reference](https://hector-ae21.github.io/octoform-docs/0.6/commands/)
 documents every flag and output.
 
 ## Security and automation
@@ -194,7 +225,8 @@ issued GitHub token is rejected when the file loads, naming the YAML path
 without echoing the value. Plans may still reveal private repository names and
 settings, so their logs and artifacts require the same confidentiality as the
 repositories they describe; a saved plan is written with owner-only
-permissions where the platform supports them.
+permissions where the platform supports them. An Actions variable is not a
+secret: its value is printed in plans.
 
 Pull-request workflows should remain read-only. Place write credentials behind
 a protected environment, explicit authorization, pinned dependencies, and a
@@ -211,10 +243,13 @@ because a file stopped mentioning it — a team, a property definition or a
 member is removed only where the configuration says so, or through a command
 that names the person and asks.
 
-`reference/permissions.json` ships with the package and states, per route and
-per capability, which classic scope or fine-grained profile it needs. It is
-generated from the same register the behaviour is checked against, so it is
-what to read before deciding what a token should be allowed to do.
+[`reference/permissions.json`](reference/permissions.json) states, per route and
+per capability, which classic scope or fine-grained profile it needs. It is in
+the repository and attached to each
+[GitHub release](https://github.com/hector-ae21/octoform/releases), not in the
+npm package. It is generated from the same
+register the behavior is checked against, so it is what to read before deciding
+what a token should be allowed to do.
 
 There is no rollback command, and adding one would be a lie: GitHub does not
 keep the previous value of most of these settings, so octoform could only
@@ -236,8 +271,8 @@ identity could not be read. Everything else is REST, and a GraphQL failure
 narrows to the same unreadable state a REST failure does, so the planner blocks
 it for the same reason without knowing which transport observed it.
 
-- [Security and trust](https://hector-ae21.github.io/octoform-docs/0.5/security/)
-- [CI/CD automation](https://hector-ae21.github.io/octoform-docs/0.5/automation/)
+- [Security and trust](https://hector-ae21.github.io/octoform-docs/0.6/security/)
+- [CI/CD automation](https://hector-ae21.github.io/octoform-docs/0.6/automation/)
 - [Private vulnerability reporting](https://github.com/hector-ae21/octoform/security/advisories/new)
 
 ## Programmatic API
@@ -247,7 +282,7 @@ classification, and reporting building blocks used by the CLI. Octoform is ESM
 only and publishes TypeScript declarations.
 
 See the
-[programmatic API overview](https://hector-ae21.github.io/octoform-docs/0.5/reference/#programmatic-api)
+[programmatic API overview](https://hector-ae21.github.io/octoform-docs/0.6/reference/#programmatic-api)
 for the supported export surface and stability boundary.
 
 ## Versions and support
@@ -257,9 +292,9 @@ suffixes. During `0.x`, a breaking contract change increments the minor
 version; compatible fixes increment the patch version. Version branches use
 `vMAJOR.x` and the highest supported line is the default branch.
 
-The `0.5` documentation URL follows the newest published `0.5.x` package while
+The `0.6` documentation URL follows the newest published `0.6.x` package while
 immutable patch URLs remain available. Review the
-[version policy](https://hector-ae21.github.io/octoform-docs/0.5/releases/)
+[version policy](https://hector-ae21.github.io/octoform-docs/0.6/releases/)
 and [changelog](CHANGELOG.md) before updating.
 
 ## Contributing

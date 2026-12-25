@@ -1,0 +1,77 @@
+exit 4
+--- stdout
+30 change(s) to apply:
+Risk: 9 normal, 20 sensitive, 1 destructive.
+
+  alpha
+    [sensitive] actions.allowed_actions: all -> selected
+    [sensitive] actions.sha_pinning_required: false -> true
+    [sensitive] actions.selected_actions.github_owned: (unset) -> true
+    [sensitive] actions.selected_actions.verified: (unset) -> false
+    [sensitive] actions.selected_actions.patterns: (unset) -> acme/*
+    [sensitive] actions.workflow_permissions.default: write -> read
+    [sensitive] actions.access_level: none -> organization
+    [sensitive] actions.fork_pull_requests.approval: first_time_contributors -> all_external_contributors
+    [sensitive] actions.fork_pull_requests.private.run_workflows: false -> true
+    [sensitive] actions.fork_pull_requests.private.require_approval: false -> true
+    actions.retention_days: 90 -> 30
+    actions.cache.retention_days: 7 -> 14
+    actions.cache.size_gb: 10 -> 5
+    [sensitive] actions.oidc_subject.use_default: true -> false
+    [sensitive] actions.oidc_subject.claims: (unset) -> repo, context
+    [sensitive] actions.oidc_subject.immutable: (unset) -> true
+    actions.variables.NODE_VERSION: (unset) -> 24
+    actions.variables.REGION: us-east-1 -> eu-west-1
+    [destructive] actions.variables.OLD_NAME: gone -> (unset)
+
+  beta
+    [sensitive] actions.sha_pinning_required: false -> true
+    [sensitive] actions.selected_actions.github_owned: false -> true
+    [sensitive] actions.selected_actions.patterns: other/* -> acme/*
+    [sensitive] actions.fork_pull_requests.approval: first_time_contributors -> all_external_contributors
+    actions.cache.retention_days: 7 -> 14
+    actions.cache.size_gb: 10 -> 5
+    [sensitive] actions.oidc_subject.use_default: true -> false
+    [sensitive] actions.oidc_subject.claims: (unset) -> repo, context
+    [sensitive] actions.oidc_subject.immutable: (unset) -> true
+    actions.variables.NODE_VERSION: (unset) -> 24
+    actions.variables.REGION: (unset) -> eu-west-1
+
+(6 more are blocked and will not be attempted — see 'octoform plan')
+
+Destructive changes:
+  acme/alpha  [destructive] actions.variables.OLD_NAME: gone -> (unset)
+
+  alpha  actions.allowed_actions: done
+  alpha  actions.sha_pinning_required: done
+  alpha  actions.selected_actions.github_owned: done
+  alpha  actions.selected_actions.verified: done
+  alpha  actions.selected_actions.patterns: done
+  alpha  actions.workflow_permissions.default: done
+  alpha  actions.access_level: done
+  alpha  actions.fork_pull_requests.approval: done
+  alpha  actions.fork_pull_requests.private.run_workflows: done
+  alpha  actions.fork_pull_requests.private.require_approval: done
+  alpha  actions.retention_days: done
+  alpha  actions.cache.retention_days: done
+  alpha  actions.cache.size_gb: done
+  alpha  actions.oidc_subject.use_default: done
+  alpha  actions.oidc_subject.claims: done
+  alpha  actions.oidc_subject.immutable: done
+  alpha  actions.variables.NODE_VERSION: done
+  alpha  actions.variables.REGION: done
+  alpha  actions.variables.OLD_NAME: done
+  beta  actions.sha_pinning_required: done
+  beta  actions.selected_actions.github_owned: done
+  beta  actions.selected_actions.patterns: done
+  beta  actions.fork_pull_requests.approval: done
+  beta  actions.cache.retention_days: done
+  beta  actions.cache.size_gb: done
+  beta  actions.oidc_subject.use_default: done
+  beta  actions.oidc_subject.claims: done
+  beta  actions.oidc_subject.immutable: done
+  beta  actions.variables.NODE_VERSION: done
+  beta  actions.variables.REGION: done
+
+All changes applied.
+--- stderr

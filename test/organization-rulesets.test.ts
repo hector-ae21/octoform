@@ -7,13 +7,17 @@ import {
   repositoryConditions,
   sameRepositories,
   unnamedWorkflows,
-} from '../src/core/organization-rulesets.js';
-import { readRuleset } from '../src/core/rulesets.js';
+} from '../src/resources/organization-rulesets/model.js';
+import { readRuleset } from '../src/resources/rules/rulesets.js';
 import type {
+  Blocked,
   ExistingRuleset,
   OrganizationRulesetPolicy,
   OrganizationState,
 } from '../src/types/index.js';
+
+const texts = (problems: readonly Blocked[] = []): string[] =>
+  problems.map((problem) => problem.blocked);
 
 const declared = (over: Partial<OrganizationRulesetPolicy> = {}): OrganizationRulesetPolicy => ({
   name: 'Protected mainlines',
@@ -84,7 +88,7 @@ test("a repository's own ruleset has no repository condition, and that is not em
 test('a ruleset that says nothing about repositories is refused', () => {
   const problems = organizationRulesetProblems(declared({ repositories: {} }));
 
-  assert.match(problems[0] ?? '', /not a guess/u);
+  assert.match(problems[0]?.blocked ?? '', /not a guess/u);
 });
 
 test('a ruleset that selects by name and by property at once is refused', () => {
@@ -94,7 +98,7 @@ test('a ruleset that selects by name and by property at once is refused', () => 
     }),
   );
 
-  assert.match(problems.join('; '), /not both/u);
+  assert.match(texts(problems).join('; '), /not both/u);
 });
 
 test('protected cannot be asked for alongside property targeting', () => {
@@ -104,7 +108,7 @@ test('protected cannot be asked for alongside property targeting', () => {
     }),
   );
 
-  assert.match(problems.join('; '), /part of the name condition/u);
+  assert.match(texts(problems).join('; '), /part of the name condition/u);
 });
 
 test('a property targeted with no values matches nothing and is refused', () => {
@@ -112,7 +116,7 @@ test('a property targeted with no values matches nothing and is refused', () => 
     declared({ repositories: { properties: [{ name: 'tier', values: [] }] } }),
   );
 
-  assert.match(problems.join('; '), /matches nothing/u);
+  assert.match(texts(problems).join('; '), /matches nothing/u);
 });
 
 test('a merge queue rule is refused, since GitHub does not offer it at this level', () => {
@@ -120,14 +124,17 @@ test('a merge queue rule is refused, since GitHub does not offer it at this leve
     declared({ merge_queue: { merge_method: 'SQUASH' } }),
   );
 
-  assert.match(problems.join('; '), /not among the rules an organisation ruleset can carry/u);
+  assert.match(
+    texts(problems).join('; '),
+    /not among the rules an organization ruleset can carry/u,
+  );
 });
 
 test('a required workflow must name the repository it comes from', () => {
   const policy = declared({ required_workflows: [{ path: '.github/workflows/ci.yml' }] });
 
   assert.equal(unnamedWorkflows(policy).length, 1);
-  assert.match(organizationRulesetProblems(policy).join('; '), /must name the repository/u);
+  assert.match(texts(organizationRulesetProblems(policy)).join('; '), /must name the repository/u);
   assert.equal(
     unnamedWorkflows(declared({ required_workflows: [{ path: 'ci.yml', repository: 'acme/ci' }] }))
       .length,
@@ -161,7 +168,7 @@ test('every organisation ruleset is sensitive, whatever it enforces', () => {
 test('rulesets that could not be read block rather than being created again', () => {
   const [change] = planned(declared(), {});
 
-  assert.match(String(change?.blocked), /could not read the existing organisation rulesets/u);
+  assert.match(String(change?.blocked), /could not read the existing organization rulesets/u);
 });
 
 test('a personal account is told it has no rulesets of its own to aim', () => {

@@ -12,11 +12,11 @@ code path.
 
 A useful test: could someone using octoform for, say, a fleet of WordPress
 plugin repositories adopt your change without reading its source? If the
-answer depends on octoform recognising WordPress, the change is in the wrong
+answer depends on octoform recognizing WordPress, the change is in the wrong
 place.
 
 This is not a style preference. It is the reason a personal project and an
-organisation's fleet can both run the same binary with nothing but a
+organization's fleet can both run the same binary with nothing but a
 different YAML file, and it is the property most worth protecting here.
 
 ## Setting up
@@ -30,13 +30,14 @@ npm run format     # formats code, tests, scripts, workflows and configuration
 npm run format:check  # verifies formatting without changing files
 npm run verify     # runs every deterministic local and package verification gate
 npm test           # alias for the complete verification contract
+npm run coverage   # runs the tests and checks what they cover against the floor
 npm run typecheck  # type-checks without emitting
 npm run api-docs   # refreshes the machine-readable public API reference
 npm run reference-artifacts  # refreshes schema, CLI, capability and permission data
 npm run audit:github-api  # compares reviewed REST and GraphQL contracts with GitHub
 ```
 
-Node 20 or newer.
+Node 22 or newer.
 
 `npm run verify` is the canonical pre-PR command. It never rewrites tracked
 files: formatting and generated references run in check mode, test and build
@@ -45,13 +46,27 @@ temporary directory. The suite packs the real npm tarball, rejects development
 or private files, installs it without lifecycle scripts, imports its public
 entry point, loads a policy, produces a local plan, and executes CLI help.
 
-Pull requests run this contract on Node 20, 22, and 24. Dependency restoration
+Pull requests run this contract on Node 22, 24, and 26. Dependency restoration
 uses `npm ci --ignore-scripts`, and the npm cache is keyed by the committed
 lockfile. Every external GitHub Action is pinned to a complete commit SHA;
 updates must review and replace both the SHA and its adjacent release label.
 The protected version branch only creates the immutable version tag and starts
 publication after the required pull-request check has passed, so the complete
 suite is not repeated after merge or during publishing.
+
+`npm run coverage` is separate from `npm run verify`, and pull requests run it
+once, on Node 24, as a job `CI complete` requires. It runs the tests with Node's
+own coverage over a source-mapped build, so the figures are for the TypeScript
+files under `src/` and include the CLI processes the tests spawn. It fails under
+the floor in [scripts/coverage-floor.json](scripts/coverage-floor.json), when a
+floor is not a whole number, and when a source file is loaded by no test. When a
+measure is two points or more above its floor it still passes, and advises
+raising the floor, as a notice on the run in GitHub Actions. Lower a floor only
+with a reason in the pull request.
+
+The figures depend on the Node release: newer ones report about a point more of
+lines, and branches vary by a tenth from run to run. When raising a floor, leave
+it at a value that the Node releases in use all reach.
 
 Security checks run independently from the deterministic test matrix.
 Dependency review rejects pull requests that introduce a known vulnerability
@@ -61,13 +76,19 @@ security query suite and refreshes the default-branch baseline on its weekly
 schedule. GitHub secret scanning and push protection remain enabled at
 repository level.
 
-`npm run audit:github-api` is the only network-dependent quality command and
-requires `GITHUB_TOKEN` for read-only GraphQL introspection. The scheduled
-workflow compares GitHub's current REST contract and GraphQL mutations with the
-reviewed immutable baseline. On drift it writes a report, fails, and opens or
-updates one issue in this repository, which it closes once the contracts match
-again. When the comparison itself cannot run it fails without touching the
-issue. It never updates the baseline or calls a mutation it compares.
+`npm run verify:generated` downloads GitHub's contract and permission data at the
+pinned commits, so it needs the network. `npm run audit:github-api` compares
+against what GitHub publishes today and also requires `GITHUB_TOKEN`, for
+read-only GraphQL introspection. The scheduled workflow runs it over GitHub's
+REST contract, GraphQL mutations and the permissions of the implemented routes,
+with the reviewed immutable baseline on the other side. On drift it writes a
+report, fails, and opens or updates one issue in this repository, which it
+closes once the contracts match again. The complete report is attached to the run
+as the `github-api-drift-report` artifact, kept for 90 days. An issue body holds
+65,536 characters at most, so a longer report is cut there, and the issue says so
+and links the run. When the comparison itself cannot run it fails without
+touching the issue. It never updates the baseline or calls a mutation it
+compares.
 
 ## Running the CLI locally
 
@@ -82,12 +103,42 @@ npm run octoform -- audit --config octoform.yml
 (`npm run octoform --` forwards arguments to `node bin/octoform.js`, which
 runs against `dist/`, so `npm run build` first if you have not already.)
 
+## Live test
+
+Before a release, a maintainer checks against real GitHub that what octoform
+writes is what GitHub stores. It writes to an organization you own, so run it
+only there, with a token that can administer it:
+
+```bash
+export GITHUB_TOKEN=...
+npm run live-test -- --owner example-org --repo octoform-live-test \
+  --confirm example-org/octoform-live-test --report live-report.md
+```
+
+Create the repository first, with a README so that it has one branch to
+protect. Its name has to contain `live-test`, and the run is refused when it
+holds another branch, a protected branch, environments, rulesets, variables or
+labels beyond GitHub's defaults, or when the organization already has a
+resource named `octoform-live-test`.
+
+The suite creates no repository and invites or removes nobody. It reads the
+organization and all its repositories, applies its policies through the built
+CLI, removes what it created, restores what it changed, also after a failure or
+Ctrl+C, and reads everything again. It exits with 1 when a phase fails, when
+something could not be cleaned up, or when the two readings differ. Changes
+still pending after an apply are planned again after 5, 10 and 20 seconds, since
+GitHub can answer with the old value just after a write; the report says when a
+step needed that. `--only <phase>` runs one of `create`, `update`,
+`saved-plan`, `organization-actions`, `remove` or `restore`. Do not change the
+organization while it runs.
+
 ## Project layout
 
 ```
 src/
   config/     the configuration model: types, loading, imports, precedence
-  github/     the Octokit client: reading GitHub and carrying out changes
+  github/     reading GitHub and carrying out changes
+  transports/ how requests reach GitHub: client, credential, pagination, GraphQL
   core/       the diff engine (plan), pure logic, no I/O
   commands/   what the CLI commands do, composed from the above; the member
               commands send their one request from here
@@ -123,7 +174,14 @@ it in a temporary directory and fails when the committed copy is stale.
 The configuration schema is derived from `Config`, while terminal help and
 `reference/cli.json` share `src/cli-contract.ts`. The capability source
 classifies every implemented GitHub route and generates both capability and
-permission registers. `npm run reference-artifacts` refreshes these files and
+permission registers. The fine-grained permissions of each route come from
+GitHub's own data: `reference/github-permissions.json` is its reduction to the
+implemented routes, read from the `github/docs` commit and SHA-256 pinned under
+`permissionSource` in `reference/github-api-surface.config.json`, and used under
+CC-BY-4.0. After implementing a route or moving the pin, run
+`npm run permission-snapshot`. A route that states anything else, or that GitHub
+does not list and `unlistedRoutes` gives no reason for, fails the generator.
+`npm run reference-artifacts` refreshes these files and
 their `SHA256SUMS`; `npm test` rejects stale output, incomplete route coverage,
 absolute filesystem paths, and recognizable credential material.
 
@@ -135,7 +193,7 @@ absolute filesystem paths, and recognizable credential material.
    a type, an optional scope, an imperative summary, and a body that explains
    *why* when it is not obvious from the diff.
 3. Add or update tests. `core/` and `config/` are pure functions with no
-   network calls — most new behaviour belongs there and should be tested
+   network calls — most new behavior belongs there and should be tested
    there, not by hitting the real API.
 4. Changes to customer-facing documentation and validated examples belong in
    [octoform-docs](https://github.com/hector-ae21/octoform-docs). Run every

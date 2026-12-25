@@ -2,15 +2,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   asBody,
-  batchPropertyValues,
   definitionBody,
   definitionProblems,
   describeDefinition,
   readDefinition,
   sameDefinition,
-  separateValues,
-} from '../src/core/properties.js';
+} from '../src/resources/property-definitions/model.js';
+import { batchPropertyValues } from '../src/resources/properties/batch.js';
 import { planOrganization } from '../src/core/organization.js';
+import { separateShared } from '../src/resources/engine.js';
+import { RESOURCES } from '../src/resources/index.js';
 import type { Change, ExistingProperty, PropertyDefinition } from '../src/types/index.js';
 
 const tier = readDefinition({
@@ -91,7 +92,7 @@ test('a default outside the allowed values is a contradiction in the file itself
   });
 
   assert.equal(problems.length, 1);
-  assert.match(problems[0] ?? '', /not one of its allowed values/u);
+  assert.match(problems[0]?.blocked ?? '', /not one of its allowed values/u);
 });
 
 test('more allowed values than GitHub stores is refused before it is sent', () => {
@@ -100,7 +101,7 @@ test('more allowed values than GitHub stores is refused before it is sent', () =
     allowed_values: Array.from({ length: 201 }, (_unused, index) => `v${index}`),
   });
 
-  assert.match(problems[0] ?? '', /at most 200/u);
+  assert.match(problems[0]?.blocked ?? '', /at most 200/u);
 });
 
 test('a definition is described by what it will be, not by what was typed', () => {
@@ -266,7 +267,7 @@ test('a value waiting on something in its repository stays in that repository', 
   };
   const free = valueChange('b', 'tier', 'gold');
 
-  const { shared, sequential } = separateValues([waiting, free]);
+  const { shared, sequential } = separateShared(RESOURCES, [waiting, free]);
 
   assert.deepEqual(
     shared.map((change) => change.repo),
@@ -292,7 +293,7 @@ test('a value something else waits for stays where the waiting happens', () => {
     to: true,
   };
 
-  const { shared, sequential } = separateValues([value, archive]);
+  const { shared, sequential } = separateShared(RESOURCES, [value, archive]);
 
   assert.deepEqual(shared, []);
   assert.equal(sequential.length, 2);

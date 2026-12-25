@@ -3,9 +3,9 @@
  *
  * Loaded with `node --import`, it replaces `globalThis.fetch`. The state is
  * read from the JSON file named by `FAKE_GITHUB_STATE`, and written back with
- * every request received when the process exits. A route it does not know ends
- * the process with {@link UNEXPECTED_ROUTE}, so that no behaviour can rest on
- * an answer nobody wrote.
+ * the requests received, as each one arrives and when the process exits. A route
+ * it does not know ends the process with {@link UNEXPECTED_ROUTE}, so that no
+ * behaviour can rest on an answer nobody wrote.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -42,6 +42,8 @@ export interface FakeRepository {
   files?: Record<string, string>;
   /** Branches besides the default one. */
   branches?: string[];
+  /** Branches GitHub refuses to create. */
+  refusedBranches?: string[];
   /** Classic protection by branch, in the shape GitHub answers with. */
   protection?: Record<string, Record<string, unknown>>;
   /** Direct collaborators and the role each holds. */
@@ -54,11 +56,58 @@ export interface FakeRepository {
   /** Security features that are on, by endpoint name. */
   toggles?: Record<string, boolean>;
   codeScanning?: boolean;
+  /** Actions settings that are not GitHub's defaults, by path under `actions/`. */
+  actions?: Record<string, Record<string, unknown>>;
+  variables?: Array<{ name: string; value: string }>;
   /** The settings only GraphQL serves, by field name. */
   graphql?: Record<string, unknown>;
 }
 
+export interface FakeRunnerGroup {
+  id: number;
+  name: string;
+  visibility: string;
+  default?: boolean;
+  inherited?: boolean;
+  allows_public_repositories?: boolean;
+  restricted_to_workflows?: boolean;
+  selected_workflows?: string[];
+  workflow_restrictions_read_only?: boolean;
+  /** Ids of the repositories that may use it. */
+  repositories?: number[];
+}
+
+export interface FakeVariable {
+  name: string;
+  value: string;
+  visibility: string;
+  /** Ids of the repositories that may use it. */
+  repositories?: number[];
+}
+
+export interface FakeInvitation {
+  login?: string | null;
+  email?: string;
+  role?: string;
+  created_at?: string;
+  failed_reason?: string;
+}
+
 export interface FakeOwner {
+  outsideCollaborators?: string[];
+  /** Invitations to the organization nobody has answered. */
+  invitations?: FakeInvitation[];
+  failedInvitations?: FakeInvitation[];
+  /** Logins without two-factor authentication. */
+  withoutTwoFactor?: string[];
+  /** GitHub refuses to list the logins without two-factor authentication. */
+  twoFactorHidden?: boolean;
+  /** Actions settings that are not GitHub's defaults, by path under `actions/`. */
+  actions?: Record<string, Record<string, unknown>>;
+  runnerGroups?: FakeRunnerGroup[];
+  variables?: FakeVariable[];
+  /** Custom properties added to the OpenID Connect token. */
+  oidcProperties?: Array<{ custom_property_name: string; inclusion_source: string }>;
   id: number;
   kind: 'org' | 'user';
   settings: Record<string, unknown>;
@@ -66,15 +115,30 @@ export interface FakeOwner {
   properties: Record<string, Record<string, unknown>>;
   rulesets: Array<Record<string, unknown>>;
   teams: Record<string, FakeTeam>;
-  roles: Array<{ id: number; name: string; users: string[]; teams: string[] }>;
+  roles: Array<{
+    id: number;
+    name: string;
+    users: string[];
+    teams: string[];
+    /** The level the role gives its teams on every repository. */
+    base_role?: string;
+  }>;
   /** Logins a collaborator grant invites instead of adding. */
   outsiders?: string[];
+  /** Logins of the members who do not own the organization. */
+  members?: string[];
+  /** Logins of the organization owners. */
+  admins?: string[];
+  /** Custom repository roles that give admin access. */
+  adminRoles?: string[];
 }
 
 export interface FakeState {
   actor: string;
   /** No user is behind the token, as with one issued to an app installation. */
   installationToken?: boolean;
+  /** Bot account GraphQL names for an installation token; refused when absent. */
+  viewer?: string;
   owners: Record<string, FakeOwner>;
   /** Account ids by login. Any other account has id 500. */
   users?: Record<string, number>;
@@ -82,11 +146,25 @@ export interface FakeState {
   apps?: Record<string, number>;
   /** Status to answer with, by `METHOD /path`. */
   failures: Record<string, number>;
+  /** What a forced failure says, by route, in place of its status. */
+  messages?: Record<string, string>;
   nextId: number;
   requests: FakeRequest[];
+  /** The `Authorization` header of each request, in the order received. */
+  authorizations?: string[];
+  /** Classic scopes GitHub reports for the token; every one when absent. */
+  scopes?: string;
+  /** The request budget GitHub reports; none when absent. */
+  rateLimit?: { remaining: number; limit: number; reset: number };
+  /** How far ahead of the real one the clock of the process is. */
+  minutesLater?: number;
+  /** Keep repository requests open for a turn, and count how many coincide. */
+  holdRepositoryRequests?: boolean;
+  /** The most repositories that were being asked about at the same time. */
+  mostRepositoriesAtOnce?: number;
 }
 
-interface Answer {
+export interface Answer {
   status: number;
   data?: unknown;
 }
@@ -114,7 +192,18 @@ function routes(state: FakeState): Array<[string, Handler]> {
     const found = owner(login);
     return found?.kind === 'org' ? answer(found) : missing;
   };
+  const repositoryId = (login: string, name: string): number =>
+    (owner(login)?.id ?? 0) * 1000 +
+    Object.keys(owner(login)?.repos ?? {}).indexOf(keyOf(owner(login)?.repos, name) ?? '');
+  const selection = (held: FakeOwner, login: string, ids: unknown): Answer => {
+    const repositories = ((ids as number[] | undefined) ?? []).map((id) => ({
+      id,
+      name: Object.keys(held.repos).find((name) => repositoryId(login, name) === id),
+    }));
+    return ok({ total_count: repositories.length, repositories });
+  };
   const repository = (login: string, name: string, repo: FakeRepository): unknown => ({
+    id: repositoryId(login, name),
     name,
     owner: { login },
     visibility: 'public',
@@ -167,6 +256,66 @@ function routes(state: FakeState): Array<[string, Handler]> {
   const userId = (login: string): number => named(state.users, login) ?? 500;
   const loginOf = (id: unknown): string =>
     Object.entries(state.users ?? {}).find(([, held]) => held === id)?.[0] ?? String(id);
+  /** A team and every team under it. */
+  const subtree = (held: FakeOwner, slug: string): string[] => {
+    const found = [slug];
+    for (const parent of found) {
+      for (const [child, entry] of Object.entries(held.teams)) {
+        if (entry.parent === parent && !found.includes(child)) found.push(child);
+      }
+    }
+    return found;
+  };
+  /** The role somebody has on a team, members of its child teams included. */
+  const roleOnTeam = (held: FakeOwner, slug: string, login: string): string | undefined => {
+    const held_role = subtree(held, slug)
+      .map((name) => named(teamOf(held, name)?.members, login))
+      .find((entry) => entry !== undefined);
+    if (held_role === undefined) return undefined;
+    return includes(held.admins ?? [], login) ? 'maintainer' : held_role;
+  };
+  const includes = (list: string[], name: string): boolean =>
+    without(list, name).length !== list.length;
+  const roleUsers = (held: FakeOwner, id: string): unknown[] => {
+    const found = role(held, id);
+    const direct = found?.users ?? [];
+    const inherited = (found?.teams ?? []).flatMap((slug) =>
+      subtree(held, slug).flatMap((name) => Object.keys(teamOf(held, name)?.members ?? {})),
+    );
+    return [...new Set([...direct, ...inherited])].map((login) => ({
+      login,
+      assignment: !includes(direct, login)
+        ? 'indirect'
+        : includes(inherited, login)
+          ? 'mixed'
+          : 'direct',
+    }));
+  };
+  const roleTeams = (held: FakeOwner, id: string): unknown[] => {
+    const direct = role(held, id)?.teams ?? [];
+    const all = direct.flatMap((slug) => subtree(held, slug));
+    return [...new Set(all)].map((slug) => ({
+      slug,
+      assignment: includes(direct, slug) ? 'direct' : 'indirect',
+    }));
+  };
+  const slugById = (id: unknown): string | undefined =>
+    Object.values(state.owners)
+      .flatMap((held) => Object.entries(held.teams))
+      .find(([, team]) => team.id === id)?.[0];
+  const environmentOf = (
+    login: string,
+    name: string,
+    environmentName: string,
+    answer: (held: Record<string, unknown>) => Answer,
+  ): Answer =>
+    withRepo(login, name, (held) => {
+      const found = held.environments?.find(
+        (entry) => String(entry.name).toLowerCase() === environmentName.toLowerCase(),
+      );
+      return found ? answer(found) : missing;
+    });
+  const listOf = <T>(held: Record<string, unknown>, key: string): T[] => (held[key] ??= []) as T[];
   const slugOf = (name: string): string => name.toLowerCase().replace(/[^\w.-]+/g, '-');
   const without = (list: string[], name: string): string[] =>
     list.filter((entry) => entry.toLowerCase() !== name.toLowerCase());
@@ -244,7 +393,8 @@ function routes(state: FakeState): Array<[string, Handler]> {
                 prevent_self_review: held.prevent_self_review === true,
                 reviewers: reviewers.map(({ type, id }) => ({
                   type,
-                  reviewer: { login: loginOf(id) },
+                  reviewer:
+                    type === 'Team' ? { id, slug: slugById(id) } : { id, login: loginOf(id) },
                 })),
               },
             ]
@@ -269,7 +419,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
     value: string,
     answer: (at: number) => Answer,
   ): Answer => {
-    const at = list.findIndex((entry) => String(entry[key]) === value);
+    const at = list.findIndex((entry) => sameLabel(entry[key], value));
     return at < 0 ? missing : answer(at);
   };
   const values = (properties: Record<string, unknown>, sent: unknown): void => {
@@ -291,7 +441,23 @@ function routes(state: FakeState): Array<[string, Handler]> {
           ? { status: 403, data: { message: 'Resource not accessible by integration' } }
           : ok({ login: state.actor, id: 1 }),
     ],
-    ['GET /user/repos', () => listed(state.actor)],
+    [
+      'GET /user/repos',
+      () =>
+        state.installationToken
+          ? { status: 403, data: { message: 'Resource not accessible by integration' } }
+          : listed(state.actor),
+    ],
+    [
+      'GET /installation/repositories',
+      () => {
+        if (!state.installationToken) return { status: 403, data: { message: 'Forbidden' } };
+        const repositories = Object.entries(state.owners).flatMap(([login, held]) =>
+          Object.entries(held.repos).map(([name, held]) => repository(login, name, held)),
+        );
+        return ok({ total_count: repositories.length, repositories });
+      },
+    ],
     ['GET /users/([^/]+)/repos', ([login = '']) => listed(login, true)],
     [
       'GET /users/([^/]+)',
@@ -363,6 +529,8 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `PUT ${repo}/contents/(.+)`,
       ([o = '', r = '', path = ''], body) =>
         withRepo(o, r, (held) => {
+          const branch = body.branch === undefined ? undefined : String(body.branch);
+          if (branch !== undefined && !hasBranch(o, r, held, branch)) return missing;
           (held.files ??= {})[path] = Buffer.from(String(body.content), 'base64').toString();
           return ok();
         }),
@@ -376,15 +544,196 @@ function routes(state: FakeState): Array<[string, Handler]> {
         }),
     ],
     [
-      `PUT ${repo}/environments/([^/]+)`,
+      `GET ${repo}/environments/(.+)/deployment-branch-policies`,
+      ([o = '', r = '', e = '']) =>
+        environmentOf(o, r, e, (held) => {
+          const patterns = listOf(held, 'branch_policies');
+          return ok({ total_count: patterns.length, branch_policies: patterns });
+        }),
+    ],
+    [
+      `POST ${repo}/environments/(.+)/deployment-branch-policies`,
+      ([o = '', r = '', e = ''], body) =>
+        environmentOf(o, r, e, (held) => {
+          const patterns = listOf<{ id: number; name: unknown; type: unknown }>(
+            held,
+            'branch_policies',
+          );
+          const found = patterns.find((p) => p.name === body.name && p.type === body.type);
+          if (found) return ok(found);
+          const stored = { id: state.nextId++, name: body.name, type: body.type };
+          patterns.push(stored);
+          return ok(stored);
+        }),
+    ],
+    [
+      `DELETE ${repo}/environments/(.+)/deployment-branch-policies/([^/]+)`,
+      ([o = '', r = '', e = '', id = '']) =>
+        environmentOf(o, r, e, (held) => {
+          const patterns = listOf<Record<string, unknown>>(held, 'branch_policies');
+          return numbered(patterns, 'id', id, (at) => {
+            patterns.splice(at, 1);
+            return empty;
+          });
+        }),
+    ],
+    [
+      `GET ${repo}/environments/(.+)/deployment_protection_rules/apps`,
+      ([o = '', r = '', e = '']) =>
+        environmentOf(o, r, e, () => {
+          const apps = Object.entries(state.apps ?? {}).map(([slug, id]) => ({ id, slug }));
+          return ok({
+            total_count: apps.length,
+            available_custom_deployment_protection_rule_integrations: apps,
+          });
+        }),
+    ],
+    [
+      `GET ${repo}/environments/(.+)/deployment_protection_rules`,
+      ([o = '', r = '', e = '']) =>
+        environmentOf(o, r, e, (held) => {
+          const rules = listOf(held, 'protection_apps');
+          return ok({ total_count: rules.length, custom_deployment_protection_rules: rules });
+        }),
+    ],
+    [
+      `POST ${repo}/environments/(.+)/deployment_protection_rules`,
+      ([o = '', r = '', e = ''], body) =>
+        environmentOf(o, r, e, (held) => {
+          const app = Object.entries(state.apps ?? {}).find(([, id]) => id === body.integration_id);
+          if (!app) return { status: 422, data: { message: 'Validation Failed' } };
+          const rule = { id: state.nextId++, enabled: true, app: { id: app[1], slug: app[0] } };
+          listOf(held, 'protection_apps').push(rule);
+          return { status: 201, data: rule };
+        }),
+    ],
+    [
+      `DELETE ${repo}/environments/(.+)/deployment_protection_rules/([^/]+)`,
+      ([o = '', r = '', e = '', id = '']) =>
+        environmentOf(o, r, e, (held) => {
+          const rules = listOf<Record<string, unknown>>(held, 'protection_apps');
+          return numbered(rules, 'id', id, (at) => {
+            rules.splice(at, 1);
+            return empty;
+          });
+        }),
+    ],
+    [
+      `GET ${repo}/environments/(.+)/variables`,
+      ([o = '', r = '', e = '']) =>
+        environmentOf(o, r, e, (held) => {
+          const variables = listOf(held, 'variables');
+          return ok({ total_count: variables.length, variables });
+        }),
+    ],
+    [
+      `POST ${repo}/environments/(.+)/variables`,
+      ([o = '', r = '', e = ''], body) =>
+        environmentOf(o, r, e, (held) => {
+          listOf(held, 'variables').push({
+            name: String(body.name).toUpperCase(),
+            value: String(body.value),
+          });
+          return { status: 201, data: {} };
+        }),
+    ],
+    [
+      `(PATCH|DELETE) ${repo}/environments/(.+)/variables/([^/]+)`,
+      ([method = '', o = '', r = '', e = '', name = ''], body) =>
+        environmentOf(o, r, e, (held) => {
+          const list = listOf<{ name: string; value: string }>(held, 'variables');
+          const at = list.findIndex((entry) => entry.name === name.toUpperCase());
+          const found = list[at];
+          if (!found) return missing;
+          if (method === 'DELETE') list.splice(at, 1);
+          else found.value = String(body.value);
+          return empty;
+        }),
+    ],
+    [
+      `DELETE ${repo}/environments/(.+)`,
+      ([o = '', r = '', e = '']) =>
+        environmentOf(o, r, e, (found) =>
+          withRepo(o, r, (held) => {
+            held.environments = held.environments?.filter((entry) => entry !== found) ?? [];
+            return empty;
+          }),
+        ),
+    ],
+    [
+      `PUT ${repo}/environments/(.+)`,
       ([o = '', r = '', name = ''], body) =>
         withRepo(o, r, (held) => {
-          const stored = { name, ...body };
           const list = (held.environments ??= []);
-          const at = list.findIndex((entry) => entry.name === name);
+          const at = list.findIndex((entry) => sameLabel(entry.name, name));
+          const { branch_policies, protection_apps, variables } = list[at] ?? {};
+          const stored = {
+            name: list[at]?.name ?? name,
+            ...body,
+            branch_policies,
+            protection_apps,
+            variables,
+          };
           if (at < 0) list.push(stored);
           else list[at] = stored;
           return ok(stored);
+        }),
+    ],
+    [
+      `GET ${repo}/branches`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) => {
+          const { default_branch } = repository(o, r, held) as { default_branch: string };
+          return ok(
+            [default_branch, ...(held.branches ?? [])].map((name) => ({
+              name,
+              protected: held.protection?.[name] !== undefined,
+            })),
+          );
+        }),
+    ],
+    [
+      `DELETE ${repo}/branches/([^/]+)/protection`,
+      ([o = '', r = '', branch = '']) =>
+        withRepo(o, r, (held) => {
+          if (!held.protection?.[branch]) return missing;
+          delete held.protection[branch];
+          return empty;
+        }),
+    ],
+    [
+      `GET ${repo}/environments/([^/]+)`,
+      ([o = '', r = '', name = '']) => environmentOf(o, r, name, (found) => ok(environment(found))),
+    ],
+    [
+      `GET ${repo}/labels/([^/]+)`,
+      ([o = '', r = '', name = '']) =>
+        withRepo(o, r, (held) =>
+          numbered(held.labels ?? [], 'name', name, (at) => ok(held.labels?.[at])),
+        ),
+    ],
+    [
+      `DELETE ${repo}/rulesets/(\\d+)`,
+      ([o = '', r = '', id = '']) =>
+        withRepo(o, r, (held) => {
+          held.rulesets = held.rulesets.filter((entry) => entry.id !== Number(id));
+          return empty;
+        }),
+    ],
+    [
+      `DELETE ${org}/rulesets/(\\d+)`,
+      ([o = '', id = '']) =>
+        withOrg(o, (held) => {
+          held.rulesets = held.rulesets.filter((entry) => entry.id !== Number(id));
+          return empty;
+        }),
+    ],
+    [
+      `GET ${org}/properties/schema/([^/]+)`,
+      ([o = '', name = '']) =>
+        withOrg(o, (held) => {
+          const found = held.properties[name];
+          return found ? ok({ property_name: name, ...found }) : missing;
         }),
     ],
     [
@@ -411,7 +760,11 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `POST ${repo}/git/refs`,
       ([o = '', r = ''], body) =>
         withRepo(o, r, (held) => {
-          (held.branches ??= []).push(String(body.ref).replace('refs/heads/', ''));
+          const branch = String(body.ref).replace('refs/heads/', '');
+          if (held.refusedBranches?.includes(branch)) {
+            return { status: 422, data: { message: 'Validation Failed' } };
+          }
+          (held.branches ??= []).push(branch);
           return ok();
         }),
     ],
@@ -430,6 +783,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `PUT ${repo}/branches/([^/]+)/protection`,
       ([o = '', r = '', branch = ''], body) =>
         withRepo(o, r, (held) => {
+          if (!hasBranch(o, r, held, branch)) return missing;
           const signatures = held.protection?.[branch]?.required_signatures;
           (held.protection ??= {})[branch] = {
             ...protection(body),
@@ -518,7 +872,16 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `GET ${repo}/teams`,
       ([o = '', r = '']) =>
         withRepo(o, r, (held) =>
-          ok(Object.entries(held.teams ?? {}).map(([slug, permission]) => ({ slug, permission }))),
+          ok(
+            teamsWithAccess(owner(o), held).map(({ slug, permission, source }) => ({
+              slug,
+              permission,
+              permissions: {
+                admin: permission === 'admin' || !!owner(o)?.adminRoles?.includes(permission),
+              },
+              access_source: source,
+            })),
+          ),
         ),
     ],
     [
@@ -614,10 +977,65 @@ function routes(state: FakeState): Array<[string, Handler]> {
           ),
         ),
     ],
-    [`GET ${org}/members`, ([o = '']) => withOrg(o, () => ok([]))],
-    [`GET ${org}/outside_collaborators`, () => ok([])],
-    [`GET ${org}/invitations`, () => ok([])],
-    [`GET ${org}/failed_invitations`, () => ok([])],
+    [
+      `GET ${org}/members`,
+      ([o = ''], _body, query) =>
+        withOrg(o, (held) => {
+          const logins = (list: string[] = []): Answer => ok(list.map((login) => ({ login })));
+          if (query.get('filter') === '2fa_disabled') {
+            return held.twoFactorHidden
+              ? { status: 403, data: { message: 'Only owners can use this filter.' } }
+              : logins(held.withoutTwoFactor);
+          }
+          return logins(query.get('role') === 'admin' ? held.admins : held.members);
+        }),
+    ],
+    [
+      `GET ${org}/memberships/([^/]+)`,
+      ([o = '', login = '']) =>
+        withOrg(o, (held) => {
+          if (includes(held.admins ?? [], login)) return ok({ state: 'active', role: 'admin' });
+          const joined = Object.values(held.teams).some((entry) => named(entry.members, login));
+          return joined ? ok({ state: 'active', role: 'member' }) : missing;
+        }),
+    ],
+    [
+      `GET ${org}/teams/([^/]+)/memberships/([^/]+)`,
+      ([o = '', slug = '', login = '']) =>
+        withOrg(o, (held) => {
+          const found = roleOnTeam(held, slug, login);
+          return found === undefined ? missing : ok({ state: 'active', role: found });
+        }),
+    ],
+    [
+      `DELETE ${org}/memberships/([^/]+)`,
+      ([o = '', login = '']) =>
+        withOrg(o, (held) => {
+          held.members = without(held.members ?? [], login);
+          held.invitations = held.invitations?.filter((invitation) => invitation.login !== login);
+          return empty;
+        }),
+    ],
+    [
+      `GET ${org}/outside_collaborators`,
+      ([o = '']) =>
+        withOrg(o, (held) => ok((held.outsideCollaborators ?? []).map((login) => ({ login })))),
+    ],
+    [
+      `PUT ${org}/outside_collaborators/([^/]+)`,
+      ([o = '', login = '']) =>
+        withOrg(o, (held) => {
+          held.members = without(held.members ?? [], login);
+          (held.outsideCollaborators ??= []).push(login);
+          return empty;
+        }),
+    ],
+    [`GET ${org}/invitations`, ([o = '']) => withOrg(o, (held) => ok(held.invitations ?? []))],
+    [
+      `GET ${org}/failed_invitations`,
+      ([o = '']) => withOrg(o, (held) => ok(held.failedInvitations ?? [])),
+    ],
+    [`POST ${org}/invitations`, ([o = '']) => withOrg(o, () => ok({ id: 1 }))],
     [
       `GET ${repo}/vulnerability-alerts`,
       ([o = '', r = '']) =>
@@ -662,12 +1080,215 @@ function routes(state: FakeState): Array<[string, Handler]> {
         }),
     ],
     [
+      `(GET|PUT) ${repo}/actions/(permissions(?:/[a-z-]+)?|cache/(?:retention|storage)-limit|oidc/customization/sub)`,
+      ([method = '', o = '', r = '', path = ''], body) =>
+        withRepo(o, r, (held) => actionsSetting(held, method, path, body)),
+    ],
+    [
+      `GET ${repo}/actions/variables`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) => {
+          const variables = held.variables ?? [];
+          return ok({ total_count: variables.length, variables });
+        }),
+    ],
+    [
+      `POST ${repo}/actions/variables`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          const name = String(body.name).toUpperCase();
+          const list = (held.variables ??= []);
+          if (list.some((entry) => entry.name === name)) {
+            return { status: 409, data: { message: 'Already exists' } };
+          }
+          list.push({ name, value: String(body.value) });
+          return { status: 201, data: {} };
+        }),
+    ],
+    [
+      `(PATCH|DELETE) ${repo}/actions/variables/([^/]+)`,
+      ([method = '', o = '', r = '', name = ''], body) =>
+        withRepo(o, r, (held) => {
+          const list = held.variables ?? [];
+          const at = list.findIndex((entry) => entry.name === name.toUpperCase());
+          const found = list[at];
+          if (!found) return missing;
+          if (method === 'DELETE') list.splice(at, 1);
+          else found.value = String(body.value);
+          return empty;
+        }),
+    ],
+    [
+      `(GET|PUT) ${org}/actions/(permissions(?:/(?!repositories|self-hosted-runners/repositories)[a-z-]+)?|oidc/customization/sub)`,
+      ([method = '', o = '', path = ''], body) =>
+        withOrg(o, (held) => organizationSetting(held, method, path, body)),
+    ],
+    [
+      `(GET|PUT) ${org}/actions/(permissions|permissions/self-hosted-runners)/repositories`,
+      ([method = '', o = '', path = ''], body) =>
+        withOrg(o, (held) => {
+          const setting = { ...ORGANIZATION_ACTIONS_DEFAULTS[path], ...held.actions?.[path] };
+          if (setting.enabled_repositories !== 'selected') {
+            return { status: 409, data: { message: 'Conflict' } };
+          }
+          const at = `${path}/repositories`;
+          const stored = (held.actions ??= {});
+          if (method === 'GET') return selection(held, o, stored[at]?.ids);
+          stored[at] = { ids: body.selected_repository_ids };
+          return empty;
+        }),
+    ],
+    [
+      `GET ${org}/actions/oidc/customization/properties/repo`,
+      ([o = '']) => withOrg(o, (held) => ok(held.oidcProperties ?? [])),
+    ],
+    [
+      `POST ${org}/actions/oidc/customization/properties/repo`,
+      ([o = ''], body) =>
+        withOrg(o, (held) => {
+          const added = {
+            custom_property_name: String(body.custom_property_name),
+            inclusion_source: 'organization',
+          };
+          (held.oidcProperties ??= []).push(added);
+          return { status: 201, data: added };
+        }),
+    ],
+    [
+      `DELETE ${org}/actions/oidc/customization/properties/repo/([^/]+)`,
+      ([o = '', name = '']) =>
+        withOrg(o, (held) => {
+          held.oidcProperties = (held.oidcProperties ?? []).filter(
+            (property) => property.custom_property_name !== name,
+          );
+          return empty;
+        }),
+    ],
+    [
+      `GET ${org}/actions/runner-groups`,
+      ([o = '']) =>
+        withOrg(o, (held) => {
+          const groups = (held.runnerGroups ?? []).map(({ repositories: _, ...group }) => group);
+          return ok({ total_count: groups.length, runner_groups: groups });
+        }),
+    ],
+    [
+      `POST ${org}/actions/runner-groups`,
+      ([o = ''], body) =>
+        withOrg(o, (held) => {
+          const { selected_repository_ids: repositories, ...settings } = body;
+          const group = {
+            visibility: 'all',
+            allows_public_repositories: false,
+            restricted_to_workflows: false,
+            selected_workflows: [],
+            ...settings,
+            id: state.nextId++,
+            default: false,
+            inherited: false,
+            ...(repositories ? { repositories } : {}),
+          } as unknown as FakeRunnerGroup;
+          (held.runnerGroups ??= []).push(group);
+          return { status: 201, data: group };
+        }),
+    ],
+    [
+      `(PATCH|DELETE) ${org}/actions/runner-groups/([^/]+)`,
+      ([method = '', o = '', id = ''], body) =>
+        withOrg(o, (held) => {
+          const groups = held.runnerGroups ?? [];
+          const at = groups.findIndex((group) => group.id === Number(id));
+          const found = groups[at];
+          if (!found) return missing;
+          if (method === 'DELETE') {
+            groups.splice(at, 1);
+            return empty;
+          }
+          Object.assign(found, body);
+          return ok(found);
+        }),
+    ],
+    [
+      `(GET|PUT) ${org}/actions/runner-groups/([^/]+)/repositories`,
+      ([method = '', o = '', id = ''], body) =>
+        withOrg(o, (held) => {
+          const found = held.runnerGroups?.find((group) => group.id === Number(id));
+          if (!found) return missing;
+          if (method === 'GET') return selection(held, o, found.repositories);
+          found.repositories = body.selected_repository_ids as number[];
+          return empty;
+        }),
+    ],
+    [
+      `GET ${org}/actions/variables`,
+      ([o = '']) =>
+        withOrg(o, (held) => {
+          const variables = (held.variables ?? []).map(({ repositories: _, ...held }) => held);
+          return ok({ total_count: variables.length, variables });
+        }),
+    ],
+    [
+      `POST ${org}/actions/variables`,
+      ([o = ''], body) =>
+        withOrg(o, (held) => {
+          const list = (held.variables ??= []);
+          list.push({
+            name: String(body.name).toUpperCase(),
+            value: String(body.value),
+            visibility: String(body.visibility),
+            ...(body.selected_repository_ids
+              ? { repositories: body.selected_repository_ids as number[] }
+              : {}),
+          });
+          return { status: 201, data: {} };
+        }),
+    ],
+    [
+      `(PATCH|DELETE) ${org}/actions/variables/([^/]+)`,
+      ([method = '', o = '', name = ''], body) =>
+        withOrg(o, (held) => {
+          const list = held.variables ?? [];
+          const at = list.findIndex((entry) => entry.name === name.toUpperCase());
+          const found = list[at];
+          if (!found) return missing;
+          if (method === 'DELETE') {
+            list.splice(at, 1);
+            return empty;
+          }
+          if (body.value !== undefined) found.value = String(body.value);
+          if (body.visibility !== undefined) found.visibility = String(body.visibility);
+          if (body.selected_repository_ids) {
+            found.repositories = body.selected_repository_ids as number[];
+          }
+          return empty;
+        }),
+    ],
+    [
+      `(GET|PUT) ${org}/actions/variables/([^/]+)/repositories`,
+      ([method = '', o = '', name = ''], body) =>
+        withOrg(o, (held) => {
+          const found = held.variables?.find((entry) => entry.name === name.toUpperCase());
+          if (!found) return missing;
+          if (found.visibility !== 'selected') {
+            return { status: 409, data: { message: 'Conflict' } };
+          }
+          if (method === 'GET') return selection(held, o, found.repositories);
+          found.repositories = body.selected_repository_ids as number[];
+          return empty;
+        }),
+    ],
+    [
       'POST /graphql',
       (_match, body) => {
         const { query, variables } = body as {
           query: string;
           variables: { owner?: string; name?: string; input?: Record<string, unknown> };
         };
+        if (query.includes('viewer {')) {
+          return state.viewer === undefined
+            ? ok({ errors: [{ type: 'FORBIDDEN', message: 'Resource not accessible' }] })
+            : ok({ data: { viewer: { login: state.viewer, databaseId: 2 } } });
+        }
         if (query.includes('query RepositorySettings')) {
           const login = String(variables.owner);
           const name = String(variables.name);
@@ -784,6 +1405,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
       ([o = '', name = '']) =>
         withOrg(o, (held) => {
           delete held.properties[name];
+          for (const target of Object.values(held.repos)) delete target.properties[name];
           return empty;
         }),
     ],
@@ -822,7 +1444,11 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `DELETE ${org}/teams/([^/]+)`,
       ([o = '', slug = '']) =>
         withOrg(o, (held) => {
-          drop(held.teams, slug);
+          for (const name of subtree(held, slug)) {
+            drop(held.teams, name);
+            for (const target of Object.values(held.repos)) drop(target.teams, name);
+            for (const entry of held.roles) entry.teams = without(entry.teams, name);
+          }
           return empty;
         }),
     ],
@@ -870,13 +1496,11 @@ function routes(state: FakeState): Array<[string, Handler]> {
     ],
     [
       `GET ${org}/organization-roles/(\\d+)/users`,
-      ([o = '', id = '']) =>
-        withOrg(o, (held) => ok((role(held, id)?.users ?? []).map((login) => ({ login })))),
+      ([o = '', id = '']) => withOrg(o, (held) => ok(roleUsers(held, id))),
     ],
     [
       `GET ${org}/organization-roles/(\\d+)/teams`,
-      ([o = '', id = '']) =>
-        withOrg(o, (held) => ok((role(held, id)?.teams ?? []).map((slug) => ({ slug })))),
+      ([o = '', id = '']) => withOrg(o, (held) => ok(roleTeams(held, id))),
     ],
     [
       `(PUT|DELETE) ${org}/organization-roles/(users|teams)/([^/]+)/(\\d+)`,
@@ -892,6 +1516,110 @@ function routes(state: FakeState): Array<[string, Handler]> {
   ];
 }
 
+/** What GitHub answers for Actions settings nobody has changed, by path under `actions/`. */
+const ACTIONS_DEFAULTS: Readonly<Record<string, Record<string, unknown>>> = {
+  permissions: { enabled: true, allowed_actions: 'all', sha_pinning_required: false },
+  'permissions/selected-actions': {
+    github_owned_allowed: false,
+    verified_allowed: false,
+    patterns_allowed: [],
+  },
+  'permissions/workflow': {
+    default_workflow_permissions: 'read',
+    can_approve_pull_request_reviews: false,
+  },
+  'permissions/access': { access_level: 'none' },
+  'permissions/fork-pr-contributor-approval': { approval_policy: 'first_time_contributors' },
+  'permissions/fork-pr-workflows-private-repos': {
+    run_workflows_from_fork_pull_requests: false,
+    send_write_tokens_to_workflows: false,
+    send_secrets_and_variables: false,
+    require_approval_for_fork_pr_workflows: false,
+  },
+  'permissions/artifact-and-log-retention': { days: 90, maximum_allowed_days: 90 },
+  'cache/retention-limit': { max_cache_retention_days: 7 },
+  'cache/storage-limit': { max_cache_size_gb: 10 },
+  'oidc/customization/sub': { use_default: true },
+};
+
+/** What GitHub answers for Actions settings of an organization nobody has changed. */
+const ORGANIZATION_ACTIONS_DEFAULTS: Readonly<Record<string, Record<string, unknown>>> = {
+  ...ACTIONS_DEFAULTS,
+  permissions: {
+    enabled_repositories: 'all',
+    allowed_actions: 'all',
+    sha_pinning_required: false,
+  },
+  'permissions/self-hosted-runners': { enabled_repositories: 'all' },
+  'oidc/customization/sub': { include_claim_keys: ['repo', 'context'] },
+};
+
+/** One Actions setting of an organization: read, or replaced whole. */
+function organizationSetting(
+  held: FakeOwner,
+  method: string,
+  path: string,
+  body: Record<string, unknown>,
+): Answer {
+  const read = (at: string): Record<string, unknown> => ({
+    ...ORGANIZATION_ACTIONS_DEFAULTS[at],
+    ...held.actions?.[at],
+  });
+  if (
+    path === 'permissions/selected-actions' &&
+    read('permissions').allowed_actions !== 'selected'
+  ) {
+    return { status: 409, data: { message: 'Conflict' } };
+  }
+  if (method === 'GET') return ok(read(path));
+  const stored = (held.actions ??= {});
+  stored[path] =
+    path === 'permissions/artifact-and-log-retention' ? { ...read(path), ...body } : { ...body };
+  return empty;
+}
+
+/** One Actions setting: read, or replaced whole. */
+function actionsSetting(
+  repo: FakeRepository,
+  method: string,
+  path: string,
+  body: Record<string, unknown>,
+): Answer {
+  const read = (at: string): Record<string, unknown> => ({
+    ...ACTIONS_DEFAULTS[at],
+    ...repo.actions?.[at],
+  });
+  const privately = path === 'permissions/access' || path.endsWith('private-repos');
+  if (privately && repo.settings.private !== true && repo.settings.visibility !== 'private') {
+    return { status: 422, data: { message: 'Only private repositories have this setting' } };
+  }
+  if (
+    path === 'permissions/selected-actions' &&
+    read('permissions').allowed_actions !== 'selected'
+  ) {
+    return { status: 409, data: { message: 'Conflict' } };
+  }
+  if (method === 'GET') {
+    const held = read(path);
+    if (path === 'permissions' && held.enabled === false) delete held.allowed_actions;
+    return ok(held);
+  }
+  const kept =
+    path === 'permissions/artifact-and-log-retention'
+      ? { maximum_allowed_days: read(path).maximum_allowed_days }
+      : {};
+  if (Number(body.days ?? 0) > Number(kept.maximum_allowed_days ?? Infinity)) {
+    return { status: 422, data: { message: 'Validation Failed' } };
+  }
+  (repo.actions ??= {})[path] = { ...body, ...kept };
+  return path === 'oidc/customization/sub' ? { status: 201, data: {} } : empty;
+}
+
+/** Whether GitHub would treat two names of environments or labels as one. */
+function sameLabel(held: unknown, name: string): boolean {
+  return String(held).toLowerCase() === name.toLowerCase();
+}
+
 /** The key of a record GitHub would treat as this name. */
 function keyOf(record: Record<string, unknown> | undefined, name: string): string | undefined {
   return Object.keys(record ?? {}).find((key) => key.toLowerCase() === name.toLowerCase());
@@ -902,27 +1630,91 @@ function named<T>(record: Record<string, T> | undefined, name: string): T | unde
   return key === undefined ? undefined : record?.[key];
 }
 
+/** The usual and the largest page of each listing that answers inside an object. */
+const PAGE_SIZES: Readonly<Record<string, readonly [number, number]>> = {
+  environments: [30, 100],
+  repositories: [30, 100],
+  variables: [10, 30],
+  branch_policies: [30, 100],
+  runner_groups: [30, 100],
+  available_custom_deployment_protection_rule_integrations: [30, 100],
+};
+
 /** One page of a listing, with the `Link` header GitHub sends while more remain. */
 function paged(answer: Answer, url: URL): { data: unknown; link?: string } {
-  const data = answer.data as { environments?: unknown[] } | unknown[] | undefined;
-  const list = Array.isArray(data) ? data : data?.environments;
+  const data = answer.data as Record<string, unknown> | unknown[] | undefined;
+  const field =
+    Object.keys(PAGE_SIZES).find((key) => !Array.isArray(data) && Array.isArray(data?.[key])) ??
+    'environments';
+  const list = Array.isArray(data) ? data : (data?.[field] as unknown[] | undefined);
   if (answer.status !== 200 || !list) return { data };
 
-  const size = Math.min(Number(url.searchParams.get('per_page') ?? 30), 100);
+  const [usual, most] = PAGE_SIZES[field] ?? [30, 100];
+  const size = Math.min(Number(url.searchParams.get('per_page') ?? usual), most);
   const page = Number(url.searchParams.get('page') ?? 1);
   const slice = list.slice((page - 1) * size, page * size);
   const next = new URL(url);
   next.searchParams.set('page', String(page + 1));
   return {
-    data: Array.isArray(data) ? slice : { ...data, environments: slice },
+    data: Array.isArray(data) ? slice : { ...data, [field]: slice },
     ...(page * size < list.length ? { link: `<${next.href}>; rel="next"` } : {}),
   };
 }
 
-function serve(state: FakeState): typeof fetch {
+/**
+ * The teams GitHub lists on a repository: those with a grant, and those an
+ * organization role reaches. A team with both is listed once, as the role only
+ * when the role gives the higher built-in level.
+ */
+function teamsWithAccess(
+  organization: FakeOwner | undefined,
+  repository: FakeRepository,
+): Array<{ slug: string; permission: string; source: 'direct' | 'organization' }> {
+  const ranked = ['pull', 'triage', 'push', 'maintain', 'admin'];
+  const spelled = (level: string): string =>
+    level === 'read' ? 'pull' : level === 'write' ? 'push' : level;
+  const listed = new Map<string, { permission: string; source: 'direct' | 'organization' }>(
+    Object.entries(repository.teams ?? {}).map(([slug, permission]) => [
+      slug,
+      { permission, source: 'direct' },
+    ]),
+  );
+  for (const role of organization?.roles ?? []) {
+    if (role.base_role === undefined) continue;
+    const permission = spelled(role.base_role);
+    for (const slug of role.teams) {
+      const held = listed.get(slug);
+      const rank = held === undefined ? -1 : ranked.indexOf(spelled(held.permission));
+      if (held === undefined || (rank >= 0 && ranked.indexOf(permission) > rank)) {
+        listed.set(slug, { permission, source: 'organization' });
+      }
+    }
+  }
+  return [...listed].map(([slug, entry]) => ({ slug, ...entry }));
+}
+
+/**
+ * A `fetch` answering from `state`, which it changes. `unserved` answers a read
+ * of a route the fake does not know, for a caller that reads more than octoform
+ * does; without it such a request ends the process. Unless requests are held, a
+ * write changes `state` before the call returns its promise.
+ */
+export function serve(state: FakeState, unserved?: Answer): typeof fetch {
   const table = routes(state).map(
     ([route, handler]) => [new RegExp(`^${route}$`), handler] as const,
   );
+
+  const open = new Map<string, number>();
+  const hold = async (path: string): Promise<void> => {
+    const name = /^\/repos\/([^/]+\/[^/]+)/.exec(path)?.[1];
+    if (name === undefined) return;
+    open.set(name, (open.get(name) ?? 0) + 1);
+    state.mostRepositoriesAtOnce = Math.max(state.mostRepositoriesAtOnce ?? 0, open.size);
+    await new Promise((resolve) => setImmediate(resolve));
+    const left = (open.get(name) ?? 1) - 1;
+    if (left === 0) open.delete(name);
+    else open.set(name, left);
+  };
 
   return async (input, init) => {
     const url = new URL(String(input));
@@ -938,12 +1730,19 @@ function serve(state: FakeState): typeof fetch {
       ...(url.search === '' ? {} : { query: url.search }),
       ...(body === undefined ? {} : { body }),
     });
+    const authorization = new Headers(init?.headers).get('authorization');
+    if (authorization !== null) (state.authorizations ??= []).push(authorization);
+    save(state);
+    if (state.holdRepositoryRequests) await hold(path);
 
     const line = `${method} ${path}`;
     let answer: Answer | undefined;
     const failure = state.failures[line];
     if (failure !== undefined) {
-      answer = { status: failure, data: { message: `forced ${failure}` } };
+      answer = {
+        status: failure,
+        data: { message: state.messages?.[line] ?? `forced ${failure}` },
+      };
     } else {
       for (const [pattern, handler] of table) {
         const match = pattern.exec(line);
@@ -953,6 +1752,7 @@ function serve(state: FakeState): typeof fetch {
       }
     }
 
+    if (!answer && method === 'GET') answer = unserved;
     if (!answer) {
       process.stderr.write(`fake GitHub: unexpected route ${line}\n`);
       process.exit(UNEXPECTED_ROUTE);
@@ -960,20 +1760,50 @@ function serve(state: FakeState): typeof fetch {
 
     const { data, link } = paged(answer, url);
 
-    return new Response(answer.status === 204 ? null : JSON.stringify(data), {
+    const response = new Response(answer.status === 204 ? null : JSON.stringify(data), {
       status: answer.status,
       headers: {
         ...(answer.status === 204 ? {} : { 'content-type': 'application/json; charset=utf-8' }),
         ...(link === undefined ? {} : { link }),
-        'x-oauth-scopes': 'repo, admin:org, read:org',
+        'x-oauth-scopes': state.scopes ?? 'repo, admin:org, read:org',
+        ...(state.rateLimit === undefined
+          ? {}
+          : {
+              'x-ratelimit-remaining': String(state.rateLimit.remaining),
+              'x-ratelimit-limit': String(state.rateLimit.limit),
+              'x-ratelimit-reset': String(state.rateLimit.reset),
+            }),
       },
     });
+    return Object.defineProperty(response, 'url', { value: url.href });
   };
+}
+
+/** Put the clock of the process ahead, for what expires. */
+function moveClock(minutes: number): void {
+  const now = Date.now;
+  Date.now = () => now() + minutes * 60_000;
+}
+
+/**
+ * Fire every timer at once, so that the waits before a request is sent again
+ * cost an end-to-end run no time.
+ */
+function skipWaits(): void {
+  const timer = globalThis.setTimeout;
+  globalThis.setTimeout = ((callback: () => void) => timer(callback, 0)) as typeof setTimeout;
+}
+
+/** Write the state where the test that started the process reads it. */
+function save(state: FakeState): void {
+  if (statePath) writeFileSync(statePath, JSON.stringify(state), 'utf8');
 }
 
 const statePath = process.env.FAKE_GITHUB_STATE;
 if (statePath) {
+  skipWaits();
   const state = JSON.parse(readFileSync(statePath, 'utf8')) as FakeState;
+  moveClock(state.minutesLater ?? 0);
   globalThis.fetch = serve(state);
-  process.on('exit', () => writeFileSync(statePath, JSON.stringify(state), 'utf8'));
+  process.on('exit', () => save(state));
 }

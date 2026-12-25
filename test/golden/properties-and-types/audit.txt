@@ -1,6 +1,6 @@
 exit 1
 --- stdout
-Organisation: acme
+Organization: acme
 
 REPO   TYPE            VISIBILITY
 beta   -               public

@@ -1,27 +1,31 @@
 exit 4
 --- stdout
 16 change(s) to apply:
+Risk: 6 normal, 8 sensitive, 2 destructive.
 
-  (acme: the organisation itself)
+  (acme: the organization itself)
     organization.teams.platform: (unset) -> platform; closed; notifications off; Platform
     organization.membership.platform.eli: (unset) -> member
-    organization.membership.platform.dana: (unset) -> maintainer
+    [sensitive] organization.membership.platform.dana: (unset) -> maintainer
     organization.teams.platform-oncall: (unset) -> platform-oncall; closed; under platform
     organization.membership.platform-oncall.dana: (unset) -> member
     organization.membership.makers.fay: maintainer -> member
-    organization.membership.makers.admin: (unset) -> maintainer
-    organization.membership.makers.hal: member -> (unset)
+    [sensitive] organization.membership.makers.admin: (unset) -> maintainer
+    [destructive] organization.membership.makers.hal: member -> (unset)
     organization.teams.builders: makers; secret; at the top -> builders
-    organization.teams.legacy: legacy; secret; at the top -> (unset)
-    organization.roles.Auditor.users.eli: (unset) -> Auditor
-    organization.roles.Auditor.teams.platform: (unset) -> Auditor
-    organization.roles.Operator.users.admin: (unset) -> Operator
-    organization.roles.Operator.teams.builders: (unset) -> Operator
-    organization.roles.Operator.users.hal: Operator -> (unset)
-    organization.roles.Operator.teams.steady: Operator -> (unset)
+    [destructive] organization.teams.legacy: legacy; secret; at the top -> (unset)
+    [sensitive] organization.roles.Auditor.users.eli: (unset) -> Auditor
+    [sensitive] organization.roles.Auditor.teams.platform: (unset) -> Auditor
+    [sensitive] organization.roles.Operator.users.admin: (unset) -> Operator
+    [sensitive] organization.roles.Operator.teams.builders: (unset) -> Operator
+    [sensitive] organization.roles.Operator.users.hal: Operator -> (unset)
+    [sensitive] organization.roles.Operator.teams.steady: Operator -> (unset)
 
 (1 more are blocked and will not be attempted — see 'octoform plan')
 
+Destructive changes:
+  acme  [destructive] organization.membership.makers.hal: member -> (unset)
+  acme  [destructive] organization.teams.legacy: legacy; secret; at the top -> (unset)
 
   acme  organization.teams.platform: done
   acme  organization.membership.platform.eli: done

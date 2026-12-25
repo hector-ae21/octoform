@@ -9,6 +9,7 @@
  * already talks to the API.
  */
 
+import { external } from '../report/format.js';
 import { ConfigError } from './resolve.js';
 import { includesName, sameName } from '../core/names.js';
 import type { OwnerScope, RepoSelector, ResolvedConfig } from '../types/index.js';
@@ -28,22 +29,30 @@ export function selectOwners(config: ResolvedConfig, logins: readonly string[]):
   const unknown = logins.filter((login) => !includesName(declared, login));
   if (unknown.length > 0) {
     throw new ConfigError(
-      `--owner ${unknown.join(', ')} ${unknown.length === 1 ? 'is' : 'are'} not declared in this ` +
-        `configuration (known: ${config.owners.map((scope) => scope.owner).join(', ')}).`,
+      `--owner ${unknown.map(external).join(', ')} ${unknown.length === 1 ? 'is' : 'are'} not declared in this ` +
+        `configuration (known: ${config.owners.map((scope) => external(scope.owner)).join(', ')}).`,
+      'config.unknown-selection',
     );
   }
 
   return config.owners.filter((scope) => includesName(logins, scope.owner));
 }
 
-/** Split a `--repo` value into its optional owner qualifier and repository name. */
+/**
+ * Split a `--repo` value into its optional owner qualifier and repository name.
+ *
+ * @deprecated Use {@link selectOwners} and {@link PlanSelector}.
+ */
 export function parseRepoSelector(raw: string): RepoSelector {
   const separator = raw.indexOf('/');
   if (separator < 0) return { name: raw };
   const owner = raw.slice(0, separator);
   const name = raw.slice(separator + 1);
   if (!owner || !name) {
-    throw new ConfigError(`--repo "${raw}" is not a valid "owner/name" selector.`);
+    throw new ConfigError(
+      `--repo "${external(raw)}" is not a valid "owner/name" selector.`,
+      'usage.invalid-value',
+    );
   }
   return { owner, name };
 }
@@ -55,6 +64,8 @@ export function parseRepoSelector(raw: string): RepoSelector {
  * declared, and rejects one that contradicts an `--owner` selection already
  * made explicitly — the two disagreeing is almost certainly a mistake, and
  * silently picking one would hide it.
+ *
+ * @deprecated Use {@link selectOwners} and {@link PlanSelector}.
  */
 export function narrowToQualifiedRepo(
   config: ResolvedConfig,
@@ -65,14 +76,16 @@ export function narrowToQualifiedRepo(
   const match = config.owners.find((scope) => sameName(scope.owner, selector.owner));
   if (!match) {
     throw new ConfigError(
-      `--repo "${selector.owner}/${selector.name}" names the owner "${selector.owner}", which is ` +
-        `not declared in this configuration (known: ${config.owners.map((scope) => scope.owner).join(', ')}).`,
+      `--repo "${external(`${selector.owner}/${selector.name}`)}" names the owner "${external(selector.owner)}", which is ` +
+        `not declared in this configuration (known: ${config.owners.map((scope) => external(scope.owner)).join(', ')}).`,
+      'config.unknown-selection',
     );
   }
   if (ownerWasExplicit && !selected.some((scope) => sameName(scope.owner, selector.owner))) {
     throw new ConfigError(
-      `--repo "${selector.owner}/${selector.name}" and --owner disagree: "${selector.owner}" is not ` +
-        `among the selected owner(s) (${selected.map((scope) => scope.owner).join(', ')}).`,
+      `--repo "${external(`${selector.owner}/${selector.name}`)}" and --owner disagree: "${external(selector.owner)}" is not ` +
+        `among the selected owner(s) (${selected.map((scope) => external(scope.owner)).join(', ')}).`,
+      'config.unknown-selection',
     );
   }
   return [match];

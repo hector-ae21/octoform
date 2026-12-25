@@ -1,0 +1,301 @@
+/** Sending the settings of a repository. */
+
+import type { Octokit } from '@octokit/rest';
+import { graphqlRequest } from '../../transports/graphql.js';
+import { attempt, describeError } from '../outcomes.js';
+import { ARCHIVE_KEY } from './keys.js';
+import type { Change, ChangeOutcome, PlannedChange, ResourceScopes } from '../../types/index.js';
+
+/** What a settings change carries besides the value it sets. */
+export interface SettingsPayload {
+  /** The node identity a mutation is addressed to. */
+  repositoryId?: string;
+  /** Settings that have to travel with this one, by plan key. */
+  requires?: Record<string, unknown>;
+}
+
+/** Maps dotted plan keys to fields in the repository update body. */
+const PATCH_FIELDS: Record<string, string> = {
+  'features.issues': 'has_issues',
+  'features.wiki': 'has_wiki',
+  'features.projects': 'has_projects',
+  'merge.allow_squash': 'allow_squash_merge',
+  'merge.allow_merge_commit': 'allow_merge_commit',
+  'merge.allow_rebase': 'allow_rebase_merge',
+  'merge.allow_auto_merge': 'allow_auto_merge',
+  'merge.allow_update_branch': 'allow_update_branch',
+  'merge.delete_branch_on_merge': 'delete_branch_on_merge',
+  'merge.squash_title': 'squash_merge_commit_title',
+  'merge.squash_message': 'squash_merge_commit_message',
+  'merge.merge_commit_title': 'merge_commit_title',
+  'merge.merge_commit_message': 'merge_commit_message',
+  'repo.description': 'description',
+  'repo.homepage': 'homepage',
+  'repo.allow_forking': 'allow_forking',
+  'repo.web_commit_signoff_required': 'web_commit_signoff_required',
+  'repo.visibility': 'visibility',
+  'repo.template': 'is_template',
+  'repo.name': 'name',
+};
+
+/** Maps dotted plan keys to fields in the nested security settings object. */
+const SECURITY_AND_ANALYSIS_FIELDS: Record<string, string> = {
+  'security.secret_scanning': 'secret_scanning',
+  'security.secret_scanning_push_protection': 'secret_scanning_push_protection',
+};
+
+/**
+ * Maps dotted plan keys to fields of GitHub's `updateRepository` mutation, for
+ * the settings its REST API cannot change at all.
+ */
+export const MUTATION_FIELDS: Record<string, string> = {
+  'features.discussions': 'hasDiscussionsEnabled',
+  'features.sponsorships': 'hasSponsorshipsEnabled',
+  'features.pull_requests': 'hasPullRequestsEnabled',
+  'repo.issue_creation': 'issueCreationPolicy',
+  'repo.pull_request_creation': 'pullRequestCreationPolicy',
+};
+
+const UPDATE_REPOSITORY_MUTATION = `
+  mutation UpdateRepositorySettings($input: UpdateRepositoryInput!) {
+    updateRepository(input: $input) {
+      repository { id }
+    }
+  }
+`;
+
+/**
+ * Security toggles that are their own endpoint, enabled with PUT and disabled
+ * with DELETE, with no request body either way.
+ */
+const PUT_DELETE_TOGGLES: Record<string, string> = {
+  'security.vulnerability_alerts': '/repos/{owner}/{repo}/vulnerability-alerts',
+  'security.automated_security_fixes': '/repos/{owner}/{repo}/automated-security-fixes',
+  'security.private_vulnerability_reporting':
+    '/repos/{owner}/{repo}/private-vulnerability-reporting',
+  'security.immutable_releases': '/repos/{owner}/{repo}/immutable-releases',
+};
+
+/**
+ * The changes in the order they are written: unarchiving, the repository
+ * update, the mutation, the settings with an endpoint of their own, and
+ * archiving.
+ *
+ * Archiving is its own request rather than a field of the bundled one, because
+ * its position matters: once it lands nothing else can be written, and until
+ * it is undone nothing else can be written either. The planner puts the rest
+ * of the run on the correct side of it; sending it in the same body as those
+ * changes would leave GitHub to decide the order instead.
+ */
+export function writeOrder(
+  changes: ReadonlyArray<PlannedChange<SettingsPayload>>,
+): Array<PlannedChange<SettingsPayload>> {
+  const toggles = Object.keys(PUT_DELETE_TOGGLES);
+  const rank = (change: PlannedChange<SettingsPayload>): number => {
+    if (change.key === ARCHIVE_KEY) return change.to === false ? 0 : toggles.length + 5;
+    if (PATCH_FIELDS[change.key] ?? SECURITY_AND_ANALYSIS_FIELDS[change.key]) return 1;
+    if (MUTATION_FIELDS[change.key]) return 2;
+    if (change.key === 'repo.topics') return 3;
+    const toggle = toggles.indexOf(change.key);
+    return toggle >= 0 ? 4 + toggle : toggles.length + 4;
+  };
+  return [...changes].sort((first, second) => rank(first) - rank(second));
+}
+
+/**
+ * Send the settings changes of one repository.
+ *
+ * Grouped by the endpoint each key actually belongs to, not one call per
+ * setting: everything that fits in the repository PATCH body — features,
+ * merge options, description, homepage, and the two security_and_analysis
+ * toggles, which GitHub nests inside the same PATCH rather than exposing
+ * separately — goes in a single request. Enabling five such settings costs
+ * one API call, not five. Everything else has an endpoint of its own.
+ *
+ * Each group succeeds or fails together: if the one PATCH request for a
+ * repository's settings fails, every change bundled into it is reported as
+ * failed with the same reason, since none of them actually happened.
+ *
+ * Once a rename of the repository succeeds, every later request uses the new
+ * name.
+ */
+export async function applySettings(
+  { octokit, owner, repo, renamed }: ResourceScopes['repository']['write'],
+  changes: ReadonlyArray<PlannedChange<SettingsPayload>>,
+): Promise<ChangeOutcome[]> {
+  const outcomes: ChangeOutcome[] = [];
+  /** The name the repository answers to now. */
+  let address = repo;
+
+  const archive = changes.find((change) => change.key === ARCHIVE_KEY);
+  if (archive?.to === false) {
+    outcomes.push(await attempt(archive, () => setArchived(octokit, owner, address, false)));
+  }
+
+  const patchBody: Record<string, unknown> = {};
+  const securityAndAnalysis: Record<string, { status: 'enabled' | 'disabled' }> = {};
+  const bundled: Change[] = [];
+
+  for (const change of changes) {
+    if (change.key === ARCHIVE_KEY) continue;
+    const field = PATCH_FIELDS[change.key];
+    if (field) {
+      /**
+       * A setting GitHub will not accept alone brings its companion with it.
+       * A companion that is itself a planned change sets the same field from
+       * its own branch of this loop; whichever arrives first wins, and both
+       * carry the value the configuration declared, so the two agree.
+       */
+      for (const [key, value] of Object.entries(companionsOf(change))) {
+        const companionField = PATCH_FIELDS[key];
+        if (companionField && !(companionField in patchBody)) patchBody[companionField] = value;
+      }
+      patchBody[field] = change.to;
+      bundled.push(change);
+      continue;
+    }
+    const secField = SECURITY_AND_ANALYSIS_FIELDS[change.key];
+    if (secField) {
+      securityAndAnalysis[secField] = { status: change.to ? 'enabled' : 'disabled' };
+      bundled.push(change);
+    }
+  }
+
+  if (Object.keys(securityAndAnalysis).length > 0) {
+    patchBody.security_and_analysis = securityAndAnalysis;
+  }
+
+  if (bundled.length > 0) {
+    try {
+      const { data } = await octokit.request('PATCH /repos/{owner}/{repo}', {
+        owner,
+        repo: address,
+        ...patchBody,
+      });
+      if (typeof patchBody.name === 'string') {
+        /** GitHub may give the repository another spelling than the one asked for. */
+        const given = (data as { name?: unknown } | undefined)?.name;
+        address = typeof given === 'string' ? given : patchBody.name;
+        renamed(address);
+      }
+      outcomes.push(...bundled.map(({ id }) => ({ id, outcome: 'applied' as const })));
+    } catch (error) {
+      const message = describeError(error);
+      outcomes.push(
+        ...bundled.map(({ id }) => ({ id, outcome: 'failed' as const, error: message })),
+      );
+    }
+  }
+
+  outcomes.push(...(await applyMutationSettings(octokit, changes)));
+
+  const topics = changes.find((c) => c.key === 'repo.topics');
+  if (topics) {
+    outcomes.push(
+      await attempt(topics, () =>
+        octokit.request('PUT /repos/{owner}/{repo}/topics', {
+          owner,
+          repo: address,
+          names: Array.isArray(topics.to) ? (topics.to as string[]) : [],
+        }),
+      ),
+    );
+  }
+
+  for (const [key, path] of Object.entries(PUT_DELETE_TOGGLES)) {
+    const change = changes.find((c) => c.key === key);
+    if (!change) continue;
+    outcomes.push(
+      await attempt(change, () =>
+        octokit.request(`${change.to ? 'PUT' : 'DELETE'} ${path}`, { owner, repo: address }),
+      ),
+    );
+  }
+
+  const codeScanning = changes.find((c) => c.key === 'security.code_scanning_default_setup');
+  if (codeScanning) {
+    outcomes.push(
+      await attempt(codeScanning, () =>
+        octokit.request('PATCH /repos/{owner}/{repo}/code-scanning/default-setup', {
+          owner,
+          repo: address,
+          state: codeScanning.to ? 'configured' : 'not-configured',
+        }),
+      ),
+    );
+  }
+
+  if (archive?.to === true) {
+    outcomes.push(await attempt(archive, () => setArchived(octokit, owner, address, true)));
+  }
+
+  return outcomes;
+}
+
+function setArchived(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  archived: boolean,
+): Promise<unknown> {
+  return octokit.request('PATCH /repos/{owner}/{repo}', { owner, repo, archived });
+}
+
+/**
+ * Send every GraphQL-only setting for one repository in a single mutation.
+ *
+ * Grouped for the same reason the repository PATCH is: they are fields of one
+ * operation, so five of them cost one request. They succeed or fail together,
+ * and the mutation is never retried — an ambiguous write is resolved by
+ * observing, not by sending it again.
+ *
+ * The node id comes from the plan, which read it alongside the values it is
+ * comparing against. A change that reached here without one was blocked at
+ * planning time, so the guard here is a last resort rather than the report.
+ */
+async function applyMutationSettings(
+  octokit: Octokit,
+  changes: ReadonlyArray<PlannedChange<SettingsPayload>>,
+): Promise<ChangeOutcome[]> {
+  const mutated = changes.filter((change) => MUTATION_FIELDS[change.key] !== undefined);
+  if (mutated.length === 0) return [];
+
+  const input: Record<string, unknown> = {};
+  for (const change of mutated) input[MUTATION_FIELDS[change.key] as string] = change.to;
+  const repositoryId = mutated
+    .map((change) => change.payload?.repositoryId)
+    .find((id): id is string => typeof id === 'string');
+
+  if (!repositoryId) {
+    return mutated.map((change) => ({
+      ...change,
+      outcome: 'failed',
+      error: 'no repository node id to address the mutation to',
+    }));
+  }
+
+  const outcome = await graphqlRequest(
+    octokit,
+    UPDATE_REPOSITORY_MUTATION,
+    { input: { repositoryId, ...input } },
+    { attempts: 0, wait: async () => {} },
+  );
+
+  if (outcome.failures.length > 0) {
+    const reason = outcome.failures
+      .map((failure) => `${failure.kind}: ${failure.message}`)
+      .join('; ');
+    return mutated.map((change) => ({ ...change, outcome: 'failed', error: reason }));
+  }
+  return mutated.map((change) => ({ ...change, outcome: 'applied' }));
+}
+
+/**
+ * Settings that must be sent alongside this one for GitHub to accept it, by
+ * plan key. Empty for everything except the merge message defaults, which the
+ * planner refuses outright when their companion was never declared — so a
+ * change that reaches here either needs nothing or already carries it.
+ */
+function companionsOf(change: PlannedChange<SettingsPayload>): Record<string, unknown> {
+  return change.payload?.requires ?? {};
+}

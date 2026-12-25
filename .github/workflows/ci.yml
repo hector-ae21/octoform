@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [20, 22, 24]
+        node: [22, 24, 26]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,21 +43,46 @@ jobs:
       - name: Verification must not change tracked files
         run: git diff --exit-code
 
+  # Measured once, beside the matrix, so that it adds no time to a pull request.
+  coverage:
+    name: coverage
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run coverage
+
   # Single stable name for branch protection to require. Matrix job names
   # change whenever the matrix does, which makes them fragile as a required
-  # check; this one never changes and only succeeds once every entry above did.
+  # check; this one never changes and only succeeds once every matrix entry and
+  # the coverage floor did.
   verify:
     name: CI complete
     if: always() && github.event_name == 'pull_request'
-    needs: [test]
+    needs: [test, coverage]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Check matrix result
+      - name: Check required results
         run: |
           if [ "${{ needs.test.result }}" != "success" ]; then
             echo "::error::One or more Node versions failed."
+            exit 1
+          fi
+          if [ "${{ needs.coverage.result }}" != "success" ]; then
+            echo "::error::The coverage check failed."
             exit 1
           fi
 

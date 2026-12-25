@@ -1,28 +1,36 @@
 {
   "exit": 4,
   "document": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
     "command": "plan",
-    "data": {
-      "owner": "acme",
-      "changes": [],
-      "blocked": [
-        {
-          "repo": "alpha",
-          "key": "access.users.admin",
-          "from": "admin",
-          "to": "read",
-          "blocked": "this is the account octoform is authenticated as, and removing or lowering its own admin access would lock the run out of the repository",
-          "id": "acme/alpha#access.users.admin",
-          "owner": "acme",
-          "operation": "attach",
-          "risk": "sensitive",
-          "prerequisites": []
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 4,
+        "result": {
+          "changes": [],
+          "blocked": [
+            {
+              "repo": "alpha",
+              "key": "access.users.admin",
+              "from": "admin",
+              "to": "read",
+              "blocked": "this is the account octoform is authenticated as, and removing or lowering its own admin access would lock the run out of the repository",
+              "blockedCode": "guard.lockout",
+              "id": "acme/alpha#access.users.admin",
+              "owner": "acme",
+              "operation": "attach",
+              "risk": "sensitive",
+              "prerequisites": []
+            }
+          ],
+          "errors": [],
+          "scanned": 1
         }
-      ],
-      "errors": [],
-      "scanned": 1
-    }
+      }
+    ]
   },
   "stderr": ""
 }

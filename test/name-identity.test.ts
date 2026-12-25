@@ -12,8 +12,8 @@ import { UNREADABLE } from '../src/config/sentinels.js';
 import { notInTheOrganization, peopleNamedBy, removalProblems } from '../src/core/members.js';
 import { planOrganization } from '../src/core/organization.js';
 import { planRepo } from '../src/core/plan.js';
-import { holderProblems } from '../src/core/roles.js';
-import { membershipProblems } from '../src/core/teams.js';
+import { holderProblems } from '../src/resources/roles/model.js';
+import { membershipProblems } from '../src/resources/teams/model.js';
 import type {
   OrganizationState,
   PlanOptions,
@@ -64,7 +64,12 @@ test('the guards recognise the account they run as in any case', () => {
   assert.match(removalProblems('Ana', ['ana'], 'bob').join(), /only owner/);
   assert.match(removalProblems('Ana', [], 'ana').join(), /authenticated as/);
   assert.deepEqual(membershipProblems({ authoritative: true, members: ['Ana'] }, 'ana'), []);
-  assert.match(membershipProblems({ members: ['Ana'], maintainers: ['ana'] }).join(), /both/);
+  assert.match(
+    membershipProblems({ members: ['Ana'], maintainers: ['ana'] })
+      .map((problem) => problem.blocked)
+      .join(),
+    /both/,
+  );
   assert.deepEqual(holderProblems({ authoritative: true, users: ['Ana'] }, 'ana'), []);
 });
 

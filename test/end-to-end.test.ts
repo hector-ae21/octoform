@@ -68,8 +68,10 @@ interface PlanData {
 
 /** The plan of each owner in the document a `plan --format json` run printed. */
 function plans(run: CliRun): PlanData[] {
-  const { data } = JSON.parse(run.stdout) as { data: PlanData | PlanData[] };
-  return [data].flat();
+  const { owners } = JSON.parse(run.stdout) as {
+    owners: Array<{ owner: string; result: Omit<PlanData, 'owner'> }>;
+  };
+  return owners.map(({ owner, result }) => ({ owner, ...result }));
 }
 
 async function save(target: Fixture): Promise<void> {
@@ -218,7 +220,12 @@ owners:
     const artifact = JSON.parse(readFileSync(path, 'utf8')) as {
       owners: Array<Record<string, unknown>>;
     };
-    artifact.owners.push({ ...artifact.owners[0], login: 'globex', id: 12 });
+    const copied = JSON.stringify(artifact.owners[0]).replaceAll('"acme#', '"globex#');
+    artifact.owners.push({
+      ...(JSON.parse(copied.replaceAll('"acme/', '"globex/')) as Record<string, unknown>),
+      login: 'globex',
+      id: 12,
+    });
     writeFileSync(path, JSON.stringify(artifact));
 
     assertRefused(await target.run(applySaved), /globex: is no longer declared/);
@@ -381,7 +388,7 @@ owners:
     assert.ok(existsSync(join(target.dir, 'plan.json')));
     assert.match(run.stderr, /acme\/beta/);
     assert.match(run.stderr, /Saved plan to plan\.json/);
-    assert.equal((JSON.parse(run.stdout) as { data: PlanData }).data.owner, 'acme');
+    assert.equal(plans(run)[0]?.owner, 'acme');
   });
 
   for (const [name, saved] of [

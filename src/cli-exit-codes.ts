@@ -11,7 +11,7 @@
 /** Nothing to report. The run found no drift and nothing was blocked or failed. */
 export const EXIT_SUCCESS = 0;
 
-/** `audit` or `plan` found drift, or `apply` was declined, and nothing was applied. */
+/** `audit` or `plan` found drift, or a confirmation was declined, and nothing was written. */
 export const EXIT_CHANGES_PENDING = 1;
 
 /** The command line, or the resolved configuration, could not be understood. */

@@ -41,3 +41,8 @@ export interface GraphqlRetryPolicy {
   /** Called between attempts. Injectable so a test never actually waits. */
   wait: (milliseconds: number) => Promise<void>;
 }
+
+/** Who GraphQL says the token acts as. */
+export interface ViewerData {
+  viewer: { login: string; databaseId: number | null };
+}

@@ -17,12 +17,22 @@ export interface RepoFacts {
 
 /** Mutation control for {@link classify}. */
 export interface ClassifyOptions {
-  /** Write the proposals to the custom property. Organisations only. */
+  /** Write the proposals to the custom property. Organizations only. */
   apply?: boolean;
+  /** Record the proposals without asking first. */
+  yes?: boolean;
+}
+
+/** Confirmation control for {@link propertiesSync}. */
+export interface PropertiesSyncOptions {
+  /** Write without asking first. */
+  yes?: boolean;
 }
 
 /** One repository's proposed type, awaiting confirmation before it is recorded. */
 export interface Proposal {
+  /** Position, from 1, of the rule that matched. */
+  rule?: number;
   repo: string;
   type: string;
 }

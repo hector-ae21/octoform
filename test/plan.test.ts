@@ -352,12 +352,13 @@ test('an existing environment with different reviewers is corrected, not skipped
   });
 });
 
-test('an environment guarded by a team is blocked, never read as having no reviewers', () => {
+test('reviewers that could not be read are blocked, never read as none', () => {
   const policy: PolicySet = { environments: [{ name: 'npm', reviewers: ['alice'] }] };
   const state = repo({ structure: { environments: [{ name: 'npm', reviewers: UNREADABLE }] } });
   const changes = planned(state, policy, OPTIONS);
   assert.equal(changes.length, 1);
-  assert.match(String(changes[0]?.blocked), /team/);
+  assert.match(String(changes[0]?.blocked), /could not read the reviewers/);
+  assert.equal(changes[0]?.payload, undefined);
 });
 
 test('a file that is already there is never re-seeded', () => {
@@ -380,10 +381,16 @@ test('a missing file is planned, carrying the local source to copy', () => {
     from: '/presets/dependabot.yml',
     mode: 'create-if-missing' as const,
   };
-  const state = repo({ structure: { files: { '.github/dependabot.yml': false } } });
+  const seed = { size: 3, sha256: 'a'.repeat(64) };
+  const state = repo({
+    structure: {
+      files: { '.github/dependabot.yml': false },
+      seedFiles: { '/presets/dependabot.yml': seed },
+    },
+  });
   const changes = planned(state, { files: [file] }, OPTIONS);
   assert.equal(changes.length, 1);
-  assert.deepEqual(changes[0]?.payload, { file });
+  assert.deepEqual(changes[0]?.payload, { file, ...seed });
 });
 
 /**
@@ -947,6 +954,35 @@ test('a team grant is compared and corrected like any other level', () => {
   );
 });
 
+for (const [source, through] of [
+  ['organization', /through an organization role, .* Change the role instead/u],
+  ['enterprise', /through the enterprise, .* Change it in the enterprise instead/u],
+] as const) {
+  test(`a team level from the ${source} is neither removed nor lowered`, () => {
+    const state = repo({
+      structure: {
+        teamAccess: { reviewers: 'write' },
+        inheritedTeamAccess: { reviewers: source },
+      },
+    });
+    const planFor = (level: string) =>
+      planned(state, { access: { teams: { reviewers: level } } }, OPTIONS);
+
+    for (const level of ['none', 'read', 'triage']) {
+      const [change] = planFor(level);
+      assert.equal(change?.blockedCode, 'conflict.state', level);
+      assert.match(String(change?.blocked), through);
+      assert.equal(change?.payload, undefined);
+    }
+    assert.deepEqual(planFor('push'), []);
+    for (const level of ['maintain', 'auditor']) {
+      const [change] = planFor(level);
+      assert.equal(change?.blocked, undefined, level);
+      assert.deepEqual(change?.payload, { slug: 'reviewers', level });
+    }
+  });
+}
+
 test('access that could not be read blocks rather than being planned over', () => {
   const policy: PolicySet = { access: { users: { hector: 'admin' } } };
 
@@ -1081,7 +1117,7 @@ test('a property a personal account cannot have is blocked, not attempted', () =
     },
   );
 
-  assert.match(String(change?.blocked), /defined by an organisation/u);
+  assert.match(String(change?.blocked), /defined by an organization/u);
 });
 
 test('collections that could not be read block rather than being planned over', () => {

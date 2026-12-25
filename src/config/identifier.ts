@@ -25,7 +25,7 @@ function hasControlCharacter(value: string): boolean {
   return false;
 }
 
-/** True when `login` has the shape GitHub issues to a user or organisation. */
+/** True when `login` has the shape GitHub issues to a user or organization. */
 export function isOwnerLogin(login: string): boolean {
   return OWNER_LOGIN.test(login);
 }

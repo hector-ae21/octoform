@@ -1,5 +1,5 @@
 {
-  "$id": "https://hector-ae21.github.io/octoform-docs/0.5/assets/plan-artifact.schema.json",
+  "$id": "https://hector-ae21.github.io/octoform-docs/0.6/assets/plan-artifact.schema.json",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$ref": "#/definitions/PlanArtifact",
   "definitions": {
@@ -111,7 +111,7 @@
         },
         "repo": {
           "type": "string",
-          "description": "The repository this change belongs to, absent when it belongs to the owner itself. An organisation setting has no repository to name, and inventing one would make it sort and group as though it did."
+          "description": "The repository this change belongs to, absent when it belongs to the owner itself. An organization setting has no repository to name, and inventing one would make it sort and group as though it did."
         },
         "key": {
           "type": "string",
@@ -136,9 +136,17 @@
           "type": "string",
           "description": "Set when the change cannot be applied; explains why, in plain words."
         },
+        "blockedCode": {
+          "$ref": "#/definitions/BlockedCode",
+          "description": "Present exactly when  {@link  Change.blocked }  is."
+        },
         "warning": {
           "type": "string",
           "description": "Set when the change will be applied but has a consequence the operator should know about first. Distinct from `blocked`: this one still happens."
+        },
+        "warningCode": {
+          "$ref": "#/definitions/WarningCode",
+          "description": "Present exactly when  {@link  Change.warning }  is."
         },
         "payload": {
           "description": "What `apply` needs to carry the change out, for the changes whose `to` is a sentence meant for a human rather than a value an endpoint accepts. A ruleset reads as \"v*.x, 1 approval\" in the report; the API wants the policy object it came from."
@@ -177,6 +185,48 @@
         "cost"
       ],
       "description": "How much scrutiny a change deserves before it is applied, matching the confirmation levels in the security model: normal metadata, a setting that affects access or merge safety, an irreversible removal, or one with a billing consequence. Revoking a grant is the first `destructive` change octoform produces; nothing it manages today has a `cost`."
+    },
+    "BlockedCode": {
+      "type": "string",
+      "enum": [
+        "read.forbidden",
+        "read.not-found",
+        "read.rate-limited",
+        "read.failed",
+        "read.incomplete",
+        "unsupported.owner-kind",
+        "unsupported.plan",
+        "unsupported.visibility",
+        "unsupported.setting",
+        "unsupported.value",
+        "unsupported.enforced",
+        "declaration.missing",
+        "declaration.invalid",
+        "guard.lockout",
+        "guard.actor-unknown",
+        "reference.not-found",
+        "dependency.blocked",
+        "dependency.failed",
+        "conflict.current-name",
+        "conflict.state"
+      ],
+      "description": "One of the codes of  {@link  BLOCKED_CODES } ."
+    },
+    "WarningCode": {
+      "type": "string",
+      "enum": [
+        "read.forbidden",
+        "read.not-found",
+        "read.rate-limited",
+        "read.failed",
+        "read.incomplete",
+        "removal.contents",
+        "rename.configuration",
+        "rename.preserved",
+        "workflow.affected",
+        "change.irreversible"
+      ],
+      "description": "One of the codes of  {@link  WARNING_CODES } ."
     }
   }
 }

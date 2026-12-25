@@ -1,0 +1,268 @@
+/** The contract a resource family satisfies, and what the engine hands it. */
+
+import type { Octokit } from '@octokit/rest';
+import type { UNREADABLE } from '../config/sentinels.js';
+import type { AppliedChange } from './apply.js';
+import type { OrganizationPolicy, PolicySet } from './config.js';
+import type { BlockedCode, BlockedState, OnReadError, WarnedState } from './diagnostics.js';
+import type { PlanOptions } from './plan.js';
+import type { Change, OwnerKind, RepoDetail, RepoState } from './repository.js';
+
+/**
+ * The account a run is authenticated as, asked about when an adapter has to
+ * know. Each answer is nothing when it could not be read.
+ */
+export interface RunningAccount {
+  /** Its login, nothing when the token has no user behind it. */
+  login(): Promise<string | undefined>;
+  /** Whether it owns an organization. */
+  isOwner(org: string, onError?: OnReadError): Promise<boolean | undefined>;
+  /** Whether it is an active member of a team, child teams included. */
+  isMember(org: string, slug: string, onError?: OnReadError): Promise<boolean | undefined>;
+}
+
+/** What each scope hands to an adapter at every step. */
+export interface ResourceScopes {
+  repository: {
+    policy: PolicySet;
+    /** The repository as observed, without what the adapter observes itself. */
+    target: RepoDetail;
+    options: PlanOptions;
+    read: {
+      octokit: Octokit;
+      owner: string;
+      repo: RepoState;
+      account?: RunningAccount;
+      /** Told why a read made for a key, or key prefix, failed. */
+      failed?: (claim: KeyClaim, failure: unknown) => void;
+    };
+    write: {
+      octokit: Octokit;
+      owner: string;
+      /** The name the repository answers to now. */
+      repo: string;
+      /** Tell the run that the repository answers to another name from here on. */
+      renamed: (name: string) => void;
+    };
+  };
+  organization: {
+    policy: OrganizationPolicy;
+    target: { owner: string };
+    options: { ownerKind: OwnerKind; actor?: string };
+    read: {
+      octokit: Octokit;
+      owner: string;
+      account?: RunningAccount;
+      /** The parts the families before this one have read. */
+      earlier?: Readonly<Record<string, unknown>>;
+      /** Told why a read made for a key, or key prefix, failed. */
+      failed?: (claim: KeyClaim, failure: unknown) => void;
+    };
+    write: { octokit: Octokit; owner: string };
+  };
+}
+
+/** Whether an adapter belongs to a repository or to an organization. */
+export type ResourceScope = keyof ResourceScopes;
+
+/**
+ * A plan key, or a prefix of plan keys when it ends with `.`.
+ */
+export type KeyClaim = string;
+
+/** What an adapter observed: every part is either its value or unreadable. */
+export type Observation<Observed> = {
+  [Part in keyof Observed]: Observed[Part] | typeof UNREADABLE;
+};
+
+/**
+ * How an adapter reads what GitHub holds. Each part is named after the member
+ * of the observed state that holds it.
+ */
+export interface ResourceObservation<S extends ResourceScope, Declared, Observed> {
+  parts: ReadonlyArray<keyof Observed & string>;
+  /** Called only when the policy declares something. */
+  read(
+    context: ResourceScopes[S]['read'],
+    declared: Declared,
+  ): Promise<Observation<Observed> | undefined>;
+}
+
+/** Everything a plan is computed from. */
+export interface ResourcePlanInput<S extends ResourceScope, Declared, Observed> {
+  declared: Declared;
+  observed: Observation<Observed>;
+  /** The account the changes belong to. */
+  owner: string;
+  target: ResourceScopes[S]['target'];
+  options: ResourceScopes[S]['options'];
+}
+
+/**
+ * A change as an adapter proposes it. The engine adds where it belongs, its
+ * identity and its prerequisites.
+ */
+export type ChangeProposal<Payload = unknown> = ProposalValues &
+  ProposalDetails<Payload> &
+  BlockedState &
+  WarnedState;
+
+/** Everything of a proposal but its key and values. */
+export type ProposalExtras<Payload = unknown> = ProposalDetails<Payload> &
+  BlockedState &
+  WarnedState;
+
+/** Which setting a proposal changes, and from what to what. */
+export interface ProposalValues {
+  key: string;
+  from: unknown;
+  to: unknown;
+}
+
+/** What a proposal says about how it is applied. */
+export interface ProposalDetails<Payload = unknown> {
+  payload?: Payload;
+  /** Defaults to `create` when `from` is absent and `update` otherwise. */
+  operation?: Change['operation'];
+  /** Defaults to `normal`. */
+  risk?: Change['risk'];
+  /** Keys of changes in the same plan that this one cannot be applied before. */
+  waitsFor?: readonly string[];
+}
+
+/** A change handed back to the adapter that proposed it. */
+export type PlannedChange<Payload> = Change & { payload?: Payload };
+
+/** What became of one change. */
+export type ChangeOutcome = Pick<AppliedChange, 'id'> &
+  (
+    | { outcome: 'applied' | 'failed'; error?: string }
+    | { outcome: 'blocked'; error: string; blockedCode: BlockedCode }
+  );
+
+/** One reason a change cannot be attempted before another. */
+export interface DependencyRule {
+  /** Key, or key prefix, of the change that has to wait. */
+  dependent: string;
+  /** Key of the change it waits for. */
+  requires: string;
+  /** Why, phrased to be read as the blocked reason when the prerequisite fails. */
+  because: string;
+  /**
+   * For a rule about an organization change, whether the dependent change has
+   * to wait for this one. It always does when this is absent.
+   */
+  applies?: (required: Change) => boolean;
+}
+
+/** One resource family. */
+export interface ResourceAdapter<
+  S extends ResourceScope,
+  Declared,
+  Observed extends object,
+  Payload,
+> {
+  id: string;
+  scope: S;
+  /** The plan keys that are this family's own. */
+  keys: readonly KeyClaim[];
+  /** The part of a policy the family reads, or nothing when the policy is silent. */
+  declared(policy: ResourceScopes[S]['policy']): Declared | undefined;
+  observe: ResourceObservation<S, Declared, Observed>;
+  /** Pure: no request and no clock. */
+  plan(input: ResourcePlanInput<S, Declared, Observed>): Array<ChangeProposal<Payload>>;
+  /** Send the changes, answering with one outcome for each. */
+  apply(
+    context: ResourceScopes[S]['write'],
+    changes: ReadonlyArray<PlannedChange<Payload>>,
+  ): Promise<ChangeOutcome[]>;
+  /** The order the family writes its changes in, when the plan's is not it. */
+  sequence?(changes: ReadonlyArray<PlannedChange<Payload>>): Array<PlannedChange<Payload>>;
+  /**
+   * Send the changes of several repositories of one owner where they can share
+   * a request, answering with one outcome for each. Runs before any repository
+   * is applied, and is handed only changes that wait for nothing in their
+   * repository and are waited for by nothing.
+   */
+  applyAcrossRepositories?(
+    context: ResourceScopes['organization']['write'],
+    changes: ReadonlyArray<PlannedChange<Payload>>,
+  ): Promise<ChangeOutcome[]>;
+  /** Ids of the families that have to finish first. */
+  after: readonly string[];
+  /** Which of its changes cannot be attempted when another one failed. */
+  requires: readonly DependencyRule[];
+}
+
+/** An adapter with its declared, observed and payload types sealed inside. */
+export interface RegisteredAdapter<S extends ResourceScope> {
+  id: string;
+  scope: S;
+  keys: readonly KeyClaim[];
+  after: readonly string[];
+  requires: readonly DependencyRule[];
+  /** Nothing when the policy is silent. */
+  prepare(policy: ResourceScopes[S]['policy']): PreparedResource<S> | undefined;
+  apply(context: ResourceScopes[S]['write'], changes: readonly Change[]): Promise<ChangeOutcome[]>;
+  sequence?(changes: readonly Change[]): Change[];
+  applyAcrossRepositories?(
+    context: ResourceScopes['organization']['write'],
+    changes: readonly Change[],
+  ): Promise<ChangeOutcome[]>;
+}
+
+/** An adapter bound to what one policy declares for it. */
+export interface PreparedResource<S extends ResourceScope> {
+  /**
+   * The parts that were read: an unreadable one is absent. Nothing when the
+   * declaration left nothing to ask.
+   */
+  observe(context: ResourceScopes[S]['read']): Promise<Record<string, unknown> | undefined>;
+  plan(
+    held: object,
+    owner: string,
+    target: ResourceScopes[S]['target'],
+    options: ResourceScopes[S]['options'],
+  ): ChangeProposal[];
+}
+
+/** The families of each scope, in the order they are handled. */
+export type RegistryEntries = {
+  readonly [S in ResourceScope]: ReadonlyArray<RegisteredAdapter<S>>;
+};
+
+/** A checked and ordered set of families. */
+export interface ResourceRegistry {
+  scopes: RegistryEntries;
+  /** The dependency rules of every adapter. */
+  requires: readonly DependencyRule[];
+}
+
+/** What a write needs to know about the run it belongs to. */
+export interface ApplyRun {
+  /** The name the repository answers to now. */
+  readonly repo: string;
+  renamed(name: string): void;
+}
+
+/** What a plan is computed for. */
+export interface PlanSubject<S extends ResourceScope> {
+  owner: string;
+  /** Absent when the changes belong to the owner itself. */
+  repo?: string;
+  policy: ResourceScopes[S]['policy'];
+  target: ResourceScopes[S]['target'];
+  /** The observed state the adapters' parts are members of. */
+  held: object;
+  options: ResourceScopes[S]['options'];
+}
+
+/** What an apply is made against and with. */
+export interface ApplySubject<S extends ResourceScope> {
+  /** The repository's name, absent for an organization. */
+  repo?: string;
+  /** Ids of changes outside this run that were not applied. */
+  failed?: ReadonlySet<string>;
+  /** Build what an adapter writes with, from the run as it stands. */
+  write(run: ApplyRun): ResourceScopes[S]['write'];
+}

@@ -1,5 +1,6 @@
+import { relative, resolve as resolvePath } from 'node:path';
+import { complain } from '../report/io.js';
 import type { Octokit } from '@octokit/rest';
-import { confirm } from '../cli-prompt.js';
 import {
   EXIT_BLOCKED,
   EXIT_CHANGES_PENDING,
@@ -9,37 +10,110 @@ import {
 import { structuralDigest } from '../config/digest.js';
 import { readPlanArtifact, toPlainChange, verifyPlanArtifact } from '../config/plan-artifact.js';
 import { loadConfigWithSources } from '../config/resolve.js';
-import { authenticatedLogin, createClient, discoverOwner } from '../github/client.js';
+import { authenticatedLogin, discoverOwner } from '../github/client.js';
+import { rememberLogin } from '../transports/identity.js';
+import { checkToken } from '../transports/rest.js';
 import { sameName } from '../core/names.js';
-import { formatChange, groupByRepo, printable } from '../report/format.js';
+import {
+  asShown,
+  asWritten,
+  external,
+  formatChange,
+  groupByRepo,
+  printable,
+} from '../report/format.js';
+import { reportOutcomes } from '../report/outcomes.js';
+import {
+  confirmChanges,
+  formatListed,
+  placeOf,
+  recapDestructive,
+  refuseUnauthorized,
+  riskSummary,
+} from './confirmation.js';
 import { summarizeApply } from './apply.js';
-import { executeChanges, outcomeStatus, reportOutcomes } from './execute.js';
+import { executeChanges, outcomeStatus } from './execute.js';
 import { plan } from './plan.js';
-import type { AppliedChange, Change, PlanArtifact } from '../types/index.js';
+import type {
+  AppliedChange,
+  ApplyOutput,
+  Change,
+  Io,
+  OwnerEntry,
+  PlanArtifact,
+  PlanArtifactOwner,
+  Problem,
+  RateLimitStatus,
+} from '../types/index.js';
 
 /** How a saved plan is applied. */
 export interface ApplyPlanOptions {
-  /** Skip the confirmation prompt. */
+  /** Skip the confirmation prompt. Does not authorize destructive changes. */
   yes: boolean;
+  /**
+   * Authorize destructive changes. With `yes`, without it nothing in the file
+   * is applied when any owner has one.
+   */
+  allowDestructive?: boolean;
   /** Repositories read or applied to at once. */
   concurrency?: number;
+  /** The `--config` given: a plan made with any other configuration is refused. */
+  configPath?: string;
   /** The running version, which has to be the one that saved the plan. */
   octoformVersion: string;
+  io: Io;
+  /** Build the client, once the file has been read. */
+  connect: () => Octokit;
+  /** The classic scopes the token needs, checked before GitHub is asked anything else. */
+  scopes: string[];
+  /** Told the request budget left once the token has passed the check. */
+  entered: (budget: RateLimitStatus) => void;
+  /** Told whether the configuration behind a valid plan has the single-owner form. */
+  loaded: (singleOwnerForm: boolean) => void;
+}
+
+/** How a saved plan's run ended: by owner, or for the file as a whole. */
+export interface ApplyPlanRun {
+  status: number;
+  owners: Array<OwnerEntry<ApplyOutput>>;
+  error?: Problem;
 }
 
 /**
  * Apply exactly a saved plan, to the owners and changes the file recorded.
  *
+ * The token needs the classic scopes in `scopes`, checked before anything else
+ * is asked of GitHub.
+ *
  * Every check in {@link verifyPlanArtifact} must pass, and every change must
  * still be what planning GitHub again would produce, before anything is
- * written for any owner.
+ * written for any owner. With `yes` and without `allowDestructive`, a
+ * destructive change for any owner refuses the whole file.
  *
  * @param planFile - Path of the file `plan --out` wrote.
- * @returns The exit status of the run.
  */
-export async function applyPlan(planFile: string, options: ApplyPlanOptions): Promise<number> {
+export async function applyPlan(
+  planFile: string,
+  options: ApplyPlanOptions,
+): Promise<ApplyPlanRun> {
+  const { io } = options;
   const artifact = readPlanArtifact(planFile);
-  const octokit = createClient();
+  const pinned = options.configPath;
+  if (
+    pinned !== undefined &&
+    relative(resolvePath(pinned), resolvePath(artifact.configPath)) !== ''
+  ) {
+    const message =
+      `Refusing to apply ${external(planFile)}: it was made with the configuration ` +
+      `${external(resolvePath(artifact.configPath))}, not ${external(resolvePath(pinned))} ` +
+      'given with --config.';
+    complain(asShown(message));
+    return refusedFile({ code: 'usage.invalid-value', message: asWritten(message) });
+  }
+  const octokit = options.connect();
+  const token = await checkToken(octokit, options.scopes);
+  options.entered(token.rateLimit);
+  if (token.login !== undefined) rememberLogin(octokit, token.login);
 
   const ownerIds = new Map<string, number>();
   for (const owner of artifact.owners) {
@@ -51,67 +125,130 @@ export async function applyPlan(planFile: string, options: ApplyPlanOptions): Pr
     octoformVersion: options.octoformVersion,
   });
   if (!verification.valid) {
-    console.error(
-      `Refusing to apply ${planFile}: ${verification.detail} (${verification.reason}).`,
-    );
-    return EXIT_USAGE_ERROR;
+    const message = `Refusing to apply ${external(planFile)}: ${verification.detail} (${verification.reason}).`;
+    complain(asShown(message));
+    return refusedFile({ code: `plan.${verification.reason}`, message: asWritten(message) });
   }
+  options.loaded(loadConfigWithSources(artifact.configPath).singleOwnerForm);
 
   const changeCount = artifact.owners.reduce((sum, owner) => sum + owner.changes.length, 0);
   const blockedCount = artifact.owners.reduce((sum, owner) => sum + owner.blocked.length, 0);
   if (changeCount === 0) {
-    console.log('Nothing to apply. The saved plan has no unblocked changes.');
-    return blockedCount > 0 ? EXIT_BLOCKED : EXIT_SUCCESS;
+    io.say('Nothing to apply. The saved plan has no unblocked changes.');
+    return {
+      status: blockedCount > 0 ? EXIT_BLOCKED : EXIT_SUCCESS,
+      owners: artifact.owners.map((owner) =>
+        entry(artifact.configPath, owner, owner.blocked.length > 0 ? EXIT_BLOCKED : EXIT_SUCCESS),
+      ),
+    };
   }
 
-  show(artifact, planFile, changeCount);
-  if (!options.yes && !(await confirm(`Apply ${changeCount} change(s)?`))) {
-    console.log('Aborted. Nothing was changed.');
-    return EXIT_CHANGES_PENDING;
+  show(artifact, planFile, changeCount, io.say);
+  const changes = artifact.owners.flatMap((owner) => owner.changes);
+  const refused = refuseUnauthorized(changes, options, 'nothing was applied');
+  if (refused !== undefined) {
+    return {
+      status: EXIT_BLOCKED,
+      owners: artifact.owners.map((owner) => ({
+        ...entry(artifact.configPath, owner, EXIT_BLOCKED),
+        error: { code: 'run.needs-permission', message: refused },
+      })),
+    };
+  }
+  const declined = await confirmChanges(
+    artifact.owners.map((owner) => ({ owner: owner.login, changes: owner.changes })),
+    options,
+    io,
+  );
+  if (declined !== undefined) {
+    return {
+      status: EXIT_CHANGES_PENDING,
+      owners: artifact.owners.map((owner) => {
+        const held = entry(artifact.configPath, owner, EXIT_CHANGES_PENDING);
+        return {
+          ...held,
+          result: { ...held.result, declined: true },
+          error: { code: 'run.declined', message: declined },
+        };
+      }),
+    };
   }
 
   const moved = await movedSince(octokit, artifact, options.concurrency);
   if (moved.length > 0) {
-    console.error(
-      `Refusing to apply ${planFile}: GitHub no longer matches what the plan recorded.\n` +
-        moved.map((line) => `  ${line}`).join('\n') +
-        "\nNothing was changed. Run 'octoform plan' again and review the new plan.",
-    );
-    return EXIT_USAGE_ERROR;
+    const message =
+      `Refusing to apply ${external(planFile)}: GitHub no longer matches what the plan recorded.\n` +
+      moved.map((line) => `  ${line}`).join('\n') +
+      "\nNothing was changed. Run 'octoform plan' again and review the new plan.";
+    complain(asShown(message));
+    return refusedFile({ code: 'plan.stale', message: asWritten(message) });
   }
 
-  console.log('');
+  io.say('');
   const results: AppliedChange[] = [];
+  const owners: Array<OwnerEntry<ApplyOutput>> = [];
   for (const owner of artifact.owners) {
-    results.push(
-      ...(await executeChanges(octokit, owner.login, owner.changes, {
-        concurrency: options.concurrency,
-      })),
-    );
+    const done = await executeChanges(octokit, owner.login, owner.changes, {
+      concurrency: options.concurrency,
+    });
+    results.push(...done);
+    const status = outcomeStatus(done, owner.blocked.length);
+    owners.push(entry(artifact.configPath, owner, status, done));
   }
-  reportOutcomes(results, placeOf);
+  reportOutcomes(results, placeOf, io.say);
   const { applied, failed, blocked } = summarizeApply(results, blockedCount);
-  console.log(`Total — applied: ${applied}, failed: ${failed}, blocked: ${blocked}`);
-  return outcomeStatus(results, blockedCount);
+  io.say(`Total — applied: ${applied}, failed: ${failed}, blocked: ${blocked}`);
+  return { status: outcomeStatus(results, blockedCount), owners };
 }
 
-function show(artifact: PlanArtifact, planFile: string, changeCount: number): void {
-  console.log(`${changeCount} change(s) to apply from ${planFile}:\n`);
+function refusedFile(error: Problem): ApplyPlanRun {
+  return { status: EXIT_USAGE_ERROR, owners: [], error };
+}
+
+/** One owner of the file, with what was done for it. */
+function entry(
+  configPath: string,
+  owner: PlanArtifactOwner,
+  exitCode: number,
+  outcomes: AppliedChange[] = [],
+): OwnerEntry<ApplyOutput> & { result: ApplyOutput } {
+  return {
+    owner: owner.login,
+    exitCode,
+    result: {
+      summary: summarizeApply(outcomes, owner.blocked.length),
+      outcomes,
+      blocked: owner.blocked,
+      configPath,
+      errors: [],
+      skipped: [],
+    },
+  };
+}
+
+function show(artifact: PlanArtifact, planFile: string, changeCount: number, say: Io['say']): void {
+  const changes = artifact.owners.flatMap((owner) => owner.changes);
+  say(`${changeCount} change(s) to apply from ${printable(planFile)}:`);
+  say(`Configuration: ${printable(artifact.configPath)}`);
+  say(`${riskSummary(changes)}\n`);
   for (const owner of artifact.owners) {
     if (owner.changes.length === 0) continue;
-    console.log(`=== ${printable(owner.login)} ===`);
+    say(`=== ${printable(owner.login)} ===`);
     for (const [repoName, group] of groupByRepo(owner.changes)) {
-      console.log(`  ${printable(repoName)}`);
-      for (const change of group) console.log(`    ${formatChange(change)}`);
+      say(`  ${printable(repoName)}`);
+      for (const change of group) say(`    ${formatListed(change)}`);
     }
-    console.log('');
+    say('');
   }
+  recapDestructive(changes, say);
 }
 
 /**
  * Plan every owner that has changes again, limited to what the saved plan
  * touches, and describe each saved change that would no longer be planned
- * exactly as recorded.
+ * exactly as recorded, or that waits for a change the file does not hold. A
+ * prerequisite that planning blocks is not asked of the file, since `apply`
+ * does not wait for it either.
  */
 async function movedSince(
   octokit: Octokit,
@@ -125,7 +262,7 @@ async function movedSince(
     const scope = config.owners.find((candidate) => sameName(candidate.owner, owner.login));
     if (owner.changes.length === 0) continue;
     if (!scope) {
-      moved.push(`${printable(owner.login)}: is no longer declared in the configuration`);
+      moved.push(`${external(owner.login)}: is no longer declared in the configuration`);
       continue;
     }
 
@@ -134,7 +271,11 @@ async function movedSince(
       scope,
       {
         repos: [...new Set(owner.changes.flatMap((change) => change.repo ?? []))],
-        organization: owner.changes.some((change) => change.repo === undefined),
+        organization: owner.changes.some(
+          (change) =>
+            change.repo === undefined ||
+            change.prerequisites.some((id) => id.startsWith(`${change.owner}#`)),
+        ),
         concurrency,
       },
       { quiet: true },
@@ -144,19 +285,28 @@ async function movedSince(
     for (const error of fresh.errors) {
       unread.add(error.repo);
       moved.push(
-        `${printable(`${owner.login}/${error.repo}`)}: the repository could not be read: ` +
-          printable(error.message),
+        `${external(`${owner.login}/${error.repo}`)}: the repository could not be read: ` +
+          external(error.message),
       );
     }
 
     const current = new Map(fresh.changes.map((change) => [change.id, change]));
     const refused = new Map(fresh.blocked.map((change) => [change.id, change]));
+    const held = new Set(owner.changes.map((change) => change.id));
     for (const planned of owner.changes) {
       if (planned.repo !== undefined && unread.has(planned.repo)) continue;
       const found = current.get(planned.id);
-      if (found && structuralDigest(toPlainChange(found)) === structuralDigest(planned)) continue;
+      const missing = found?.prerequisites.filter((id) => current.has(id) && !held.has(id)) ?? [];
+      if (missing.length > 0) {
+        moved.push(
+          `${external(placeOf(planned))}  ${external(planned.key)}: waits for ` +
+            `${missing.map(external).join(', ')}, which would be applied and is not in the file`,
+        );
+        continue;
+      }
+      if (found && changeDigest(toPlainChange(found)) === changeDigest(planned)) continue;
       moved.push(
-        `${printable(placeOf(planned))}  ${planned.key}: ` +
+        `${external(placeOf(planned))}  ${external(planned.key)}: ` +
           difference(planned, found, refused.get(planned.id)),
       );
     }
@@ -165,8 +315,21 @@ async function movedSince(
   return moved;
 }
 
+/**
+ * What identifies a change between a saved plan and a later one. Why something
+ * could not be checked is left out, so a failure of another kind the second
+ * time does not make a plan stale.
+ */
+function changeDigest(change: Change): string {
+  return structuralDigest(
+    change.warningCode?.startsWith('read.')
+      ? { ...change, warning: 'not checked', warningCode: 'read.incomplete' }
+      : change,
+  );
+}
+
 function difference(planned: Change, found?: Change, refused?: Change): string {
-  if (refused) return `can no longer be applied: ${printable(refused.blocked ?? '')}`;
+  if (refused) return `can no longer be applied: ${external(refused.blocked ?? '')}`;
   if (!found) {
     return 'is no longer part of a plan: GitHub already matches it, or what it applies to is gone';
   }
@@ -174,9 +337,4 @@ function difference(planned: Change, found?: Change, refused?: Change): string {
   const now = formatChange(found);
   if (before === now) return 'what would be sent has changed since the plan was saved';
   return `was planned as "${before}", and is now "${now}"`;
-}
-
-/** `owner/repo`, or the owner alone for a change to the organisation itself. */
-function placeOf(change: Change): string {
-  return change.repo === undefined ? change.owner : `${change.owner}/${change.repo}`;
 }

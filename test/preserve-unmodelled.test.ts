@@ -5,14 +5,22 @@
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { protectionBody, readProtection, sameProtection } from '../src/core/branch-protection.js';
-import { definitionBody, readDefinition, sameDefinition } from '../src/core/properties.js';
+import {
+  protectionBody,
+  readProtection,
+  sameProtection,
+} from '../src/resources/protection/branch-model.js';
+import {
+  definitionBody,
+  readDefinition,
+  sameDefinition,
+} from '../src/resources/property-definitions/model.js';
 import {
   describeExistingRuleset,
   readRuleset,
   rulesetBody,
   sameRuleset,
-} from '../src/core/rulesets.js';
+} from '../src/resources/rules/rulesets.js';
 import type { RulesetPolicy } from '../src/types/index.js';
 import { fixture } from './support/cli-harness.js';
 import type { FakeOwner } from './support/fake-github.js';
@@ -117,7 +125,7 @@ describe('ruleset parameters octoform does not model', () => {
         { merge_method: 'SQUASH', max_entries_to_build: 3, later_addition: 1 },
         { merge_queue: { merge_method: 'MERGE' } },
       ),
-      { merge_method: 'MERGE', later_addition: 1 },
+      { merge_method: 'MERGE', max_entries_to_build: 3, later_addition: 1 },
     );
   });
 

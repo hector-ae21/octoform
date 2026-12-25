@@ -1,15 +1,16 @@
 import type { Octokit } from '@octokit/rest';
 import { isExcluded, repoType } from '../config/resolve.js';
-import { reportSkipped } from './plan.js';
 import { detectLimits, detectOwnerKind, listRepos, readPropertyValues } from '../github/client.js';
 import { sameName } from '../core/names.js';
 import { printable } from '../report/format.js';
+import { renderAudit } from '../report/audit.js';
+import { TEXT_IO } from '../report/io.js';
 import type {
   AuditConfig,
   AuditResult,
   Finding,
-  OwnerKind,
   OwnerScope,
+  Problem,
   RepoState,
 } from '../types/index.js';
 
@@ -23,12 +24,15 @@ export type { Finding } from '../types/index.js';
  * recorded types had to be checked and could not be read.
  */
 export async function audit(octokit: Octokit, scope: OwnerScope): Promise<number> {
-  const { findings, unchecked } = await auditOwner(octokit, scope);
-  return findings.length + (unchecked ? 1 : 0);
+  const result = await auditOwner(octokit, scope);
+  for (const note of result.notes) TEXT_IO.say(`Note: ${printable(note.message)}\n`);
+  renderAudit(scope, result, TEXT_IO.say);
+  return result.findings.length + (result.unchecked ? 1 : 0);
 }
 
 /**
- * {@link audit}, telling apart what was found from what could not be checked.
+ * What an audit found for one owner, telling apart what was found from what
+ * could not be checked. Prints nothing.
  *
  * @param only - The one repository to look at.
  */
@@ -48,22 +52,27 @@ export async function auditOwner(
       ? await readPropertyValues(octokit, scope.owner, property)
       : new Map<string, string>();
 
+  const notes: Problem[] = [];
   if (types === undefined) {
-    console.log(
-      `Note: could not read the "${printable(property ?? '')}" property values, so whether a ` +
-        `repository without a type in the configuration file has one is unknown.\n`,
-    );
+    notes.push({
+      code: 'github.error',
+      message:
+        `could not read the "${property ?? ''}" property values, so whether a ` +
+        `repository without a type in the configuration file has one is unknown.`,
+    });
   } else if (property && kind === 'org' && types.size === 0) {
-    console.log(
-      `Note: no values found for the "${property}" custom property. Either none ` +
+    notes.push({
+      code: 'run.no-property-values',
+      message:
+        `no values found for the "${property}" custom property. Either none ` +
         `are set yet, or no repository is visible. Types declared in the ` +
-        `configuration file are still used.\n`,
-    );
+        `configuration file are still used.`,
+    });
   }
 
   for (const repo of all) repo.type = types?.get(repo.name);
 
-  const excluded = all.filter((r) => isExcluded(scope, r.name));
+  const excluded = all.filter((r) => isExcluded(scope, r.name)).map((r) => r.name);
   const considered = all.filter((r) => !isExcluded(scope, r.name));
 
   const findings: Finding[] = [];
@@ -75,10 +84,17 @@ export async function auditOwner(
     scope.audit?.require_type !== false &&
     considered.some((repo) => !repo.archived && !repoType(scope, repo));
 
-  report(scope, kind, considered, excluded, findings, limits.plan, limits.orgRulesets);
-  const skipped = considered.filter((repo) => repo.archived).map((repo) => repo.name);
-  reportSkipped(skipped.map((repo) => ({ repo, reason: 'archived' })));
-  return { findings, unchecked, skipped };
+  return {
+    findings,
+    unchecked,
+    skipped: considered.filter((repo) => repo.archived).map((repo) => repo.name),
+    kind,
+    considered,
+    excluded,
+    ...(limits.plan === undefined ? {} : { plan: limits.plan }),
+    organizationRulesets: limits.orgRulesets,
+    notes,
+  };
 }
 
 function inspect(repo: RepoState, scope: OwnerScope, typesRead: boolean): Finding[] {
@@ -88,20 +104,21 @@ function inspect(repo: RepoState, scope: OwnerScope, typesRead: boolean): Findin
   if (repo.archived) return found;
 
   if (typesRead && rules.require_type !== false && !repoType(scope, repo)) {
-    found.push({ repo: repo.name, issue: 'no type recorded' });
+    found.push({ repo: repo.name, code: 'audit.no-type', issue: 'no type recorded' });
   }
 
   if (matchesVisibility(repo, rules.require_description?.visibility) && !repo.description) {
-    found.push({ repo: repo.name, issue: 'no description' });
+    found.push({ repo: repo.name, code: 'audit.no-description', issue: 'no description' });
   }
 
   if (matchesVisibility(repo, rules.require_topics?.visibility) && repo.topics.length === 0) {
-    found.push({ repo: repo.name, issue: 'no topics' });
+    found.push({ repo: repo.name, code: 'audit.no-topics', issue: 'no topics' });
   }
 
   if (typeof rules.max_topics === 'number' && repo.topics.length > rules.max_topics) {
     found.push({
       repo: repo.name,
+      code: 'audit.too-many-topics',
       issue: `${repo.topics.length} topics, over the limit of ${rules.max_topics}`,
     });
   }
@@ -116,61 +133,4 @@ function inspect(repo: RepoState, scope: OwnerScope, typesRead: boolean): Findin
 function matchesVisibility(repo: RepoState, visibility: string | undefined): boolean {
   if (visibility === undefined) return false;
   return repo.visibility === visibility;
-}
-
-function report(
-  scope: OwnerScope,
-  kind: OwnerKind,
-  considered: RepoState[],
-  excluded: RepoState[],
-  findings: Finding[],
-  plan: string | undefined,
-  orgRulesets: boolean | null,
-): void {
-  const width = Math.max(...considered.map((r) => printable(r.name).length), 4);
-
-  const label = kind === 'org' ? 'Organisation' : 'Personal account';
-  console.log(`${label}: ${scope.owner}${plan ? ` (${plan} plan)` : ''}`);
-  if (kind === 'org' && orgRulesets === null) {
-    console.log('Could not determine whether organisation-wide rulesets are available.');
-  } else if (kind === 'org' && !orgRulesets) {
-    console.log(
-      'Organisation-wide rulesets are not available on this plan. Branch rules ' +
-        'are applied per repository instead.',
-    );
-  }
-  console.log('');
-
-  console.log(`${'REPO'.padEnd(width)}  ${'TYPE'.padEnd(14)}  VISIBILITY`);
-  for (const repo of [...considered].sort(sortByTypeThenName(scope))) {
-    const type = repoType(scope, repo) ?? '-';
-    const archived = repo.archived ? ' (archived)' : '';
-    const name = printable(repo.name).padEnd(width);
-    console.log(`${name}  ${printable(type).padEnd(14)}  ${repo.visibility}${archived}`);
-  }
-
-  if (excluded.length > 0) {
-    const names = excluded.map((r) => printable(r.name)).join(', ');
-    console.log(`\nExcluded (${excluded.length}): ${names}`);
-  }
-
-  console.log('');
-  if (findings.length === 0) {
-    console.log('No findings.\n');
-    return;
-  }
-
-  console.log(`${findings.length} finding(s):`);
-  for (const finding of findings) {
-    console.log(`  ${printable(finding.repo).padEnd(width)}  ${printable(finding.issue)}`);
-  }
-  console.log('');
-}
-
-function sortByTypeThenName(scope: OwnerScope) {
-  return (a: RepoState, b: RepoState): number => {
-    const ta = repoType(scope, a) ?? '~';
-    const tb = repoType(scope, b) ?? '~';
-    return ta === tb ? a.name.localeCompare(b.name) : ta.localeCompare(tb);
-  };
 }

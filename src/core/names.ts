@@ -13,6 +13,11 @@ export function sameName(left: string, right: string): boolean {
   return nameKey(left) === nameKey(right);
 }
 
+/** Whether a login is the bot account of an app, which no person can hold. */
+export function isBotLogin(login: string): boolean {
+  return nameKey(login).endsWith('[bot]');
+}
+
 /** The spelling a list holds for a name, when it holds the name at all. */
 export function findName(names: Iterable<string>, name: string): string | undefined {
   for (const candidate of names) {
@@ -43,4 +48,23 @@ export function uniqueNames(names: Iterable<string>): string[] {
     if (!found.has(nameKey(name))) found.set(nameKey(name), name);
   }
   return [...found.values()];
+}
+
+/**
+ * The `owner/name` GitHub answered with when asked for one repository, if it
+ * is another one: a name a repository was renamed or transferred from is
+ * redirected to where it is now.
+ *
+ * @param answer - The repository GitHub returned.
+ * @param owner - The owner asked for.
+ * @param name - The name asked for.
+ */
+export function movedTo(answer: unknown, owner: string, name: string): string | undefined {
+  const {
+    full_name: fullName,
+    owner: holder,
+    name: given,
+  } = answer as { full_name?: string; owner?: { login?: string }; name?: string };
+  const now = fullName ?? (holder?.login && given ? `${holder.login}/${given}` : undefined);
+  return now === undefined || sameName(now, `${owner}/${name}`) ? undefined : now;
 }

@@ -1,5 +1,15 @@
 /** Types for the offline `config validate` and `config migrate` commands. */
 
+/** What migrating a configuration changes, and whether it was written. */
+export interface Migration {
+  /** The account the root `owner` named. */
+  owner: string;
+  written: boolean;
+  /** Written outside a git working tree, so nothing was checked first. */
+  unchecked: boolean;
+  files: Array<{ path: string; shown: string; yaml: string }>;
+}
+
 /** Write control for {@link migrateConfig}. */
 export interface MigrateOptions {
   /**

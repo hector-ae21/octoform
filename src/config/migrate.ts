@@ -9,6 +9,7 @@
  * they are the only ones whose meaning depends on which owner they belong to.
  */
 
+import { external } from '../report/format.js';
 import { Pair, Scalar, YAMLMap, parseDocument } from 'yaml';
 import { ConfigError } from './resolve.js';
 import { OWNER_BLOCK } from './shape.js';
@@ -29,11 +30,11 @@ const OWNER_SCOPED_KEYS = Object.keys(OWNER_BLOCK.fields);
 export function migrateToMultiOwner(raw: string, sourcePath: string): MigratedConfig {
   const doc = parseDocument(raw);
   if (doc.errors.length > 0) {
-    throw new ConfigError(`${sourcePath}: ${doc.errors[0]?.message ?? 'invalid YAML'}`);
+    throw new ConfigError(`${external(sourcePath)}: ${doc.errors[0]?.message ?? 'invalid YAML'}`);
   }
 
   if (!(doc.contents instanceof YAMLMap)) {
-    throw new ConfigError(`${sourcePath} is not a YAML mapping.`);
+    throw new ConfigError(`${external(sourcePath)} is not a YAML mapping.`);
   }
   /**
    * Widened from the parser's own node types, which reject the synthetic
@@ -43,16 +44,20 @@ export function migrateToMultiOwner(raw: string, sourcePath: string): MigratedCo
   const root = doc.contents as YAMLMap;
 
   if (root.items.some((pair) => keyName(pair) === 'owners')) {
-    throw new ConfigError(`${sourcePath} already declares "owners" — it is already migrated.`);
+    throw new ConfigError(
+      `${external(sourcePath)} already declares "owners" — it is already migrated.`,
+    );
   }
   const ownerPair = root.items.find((pair) => keyName(pair) === 'owner');
   if (!ownerPair) {
-    throw new ConfigError(`${sourcePath} has no root "owner" — there is nothing to migrate.`);
+    throw new ConfigError(
+      `${external(sourcePath)} has no root "owner" — there is nothing to migrate.`,
+    );
   }
 
   const owner = doc.get('owner');
   if (typeof owner !== 'string' || owner.length === 0) {
-    throw new ConfigError(`${sourcePath}: "owner" must be a non-empty string.`);
+    throw new ConfigError(`${external(sourcePath)}: "owner" must be a non-empty string.`);
   }
 
   /**
@@ -119,20 +124,22 @@ export function moveRepositoriesUnderOwner(
 ): MigratedConfig {
   const doc = parseDocument(raw);
   if (doc.errors.length > 0) {
-    throw new ConfigError(`${sourcePath}: ${doc.errors[0]?.message ?? 'invalid YAML'}`);
+    throw new ConfigError(`${external(sourcePath)}: ${doc.errors[0]?.message ?? 'invalid YAML'}`);
   }
   if (!(doc.contents instanceof YAMLMap)) {
-    throw new ConfigError(`${sourcePath} is not a YAML mapping.`);
+    throw new ConfigError(`${external(sourcePath)} is not a YAML mapping.`);
   }
   const root = doc.contents as YAMLMap;
 
   const reposPair = root.items.find((pair) => keyName(pair) === 'repos');
   if (!reposPair) {
-    throw new ConfigError(`${sourcePath} has no root "repos" — there is nothing to move.`);
+    throw new ConfigError(
+      `${external(sourcePath)} has no root "repos" — there is nothing to move.`,
+    );
   }
   if (root.items.some((pair) => keyName(pair) === 'owners')) {
     throw new ConfigError(
-      `${sourcePath} already declares "owners" alongside a root "repos". Move the block by ` +
+      `${external(sourcePath)} already declares "owners" alongside a root "repos". Move the block by ` +
         `hand: octoform cannot tell which account those repositories belong to.`,
     );
   }

@@ -1,11 +1,12 @@
 exit 0
 --- stdout
 3 change(s) to apply:
+Risk: 1 normal, 2 sensitive, 0 destructive.
 
   alpha
-    environments.production: no required reviewers -> reviewers: dana
-    environments.staging: (unset) -> no required reviewers
-    files.LICENSE: (unset) -> seed from <dir>/seed.txt
+    [sensitive] environments.production: no required reviewers -> reviewers: dana
+    [sensitive] environments.staging: (unset) -> no required reviewers
+    files.LICENSE: (unset) -> seed from <dir>/seed.txt (7 bytes, sha256 9fea0147f50e)
 
 
   alpha  environments.production: done

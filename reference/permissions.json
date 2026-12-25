@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "productVersion": "0.5.2",
+  "productVersion": "0.6.0",
   "sources": {
     "githubRestApiVersion": "2026-03-10",
     "apiSurface": "github-api-surface.json",
@@ -8,8 +8,29 @@
     "githubAppPermissions": "https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps?apiVersion=2026-03-10",
     "classicScopes": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps"
   },
-  "tokenModel": "Profiles for classic and fine-grained credentials are alternatives, not cumulative grants.",
+  "tokenModel": "Profiles for classic and fine-grained credentials are alternatives, not cumulative grants. The fine-grained profiles of an operation are what GitHub's permission data lists for its route. Where alternativeProfiles is present, any one of those is enough. additionalPermissions repeats GitHub's mark that the route involves additional permissions; the data does not say when each applies.",
+  "fineGrainedSource": {
+    "repository": "github/docs",
+    "apiVersion": "2026-03-10",
+    "commit": "4810584fb4e8cbac9a162cda0bdcad0b35de0dea",
+    "url": "https://raw.githubusercontent.com/github/docs/4810584fb4e8cbac9a162cda0bdcad0b35de0dea/src/github-apps/data/fpt-2026-03-10/fine-grained-pat-permissions.json",
+    "sha256": "f388e9a76489a68903445ba16c360a208a4f93688ddd1db7cb459d29c9cf78ca",
+    "license": "CC-BY-4.0",
+    "attribution": "Permission data from github/docs (https://github.com/github/docs), by GitHub, licensed CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/). Reduced to the routes octoform implements."
+  },
   "profiles": [
+    {
+      "id": "account-private-repository-invitations-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "private_repository_invitations",
+      "scope": "account",
+      "name": "Private repository invitations",
+      "access": "read",
+      "description": "GitHub lists it, marked as an additional permission, for reading the invitations of a repository.",
+      "capabilityIds": [
+        "repository-collaborators"
+      ]
+    },
     {
       "id": "classic-admin-org",
       "tokenType": "classic-pat",
@@ -18,6 +39,8 @@
       "access": "write",
       "description": "Additional classic scope required before organization custom-property writes.",
       "capabilityIds": [
+        "organization-actions",
+        "organization-actions-variables",
         "organization-custom-properties",
         "organization-member-policies",
         "organization-membership-commands",
@@ -25,6 +48,7 @@
         "organization-property-definitions",
         "organization-role-assignment",
         "organization-rulesets",
+        "organization-runner-groups",
         "organization-teams",
         "team-membership"
       ]
@@ -37,6 +61,7 @@
       "access": "read",
       "description": "Classic scope for reading the organization's members, outside collaborators and invitations.",
       "capabilityIds": [
+        "deployment-environment-team-reviewers",
         "organization-member-inventory"
       ]
     },
@@ -55,6 +80,8 @@
         "code-scanning-default-setup",
         "create-if-missing-files",
         "default-branch-rename",
+        "deployment-environment-team-reviewers",
+        "deployment-environment-variables",
         "deployment-environments",
         "ensured-branches",
         "immutable-releases",
@@ -62,6 +89,10 @@
         "organization-custom-properties",
         "owner-kind",
         "private-vulnerability-reporting",
+        "repository-actions",
+        "repository-actions-cache-storage",
+        "repository-actions-oidc",
+        "repository-actions-variables",
         "repository-classification",
         "repository-collaborators",
         "repository-discussions",
@@ -85,34 +116,38 @@
     {
       "id": "organization-administration-read",
       "tokenType": "fine-grained",
+      "githubPermission": "organization_administration",
       "scope": "organization",
       "name": "Administration",
       "access": "read",
       "description": "Reading the organization's own profile and member policies.",
       "capabilityIds": [
+        "organization-actions",
         "organization-member-policies",
         "organization-profile",
-        "organization-role-assignment",
-        "organization-rulesets"
+        "owner-kind"
       ]
     },
     {
       "id": "organization-administration-write",
       "tokenType": "fine-grained",
+      "githubPermission": "organization_administration",
       "scope": "organization",
       "name": "Administration",
       "access": "write",
       "description": "Organization ruleset capability discovery, and writing the organization's own profile and member policies.",
       "capabilityIds": [
+        "organization-actions",
         "organization-member-policies",
         "organization-profile",
-        "organization-role-assignment",
-        "organization-rulesets"
+        "organization-rulesets",
+        "repository-rulesets"
       ]
     },
     {
       "id": "organization-custom-properties-admin",
       "tokenType": "fine-grained",
+      "githubPermission": "organization_custom_properties",
       "scope": "organization",
       "name": "Custom properties",
       "access": "admin",
@@ -125,6 +160,7 @@
     {
       "id": "organization-custom-properties-read",
       "tokenType": "fine-grained",
+      "githubPermission": "organization_custom_properties",
       "scope": "organization",
       "name": "Custom properties",
       "access": "read",
@@ -137,6 +173,7 @@
     {
       "id": "organization-custom-properties-write",
       "tokenType": "fine-grained",
+      "githubPermission": "organization_custom_properties",
       "scope": "organization",
       "name": "Custom properties",
       "access": "write",
@@ -147,35 +184,129 @@
       ]
     },
     {
+      "id": "organization-custom-roles-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_custom_org_roles",
+      "scope": "organization",
+      "name": "Custom organization roles",
+      "access": "read",
+      "description": "Reading the organization roles of an organization.",
+      "capabilityIds": [
+        "organization-role-assignment"
+      ]
+    },
+    {
       "id": "organization-members-read",
       "tokenType": "fine-grained",
+      "githubPermission": "members",
       "scope": "organization",
       "name": "Members",
       "access": "read",
       "description": "Reading the organization's teams.",
       "capabilityIds": [
+        "deployment-environment-team-reviewers",
         "organization-member-inventory",
         "organization-membership-commands",
+        "organization-role-assignment",
         "organization-teams",
-        "team-membership"
+        "ruleset-bypass-actors",
+        "team-membership",
+        "team-repository-access"
       ]
     },
     {
       "id": "organization-members-write",
       "tokenType": "fine-grained",
+      "githubPermission": "members",
       "scope": "organization",
       "name": "Members",
       "access": "write",
       "description": "Creating, updating and deleting the organization's teams.",
       "capabilityIds": [
         "organization-membership-commands",
+        "organization-role-assignment",
         "organization-teams",
         "team-membership"
       ]
     },
     {
+      "id": "organization-runners-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_self_hosted_runners",
+      "scope": "organization",
+      "name": "Self-hosted runners",
+      "access": "read",
+      "description": "Reading the runner groups of an organization.",
+      "capabilityIds": [
+        "organization-runner-groups"
+      ]
+    },
+    {
+      "id": "organization-runners-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_self_hosted_runners",
+      "scope": "organization",
+      "name": "Self-hosted runners",
+      "access": "write",
+      "description": "Creating, changing and removing the runner groups of an organization.",
+      "capabilityIds": [
+        "organization-runner-groups"
+      ]
+    },
+    {
+      "id": "organization-variables-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_actions_variables",
+      "scope": "organization",
+      "name": "Variables",
+      "access": "read",
+      "description": "Reading the Actions variables of an organization.",
+      "capabilityIds": [
+        "organization-actions-variables"
+      ]
+    },
+    {
+      "id": "organization-variables-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_actions_variables",
+      "scope": "organization",
+      "name": "Variables",
+      "access": "write",
+      "description": "Creating, changing and removing the Actions variables of an organization.",
+      "capabilityIds": [
+        "organization-actions-variables"
+      ]
+    },
+    {
+      "id": "repository-actions-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "actions",
+      "scope": "repository",
+      "name": "Actions",
+      "access": "read",
+      "description": "Reading the OpenID Connect subject customization, the cache size limit and the environments of one repository.",
+      "capabilityIds": [
+        "deployment-environments",
+        "repository-actions-cache-storage",
+        "repository-actions-oidc"
+      ]
+    },
+    {
+      "id": "repository-actions-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "actions",
+      "scope": "repository",
+      "name": "Actions",
+      "access": "write",
+      "description": "Changing the OpenID Connect subject customization of one repository.",
+      "capabilityIds": [
+        "repository-actions-oidc"
+      ]
+    },
+    {
       "id": "repository-administration-read",
       "tokenType": "fine-grained",
+      "githubPermission": "administration",
       "scope": "repository",
       "name": "Administration",
       "access": "read",
@@ -186,13 +317,12 @@
         "code-scanning-default-setup",
         "deployment-environments",
         "immutable-releases",
-        "private-vulnerability-reporting",
+        "repository-actions",
         "repository-collaborators",
         "repository-graphql-settings",
         "repository-rulesets",
         "ruleset-bypass-actors",
         "ruleset-required-workflows",
-        "secret-scanning-settings",
         "team-repository-access",
         "vulnerability-alerts"
       ]
@@ -200,6 +330,7 @@
     {
       "id": "repository-administration-write",
       "tokenType": "fine-grained",
+      "githubPermission": "administration",
       "scope": "repository",
       "name": "Administration",
       "access": "write",
@@ -208,11 +339,13 @@
         "automated-security-fixes",
         "branch-protection",
         "code-scanning-default-setup",
-        "default-branch-rename",
+        "deployment-environment-team-reviewers",
         "deployment-environments",
         "immutable-releases",
         "merge-settings",
         "private-vulnerability-reporting",
+        "repository-actions",
+        "repository-actions-cache-storage",
         "repository-collaborators",
         "repository-discussions",
         "repository-features",
@@ -231,11 +364,13 @@
     {
       "id": "repository-contents-read",
       "tokenType": "fine-grained",
+      "githubPermission": "contents",
       "scope": "repository",
       "name": "Contents",
       "access": "read",
       "description": "Repository files, workflows, branches, and Git references used as observed state.",
       "capabilityIds": [
+        "branch-protection",
         "create-if-missing-files",
         "default-branch-rename",
         "ensured-branches",
@@ -245,29 +380,21 @@
     {
       "id": "repository-contents-write",
       "tokenType": "fine-grained",
+      "githubPermission": "contents",
       "scope": "repository",
       "name": "Contents",
       "access": "write",
       "description": "Branch creation and create-if-missing file writes.",
       "capabilityIds": [
         "create-if-missing-files",
+        "default-branch-rename",
         "ensured-branches"
-      ]
-    },
-    {
-      "id": "repository-custom-properties-read",
-      "tokenType": "fine-grained",
-      "scope": "repository",
-      "name": "Custom properties",
-      "access": "read",
-      "description": "Reading the custom property values set on one repository.",
-      "capabilityIds": [
-        "repository-property-values"
       ]
     },
     {
       "id": "repository-custom-properties-write",
       "tokenType": "fine-grained",
+      "githubPermission": "repository_custom_properties",
       "scope": "repository",
       "name": "Custom properties",
       "access": "write",
@@ -277,8 +404,33 @@
       ]
     },
     {
+      "id": "repository-environments-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "environments",
+      "scope": "repository",
+      "name": "Environments",
+      "access": "read",
+      "description": "Reading the variables of the environments of one repository.",
+      "capabilityIds": [
+        "deployment-environment-variables"
+      ]
+    },
+    {
+      "id": "repository-environments-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "environments",
+      "scope": "repository",
+      "name": "Environments",
+      "access": "write",
+      "description": "Creating, changing and removing the variables of the environments of one repository.",
+      "capabilityIds": [
+        "deployment-environment-variables"
+      ]
+    },
+    {
       "id": "repository-issues-read",
       "tokenType": "fine-grained",
+      "githubPermission": "issues",
       "scope": "repository",
       "name": "Issues",
       "access": "read",
@@ -291,6 +443,7 @@
     {
       "id": "repository-issues-write",
       "tokenType": "fine-grained",
+      "githubPermission": "issues",
       "scope": "repository",
       "name": "Issues",
       "access": "write",
@@ -303,6 +456,7 @@
     {
       "id": "repository-metadata-read",
       "tokenType": "fine-grained",
+      "githubPermission": "metadata",
       "scope": "repository",
       "name": "Metadata",
       "access": "read",
@@ -311,16 +465,119 @@
         "audit-expectations",
         "default-branch-rename",
         "merge-settings",
+        "organization-actions",
+        "private-vulnerability-reporting",
+        "repository-collaborators",
         "repository-discussions",
         "repository-features",
         "repository-guarded-changes",
         "repository-inventory",
         "repository-metadata",
-        "repository-topics"
+        "repository-property-values",
+        "repository-topics",
+        "ruleset-required-workflows",
+        "secret-scanning-settings",
+        "team-repository-access"
+      ]
+    },
+    {
+      "id": "repository-pull-requests-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "pull_requests",
+      "scope": "repository",
+      "name": "Pull requests",
+      "access": "read",
+      "description": "GitHub lists it for reading labels and milestones, where Issues read is enough too.",
+      "capabilityIds": [
+        "repository-labels",
+        "repository-milestones"
+      ]
+    },
+    {
+      "id": "repository-pull-requests-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "pull_requests",
+      "scope": "repository",
+      "name": "Pull requests",
+      "access": "write",
+      "description": "GitHub lists it for writing labels and milestones, where Issues write is enough too.",
+      "capabilityIds": [
+        "repository-labels",
+        "repository-milestones"
+      ]
+    },
+    {
+      "id": "repository-variables-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "actions_variables",
+      "scope": "repository",
+      "name": "Variables",
+      "access": "read",
+      "description": "Reading the Actions variables of one repository.",
+      "capabilityIds": [
+        "repository-actions-variables"
+      ]
+    },
+    {
+      "id": "repository-variables-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "actions_variables",
+      "scope": "repository",
+      "name": "Variables",
+      "access": "write",
+      "description": "Creating, changing and removing the Actions variables of one repository.",
+      "capabilityIds": [
+        "repository-actions-variables"
+      ]
+    },
+    {
+      "id": "repository-workflows-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "workflows",
+      "scope": "repository",
+      "name": "Workflows",
+      "access": "write",
+      "description": "GitHub lists it, marked as an additional permission, for writing a file and for creating a reference.",
+      "capabilityIds": [
+        "create-if-missing-files",
+        "ensured-branches"
       ]
     }
   ],
   "operations": [
+    {
+      "route": "DELETE /orgs/{org}/actions/oidc/customization/properties/repo/{custom_property_name}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "DELETE /orgs/{org}/actions/runner-groups/{runner_group_id}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-runner-groups"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-runners-write"
+      ]
+    },
+    {
+      "route": "DELETE /orgs/{org}/actions/variables/{name}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions-variables"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-variables-write"
+      ]
+    },
     {
       "route": "DELETE /orgs/{org}/memberships/{username}",
       "access": "write",
@@ -340,7 +597,7 @@
       ],
       "permissionProfiles": [
         "classic-admin-org",
-        "organization-administration-write"
+        "organization-members-write"
       ]
     },
     {
@@ -351,7 +608,7 @@
       ],
       "permissionProfiles": [
         "classic-admin-org",
-        "organization-administration-write"
+        "organization-members-write"
       ]
     },
     {
@@ -396,7 +653,20 @@
       ],
       "permissionProfiles": [
         "classic-repo",
+        "organization-members-read",
         "repository-administration-write"
+      ],
+      "additionalPermissions": true
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/actions/variables/{name}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions-variables"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-variables-write"
       ]
     },
     {
@@ -433,6 +703,50 @@
       ]
     },
     {
+      "route": "DELETE /repos/{owner}/{repo}/environments/{environment_name}",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environments"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies/{branch_policy_id}",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environments"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/{protection_rule_id}",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environments"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environment-variables"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-environments-write"
+      ]
+    },
+    {
       "route": "DELETE /repos/{owner}/{repo}/immutable-releases",
       "access": "write",
       "capabilityIds": [
@@ -462,7 +776,13 @@
       ],
       "permissionProfiles": [
         "classic-repo",
-        "repository-issues-write"
+        "repository-issues-write",
+        "repository-pull-requests-write"
+      ],
+      "additionalPermissions": true,
+      "alternativeProfiles": [
+        "repository-issues-write",
+        "repository-pull-requests-write"
       ]
     },
     {
@@ -473,7 +793,13 @@
       ],
       "permissionProfiles": [
         "classic-repo",
-        "repository-issues-write"
+        "repository-issues-write",
+        "repository-pull-requests-write"
+      ],
+      "additionalPermissions": true,
+      "alternativeProfiles": [
+        "repository-issues-write",
+        "repository-pull-requests-write"
       ]
     },
     {
@@ -502,12 +828,24 @@
       "route": "GET /apps/{app_slug}",
       "access": "read",
       "capabilityIds": [
+        "deployment-environments",
         "ruleset-bypass-actors"
       ],
       "permissionProfiles": [
-        "classic-repo",
-        "repository-administration-read"
-      ]
+        "classic-repo"
+      ],
+      "unlistedReason": "GitHub's permission data does not list this route, so no fine-grained permission is stated."
+    },
+    {
+      "route": "GET /installation/repositories",
+      "access": "read",
+      "capabilityIds": [
+        "repository-inventory"
+      ],
+      "permissionProfiles": [
+        "repository-metadata-read"
+      ],
+      "unlistedReason": "GitHub's permission data does not list this route, which answers only to a token of an app installation. Repository Metadata read is stated by octoform, not by GitHub."
     },
     {
       "route": "GET /orgs/{org}",
@@ -521,6 +859,172 @@
         "classic-admin-org",
         "classic-repo",
         "organization-administration-read"
+      ],
+      "unlistedReason": "GitHub's permission data does not list this route. Organization Administration read is stated by octoform, not by GitHub."
+    },
+    {
+      "route": "GET /orgs/{org}/actions/oidc/customization/properties/repo",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/oidc/customization/sub",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/permissions",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/permissions/artifact-and-log-retention",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/permissions/fork-pr-contributor-approval",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/permissions/repositories",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/permissions/selected-actions",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/permissions/self-hosted-runners",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/permissions/self-hosted-runners/repositories",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/permissions/workflow",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/runner-groups",
+      "access": "read",
+      "capabilityIds": [
+        "organization-runner-groups"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-runners-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories",
+      "access": "read",
+      "capabilityIds": [
+        "organization-runner-groups"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-runners-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/variables",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions-variables"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-variables-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/variables/{name}/repositories",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions-variables"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-variables-read"
       ]
     },
     {
@@ -551,7 +1055,20 @@
       "access": "read",
       "capabilityIds": [
         "organization-member-inventory",
-        "organization-membership-commands"
+        "organization-membership-commands",
+        "team-membership"
+      ],
+      "permissionProfiles": [
+        "classic-read-org",
+        "organization-members-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/memberships/{username}",
+      "access": "read",
+      "capabilityIds": [
+        "organization-role-assignment",
+        "team-repository-access"
       ],
       "permissionProfiles": [
         "classic-read-org",
@@ -566,7 +1083,7 @@
       ],
       "permissionProfiles": [
         "classic-admin-org",
-        "organization-administration-read"
+        "organization-custom-roles-read"
       ]
     },
     {
@@ -577,7 +1094,7 @@
       ],
       "permissionProfiles": [
         "classic-admin-org",
-        "organization-administration-read"
+        "organization-members-read"
       ]
     },
     {
@@ -588,7 +1105,7 @@
       ],
       "permissionProfiles": [
         "classic-admin-org",
-        "organization-administration-read"
+        "organization-members-read"
       ]
     },
     {
@@ -648,7 +1165,8 @@
         "classic-admin-org",
         "classic-repo",
         "organization-administration-write"
-      ]
+      ],
+      "additionalPermissions": true
     },
     {
       "route": "GET /orgs/{org}/rulesets/{ruleset_id}",
@@ -660,7 +1178,8 @@
         "classic-admin-org",
         "classic-repo",
         "organization-administration-write"
-      ]
+      ],
+      "additionalPermissions": true
     },
     {
       "route": "GET /orgs/{org}/teams",
@@ -677,11 +1196,13 @@
       "route": "GET /orgs/{org}/teams/{team_slug}",
       "access": "read",
       "capabilityIds": [
+        "deployment-environment-team-reviewers",
         "ruleset-bypass-actors"
       ],
       "permissionProfiles": [
+        "classic-read-org",
         "classic-repo",
-        "repository-administration-read"
+        "organization-members-read"
       ]
     },
     {
@@ -710,7 +1231,9 @@
       "route": "GET /orgs/{org}/teams/{team_slug}/memberships/{username}",
       "access": "read",
       "capabilityIds": [
-        "team-membership"
+        "organization-role-assignment",
+        "team-membership",
+        "team-repository-access"
       ],
       "permissionProfiles": [
         "classic-admin-org",
@@ -724,6 +1247,7 @@
         "audit-expectations",
         "default-branch-rename",
         "merge-settings",
+        "organization-actions",
         "repository-discussions",
         "repository-features",
         "repository-guarded-changes",
@@ -735,9 +1259,128 @@
       ],
       "permissionProfiles": [
         "classic-repo",
-        "repository-administration-read",
-        "repository-contents-read",
         "repository-metadata-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/actions/cache/retention-limit",
+      "access": "read",
+      "capabilityIds": [
+        "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/actions/cache/storage-limit",
+      "access": "read",
+      "capabilityIds": [
+        "repository-actions-cache-storage"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-actions-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/actions/oidc/customization/sub",
+      "access": "read",
+      "capabilityIds": [
+        "repository-actions-oidc"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-actions-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/actions/permissions",
+      "access": "read",
+      "capabilityIds": [
+        "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/actions/permissions/access",
+      "access": "read",
+      "capabilityIds": [
+        "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention",
+      "access": "read",
+      "capabilityIds": [
+        "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval",
+      "access": "read",
+      "capabilityIds": [
+        "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos",
+      "access": "read",
+      "capabilityIds": [
+        "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/actions/permissions/selected-actions",
+      "access": "read",
+      "capabilityIds": [
+        "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/actions/permissions/workflow",
+      "access": "read",
+      "capabilityIds": [
+        "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/actions/variables",
+      "access": "read",
+      "capabilityIds": [
+        "repository-actions-variables"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-variables-read"
       ]
     },
     {
@@ -760,7 +1403,6 @@
       ],
       "permissionProfiles": [
         "classic-repo",
-        "repository-administration-read",
         "repository-contents-read"
       ]
     },
@@ -791,11 +1433,12 @@
       "route": "GET /repos/{owner}/{repo}/collaborators",
       "access": "read",
       "capabilityIds": [
-        "repository-collaborators"
+        "repository-collaborators",
+        "team-repository-access"
       ],
       "permissionProfiles": [
         "classic-repo",
-        "repository-administration-read"
+        "repository-metadata-read"
       ]
     },
     {
@@ -808,8 +1451,7 @@
       ],
       "permissionProfiles": [
         "classic-repo",
-        "repository-contents-read",
-        "repository-metadata-read"
+        "repository-contents-read"
       ]
     },
     {
@@ -820,7 +1462,51 @@
       ],
       "permissionProfiles": [
         "classic-repo",
+        "repository-actions-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies",
+      "access": "read",
+      "capabilityIds": [
+        "deployment-environments"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-actions-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules",
+      "access": "read",
+      "capabilityIds": [
+        "deployment-environments"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-actions-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/apps",
+      "access": "read",
+      "capabilityIds": [
+        "deployment-environments"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
         "repository-administration-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/environments/{environment_name}/variables",
+      "access": "read",
+      "capabilityIds": [
+        "deployment-environment-variables"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-environments-read"
       ]
     },
     {
@@ -852,9 +1538,11 @@
         "repository-collaborators"
       ],
       "permissionProfiles": [
+        "account-private-repository-invitations-read",
         "classic-repo",
         "repository-administration-read"
-      ]
+      ],
+      "additionalPermissions": true
     },
     {
       "route": "GET /repos/{owner}/{repo}/labels",
@@ -864,7 +1552,13 @@
       ],
       "permissionProfiles": [
         "classic-repo",
-        "repository-issues-read"
+        "repository-issues-read",
+        "repository-pull-requests-read"
+      ],
+      "additionalPermissions": true,
+      "alternativeProfiles": [
+        "repository-issues-read",
+        "repository-pull-requests-read"
       ]
     },
     {
@@ -875,7 +1569,13 @@
       ],
       "permissionProfiles": [
         "classic-repo",
-        "repository-issues-read"
+        "repository-issues-read",
+        "repository-pull-requests-read"
+      ],
+      "additionalPermissions": true,
+      "alternativeProfiles": [
+        "repository-issues-read",
+        "repository-pull-requests-read"
       ]
     },
     {
@@ -886,7 +1586,7 @@
       ],
       "permissionProfiles": [
         "classic-repo",
-        "repository-administration-read"
+        "repository-metadata-read"
       ]
     },
     {
@@ -897,7 +1597,7 @@
       ],
       "permissionProfiles": [
         "classic-repo",
-        "repository-custom-properties-read"
+        "repository-metadata-read"
       ]
     },
     {
@@ -909,7 +1609,8 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-administration-read"
-      ]
+      ],
+      "unlistedReason": "GitHub's permission data does not list this route. Repository Administration read is stated by octoform, not by GitHub."
     },
     {
       "route": "GET /repos/{owner}/{repo}/rulesets/{ruleset_id}",
@@ -922,7 +1623,8 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-administration-read"
-      ]
+      ],
+      "unlistedReason": "GitHub's permission data does not list this route. Repository Administration read is stated by octoform, not by GitHub."
     },
     {
       "route": "GET /repos/{owner}/{repo}/teams",
@@ -954,7 +1656,8 @@
       ],
       "permissionProfiles": [
         "classic-repo"
-      ]
+      ],
+      "unlistedReason": "GitHub's permission data does not list this route, so no fine-grained permission is stated."
     },
     {
       "route": "GET /user/repos",
@@ -978,10 +1681,9 @@
       ],
       "permissionProfiles": [
         "classic-admin-org",
-        "classic-repo",
-        "organization-members-read",
-        "repository-administration-read"
-      ]
+        "classic-repo"
+      ],
+      "unlistedReason": "GitHub's permission data does not list this route, so no fine-grained permission is stated."
     },
     {
       "route": "GET /users/{username}/repos",
@@ -1004,6 +1706,28 @@
       "permissionProfiles": [
         "classic-admin-org",
         "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PATCH /orgs/{org}/actions/runner-groups/{runner_group_id}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-runner-groups"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-runners-write"
+      ]
+    },
+    {
+      "route": "PATCH /orgs/{org}/actions/variables/{name}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions-variables"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-variables-write"
       ]
     },
     {
@@ -1046,6 +1770,17 @@
       ]
     },
     {
+      "route": "PATCH /repos/{owner}/{repo}/actions/variables/{name}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions-variables"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-variables-write"
+      ]
+    },
+    {
       "route": "PATCH /repos/{owner}/{repo}/code-scanning/default-setup",
       "access": "write",
       "capabilityIds": [
@@ -1054,6 +1789,17 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-administration-write"
+      ]
+    },
+    {
+      "route": "PATCH /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environment-variables"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-environments-write"
       ]
     },
     {
@@ -1075,7 +1821,13 @@
       ],
       "permissionProfiles": [
         "classic-repo",
-        "repository-issues-write"
+        "repository-issues-write",
+        "repository-pull-requests-write"
+      ],
+      "additionalPermissions": true,
+      "alternativeProfiles": [
+        "repository-issues-write",
+        "repository-pull-requests-write"
       ]
     },
     {
@@ -1086,7 +1838,13 @@
       ],
       "permissionProfiles": [
         "classic-repo",
-        "repository-issues-write"
+        "repository-issues-write",
+        "repository-pull-requests-write"
+      ],
+      "additionalPermissions": true,
+      "alternativeProfiles": [
+        "repository-issues-write",
+        "repository-pull-requests-write"
       ]
     },
     {
@@ -1097,8 +1855,40 @@
       ],
       "permissionProfiles": [
         "classic-repo",
-        "organization-custom-properties-write",
         "repository-custom-properties-write"
+      ]
+    },
+    {
+      "route": "POST /orgs/{org}/actions/oidc/customization/properties/repo",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "POST /orgs/{org}/actions/runner-groups",
+      "access": "write",
+      "capabilityIds": [
+        "organization-runner-groups"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-runners-write"
+      ]
+    },
+    {
+      "route": "POST /orgs/{org}/actions/variables",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions-variables"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-variables-write"
       ]
     },
     {
@@ -1136,6 +1926,17 @@
       ]
     },
     {
+      "route": "POST /repos/{owner}/{repo}/actions/variables",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions-variables"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-variables-write"
+      ]
+    },
+    {
       "route": "POST /repos/{owner}/{repo}/branches/{branch}/protection/required_signatures",
       "access": "write",
       "capabilityIds": [
@@ -1154,7 +1955,40 @@
       ],
       "permissionProfiles": [
         "classic-repo",
+        "repository-contents-write"
+      ]
+    },
+    {
+      "route": "POST /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environments"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
         "repository-administration-write"
+      ]
+    },
+    {
+      "route": "POST /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environments"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "POST /repos/{owner}/{repo}/environments/{environment_name}/variables",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environment-variables"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-environments-write"
       ]
     },
     {
@@ -1165,8 +1999,10 @@
       ],
       "permissionProfiles": [
         "classic-repo",
-        "repository-contents-write"
-      ]
+        "repository-contents-write",
+        "repository-workflows-write"
+      ],
+      "additionalPermissions": true
     },
     {
       "route": "POST /repos/{owner}/{repo}/labels",
@@ -1176,7 +2012,13 @@
       ],
       "permissionProfiles": [
         "classic-repo",
-        "repository-issues-write"
+        "repository-issues-write",
+        "repository-pull-requests-write"
+      ],
+      "additionalPermissions": true,
+      "alternativeProfiles": [
+        "repository-issues-write",
+        "repository-pull-requests-write"
       ]
     },
     {
@@ -1187,7 +2029,13 @@
       ],
       "permissionProfiles": [
         "classic-repo",
-        "repository-issues-write"
+        "repository-issues-write",
+        "repository-pull-requests-write"
+      ],
+      "additionalPermissions": true,
+      "alternativeProfiles": [
+        "repository-issues-write",
+        "repository-pull-requests-write"
       ]
     },
     {
@@ -1204,6 +2052,138 @@
       ]
     },
     {
+      "route": "PUT /orgs/{org}/actions/oidc/customization/sub",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/actions/permissions",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/actions/permissions/artifact-and-log-retention",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/actions/permissions/fork-pr-contributor-approval",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/actions/permissions/repositories",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/actions/permissions/selected-actions",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/actions/permissions/self-hosted-runners",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/actions/permissions/self-hosted-runners/repositories",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/actions/permissions/workflow",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories",
+      "access": "write",
+      "capabilityIds": [
+        "organization-runner-groups"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-runners-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/actions/variables/{name}/repositories",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions-variables"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-variables-write"
+      ]
+    },
+    {
       "route": "PUT /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}",
       "access": "write",
       "capabilityIds": [
@@ -1211,7 +2191,7 @@
       ],
       "permissionProfiles": [
         "classic-admin-org",
-        "organization-administration-write"
+        "organization-members-write"
       ]
     },
     {
@@ -1222,7 +2202,7 @@
       ],
       "permissionProfiles": [
         "classic-admin-org",
-        "organization-administration-write"
+        "organization-members-write"
       ]
     },
     {
@@ -1280,6 +2260,118 @@
       ],
       "permissionProfiles": [
         "classic-repo",
+        "organization-members-read",
+        "repository-administration-write"
+      ],
+      "additionalPermissions": true
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/actions/cache/retention-limit",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/actions/cache/storage-limit",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions-cache-storage"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/actions/oidc/customization/sub",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions-oidc"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-actions-write"
+      ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/actions/permissions",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/actions/permissions/access",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/actions/permissions/selected-actions",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/actions/permissions/workflow",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
         "repository-administration-write"
       ]
     },
@@ -1324,13 +2416,16 @@
       ],
       "permissionProfiles": [
         "classic-repo",
-        "repository-contents-write"
-      ]
+        "repository-contents-write",
+        "repository-workflows-write"
+      ],
+      "additionalPermissions": true
     },
     {
       "route": "PUT /repos/{owner}/{repo}/environments/{environment_name}",
       "access": "write",
       "capabilityIds": [
+        "deployment-environment-team-reviewers",
         "deployment-environments"
       ],
       "permissionProfiles": [

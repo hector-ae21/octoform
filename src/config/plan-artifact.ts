@@ -8,12 +8,22 @@
  * being silently repaired or re-planned.
  */
 
-import { readFileSync } from 'node:fs';
-import { resolve as resolvePath } from 'node:path';
+import { external } from '../report/format.js';
+import { randomBytes } from 'node:crypto';
+import {
+  chmodSync,
+  lstatSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join, resolve as resolvePath } from 'node:path';
 import { structuralDigest } from './digest.js';
 import { ConfigError, loadConfigWithSources } from './resolve.js';
 import { UNREADABLE } from './sentinels.js';
-import { includesName, sameName } from '../core/names.js';
+import { includesName, nameKey, sameName } from '../core/names.js';
 import type {
   Change,
   OwnerScope,
@@ -51,6 +61,7 @@ export function buildPlanArtifact(
   if (!actor) {
     throw new ConfigError(
       'Cannot save a plan: this token does not expose an authenticated login to record as the actor.',
+      'auth.no-user',
     );
   }
 
@@ -59,7 +70,10 @@ export function buildPlanArtifact(
     const result = results.get(scope.owner);
     const id = ownerIds.get(scope.owner);
     if (!result || id === undefined) {
-      throw new ConfigError(`Internal error: no plan result for owner "${scope.owner}".`);
+      throw new ConfigError(
+        `Internal error: no plan result for owner "${scope.owner}".`,
+        'run.unexpected',
+      );
     }
     return {
       login: scope.owner,
@@ -106,7 +120,7 @@ export function toPlainChange(change: Change): Change {
       );
     }
     throw new ConfigError(
-      `Cannot save the change "${change.id}": ${path} holds a value that JSON cannot represent.`,
+      `Cannot save the change "${external(change.id)}": ${external(path)} holds a value that JSON cannot represent.`,
     );
   };
 
@@ -149,13 +163,17 @@ export function verifyPlanArtifact(
       valid: false,
       reason: 'octoform-version-mismatch',
       detail:
-        `the plan was produced by octoform ${artifact.octoformVersion}, and this is ` +
+        `the plan was produced by octoform ${external(artifact.octoformVersion)}, and this is ` +
         observed.octoformVersion,
     };
   }
 
   if (new Date(artifact.expiresAt).getTime() <= Date.now()) {
-    return { valid: false, reason: 'expired', detail: `the plan expired at ${artifact.expiresAt}` };
+    return {
+      valid: false,
+      reason: 'expired',
+      detail: `the plan expired at ${external(artifact.expiresAt)}`,
+    };
   }
 
   if (observed.actor === undefined || !sameName(observed.actor, artifact.actor)) {
@@ -163,8 +181,8 @@ export function verifyPlanArtifact(
       valid: false,
       reason: 'actor-mismatch',
       detail:
-        `the plan was produced by "${artifact.actor}", but the current token authenticates as ` +
-        `"${observed.actor ?? 'an identity this token does not expose'}"`,
+        `the plan was produced by "${external(artifact.actor)}", but the current token authenticates as ` +
+        `"${external(observed.actor ?? 'an identity this token does not expose')}"`,
     };
   }
 
@@ -173,7 +191,7 @@ export function verifyPlanArtifact(
       return {
         valid: false,
         reason: 'owner-identity-mismatch',
-        detail: `"${owner.login}" resolved to a different account than the one the plan was made against`,
+        detail: `"${external(owner.login)}" resolved to a different account than the one the plan was made against`,
       };
     }
   }
@@ -181,11 +199,14 @@ export function verifyPlanArtifact(
   let reloaded: ReturnType<typeof loadConfigWithSources>;
   try {
     reloaded = loadConfigWithSources(artifact.configPath);
-  } catch (error) {
+  } catch {
+    /** The error is left out: it can quote a line of whatever file the plan names. */
     return {
       valid: false,
       reason: 'source-digest-mismatch',
-      detail: `the configuration could not be reloaded from "${artifact.configPath}": ${(error as Error).message}`,
+      detail:
+        `the configuration could not be reloaded from "${external(artifact.configPath)}"; ` +
+        'run octoform config validate --config with that path to see why',
     };
   }
 
@@ -194,9 +215,20 @@ export function verifyPlanArtifact(
       return {
         valid: false,
         reason: 'source-digest-mismatch',
-        detail: `"${path}" has changed since the plan was made`,
+        detail: `"${external(path)}" has changed since the plan was made`,
       };
     }
+  }
+
+  const unrecorded = Object.keys(reloaded.sourceDigests).find(
+    (path) => !Object.hasOwn(artifact.sourceDigests, path),
+  );
+  if (unrecorded !== undefined) {
+    return {
+      valid: false,
+      reason: 'source-digest-mismatch',
+      detail: `"${external(unrecorded)}" is loaded and the plan does not record it`,
+    };
   }
 
   const selected = reloaded.config.owners.filter((scope) =>
@@ -216,24 +248,101 @@ export function verifyPlanArtifact(
   return { valid: true };
 }
 
+/**
+ * Refuse a path that cannot take a saved plan: one whose folder is missing, or
+ * that holds anything but a regular file. A symbolic link is not followed.
+ *
+ * @throws ConfigError saying what is there.
+ */
+export function checkPlanTarget(path: string): void {
+  const refuse = (reason: string): ConfigError =>
+    new ConfigError(
+      `Cannot save a plan to ${external(path)}: ${reason}. A plan is saved to a regular file.`,
+      'plan.unwritable',
+    );
+
+  const folder = dirname(path);
+  if (!statSync(folder, { throwIfNoEntry: false })?.isDirectory()) {
+    throw refuse(`there is no folder ${external(folder)}`);
+  }
+  const held = lstatSync(path, { throwIfNoEntry: false });
+  if (!held || held.isFile()) return;
+  if (held.isSymbolicLink()) throw refuse('it is a symbolic link');
+  if (held.isDirectory()) throw refuse('it is a directory');
+  throw refuse('it is a device, a pipe or a socket');
+}
+
+/**
+ * Write a plan where only its owner can read it, where the system supports
+ * that.
+ *
+ * The content goes to a new file beside the target, which is then renamed over
+ * it. A reader sees the old file or the new one, never part of one.
+ *
+ * @throws ConfigError when {@link checkPlanTarget} refuses the path.
+ */
+export function writePlanArtifact(path: string, artifact: PlanArtifact): void {
+  checkPlanTarget(path);
+  const target = resolvePath(path);
+  const temporary = join(dirname(target), `.octoform-plan-${randomBytes(8).toString('hex')}.tmp`);
+  try {
+    writeFileSync(temporary, `${JSON.stringify(artifact, null, 2)}\n`, {
+      encoding: 'utf8',
+      mode: 0o600,
+      flag: 'wx',
+    });
+    chmodSync(temporary, 0o600);
+    renameSync(temporary, target);
+  } catch (error) {
+    rmSync(temporary, { force: true });
+    throw error;
+  }
+}
+
 /** Read and parse a saved plan file, failing clearly on anything that is not one. */
 export function readPlanArtifact(path: string): PlanArtifact {
   let raw: string;
   try {
     raw = readFileSync(path, 'utf8');
   } catch {
-    throw new ConfigError(`Cannot read plan file: ${path}`);
+    throw new ConfigError(`Cannot read plan file: ${external(path)}`, 'plan.unreadable');
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new ConfigError(`${path} is not valid JSON.`);
+    throw new ConfigError(`${external(path)} is not valid JSON.`, 'plan.unreadable');
   }
   if (!isPlanArtifact(parsed)) {
-    throw new ConfigError(`${path} is not a plan saved by 'octoform plan --out'.`);
+    throw new ConfigError(
+      `${external(path)} is not a plan saved by 'octoform plan --out'.`,
+      'plan.unreadable',
+    );
+  }
+  const repeated = repeatedIn(parsed);
+  if (repeated !== undefined) {
+    throw new ConfigError(
+      `${external(path)} is not a valid saved plan: it holds ${repeated} twice.`,
+      'plan.unreadable',
+    );
   }
   return parsed;
+}
+
+/** The first owner or change id a saved plan holds more than once, if any. */
+function repeatedIn({ owners }: PlanArtifact): string | undefined {
+  const logins = new Set<string>();
+  const ids = new Set<string>();
+  for (const owner of owners) {
+    const login = nameKey(owner.login);
+    if (logins.has(login)) return `the owner "${external(owner.login)}"`;
+    logins.add(login);
+    for (const { id } of [...owner.changes, ...owner.blocked]) {
+      if (ids.has(id)) return `the change "${external(id)}"`;
+      ids.add(id);
+    }
+  }
+  return undefined;
 }
 
 /** Whether a parsed file has every part verification and apply read. */
@@ -243,7 +352,8 @@ function isPlanArtifact(value: unknown): value is PlanArtifact {
   const isChange = (held: unknown): boolean =>
     isPlainObject(held) &&
     [held.id, held.owner, held.key].every(isString) &&
-    Array.isArray(held.prerequisites);
+    Array.isArray(held.prerequisites) &&
+    held.prerequisites.every(isString);
   const isOwner = (held: unknown): boolean =>
     isPlainObject(held) &&
     isString(held.login) &&

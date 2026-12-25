@@ -1,0 +1,153 @@
+/**
+ * Finds keys that cannot hold together in the policy a repository resolves to,
+ * which no single layer shows.
+ */
+
+import { entryNamed } from '../core/names.js';
+import { mergeByShape } from './merge.js';
+import { POLICY_SET } from './shape.js';
+import type { OrganizationActionsPolicy, OwnerScope, PolicySet } from '../types/index.js';
+
+/**
+ * Check the combinations of layers a repository of one owner can resolve to.
+ *
+ * A repository entry that states no type may take any type, or none, from a
+ * custom property, so it is refused only when every one of those combinations
+ * is contradictory.
+ *
+ * @param scope - The owner, with its named policies already expanded.
+ * @param prefix - Where the owner is declared, such as `owners.acme.`.
+ * @returns What is wrong with the first contradictory combination, naming the
+ *   keys, or `undefined` when there is none.
+ */
+export function contradictionProblem(scope: OwnerScope, prefix: string): string | undefined {
+  const organization = organizationActionsProblem(scope.organization?.actions);
+  if (organization) return `"${prefix}organization.actions" has ${organization}`;
+  const combine = (...layers: Array<PolicySet | undefined>): PolicySet =>
+    layers.reduce<PolicySet>((held, layer) => mergeByShape(POLICY_SET, held, layer), {});
+  const types = Object.keys(scope.types ?? {});
+  const described = (where: string, problem: string): string =>
+    `"${prefix}${where}" resolves to ${problem}`;
+
+  for (const type of [undefined, ...types]) {
+    const problem = policyProblem(combine(scope.defaults, type ? scope.types?.[type] : undefined));
+    if (problem) return described(type ? `types.${type}` : 'defaults', problem);
+  }
+
+  for (const name of Object.keys(scope.repos ?? {})) {
+    const { type: declared, ...entry } = entryNamed(scope.repos, name)?.[1] ?? {};
+    const candidates = declared ? [declared] : [undefined, ...types];
+    const problems = candidates.map((type) =>
+      policyProblem(combine(scope.defaults, type ? scope.types?.[type] : undefined, entry)),
+    );
+    if (problems.every((problem) => problem !== undefined)) {
+      return described(`repos.${name}`, problems[0] as string);
+    }
+  }
+  return undefined;
+}
+
+function organizationActionsProblem(
+  actions: OrganizationActionsPolicy | undefined,
+): string | undefined {
+  if (!actions) return undefined;
+  const managed = (value: unknown): boolean => value !== undefined && value !== null;
+  const selections: Array<[string, OrganizationActionsPolicy['self_hosted_runners']]> = [
+    ['', actions],
+    ['self_hosted_runners.', actions.self_hosted_runners],
+  ];
+  for (const [at, held] of selections) {
+    if (managed(held?.repositories) && held?.enabled_repositories !== 'selected') {
+      return (
+        `"${at}repositories" without "${at}enabled_repositories: selected". ` +
+        `Declare it, or set "${at}repositories" to null.`
+      );
+    }
+  }
+  if (
+    actions.allowed_actions !== 'selected' &&
+    Object.values(actions.selected_actions ?? {}).some(managed)
+  ) {
+    return (
+      `"selected_actions" with "allowed_actions" ${actions.allowed_actions ?? 'unset'}. ` +
+      'Declare "allowed_actions: selected", or set the keys of "selected_actions" to null.'
+    );
+  }
+
+  const entries: Array<[string, { visibility?: unknown; repositories?: string[] | null }]> = [];
+  for (const [name, group] of Object.entries(actions.runner_groups ?? {})) {
+    if (group && group.mode !== 'absent') entries.push([`runner_groups.${name}`, group]);
+  }
+  for (const [name, variable] of Object.entries(actions.variables ?? {})) {
+    if (!variable || typeof variable === 'string' || variable.mode === 'absent') continue;
+    if (variable.visibility === 'selected' && !variable.repositories) {
+      return `"variables.${name}.visibility: selected" without "repositories". List them.`;
+    }
+    entries.push([`variables.${name}`, variable]);
+  }
+  for (const [at, { visibility, repositories }] of entries) {
+    if (repositories && managed(visibility) && visibility !== 'selected') {
+      return (
+        `"${at}.repositories" with "visibility: ${String(visibility)}". ` +
+        'Declare "visibility: selected", or remove the list.'
+      );
+    }
+  }
+
+  const named = [
+    ...(actions.repositories ?? []),
+    ...(actions.self_hosted_runners?.repositories ?? []),
+    ...entries.flatMap(([, entry]) => entry.repositories ?? []),
+  ].find((name) => String(name).includes('/'));
+  return named === undefined
+    ? undefined
+    : `the repository "${named}". Name repositories without their owner.`;
+}
+
+function policyProblem(policy: PolicySet): string | undefined {
+  return actionsProblem(policy) ?? environmentsProblem(policy);
+}
+
+function environmentsProblem({ manage, environments }: PolicySet): string | undefined {
+  if (manage === false) return undefined;
+  for (const environment of environments ?? []) {
+    if (environment.mode === 'absent') continue;
+    const { name, reviewers, team_reviewers: teams, deploy_from: source } = environment;
+    if ((reviewers?.length ?? 0) + (teams?.length ?? 0) > 6) {
+      return (
+        `environment "${name}" with more than six reviewers. ` +
+        '"reviewers" and "team_reviewers" together hold at most six.'
+      );
+    }
+    if (typeof source === 'object' && source !== null && !source.branches && !source.tags) {
+      return (
+        `environment "${name}" with a "deploy_from" that lists nothing. ` +
+        'Name "branches" or "tags", or write any or protected_branches.'
+      );
+    }
+  }
+  return undefined;
+}
+
+function actionsProblem({ manage, actions }: PolicySet): string | undefined {
+  if (manage === false || !actions) return undefined;
+  const managed = (value: unknown): boolean => value !== undefined && value !== null;
+
+  if (
+    actions.allowed_actions !== 'selected' &&
+    Object.values(actions.selected_actions ?? {}).some(managed)
+  ) {
+    const held = actions.allowed_actions ?? 'unset';
+    return (
+      `"actions.selected_actions" with "actions.allowed_actions" ${held}. ` +
+      'Declare "actions.allowed_actions: selected", or set the keys of "selected_actions" to null.'
+    );
+  }
+  if (actions.oidc_subject?.use_default === true && managed(actions.oidc_subject.claims)) {
+    return (
+      '"actions.oidc_subject.claims" with "actions.oidc_subject.use_default: true". ' +
+      'Declare "use_default: false", or set "claims" to null.'
+    );
+  }
+  return undefined;
+}

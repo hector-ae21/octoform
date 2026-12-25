@@ -1,0 +1,44 @@
+/** Every resource family, in the order they are read, planned and applied. */
+
+import { access } from './access/adapter.js';
+import { actions } from './actions/adapter.js';
+import { defaultBranch } from './default-branch/adapter.js';
+import { ensureBranches } from './ensure-branches/adapter.js';
+import { environments } from './environments/adapter.js';
+import { files } from './files/adapter.js';
+import { labels } from './labels/adapter.js';
+import { milestones } from './milestones/adapter.js';
+import { organizationActions } from './organization-actions/adapter.js';
+import { organizationRulesets } from './organization-rulesets/adapter.js';
+import { organizationSettings } from './organization-settings/adapter.js';
+import { propertyDefinitions } from './property-definitions/adapter.js';
+import { roles } from './roles/adapter.js';
+import { teams } from './teams/adapter.js';
+import { properties } from './properties/adapter.js';
+import { protection } from './protection/adapter.js';
+import { createRegistry, registered } from './registry.js';
+import { settings } from './settings/adapter.js';
+
+export const RESOURCES = createRegistry({
+  repository: [
+    registered(settings),
+    registered(actions),
+    registered(defaultBranch),
+    registered(ensureBranches),
+    registered(access),
+    registered(labels),
+    registered(milestones),
+    registered(properties),
+    registered(environments),
+    registered(protection),
+    registered(files),
+  ],
+  organization: [
+    registered(organizationSettings),
+    registered(propertyDefinitions),
+    registered(organizationActions),
+    registered(teams),
+    registered(roles),
+    registered(organizationRulesets),
+  ],
+});

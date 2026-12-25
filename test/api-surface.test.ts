@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
@@ -16,6 +20,8 @@ type RegisterOperation = Policy & {
   method: string;
   path: string | null;
   status: string;
+  rule: string;
+  deprecated: boolean;
 };
 
 type Register = {
@@ -29,6 +35,7 @@ type Register = {
     implemented: number;
     byTransport: Record<string, number>;
     byDisposition: Record<string, number>;
+    byStatus: Record<string, number>;
     byTarget: Record<string, number>;
     byImplementedIn: Record<string, number>;
   };
@@ -43,15 +50,15 @@ type SurfaceConfig = {
   };
   graphql: {
     implementedMutations: Record<string, string[]>;
-    mutations: Array<
-      Policy & { name: string; deprecated: boolean; deprecationReason: string | null }
-    >;
+    mutations: Array<{ name: string; deprecated: boolean }>;
   };
 };
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const register = readJson<Register>('reference/github-api-surface.json');
 const config = readJson<SurfaceConfig>('reference/github-api-surface.config.json');
+const { version } = readJson<{ version: string }>('package.json');
+const generator = resolve(root, 'scripts/generate-api-surface.mjs');
 const dispositions = new Set([
   'observational',
   'declarative',
@@ -63,8 +70,8 @@ const dispositions = new Set([
 test('the generated API surface has valid complete dispositions', () => {
   assert.equal(register.schemaVersion, config.schemaVersion);
   assert.equal(register.summary.total, register.operations.length);
-  assert.equal(register.summary.total, 1_428);
-  assert.equal(register.summary.byTransport.rest, 1_140);
+  assert.equal(register.summary.total, 1_429);
+  assert.equal(register.summary.byTransport.rest, 1_141);
   assert.equal(register.summary.byTransport.graphql, 288);
   assert.equal(register.generatedFrom.rest.apiVersion, '2026-03-10');
   assert.match(register.generatedFrom.rest.commit, /^[0-9a-f]{40}$/);
@@ -77,8 +84,10 @@ test('the generated API surface has valid complete dispositions', () => {
     identities.add(identity);
     assert.equal(dispositions.has(operation.disposition), true, identity);
     assert.ok(operation.rationale.trim(), identity);
-    if (operation.disposition === 'excluded') assert.equal(operation.target, null, identity);
-    else assert.match(operation.target ?? '', /^\d+\.\d+\.\d+$/, identity);
+    assert.equal(operation.status === 'excluded', operation.disposition === 'excluded', identity);
+    if (operation.status === 'not-planned' || operation.status === 'excluded') {
+      assert.equal(operation.target, null, identity);
+    } else assert.match(operation.target ?? '', /^\d+\.\d+\.\d+$/, identity);
   }
 });
 
@@ -146,9 +155,7 @@ test('the GraphQL mutation snapshot and generated register agree', () => {
   for (const operation of generated) {
     const mutation = configured.get(operation.operation);
     assert.ok(mutation, operation.operation);
-    assert.equal(operation.disposition, mutation.disposition);
-    assert.equal(operation.target, mutation.target);
-    assert.equal(operation.rationale, mutation.rationale);
+    assert.equal(operation.deprecated, mutation.deprecated);
   }
 });
 
@@ -203,18 +210,139 @@ test('the implemented counts add up across both transports', () => {
   }
 });
 
-/**
- * `byTarget` counts an implemented operation under the release it shipped in
- * and a planned one under the release it is aimed at, so on its own it cannot
- * separate the two once both exist for the same release.
- */
-test('a release that both shipped and is planned for keeps the two counts apart', () => {
-  const shipped = register.summary.byImplementedIn['0.5.0'] ?? 0;
-  const targeted = register.summary.byTarget['0.5.0'] ?? 0;
-
-  assert.ok(shipped > 0, 'this release has shipped operations');
-  assert.ok(targeted > shipped, 'and still has more planned than shipped');
+test('no operation is planned for a release the package has already reached', () => {
+  const overdue = register.operations.filter(
+    (operation) =>
+      operation.status === 'planned' &&
+      (operation.target ?? '').localeCompare(version, 'en', { numeric: true }) <= 0,
+  );
+  assert.deepEqual(overdue, []);
 });
+
+test('the status counts cover every operation', () => {
+  const counts: Record<string, number> = {};
+  for (const operation of register.operations) {
+    const status = operation.status.startsWith('implemented-v') ? 'implemented' : operation.status;
+    counts[status] = (counts[status] ?? 0) + 1;
+  }
+  assert.deepEqual(register.summary.byStatus, counts);
+});
+
+/**
+ * `byTarget` counts an implemented operation under the release it shipped in,
+ * so a reached release can hold nothing else.
+ */
+test('a reached release is targeted only by what shipped in it', () => {
+  const reached = Object.entries(register.summary.byImplementedIn).filter(
+    ([release]) => release.localeCompare(version, 'en', { numeric: true }) <= 0,
+  );
+  assert.ok(reached.length > 0);
+  for (const [release, count] of reached) {
+    assert.equal(register.summary.byTarget[release], count, release);
+  }
+});
+
+test('the generator accepts a plan for a later release', async () => {
+  const result = await generate([plannedRule('later', '999.0.0')]);
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('the generator refuses a plan for the released version, naming the operation', async () => {
+  const result = await generate([plannedRule('shipped', version)]);
+  assert.notEqual(result.status, 0);
+  assert.ok(
+    result.stderr.includes(`PATCH /repos/{owner}/{repo} is planned for ${version}`),
+    result.stderr,
+  );
+});
+
+test('the generator refuses a target on an operation that is not planned', async () => {
+  const result = await generate([{ ...plannedRule('stray', '999.0.0'), status: 'not-planned' }]);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Rule stray is not-planned but has a target release/);
+});
+
+test('the generator refuses an incomplete target release', async () => {
+  const result = await generate([plannedRule('partial', '999.0')]);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Rule partial needs a complete x\.y\.z target release/);
+});
+
+test('the generator refuses a rule that matches no operation', async () => {
+  const result = await generate([
+    plannedRule('later', '999.0.0'),
+    { ...plannedRule('idle', '999.0.0'), pathPattern: '/nowhere$' },
+  ]);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Disposition rules matching no operation: idle/);
+});
+
+function plannedRule(id: string, target: string) {
+  return {
+    id,
+    pathPattern: '^/repos/',
+    methods: ['PATCH'],
+    disposition: 'declarative',
+    status: 'planned',
+    target,
+    rationale: 'Fixture rule.',
+  };
+}
+
+/** Run the generator offline over a REST read, a REST update, and a GraphQL mutation. */
+async function generate(overrides: unknown[]) {
+  const directory = await mkdtemp(resolve(tmpdir(), 'octoform-api-surface-'));
+  try {
+    const openApiPath = resolve(directory, 'openapi.json');
+    const configPath = resolve(directory, 'config.json');
+    const openApi = JSON.stringify({
+      paths: {
+        '/repos/{owner}/{repo}': {
+          get: { operationId: 'repos/get', tags: ['repos'] },
+          patch: { operationId: 'repos/update', tags: ['repos'] },
+        },
+      },
+    });
+    const workflow = {
+      id: 'workflow',
+      disposition: 'operational',
+      status: 'not-planned',
+      target: null,
+      rationale: 'Fixture rule.',
+    };
+    await writeFile(openApiPath, openApi);
+    await writeFile(
+      configPath,
+      JSON.stringify({
+        schemaVersion: config.schemaVersion,
+        rest: {
+          source: { sha256: createHash('sha256').update(openApi).digest('hex') },
+          scopePrefixes: ['/repos/'],
+          reviewedOperations: [
+            'GET /repos/{owner}/{repo} :: repos/get',
+            'PATCH /repos/{owner}/{repo} :: repos/update',
+          ],
+          readDisposition: { ...workflow, id: 'read' },
+          overrides,
+          mutationDispositionByTag: {},
+        },
+        graphql: {
+          defaultDisposition: workflow,
+          overrides: [],
+          mutations: [{ name: 'updateRepository', deprecated: false, family: 'fixture' }],
+        },
+      }),
+    );
+    const options = ['--config', configPath, '--openapi', openApiPath];
+    return spawnSync(
+      process.execPath,
+      [generator, ...options, '--output', resolve(directory, 'register.json')],
+      { encoding: 'utf8' },
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
 
 function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(resolve(root, path), 'utf8')) as T;

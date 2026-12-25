@@ -5,6 +5,7 @@ exit 4
   broken: forced 500
 
 1 change(s) to apply:
+Risk: 1 normal, 0 sensitive, 0 destructive.
 
   alpha
     features.wiki: true -> false

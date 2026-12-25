@@ -1,19 +1,20 @@
 exit 4
 --- stdout
 23 change(s) to apply:
+Risk: 17 normal, 6 sensitive, 0 destructive.
 
   finished
     merge.delete_branch_on_merge: (unset) -> true
     security.vulnerability_alerts: false -> true
     repo.description: (unset) -> Mine
     repo.topics: (none) -> tools
-    repo.archived: false -> true
+    [sensitive] repo.archived: false -> true
     ensure_branches.develop: (unset) -> branch from main
-    access.users.dana: (unset) -> write
+    [sensitive] access.users.dana: (unset) -> write
     labels.bug: (unset) -> bug #ff0000
     milestones.First: (unset) -> First
-    environments.production: (unset) -> reviewers: solo
-    files.LICENSE: (unset) -> seed from <dir>/seed.txt
+    [sensitive] environments.production: (unset) -> reviewers: solo
+    files.LICENSE: (unset) -> seed from <dir>/seed.txt (7 bytes, sha256 9fea0147f50e)
 
   tool
     features.wiki: true -> false
@@ -21,13 +22,13 @@ exit 4
     security.vulnerability_alerts: false -> true
     repo.description: (unset) -> Mine
     repo.topics: (none) -> tools
-    default_branch.name: master -> main
+    [sensitive] default_branch.name: master -> main
     ensure_branches.develop: (unset) -> branch from main
-    access.users.dana: (unset) -> write
+    [sensitive] access.users.dana: (unset) -> write
     labels.bug: (unset) -> bug #ff0000
     milestones.First: (unset) -> First
-    environments.production: (unset) -> reviewers: solo
-    files.LICENSE: (unset) -> seed from <dir>/seed.txt
+    [sensitive] environments.production: (unset) -> reviewers: solo
+    files.LICENSE: (unset) -> seed from <dir>/seed.txt (7 bytes, sha256 9fea0147f50e)
 
 (15 more are blocked and will not be attempted — see 'octoform plan')
 

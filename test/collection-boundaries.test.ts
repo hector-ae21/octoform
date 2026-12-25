@@ -164,6 +164,19 @@ const FAMILIES: readonly Family[] = [
     stray: 'stray',
   },
   {
+    key: 'actions.variables',
+    names: { actions: { variables: { declared: 'kept' } } },
+    structure: {
+      actionsVariables: [
+        { name: 'declared', value: 'kept' },
+        { name: 'stray', value: 'untouched' },
+      ],
+    },
+    stray: 'stray',
+    removes: { actions: { variables: { declared: { mode: 'absent' } } } },
+    operation: 'delete',
+  },
+  {
     key: 'files',
     names: { files: [{ path: 'declared', from: '/tmp/declared', mode: 'create-if-missing' }] },
     structure: { files: { declared: true } },

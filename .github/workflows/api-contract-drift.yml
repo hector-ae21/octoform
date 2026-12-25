@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 20
+          node-version: 24
       - name: Compare reviewed and current contracts
         id: compare
         continue-on-error: true
@@ -39,6 +39,14 @@ jobs:
       - name: Publish audit summary
         if: always()
         run: cat "$RUNNER_TEMP/github-api-drift.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "Contract audit did not produce a report." >> "$GITHUB_STEP_SUMMARY"
+      - name: Attach the complete report
+        if: always() && steps.compare.outputs.status != '0'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: github-api-drift-report
+          path: ${{ runner.temp }}/github-api-drift.md
+          if-no-files-found: warn
+          retention-days: 90
       # Status 1 is drift. Status 2 means the contracts could not be compared,
       # which fails the job below and leaves the issue as it was.
       - name: Open or update contract drift issue
@@ -48,13 +56,10 @@ jobs:
           DRIFT_ISSUE_TITLE: 'chore: review GitHub API contract drift'
         run: |
           ISSUE_BODY="$RUNNER_TEMP/github-api-drift-issue.md"
-          {
-            echo "The scheduled read-only contract audit requires maintainer review."
-            echo
-            echo "[Inspect the workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
-            echo
-            cat "$RUNNER_TEMP/github-api-drift.md" 2>/dev/null || echo "The audit did not produce a report. Inspect the workflow logs for the underlying failure."
-          } > "$ISSUE_BODY"
+          node scripts/github-api-drift-issue.mjs "$RUNNER_TEMP/github-api-drift.md" \
+            --artifact github-api-drift-report \
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            > "$ISSUE_BODY"
 
           ISSUE_NUMBER="$(gh issue list \
             --repo "$GITHUB_REPOSITORY" \

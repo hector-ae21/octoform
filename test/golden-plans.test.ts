@@ -85,7 +85,7 @@ async function record(scenario: Scenario): Promise<Record<string, string>> {
 
   const planned = await target.run(['plan', '--format', 'json', ...slow]);
   const text = await target.run(['plan', ...slow]);
-  const applied = await target.run(['apply', '--yes', ...slow]);
+  const applied = await target.run(['apply', '--yes', '--allow-destructive', ...slow]);
   const again = await target.run(['plan', '--format', 'json', ...slow]);
 
   const files: Record<string, string> = {
@@ -97,7 +97,9 @@ async function record(scenario: Scenario): Promise<Record<string, string>> {
     'replan.json': document(again),
   };
   for (const command of scenario.commands ?? []) {
-    const run = await target.run(command);
+    /** Commands that would ask are answered in advance, under the same file name. */
+    const asks = command.includes('--apply') || command.includes('sync');
+    const run = await target.run(asks ? [...command, '--yes'] : command);
     files[`${command.join('-').replaceAll('--', '')}.txt`] =
       `${output(run)}--- requests\n${requests(run)}`;
   }

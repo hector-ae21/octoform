@@ -2,7 +2,7 @@ exit 1
 --- stdout
 5 change(s) across 2 repositories:
 
-  (acme: the organisation itself)
+  (acme: the organization itself)
     organization.profile.description: Old -> Governed
 
   alpha
@@ -15,3 +15,4 @@ exit 1
 
 Nothing was changed. This command only reports.
 --- stderr
+Note: this configuration uses the single "owner" form. It keeps working in 0.x; 'octoform config migrate' converts it.

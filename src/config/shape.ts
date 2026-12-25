@@ -12,6 +12,8 @@
 import type { Field, MergeSemantics, ObjectShape, SemanticsEntry } from '../types/shape.js';
 
 const scalar: Field = { shape: { kind: 'scalar' }, merge: 'scalar' };
+const toggle: Field = { shape: { kind: 'scalar', type: 'boolean' }, merge: 'scalar' };
+const count: Field = { shape: { kind: 'scalar', type: 'integer', minimum: 1 }, merge: 'scalar' };
 const scalarList: Field = { shape: { kind: 'scalar-list' }, merge: 'replace' };
 
 /** A scalar restricted to a closed set of values, listed as GitHub spells them. */
@@ -194,7 +196,13 @@ const RULE_SETTINGS: Readonly<Record<string, Field>> = {
 
 const WORKFLOW_REQUIREMENT: ObjectShape = {
   name: 'WorkflowRequirement',
-  fields: { path: scalar, repository: scalar, repository_id: scalar, ref: scalar, sha: scalar },
+  fields: {
+    path: scalar,
+    repository: { shape: { kind: 'scalar', form: 'owner/name' }, merge: 'scalar' },
+    repository_id: scalar,
+    ref: scalar,
+    sha: scalar,
+  },
 };
 
 const RULESET_BYPASS: ObjectShape = {
@@ -283,9 +291,126 @@ const MILESTONE_POLICY: ObjectShape = {
   },
 };
 
+const SELECTED_ACTIONS_POLICY: ObjectShape = {
+  name: 'SelectedActionsPolicy',
+  fields: { github_owned: toggle, verified: toggle, patterns: scalarList },
+};
+
+const WORKFLOW_PERMISSIONS_POLICY: ObjectShape = {
+  name: 'WorkflowPermissionsPolicy',
+  fields: { default: enumeration('read', 'write'), can_approve_pull_requests: toggle },
+};
+
+const PRIVATE_FORK_POLICY: ObjectShape = {
+  name: 'PrivateForkPolicy',
+  fields: {
+    run_workflows: toggle,
+    send_write_tokens: toggle,
+    send_secrets_and_variables: toggle,
+    require_approval: toggle,
+  },
+};
+
+const FORK_PULL_REQUESTS_POLICY: ObjectShape = {
+  name: 'ForkPullRequestsPolicy',
+  fields: {
+    approval: enumeration(
+      'first_time_contributors_new_to_github',
+      'first_time_contributors',
+      'all_external_contributors',
+    ),
+    private: object(() => PRIVATE_FORK_POLICY),
+  },
+};
+
+const ACTIONS_CACHE_POLICY: ObjectShape = {
+  name: 'ActionsCachePolicy',
+  fields: { retention_days: count, size_gb: count },
+};
+
+const OIDC_SUBJECT_POLICY: ObjectShape = {
+  name: 'OidcSubjectPolicy',
+  fields: { use_default: toggle, claims: scalarList, immutable: toggle },
+};
+
+/** What is wrong with one declared variable. Its value is never repeated. */
+function variableProblem(name: string, value: unknown): string | undefined {
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || /^GITHUB_/i.test(name)) {
+    return 'is not a variable name: use letters, digits and underscores, start with a letter or underscore, and not with GITHUB_';
+  }
+  const quoted = 'must be a string. Write it in quotes';
+  if (typeof value === 'number' || typeof value === 'boolean') return quoted;
+  if (typeof value === 'string') return undefined;
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return 'must be a string or a mapping with "value" or "mode"';
+  }
+  const { value: held, mode, ...rest } = value as Record<string, unknown>;
+  const unknown = Object.keys(rest)[0];
+  if (unknown !== undefined) return `has an unknown key "${unknown}"`;
+  if (mode !== undefined && mode !== 'present' && mode !== 'absent') {
+    return 'has a "mode" that is not one of present, absent';
+  }
+  if (held !== undefined && held !== null && typeof held !== 'string') {
+    return `has a "value" that ${quoted.replace('must be', 'is not')}`;
+  }
+  return mode === 'absent' || typeof held === 'string' ? undefined : 'needs a "value"';
+}
+
+const variables: Field = {
+  shape: {
+    kind: 'map',
+    of: () => ({ kind: 'any' }),
+    foldsCase: true,
+    entryProblem: variableProblem,
+  },
+  merge: 'merge-by-key',
+};
+
+const DEPLOYMENT_PATTERNS: ObjectShape = {
+  name: 'DeploymentPatterns',
+  fields: { branches: scalarList, tags: scalarList },
+};
+
 const ENVIRONMENT_POLICY: ObjectShape = {
   name: 'EnvironmentPolicy',
-  fields: { name: scalar, reviewers: scalarList },
+  fields: {
+    name: scalar,
+    reviewers: scalarList,
+    team_reviewers: scalarList,
+    prevent_self_review: toggle,
+    wait_minutes: {
+      shape: { kind: 'scalar', type: 'integer', minimum: 0, maximum: 43200 },
+      merge: 'scalar',
+    },
+    deploy_from: {
+      shape: {
+        kind: 'value-or-object',
+        values: ['any', 'protected_branches'],
+        of: () => DEPLOYMENT_PATTERNS,
+      },
+      merge: 'scalar',
+    },
+    protection_apps: scalarList,
+    variables,
+    mode: enumeration('present', 'absent'),
+  },
+};
+
+const ACTIONS_POLICY: ObjectShape = {
+  name: 'ActionsPolicy',
+  fields: {
+    enabled: toggle,
+    allowed_actions: enumeration('all', 'local_only', 'selected'),
+    selected_actions: object(() => SELECTED_ACTIONS_POLICY),
+    sha_pinning_required: toggle,
+    workflow_permissions: object(() => WORKFLOW_PERMISSIONS_POLICY),
+    access_level: enumeration('none', 'user', 'organization'),
+    fork_pull_requests: object(() => FORK_PULL_REQUESTS_POLICY),
+    retention_days: count,
+    cache: object(() => ACTIONS_CACHE_POLICY),
+    oidc_subject: object(() => OIDC_SUBJECT_POLICY),
+    variables,
+  },
 };
 
 const FILE_POLICY: ObjectShape = {
@@ -317,6 +442,7 @@ const POLICY_SET: ObjectShape = {
     milestones: objectList(() => MILESTONE_POLICY),
     properties: freeMap,
     environments: objectList(() => ENVIRONMENT_POLICY),
+    actions: object(() => ACTIONS_POLICY),
     files: objectList(() => FILE_POLICY),
   },
 };
@@ -469,9 +595,87 @@ const ROLE_HOLDERS: ObjectShape = {
   fields: { users: scalarList, teams: scalarList, authoritative: scalar },
 };
 
+const SELF_HOSTED_RUNNERS_POLICY: ObjectShape = {
+  name: 'SelfHostedRunnersPolicy',
+  fields: {
+    enabled_repositories: enumeration('all', 'none', 'selected'),
+    repositories: scalarList,
+  },
+};
+
+const ORGANIZATION_OIDC_SUBJECT_POLICY: ObjectShape = {
+  name: 'OrganizationOidcSubjectPolicy',
+  fields: { claims: scalarList, immutable: toggle, properties: scalarList },
+};
+
+const RUNNER_GROUP_POLICY: ObjectShape = {
+  name: 'RunnerGroupPolicy',
+  fields: {
+    visibility: enumeration('all', 'private', 'selected'),
+    repositories: scalarList,
+    allows_public_repositories: toggle,
+    workflows: scalarList,
+    mode: enumeration('present', 'absent'),
+  },
+};
+
+/** What is wrong with one declared organization variable. Its value is never repeated. */
+function organizationVariableProblem(name: string, value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return variableProblem(name, value);
+  }
+  const { visibility, repositories, ...plain } = value as Record<string, unknown>;
+  if (
+    visibility !== undefined &&
+    visibility !== null &&
+    !['all', 'private', 'selected'].includes(visibility as string)
+  ) {
+    return 'has a "visibility" that is not one of all, private, selected';
+  }
+  if (
+    repositories !== undefined &&
+    repositories !== null &&
+    !(Array.isArray(repositories) && repositories.every((item) => typeof item === 'string'))
+  ) {
+    return 'has "repositories" that are not a list of names';
+  }
+  const changesAccess = visibility !== undefined || repositories !== undefined;
+  return variableProblem(
+    name,
+    changesAccess && plain.value === undefined ? { ...plain, value: '' } : plain,
+  );
+}
+
+const ORGANIZATION_ACTIONS_POLICY: ObjectShape = {
+  name: 'OrganizationActionsPolicy',
+  fields: {
+    enabled_repositories: enumeration('all', 'none', 'selected'),
+    repositories: scalarList,
+    allowed_actions: enumeration('all', 'local_only', 'selected'),
+    selected_actions: object(() => SELECTED_ACTIONS_POLICY),
+    sha_pinning_required: toggle,
+    workflow_permissions: object(() => WORKFLOW_PERMISSIONS_POLICY),
+    fork_pull_requests: object(() => FORK_PULL_REQUESTS_POLICY),
+    retention_days: count,
+    self_hosted_runners: object(() => SELF_HOSTED_RUNNERS_POLICY),
+    oidc_subject: object(() => ORGANIZATION_OIDC_SUBJECT_POLICY),
+    runner_groups: keyedByName(mapOfObjects(() => RUNNER_GROUP_POLICY)),
+    variables: {
+      shape: {
+        kind: 'map',
+        of: () => ({ kind: 'any' }),
+        foldsCase: true,
+        entryProblem: organizationVariableProblem,
+      },
+      merge: 'merge-by-key',
+    },
+  },
+};
+
 const ORGANIZATION_POLICY: ObjectShape = {
   name: 'OrganizationPolicy',
   fields: {
+    actions: object(() => ORGANIZATION_ACTIONS_POLICY),
     profile: object(() => ORGANIZATION_PROFILE),
     members: object(() => ORGANIZATION_MEMBER_POLICY),
     properties: mapOfObjects(() => PROPERTY_DEFINITION),
@@ -513,6 +717,8 @@ export const CONFIG: ObjectShape = {
  * Every entry is resolved key by key against the one before it, so a narrower
  * layer that says nothing about a setting leaves the wider layer's answer
  * standing.
+ *
+ * @deprecated Read `reference/config-model.json`, shipped with the package.
  */
 export const PRECEDENCE: readonly string[] = [
   'imported files, in declaration order',
@@ -532,6 +738,8 @@ export const PRECEDENCE: readonly string[] = [
  * policy set, and repeating its rules at each of those addresses would suggest
  * they could differ. Plain scalars are omitted, because "the narrower value
  * wins" is the rule nobody needs told.
+ *
+ * @deprecated Read `reference/config-model.json`, shipped with the package.
  */
 export function collectionSemantics(): SemanticsEntry[] {
   const entries: SemanticsEntry[] = [];
@@ -560,7 +768,11 @@ export function collectionSemantics(): SemanticsEntry[] {
   );
 }
 
-/** The published description of the configuration contract. */
+/**
+ * The published description of the configuration contract.
+ *
+ * @deprecated Read `reference/config-model.json`, shipped with the package.
+ */
 export function configModel(): {
   schemaVersion: number;
   contractVersion: number;
