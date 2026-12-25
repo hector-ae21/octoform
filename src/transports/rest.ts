@@ -2,7 +2,7 @@
 
 import { Octokit } from '@octokit/rest';
 import { isUserlessTokenRefusal } from './errors.js';
-import { authenticatedLogin } from './identity.js';
+import { authenticatedLogin, rememberLogin } from './identity.js';
 import { applyResilience } from './resilience.js';
 import type {
   ClientOptions,
@@ -128,6 +128,7 @@ export async function checkToken(octokit: Octokit, needed: string[]): Promise<To
   }
 
   const login = (res.data as { login?: string } | undefined)?.login;
+  if (login !== undefined) rememberLogin(octokit, login);
   return {
     ...(login === undefined ? {} : { login }),
     rateLimit: rateLimitFromHeaders(res.headers),

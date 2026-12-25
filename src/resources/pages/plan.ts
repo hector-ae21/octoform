@@ -56,19 +56,31 @@ const riskOfHttps = (enforced: boolean): Risk => (enforced ? 'normal' : 'sensiti
 /**
  * @param observed - The stored site, `false` when there is none, or `UNREADABLE`.
  * @param target - The repository the site belongs to.
+ * @param renamed - The name the default branch is declared to have, and whether
+ *   a branch of it is known to exist. Publishing that branch waits for the
+ *   rename, and is blocked with it when the branch is not known to exist.
  */
 export function planPages(
   policy: PagesPolicy,
   observed: ExistingPages | false | typeof UNREADABLE,
   target: Pick<RepoDetail, 'visibility'>,
+  renamed?: { name: string; exists: boolean },
 ): ReturnType<typeof drafted<PagesPayload>> {
   const { build, domain, https_enforced: enforced } = policy;
   const source = declaredSource(policy);
   const absent = policy.mode === 'absent';
   const wantedType = isManaged(build) ? BUILD_TYPES[build] : undefined;
-  const waitingFor = (named: Source): { waitsFor: string[] } => ({
-    waitsFor: [`ensure_branches.${named.branch}`],
-  });
+  const waitingFor = (named: Source): { waitsFor: string[]; guardedBy: string[] } => {
+    const ensured = `ensure_branches.${named.branch}`;
+    if (named.branch !== renamed?.name) return { waitsFor: [ensured], guardedBy: [ensured] };
+    const exists =
+      renamed.exists ||
+      (observed !== false && observed !== UNREADABLE && observed.source?.branch === named.branch);
+    return {
+      waitsFor: [ensured, 'default_branch.name'],
+      guardedBy: exists ? [ensured] : [ensured, 'default_branch.name'],
+    };
+  };
 
   return drafted<PagesPayload>((draft) => {
     if (observed === UNREADABLE) {
@@ -109,6 +121,7 @@ export function planPages(
         : undefined;
 
     let dependent: BlockedState | undefined;
+    const creation = observed === false ? { guardedBy: ['pages'] } : {};
     if (observed === false) {
       const wanted = [build, domain || undefined, enforced].some(isManaged);
       if (!wanted) return;
@@ -169,6 +182,7 @@ export function planPages(
         operation: 'update',
         risk: 'sensitive',
         payload: { kind: 'domain', body: { cname: domain === '' ? null : domain } },
+        ...creation,
         ...dependent,
       });
     }
@@ -181,6 +195,7 @@ export function planPages(
         risk: riskOfHttps(enforced),
         ...warnedIf(certificate),
         payload: { kind: 'https', body: { https_enforced: enforced } },
+        ...creation,
         ...dependent,
       });
     }

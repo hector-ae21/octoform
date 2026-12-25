@@ -37,11 +37,6 @@
     "GET /repos/acme/alpha/actions/permissions/selected-actions",
     "GET /repos/acme/alpha/actions/permissions/workflow",
     "GET /repos/acme/alpha/actions/variables?per_page=30",
-    "GET /repos/acme/alpha/automated-security-fixes",
-    "GET /repos/acme/alpha/code-scanning/default-setup",
-    "GET /repos/acme/alpha/immutable-releases",
-    "GET /repos/acme/alpha/private-vulnerability-reporting",
-    "GET /repos/acme/alpha/vulnerability-alerts",
     "GET /repos/acme/beta",
     "GET /repos/acme/beta/actions/cache/retention-limit",
     "GET /repos/acme/beta/actions/cache/storage-limit",
@@ -52,12 +47,6 @@
     "GET /repos/acme/beta/actions/permissions/selected-actions",
     "GET /repos/acme/beta/actions/permissions/workflow",
     "GET /repos/acme/beta/actions/variables?per_page=30",
-    "GET /repos/acme/beta/automated-security-fixes",
-    "GET /repos/acme/beta/code-scanning/default-setup",
-    "GET /repos/acme/beta/immutable-releases",
-    "GET /repos/acme/beta/private-vulnerability-reporting",
-    "GET /repos/acme/beta/vulnerability-alerts",
-    "GET /user",
     "GET /user"
   ]
 }

@@ -43,10 +43,11 @@
     "was": {
       "to": "branch from master"
     },
-    "now": {
-      "to": "branch from main"
-    },
-    "changelog": null
+    "now": null,
+    "changelog": {
+      "version": "Unreleased",
+      "entry": "`ensure_branches` naming the branch the default branch is renamed to no longer plans its creation"
+    }
   },
   {
     "change": "acme/app#ensure_branches.develop",

@@ -5,8 +5,12 @@
  * when GitHub refused it for a rate limit, which means it was not executed:
  * after a network failure, a timeout or a server error it may have taken
  * effect, so it is never sent twice.
+ *
+ * Once GitHub says the primary limit is spent until later than a run waits,
+ * nothing more is sent before it resets: every request is refused here.
  */
 
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Octokit } from '@octokit/rest';
 import { RateLimitError, errorStatus } from './errors.js';
 import type { ResilienceOptions } from '../types/index.js';
@@ -34,6 +38,44 @@ const UNSTATED_WAIT_MS = 60_000;
 /** A limit ending this close to one already being waited for is the same limit. */
 const SAME_LIMIT_MS = 1_000;
 
+/** Per client, the refusal its requests get while its primary limit is spent. */
+const spentLimits = new WeakMap<Octokit, () => RateLimitError | undefined>();
+
+/** The work {@link withinLimit} is watching. */
+const watched = new AsyncLocalStorage<{ refusal?: RateLimitError }>();
+
+/**
+ * The refusal every request of a client gets without being sent, or nothing
+ * when its primary limit is not known to be spent.
+ */
+export function spentLimit(octokit: Octokit): RateLimitError | undefined {
+  return spentLimits.get(octokit)?.();
+}
+
+/**
+ * Count an earlier failure against the work {@link withinLimit} is watching,
+ * for a caller that shares one answer among several pieces of work.
+ */
+export function metSpentLimit(failure: unknown): void {
+  const seen = watched.getStore();
+  if (seen && failure instanceof RateLimitError) seen.refusal = failure;
+}
+
+/**
+ * Run some reading, and reject when any request made for it met a spent primary
+ * limit, even if whoever sent it took the failure for an unreadable value.
+ *
+ * @throws RateLimitError when a request of the work met a spent limit.
+ */
+export async function withinLimit<T>(work: () => Promise<T>): Promise<T> {
+  const seen: { refusal?: RateLimitError } = {};
+  try {
+    return await watched.run(seen, work);
+  } finally {
+    if (seen.refusal) throw seen.refusal;
+  }
+}
+
 /**
  * Make every request of a client, REST and GraphQL alike, wait out rate limits
  * and repeat what is safe to repeat.
@@ -50,6 +92,19 @@ export function applyResilience(
 ): void {
   const settings: ResilienceOptions = { ...DEFAULTS, ...overrides };
   let notBefore = 0;
+  let spent: { status: number; until: number } | undefined;
+
+  const refusalWhileSpent = (): RateLimitError | undefined =>
+    spent && settings.now() < spent.until
+      ? new RateLimitError(spent.status, spent.until)
+      : undefined;
+  spentLimits.set(octokit, refusalWhileSpent);
+
+  const note = (refusal: RateLimitError): RateLimitError => {
+    const seen = watched.getStore();
+    if (seen) seen.refusal = refusal;
+    return refusal;
+  };
 
   const waitForTurn = async (): Promise<void> => {
     let waitedFor = 0;
@@ -78,6 +133,8 @@ export function applyResilience(
 
     for (;;) {
       await waitForTurn();
+      const refused = refusalWhileSpent();
+      if (refused) throw note(refused);
       let status: number;
       let headers: ResponseHeaders;
       try {
@@ -112,7 +169,13 @@ export function applyResilience(
 
       const wait = rateLimitWait(headers, settings.now());
       if (wait > settings.maxWaitMs || refusals >= settings.rateLimitRetries) {
-        throw new RateLimitError(status, settings.now() + wait);
+        const until = settings.now() + wait;
+        const refusal = new RateLimitError(status, until);
+        if (wait > settings.maxWaitMs && String(headers['x-ratelimit-remaining']) === '0') {
+          spent = { status, until };
+          throw note(refusal);
+        }
+        throw refusal;
       }
       refusals += 1;
       holdRequests(wait);

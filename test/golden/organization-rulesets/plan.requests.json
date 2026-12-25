@@ -2,12 +2,10 @@
   "writes": [],
   "reads": [
     "GET /orgs/acme",
-    "GET /orgs/acme",
     "GET /orgs/acme/repos?per_page=100&type=all",
     "GET /orgs/acme/rulesets/5",
     "GET /orgs/acme/rulesets?per_page=100",
     "GET /orgs/acme/teams/reviewers",
-    "GET /user",
     "GET /user"
   ]
 }

@@ -26,6 +26,11 @@ interface Payload {
  * `ensure_branches` guarantees a branch exists; it never deletes one, and it
  * never touches a branch's contents. A branch that already exists is left
  * exactly as it is, whatever it points at.
+ *
+ * The name the default branch is declared to have is not created: renaming the
+ * default branch is what brings it, and when that is blocked the block says why.
+ * The other branches start from that name, so they are blocked with the rename
+ * unless a branch of the name is known to exist.
  */
 export const ensureBranches: ResourceAdapter<'repository', Declared, Observed, Payload> = {
   id: 'ensure_branches',
@@ -83,6 +88,11 @@ export const ensureBranches: ResourceAdapter<'repository', Declared, Observed, P
      * away — a failure with nothing in the plan to explain it.
      */
     const source = declared.renamedTo ?? target.default_branch;
+    const needsRename =
+      declared.renamedTo !== undefined &&
+      declared.renamedTo !== target.default_branch &&
+      existing !== UNREADABLE &&
+      !existing[declared.renamedTo];
 
     for (const branch of declared.branches) {
       const key = `ensure_branches.${branch}`;
@@ -95,12 +105,14 @@ export const ensureBranches: ResourceAdapter<'repository', Declared, Observed, P
         });
         continue;
       }
-      if (existing[branch]) continue;
+      const broughtByRename = branch === declared.renamedTo && target.default_branch !== branch;
+      if (existing[branch] || broughtByRename) continue;
       changes.push({
         key,
         from: null,
         to: `branch from ${source || 'the default branch'}`,
         payload: { branch, from: source },
+        ...(needsRename ? { guardedBy: ['default_branch.name'] } : {}),
       });
     }
 

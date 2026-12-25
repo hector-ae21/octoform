@@ -18,15 +18,19 @@ export async function getOrganizationDetail(
   owner: string,
   onError?: OnReadError,
 ): Promise<Record<string, SettingValue> | undefined> {
-  let data: Record<string, unknown>;
   try {
     const response = await octokit.request('GET /orgs/{org}', { org: owner });
-    data = response.data as unknown as Record<string, unknown>;
+    return organizationSettingsOf(response.data as unknown as Record<string, unknown>);
   } catch (error) {
     onError?.(error);
     return undefined;
   }
+}
 
+/** The settings in an answer of `GET /orgs/{org}`, keyed as {@link getOrganizationDetail} does. */
+export function organizationSettingsOf(
+  data: Readonly<Record<string, unknown>>,
+): Record<string, SettingValue> {
   const settings: Record<string, SettingValue> = {};
   for (const [key, field] of Object.entries(ORGANIZATION_FIELDS)) {
     const value = data[field];

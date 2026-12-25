@@ -34,7 +34,6 @@
     "GET /orgs/acme/teams/steady/members?role=maintainer&per_page=100",
     "GET /orgs/acme/teams/steady/members?role=member&per_page=100",
     "GET /orgs/acme/teams?per_page=100",
-    "GET /user",
     "GET /user"
   ]
 }

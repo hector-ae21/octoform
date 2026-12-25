@@ -19,6 +19,7 @@ import { readTeam } from '../resources/teams/model.js';
 import { readRole } from '../resources/roles/model.js';
 import { identityKey, namesToResolve } from '../resources/rules/identity.js';
 import type {
+  AlreadyRead,
   BranchProtectionSettings,
   ExistingBranchProtection,
   CapabilityResult,
@@ -48,7 +49,11 @@ import type {
 export { authenticatedLogin } from '../transports/identity.js';
 export { getOrganizationDetail } from '../resources/organization-settings/read.js';
 export { readOrganizationRulesets } from '../resources/organization-rulesets/read.js';
-export { readPropertyValues } from '../resources/properties/read.js';
+export {
+  propertyOf,
+  readListedPropertyValues,
+  readPropertyValues,
+} from '../resources/properties/read.js';
 export { setPropertyValues } from '../resources/properties/values.js';
 export {
   deletePropertySchema,
@@ -61,6 +66,23 @@ export { readTeamMembers, readTeams } from '../resources/teams/read.js';
 export type { CapabilityResult, OwnerDiscovery, PlanLimits } from '../types/index.js';
 
 const ownerDiscoveries = new WeakMap<Octokit, Map<string, Promise<OwnerDiscovery>>>();
+
+const discoveredOrganizations = new WeakMap<Octokit, Map<string, Record<string, unknown>>>();
+
+/**
+ * The body {@link discoverOwner} was answered for an organization, once. A
+ * second call, and a call for an account that was not discovered by this
+ * client, gets nothing, so that whoever compares it later asks GitHub again.
+ */
+export function takeDiscoveredOrganization(
+  octokit: Octokit,
+  owner: string,
+): Record<string, unknown> | undefined {
+  const held = discoveredOrganizations.get(octokit);
+  const data = held?.get(owner);
+  held?.delete(owner);
+  return data;
+}
 
 /**
  * Resolve what an owner login actually is: an organization or a personal
@@ -102,6 +124,8 @@ export async function detectOwnerKind(octokit: Octokit, owner: string): Promise<
 async function requestOwnerDiscovery(octokit: Octokit, owner: string): Promise<OwnerDiscovery> {
   try {
     const { data } = await octokit.request('GET /orgs/{org}', { org: owner });
+    const organizations = discoveredOrganizations.get(octokit) ?? new Map();
+    discoveredOrganizations.set(octokit, organizations.set(owner, data));
     return { login: owner, kind: 'org', id: data.id };
   } catch (error) {
     if (errorStatus(error) !== 404) throw error;
@@ -206,12 +230,13 @@ export async function readRepoDetail(
   base: RepoState,
   policy: PolicySet | undefined,
   account: RunningAccount,
+  known?: AlreadyRead,
 ): Promise<RepoDetail> {
   const read = await readRepositorySettings(octokit, owner, base, policy);
   const { has_pages: hasPages } = read;
-  const known = hasPages === undefined ? base : { ...base, has_pages: hasPages };
+  const target = hasPages === undefined ? base : { ...base, has_pages: hasPages };
   const structure = policy
-    ? await getRepoStructure(octokit, owner, known, policy, account)
+    ? await getRepoStructure(octokit, owner, target, policy, account, known)
     : undefined;
 
   return { ...base, ...read, ...(structure ? { structure } : {}) };
@@ -297,12 +322,14 @@ async function getRepoStructure(
   base: RepoState,
   policy: PolicySet,
   account: RunningAccount,
+  known: AlreadyRead | undefined,
 ): Promise<RepoStructure | undefined> {
   return observeResources(RESOURCES, 'repository', policy, {
     octokit,
     owner,
     repo: base,
     account,
+    ...(known === undefined ? {} : { known }),
   });
 }
 

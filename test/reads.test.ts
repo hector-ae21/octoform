@@ -211,7 +211,10 @@ test('one unreadable workflow leaves the answer unknown unless another proves a 
 });
 
 test('code scanning answered without a state is unreadable', async () => {
-  const detail = await detailOf({ [`${root}/code-scanning/default-setup`]: { data: {} } }, {});
+  const detail = await detailOf(
+    { [`${root}/code-scanning/default-setup`]: { data: {} } },
+    scanning,
+  );
   assert.equal(detail.settings['security.code_scanning_default_setup'], UNREADABLE);
 });
 

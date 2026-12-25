@@ -4,6 +4,7 @@
  */
 
 import type { Octokit } from '@octokit/rest';
+import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { graphqlRequest, valueOrUnreadable } from '../../transports/graphql.js';
 import { UNANSWERED, readFailure, shortened } from '../diagnostics.js';
@@ -252,12 +253,35 @@ async function codeScanningState(
   }
 }
 
+/** The security settings GitHub serves from an endpoint of their own. */
+type SeparateSetting =
+  | 'vulnerability_alerts'
+  | 'automated_security_fixes'
+  | 'private_vulnerability_reporting'
+  | 'immutable_releases'
+  | 'code_scanning_default_setup';
+
+/**
+ * Whether a separate setting is worth its request: there is no policy, so
+ * everything is shown, or the policy declares it. The options of the code
+ * scanning default setup are compared with the same answer that says whether
+ * it is on.
+ */
+function needsSeparate(policy: PolicySet | undefined, setting: SeparateSetting): boolean {
+  if (policy === undefined) return true;
+  const declared = policy.security;
+  if (isManaged(declared?.[setting])) return true;
+  return setting === 'code_scanning_default_setup' && isManaged(declared?.code_scanning);
+}
+
 /**
  * The settings of one repository, with the identity its mutation is addressed
  * to, what the owner enforces and why a value could not be read.
  *
  * @param policy - The declared policy, which decides whether the settings only
- *   GraphQL knows about are asked for.
+ *   GraphQL knows about and the security settings with an endpoint of their own
+ *   are asked for. A separate security setting it does not declare is absent
+ *   from the result. Without a policy every security setting is read.
  */
 export async function readRepositorySettings(
   octokit: Octokit,
@@ -338,40 +362,58 @@ export async function readRepositorySettings(
       readFailures[`security.${key}`] = error === UNANSWERED ? UNANSWERED : readFailure(error);
     };
   const setup: { options?: ExistingCodeScanning } = {};
+  const asked = <T>(setting: SeparateSetting, request: () => Promise<T>): Promise<T | undefined> =>
+    needsSeparate(policy, setting) ? request() : Promise.resolve(undefined);
   const [alerts, codeScanning, autoFixes, privateReporting, immutableReleases] = await Promise.all([
-    probe(
-      octokit,
-      'GET /repos/{owner}/{repo}/vulnerability-alerts',
-      owner,
-      base.name,
-      {},
-      unread('vulnerability_alerts'),
+    asked('vulnerability_alerts', () =>
+      probe(
+        octokit,
+        'GET /repos/{owner}/{repo}/vulnerability-alerts',
+        owner,
+        base.name,
+        {},
+        unread('vulnerability_alerts'),
+      ),
     ),
-    codeScanningState(octokit, owner, base.name, setup, unread('code_scanning_default_setup')),
-    enabledFlag(
-      octokit,
-      'GET /repos/{owner}/{repo}/automated-security-fixes',
-      owner,
-      base.name,
-      unread('automated_security_fixes'),
+    asked('code_scanning_default_setup', () =>
+      codeScanningState(octokit, owner, base.name, setup, unread('code_scanning_default_setup')),
     ),
-    enabledFlag(
-      octokit,
-      'GET /repos/{owner}/{repo}/private-vulnerability-reporting',
-      owner,
-      base.name,
-      unread('private_vulnerability_reporting'),
+    asked('automated_security_fixes', () =>
+      enabledFlag(
+        octokit,
+        'GET /repos/{owner}/{repo}/automated-security-fixes',
+        owner,
+        base.name,
+        unread('automated_security_fixes'),
+      ),
     ),
-    immutableReleasesState(octokit, owner, base.name, unread('immutable_releases')),
+    asked('private_vulnerability_reporting', () =>
+      enabledFlag(
+        octokit,
+        'GET /repos/{owner}/{repo}/private-vulnerability-reporting',
+        owner,
+        base.name,
+        unread('private_vulnerability_reporting'),
+      ),
+    ),
+    asked('immutable_releases', () =>
+      immutableReleasesState(octokit, owner, base.name, unread('immutable_releases')),
+    ),
   ]);
-  settings['security.vulnerability_alerts'] = alerts;
-  settings['security.code_scanning_default_setup'] = codeScanning;
-  settings['security.automated_security_fixes'] = autoFixes;
-  settings['security.private_vulnerability_reporting'] = privateReporting;
-  settings['security.immutable_releases'] = immutableReleases.enabled;
+  if (alerts !== undefined) settings['security.vulnerability_alerts'] = alerts;
+  if (codeScanning !== undefined) {
+    settings['security.code_scanning_default_setup'] = codeScanning;
+  }
+  if (autoFixes !== undefined) settings['security.automated_security_fixes'] = autoFixes;
+  if (privateReporting !== undefined) {
+    settings['security.private_vulnerability_reporting'] = privateReporting;
+  }
+  if (immutableReleases !== undefined) {
+    settings['security.immutable_releases'] = immutableReleases.enabled;
+  }
 
   const enforced: Record<string, string> = {};
-  if (immutableReleases.enforcedByOwner) {
+  if (immutableReleases?.enforcedByOwner) {
     enforced['security.immutable_releases'] =
       `${owner} enforces immutable releases across its repositories`;
   }
