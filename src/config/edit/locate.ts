@@ -1,6 +1,6 @@
 /** Finding the file of a configuration that holds a key. */
 
-import { readFileSync, realpathSync } from 'node:fs';
+import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve as resolvePath, sep } from 'node:path';
 import { parse } from 'yaml';
 import { external } from '../../report/format.js';
@@ -82,15 +82,19 @@ export function locateEdit(configPath: string, owner: string, key: EditKey): Loc
   }
   const file = (files[chosen] as (typeof files)[number]).path;
 
-  const fromFolder = relative(dirname(realpathSync.native(root)), realpathSync.native(file));
+  const real = realpathSync.native(file);
+  const fromFolder = relative(dirname(realpathSync.native(root)), real);
   if (fromFolder === '..' || fromFolder.startsWith(`..${sep}`) || isAbsolute(fromFolder)) {
+    const where = lstatSync(file).isSymbolicLink()
+      ? `a linked file: ${external(file)} leads to ${external(real)}`
+      : external(file);
     return {
       ok: false,
       refusal: {
         reason: 'shared',
         file,
         detail:
-          `"${external(key.text)}" is declared in ${external(file)}, which is outside the folder ` +
+          `"${external(key.text)}" is declared in ${where}, which is outside the folder ` +
           `of the configuration and can be shared`,
       },
     };

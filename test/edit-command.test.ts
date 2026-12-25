@@ -2,7 +2,14 @@
 
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, test } from 'node:test';
 import type { TestContext } from 'node:test';
@@ -293,9 +300,35 @@ describe('edit set', () => {
     }
     const run = await held.run([...wiki, '--yes']);
     assert.equal(run.status, 4, run.stderr);
-    assert.match(run.stderr, /symbolic link/u);
+    const target = realpathSync.native(join(outside.dir, 'wiki.yml'));
+    assert.ok(
+      run.stderr.includes(
+        `linked.yml leads to ${target}, which is outside the folder of the configuration ` +
+          'and can be shared',
+      ),
+      run.stderr,
+    );
     assert.deepEqual(run.requests, []);
     assert.match(read(outside, 'wiki.yml'), /wiki: true/u);
+  });
+
+  test('refuses to write through a link inside the folder', async (t: TestContext) => {
+    const config = 'owner: acme\nimports: [linked.yml]\n';
+    const content = 'repos: { alpha: { features: { wiki: true } } }\n';
+    const held = one(config);
+    write(held, 'wiki.yml', content);
+    try {
+      symlinkSync(join(held.dir, 'wiki.yml'), join(held.dir, 'linked.yml'), 'file');
+    } catch {
+      t.skip('this system does not let the test create links');
+      return;
+    }
+    const run = await held.run([...wiki, '--yes']);
+    assert.equal(run.status, 4, run.stderr);
+    assert.match(run.stderr, /linked\.yml cannot be written: it is a symbolic link\./u);
+    assert.deepEqual(run.requests, []);
+    assert.equal(read(held, 'wiki.yml'), content);
+    assert.equal(read(held), config);
   });
 
   test('needs --owner when the file declares several accounts', async () => {

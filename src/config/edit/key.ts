@@ -12,6 +12,17 @@ import type {
   ValueShape,
 } from '../../types/index.js';
 
+/** The name starting at a position, bracketed or bare, and where the text goes on after it. */
+function nameAt(text: string, at: number): { name: string; end: number } {
+  if (text[at] === '[') {
+    const close = text.indexOf(']', at + 1);
+    return close < 0 ? { name: '', end: at } : { name: text.slice(at + 1, close), end: close + 1 };
+  }
+  let end = at;
+  while (end < text.length && !'.[]'.includes(text.charAt(end))) end += 1;
+  return { name: text.slice(at, end), end };
+}
+
 /**
  * Split a key into its names. Dots separate them, and `[...]` takes a name as
  * it is written, which cannot hold a `]`.
@@ -20,7 +31,6 @@ function names(text: string): string[] {
   const malformed = (why: string): ConfigError =>
     new ConfigError(`"${external(text)}" is not a key: ${why}.`);
   const found: string[] = [];
-  const token = /\[([^\]]*)\]|([^.[\]]+)/y;
   let at = 0;
   while (at < text.length || found.length === 0) {
     if (found.length > 0 && text[at] !== '[') {
@@ -29,12 +39,10 @@ function names(text: string): string[] {
       at += 1;
       if (text[at] === '[') throw malformed('a "[" cannot follow a "."');
     }
-    token.lastIndex = at;
-    const match = token.exec(text);
-    const name = match?.[1] ?? match?.[2];
-    if (!match || !name) throw malformed('a name is missing or a "[" is not closed');
+    const { name, end } = nameAt(text, at);
+    if (!name) throw malformed('a name is missing or a "[" is not closed');
     found.push(name);
-    at = token.lastIndex;
+    at = end;
   }
   return found;
 }
