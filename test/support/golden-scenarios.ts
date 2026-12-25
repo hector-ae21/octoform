@@ -16,6 +16,8 @@ export interface Scenario {
   files?: Record<string, string>;
   /** Commands besides `plan` and `apply`, run and recorded after them. */
   commands?: string[][];
+  /** Variables set for every run of the scenario. */
+  env?: Record<string, string>;
 }
 
 function repository(over: Partial<FakeRepository> = {}): FakeRepository {
@@ -1119,6 +1121,38 @@ repos:
   commands: [['audit']],
 };
 
+const secrets: Scenario = {
+  name: 'secrets',
+  env: { OCTOFORM_SECRET_DEPLOY: 'deploy-value', OCTOFORM_SECRET_API: 'api-value' },
+  config: `version: 1
+owners:
+  acme:
+    defaults:
+      actions:
+        secrets:
+          DEPLOY_KEY: { from_env: OCTOFORM_SECRET_DEPLOY }
+          API_TOKEN: { from_env: OCTOFORM_SECRET_API, updated_since: 2020-06-01 }
+          OLD_TOKEN: { mode: absent }
+          UNSET: { from_env: OCTOFORM_SECRET_UNSET }
+      environments:
+        - name: production
+          secrets:
+            DATABASE_URL: { from_env: OCTOFORM_SECRET_DEPLOY }
+`,
+  owners: {
+    acme: organization(11, {
+      alpha: repository({
+        secrets: ['API_TOKEN', 'OLD_TOKEN', 'UNDECLARED'].map((name) => ({
+          name,
+          updated_at: '2019-01-01T00:00:00Z',
+          encrypted_value: '',
+          key_id: 'old',
+        })),
+      }),
+    }),
+  },
+};
+
 export const SCENARIOS: readonly Scenario[] = [
   repositorySettings,
   renamesAndBranches,
@@ -1141,4 +1175,5 @@ export const SCENARIOS: readonly Scenario[] = [
   unreadable,
   severalOwners,
   singleOwnerFile,
+  secrets,
 ];

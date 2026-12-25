@@ -16,7 +16,7 @@
   },
   "summary": {
     "total": 1429,
-    "implemented": 167,
+    "implemented": 175,
     "deprecated": 48,
     "byTransport": {
       "graphql": 288,
@@ -31,22 +31,23 @@
     },
     "byStatus": {
       "excluded": 12,
-      "implemented": 167,
-      "not-planned": 1120,
-      "planned": 130
+      "implemented": 175,
+      "not-planned": 1116,
+      "planned": 126
     },
     "byTarget": {
       "0.3.1": 37,
       "0.5.0": 57,
       "0.6.0": 73,
-      "0.7.0": 61,
+      "0.7.0": 65,
       "0.8.0": 69,
-      "none": 1132
+      "none": 1128
     },
     "byImplementedIn": {
       "0.3.1": 37,
       "0.5.0": 57,
-      "0.6.0": 73
+      "0.6.0": 73,
+      "0.7.0": 8
     }
   },
   "operations": [
@@ -7706,10 +7707,10 @@
       "tag": "actions",
       "summary": "List repository secrets",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.7.0",
+      "status": "implemented-v0.7.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/actions/secrets#list-repository-secrets"
@@ -7723,7 +7724,7 @@
       "summary": "Delete a repository secret",
       "disposition": "sensitive-declarative",
       "target": "0.7.0",
-      "status": "planned",
+      "status": "implemented-v0.7.0",
       "rationale": "Durable credential-backed state.",
       "rule": "secrets",
       "deprecated": false,
@@ -7755,7 +7756,7 @@
       "summary": "Create or update a repository secret",
       "disposition": "sensitive-declarative",
       "target": "0.7.0",
-      "status": "planned",
+      "status": "implemented-v0.7.0",
       "rationale": "Durable credential-backed state.",
       "rule": "secrets",
       "deprecated": false,
@@ -7770,10 +7771,10 @@
       "tag": "actions",
       "summary": "Get a repository public key",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.7.0",
+      "status": "implemented-v0.7.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/actions/secrets#get-a-repository-public-key"
@@ -10874,10 +10875,10 @@
       "tag": "actions",
       "summary": "List environment secrets",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.7.0",
+      "status": "implemented-v0.7.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/actions/secrets#list-environment-secrets"
@@ -10891,7 +10892,7 @@
       "summary": "Delete an environment secret",
       "disposition": "sensitive-declarative",
       "target": "0.7.0",
-      "status": "planned",
+      "status": "implemented-v0.7.0",
       "rationale": "Durable credential-backed state.",
       "rule": "secrets",
       "deprecated": false,
@@ -10923,7 +10924,7 @@
       "summary": "Create or update an environment secret",
       "disposition": "sensitive-declarative",
       "target": "0.7.0",
-      "status": "planned",
+      "status": "implemented-v0.7.0",
       "rationale": "Durable credential-backed state.",
       "rule": "secrets",
       "deprecated": false,
@@ -10938,10 +10939,10 @@
       "tag": "actions",
       "summary": "Get an environment public key",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.7.0",
+      "status": "implemented-v0.7.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/actions/secrets#get-an-environment-public-key"

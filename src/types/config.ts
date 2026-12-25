@@ -679,6 +679,8 @@ export interface EnvironmentPolicy {
   protection_apps?: string[];
   /** Variables by name, which GitHub compares without case. */
   variables?: Record<string, Managed<VariableDeclaration>>;
+  /** Secrets by name, which GitHub compares without case. */
+  secrets?: Record<string, Managed<SecretDeclaration>>;
   /** `absent` removes the environment, with its secrets and variables. */
   mode?: CollectionMode;
 }
@@ -796,6 +798,25 @@ export interface VariableSetting {
 /** A variable's value, alone or in a mapping. Variables are not secrets. */
 export type VariableDeclaration = string | VariableSetting;
 
+/**
+ * A secret of a repository or an environment. GitHub never gives a value back,
+ * so the configuration names where it comes from and never holds it.
+ */
+export interface SecretDeclaration {
+  /**
+   * The environment variable that holds the value, named
+   * `OCTOFORM_SECRET_*`. Required unless `mode` is `absent`.
+   */
+  from_env?: string;
+  /**
+   * Send the value again when the secret was last updated before this moment:
+   * `YYYY-MM-DD`, meaning midnight UTC, or `YYYY-MM-DDTHH:MM:SSZ`.
+   */
+  updated_since?: string;
+  /** `absent` removes the secret. */
+  mode?: CollectionMode;
+}
+
 /** Desired GitHub Actions configuration of a repository. */
 export interface ActionsPolicy {
   enabled?: Toggle;
@@ -813,6 +834,8 @@ export interface ActionsPolicy {
   oidc_subject?: OidcSubjectPolicy;
   /** Variables by name, which GitHub compares without case. */
   variables?: Record<string, Managed<VariableDeclaration>>;
+  /** Secrets by name, which GitHub compares without case. */
+  secrets?: Record<string, Managed<SecretDeclaration>>;
 }
 
 /** Everything that can be declared at any level of the precedence chain. */

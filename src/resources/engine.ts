@@ -12,6 +12,7 @@ import {
 } from '../core/dependencies.js';
 import { groupByRepo } from '../report/format.js';
 import { claims } from './registry.js';
+import { redact } from '../secrets/redaction.js';
 import { describeError, oneOutcomeEach } from './outcomes.js';
 import { blockedBy, readFailure } from './diagnostics.js';
 import type {
@@ -483,7 +484,7 @@ async function attemptStage(
   try {
     return await run();
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = redact(error instanceof Error ? error.message : String(error));
     return changes.map((change) => ({ ...change, outcome: 'failed', error: message }));
   }
 }

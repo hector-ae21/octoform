@@ -9,6 +9,7 @@
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
+import { KEY_ID, PUBLIC_KEY } from './secret-public-key.js';
 
 /** Exit status of a process that asked for something this fake does not serve. */
 export const UNEXPECTED_ROUTE = 99;
@@ -38,6 +39,8 @@ export interface FakeRepository {
   properties: Record<string, unknown>;
   rulesets: Array<Record<string, unknown>>;
   environments?: Array<Record<string, unknown>>;
+  /** Actions secrets. An environment keeps its own under the same member. */
+  secrets?: FakeSecret[];
   /** Text files by path. */
   files?: Record<string, string>;
   /** Branches besides the default one. */
@@ -83,6 +86,14 @@ export interface FakeVariable {
   visibility: string;
   /** Ids of the repositories that may use it. */
   repositories?: number[];
+}
+
+/** A secret as it was sent: the box is kept, and nothing opens it here. */
+export interface FakeSecret {
+  name: string;
+  updated_at: string;
+  encrypted_value: string;
+  key_id: string;
 }
 
 export interface FakeInvitation {
@@ -144,7 +155,10 @@ export interface FakeState {
   users?: Record<string, number>;
   /** App ids by slug. */
   apps?: Record<string, number>;
-  /** Status to answer with, by `METHOD /path`. */
+  /**
+   * Status to answer with, by `METHOD /path`. `0` gets no answer at all, as
+   * when the network fails.
+   */
   failures: Record<string, number>;
   /** What a forced failure says, by route, in place of its status. */
   messages?: Record<string, string>;
@@ -316,6 +330,37 @@ function routes(state: FakeState): Array<[string, Handler]> {
       return found ? answer(found) : missing;
     });
   const listOf = <T>(held: Record<string, unknown>, key: string): T[] => (held[key] ??= []) as T[];
+  /** Neither the list nor the single answer of GitHub holds a value. */
+  const listedSecrets = (held: FakeSecret[] = []): Answer => {
+    const secrets = held.map(({ name, updated_at }) => ({ name, updated_at }));
+    return ok({ total_count: secrets.length, secrets });
+  };
+  const publicKey = (): Answer => ok({ key_id: KEY_ID, key: PUBLIC_KEY });
+  const writtenSecret = (
+    held: FakeSecret[],
+    method: string,
+    name: string,
+    body: Record<string, unknown>,
+  ): Answer => {
+    const at = held.findIndex((entry) => entry.name === name.toUpperCase());
+    if (method === 'DELETE') {
+      if (at < 0) return missing;
+      held.splice(at, 1);
+      return empty;
+    }
+    if (body.key_id !== KEY_ID || typeof body.encrypted_value !== 'string') {
+      return { status: 422, data: { message: 'Bad key' } };
+    }
+    const stored = {
+      name: name.toUpperCase(),
+      updated_at: new Date(Date.now()).toISOString().replace(/\.\d+Z$/, 'Z'),
+      encrypted_value: body.encrypted_value,
+      key_id: body.key_id,
+    };
+    if (at < 0) held.push(stored);
+    else held[at] = stored;
+    return at < 0 ? { status: 201, data: {} } : empty;
+  };
   const slugOf = (name: string): string => name.toLowerCase().replace(/[^\w.-]+/g, '-');
   const without = (list: string[], name: string): string[] =>
     list.filter((entry) => entry.toLowerCase() !== name.toLowerCase());
@@ -651,6 +696,32 @@ function routes(state: FakeState): Array<[string, Handler]> {
         }),
     ],
     [
+      `GET ${repo}/actions/secrets`,
+      ([o = '', r = '']) => withRepo(o, r, (held) => listedSecrets(held.secrets)),
+    ],
+    [`GET ${repo}/actions/secrets/public-key`, publicKey],
+    [
+      `(PUT|DELETE) ${repo}/actions/secrets/([^/]+)`,
+      ([method = '', o = '', r = '', name = ''], body) =>
+        withRepo(o, r, (held) => writtenSecret((held.secrets ??= []), method, name, body)),
+    ],
+    [
+      `GET ${repo}/environments/(.+)/secrets`,
+      ([o = '', r = '', e = '']) =>
+        environmentOf(o, r, e, (held) => listedSecrets(listOf(held, 'secrets'))),
+    ],
+    [
+      `GET ${repo}/environments/(.+)/secrets/public-key`,
+      ([o = '', r = '', e = '']) => environmentOf(o, r, e, publicKey),
+    ],
+    [
+      `(PUT|DELETE) ${repo}/environments/(.+)/secrets/([^/]+)`,
+      ([method = '', o = '', r = '', e = '', name = ''], body) =>
+        environmentOf(o, r, e, (held) =>
+          writtenSecret(listOf(held, 'secrets'), method, name, body),
+        ),
+    ],
+    [
       `DELETE ${repo}/environments/(.+)`,
       ([o = '', r = '', e = '']) =>
         environmentOf(o, r, e, (found) =>
@@ -666,13 +737,14 @@ function routes(state: FakeState): Array<[string, Handler]> {
         withRepo(o, r, (held) => {
           const list = (held.environments ??= []);
           const at = list.findIndex((entry) => sameLabel(entry.name, name));
-          const { branch_policies, protection_apps, variables } = list[at] ?? {};
+          const { branch_policies, protection_apps, variables, secrets } = list[at] ?? {};
           const stored = {
             name: list[at]?.name ?? name,
             ...body,
             branch_policies,
             protection_apps,
             variables,
+            secrets,
           };
           if (at < 0) list.push(stored);
           else list[at] = stored;
@@ -1635,6 +1707,7 @@ const PAGE_SIZES: Readonly<Record<string, readonly [number, number]>> = {
   environments: [30, 100],
   repositories: [30, 100],
   variables: [10, 30],
+  secrets: [30, 100],
   branch_policies: [30, 100],
   runner_groups: [30, 100],
   available_custom_deployment_protection_rule_integrations: [30, 100],
@@ -1738,6 +1811,7 @@ export function serve(state: FakeState, unserved?: Answer): typeof fetch {
     const line = `${method} ${path}`;
     let answer: Answer | undefined;
     const failure = state.failures[line];
+    if (failure === 0) throw new TypeError(state.messages?.[line] ?? 'fetch failed');
     if (failure !== undefined) {
       answer = {
         status: failure,

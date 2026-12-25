@@ -62,6 +62,7 @@ const STRUCTURE: RepoStructure = {
   actionsOidc: { use_default: true },
   actionsCacheStorage: { max_cache_size_gb: 10 },
   actionsVariables: [],
+  actionsSecrets: [],
   files: { '.github/x.yml': true },
   seedFiles: { '/tmp/new.yml': { size: 1, sha256: '0'.repeat(64) } },
   resolved: new Map([['user:hector', 1]]),
@@ -208,6 +209,12 @@ const EXERCISES: Readonly<Record<string, { policy: PolicySet; key: string }>> = 
     policy: { environments: [{ name: 'prod', variables: { REGION: 'eu' } }] },
     key: 'environments.prod.variables.REGION',
   },
+  'deployment-environment-secrets': {
+    policy: {
+      environments: [{ name: 'prod', secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_TOKEN' } } }],
+    },
+    key: 'environments.prod.secrets.TOKEN',
+  },
   'repository-actions': {
     policy: { actions: { sha_pinning_required: true } },
     key: 'actions.sha_pinning_required',
@@ -223,6 +230,10 @@ const EXERCISES: Readonly<Record<string, { policy: PolicySet; key: string }>> = 
   'repository-actions-variables': {
     policy: { actions: { variables: { REGION: 'eu' } } },
     key: 'actions.variables.REGION',
+  },
+  'repository-actions-secrets': {
+    policy: { actions: { secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_TOKEN' } } } },
+    key: 'actions.secrets.TOKEN',
   },
   'create-if-missing-files': {
     policy: { files: [{ path: 'new.yml', from: '/tmp/new.yml', mode: 'create-if-missing' }] },

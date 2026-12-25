@@ -333,11 +333,16 @@ const OIDC_SUBJECT_POLICY: ObjectShape = {
   fields: { use_default: toggle, claims: scalarList, immutable: toggle },
 };
 
+/** What is wrong with the name of a variable or a secret. */
+function nameProblem(name: string, kind: 'variable' | 'secret'): string | undefined {
+  if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && !/^GITHUB_/i.test(name)) return undefined;
+  return `is not a ${kind} name: use letters, digits and underscores, start with a letter or underscore, and not with GITHUB_`;
+}
+
 /** What is wrong with one declared variable. Its value is never repeated. */
 function variableProblem(name: string, value: unknown): string | undefined {
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || /^GITHUB_/i.test(name)) {
-    return 'is not a variable name: use letters, digits and underscores, start with a letter or underscore, and not with GITHUB_';
-  }
+  const misnamed = nameProblem(name, 'variable');
+  if (misnamed !== undefined) return misnamed;
   const quoted = 'must be a string. Write it in quotes';
   if (typeof value === 'number' || typeof value === 'boolean') return quoted;
   if (typeof value === 'string') return undefined;
@@ -362,6 +367,89 @@ const variables: Field = {
     of: () => ({ kind: 'any' }),
     foldsCase: true,
     entryProblem: variableProblem,
+  },
+  merge: 'merge-by-key',
+};
+
+/**
+ * The names an environment variable that holds a secret may have. The prefix is
+ * the allowlist of what a configuration can send from the environment of a run.
+ */
+export const SECRET_SOURCE = /^OCTOFORM_SECRET_[A-Z0-9_]+$/;
+
+const WRITTEN_INSTANT = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}Z)?$/;
+
+/**
+ * The moment `updated_since` names, in milliseconds since the epoch: midnight
+ * UTC for `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SSZ`.
+ *
+ * @returns Nothing when the text has another form or is not a real date.
+ */
+export function instantOf(written: string): number | undefined {
+  if (!WRITTEN_INSTANT.test(written)) return undefined;
+  const full = written.length === 10 ? `${written}T00:00:00Z` : written;
+  const instant = Date.parse(full);
+  if (Number.isNaN(instant)) return undefined;
+  return new Date(instant).toISOString() === full.replace('Z', '.000Z') ? instant : undefined;
+}
+
+const SECRET_FORM =
+  'Write { from_env: OCTOFORM_SECRET_NAME }, adding updated_since: YYYY-MM-DD to send it again, or { mode: absent }';
+
+/**
+ * What is wrong with one declared secret. Nothing written in it is repeated:
+ * a secret pasted in the wrong place must not reach a terminal or a log.
+ */
+function secretProblem(name: string, value: unknown): string | undefined {
+  const misnamed = nameProblem(name, 'secret');
+  if (misnamed !== undefined) return misnamed;
+  const problem = secretSettingProblem(value);
+  return problem === undefined ? undefined : `${problem}. ${SECRET_FORM}`;
+}
+
+function secretSettingProblem(value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return 'must be a mapping, and never holds the value itself';
+  }
+  const {
+    from_env: source,
+    updated_since: since,
+    mode,
+    ...rest
+  } = value as Record<string, unknown>;
+  if (Object.keys(rest).length > 0) return 'has a key other than from_env, updated_since and mode';
+  const written = (held: unknown): boolean => held !== undefined && held !== null;
+  if (written(mode) && mode !== 'present' && mode !== 'absent') {
+    return 'has a "mode" that is not one of present, absent';
+  }
+  if (mode === 'absent') {
+    return written(source) || written(since)
+      ? 'is removed with "mode: absent", which takes no "from_env" and no "updated_since"'
+      : undefined;
+  }
+  if (!written(source)) return 'needs a "from_env"';
+  if (typeof source !== 'string' || !SECRET_SOURCE.test(source)) {
+    return 'has a "from_env" that is not a variable name starting with OCTOFORM_SECRET_, in capitals, digits and underscores';
+  }
+  return written(since) ? sinceProblem(since) : undefined;
+}
+
+function sinceProblem(since: unknown): string | undefined {
+  const instant = typeof since === 'string' ? instantOf(since) : undefined;
+  if (instant === undefined) {
+    return 'has an "updated_since" that is not a date as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ';
+  }
+  return instant > Date.now() + 86_400_000
+    ? 'has an "updated_since" more than a day ahead, which would send the value on every run until then'
+    : undefined;
+}
+
+const secrets: Field = {
+  shape: {
+    kind: 'map',
+    of: () => ({ kind: 'any' }),
+    foldsCase: true,
+    entryProblem: secretProblem,
   },
   merge: 'merge-by-key',
 };
@@ -392,6 +480,7 @@ const ENVIRONMENT_POLICY: ObjectShape = {
     },
     protection_apps: scalarList,
     variables,
+    secrets,
     mode: enumeration('present', 'absent'),
   },
 };
@@ -410,6 +499,7 @@ const ACTIONS_POLICY: ObjectShape = {
     cache: object(() => ACTIONS_CACHE_POLICY),
     oidc_subject: object(() => OIDC_SUBJECT_POLICY),
     variables,
+    secrets,
   },
 };
 

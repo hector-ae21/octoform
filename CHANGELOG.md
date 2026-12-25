@@ -9,6 +9,14 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+### Added
+
+- Secrets of a repository and of an environment, under `actions.secrets` and
+  `environments[].secrets`. A value is named, never written: `from_env` gives an
+  `OCTOFORM_SECRET_*` variable, sent sealed with the public key of the scope.
+  `updated_since` sends it again, and `mode: absent` removes it. A change whose
+  variable is not set is blocked as `secret.unavailable`.
+
 ## [0.6.0] - 2026-12-25
 
 GitHub Actions settings, complete environments, GitHub App tokens and a stable

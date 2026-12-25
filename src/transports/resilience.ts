@@ -10,12 +10,13 @@
 import type { Octokit } from '@octokit/rest';
 import { RateLimitError, errorStatus } from './errors.js';
 import type { ResilienceOptions } from '../types/index.js';
+import { redact } from '../secrets/redaction.js';
 
 const DEFAULTS: ResilienceOptions = {
   now: () => Date.now(),
   sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
   random: () => Math.random(),
-  announce: (message) => console.error(message),
+  announce: (message) => console.error(redact(message)),
   maxWaitMs: 60_000,
   failureRetries: 3,
   rateLimitRetries: 2,

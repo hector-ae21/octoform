@@ -1191,6 +1191,16 @@
         "PATCH /orgs/{org}/actions/variables/{name}",
         "DELETE /orgs/{org}/actions/variables/{name}",
         "PUT /orgs/{org}/actions/variables/{name}/repositories"
+      ],
+      "0.7.0": [
+        "GET /repos/{owner}/{repo}/actions/secrets",
+        "GET /repos/{owner}/{repo}/actions/secrets/public-key",
+        "PUT /repos/{owner}/{repo}/actions/secrets/{secret_name}",
+        "DELETE /repos/{owner}/{repo}/actions/secrets/{secret_name}",
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets",
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key",
+        "PUT /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}",
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}"
       ]
     },
     "reviewedOperations": [

@@ -254,6 +254,45 @@
       ]
     },
     {
+      "id": "deployment-environment-secrets",
+      "area": "environments",
+      "support": "supported",
+      "configPaths": [
+        "environments.secrets"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets",
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key"
+      ],
+      "writeRoutes": [
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}",
+        "PUT /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-environments-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-environments-write"
+      ],
+      "limitations": [
+        "GitHub never returns the value of a secret, so a change made by hand cannot be noticed. updated_since sends the value again.",
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent.",
+        "A secret is not set while a change of who may deploy to the environment, or of when, is blocked or was not applied."
+      ]
+    },
+    {
       "id": "deployment-environment-team-reviewers",
       "area": "environments",
       "support": "supported",
@@ -1193,6 +1232,44 @@
       ],
       "limitations": [
         "Claim keys are blocked while the default subject stays in use."
+      ]
+    },
+    {
+      "id": "repository-actions-secrets",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [
+        "actions.secrets"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/actions/secrets",
+        "GET /repos/{owner}/{repo}/actions/secrets/public-key"
+      ],
+      "writeRoutes": [
+        "DELETE /repos/{owner}/{repo}/actions/secrets/{secret_name}",
+        "PUT /repos/{owner}/{repo}/actions/secrets/{secret_name}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-secrets-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-secrets-write"
+      ],
+      "limitations": [
+        "GitHub never returns the value of a secret, so a change made by hand cannot be noticed. updated_since sends the value again.",
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent."
       ]
     },
     {

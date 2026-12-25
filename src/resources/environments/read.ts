@@ -6,10 +6,12 @@ import { findName, nameKey, sameName } from '../../core/names.js';
 import { errorStatus } from '../../transports/errors.js';
 import { readFailure } from '../diagnostics.js';
 import { paginateAll } from '../../transports/rest.js';
+import { readSecrets } from '../secrets.js';
 import { readVariables } from '../variables.js';
 import {
   APPS_PATH,
   ENVIRONMENTS_PATH,
+  ENVIRONMENT_SECRETS_PATH,
   ENVIRONMENT_VARIABLES_PATH,
   PATTERNS_PATH,
   RULES_PATH,
@@ -174,6 +176,14 @@ export async function readDetails(
         ENVIRONMENT_VARIABLES_PATH,
         params,
         under('variables'),
+      );
+    }
+    if (declared.secrets) {
+      current.secrets = await readSecrets(
+        octokit,
+        ENVIRONMENT_SECRETS_PATH,
+        params,
+        under('secrets'),
       );
     }
   }

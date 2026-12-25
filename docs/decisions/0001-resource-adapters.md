@@ -89,8 +89,9 @@ those objects.
   changes in follows the write order. Otherwise the recorded plans and requests
   in `test/golden` stay the same, and a family moves without any other change
   to it.
-- Redaction is not part of the contract yet. No family carries a secret today;
-  it is added before the first one that does.
+- An adapter never holds a secret value in a change. How one is named, read and
+  kept out of the output is the subject of
+  [decision 2](0002-secret-values.md).
 - Some families share one request: most repository settings travel in a single
   `PATCH`. They are one adapter that owns several groups of keys, because
   splitting them would cost requests and lose the shared outcome.

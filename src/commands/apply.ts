@@ -6,6 +6,7 @@ import { reportOutcomes } from '../report/outcomes.js';
 import { TEXT_IO } from '../report/io.js';
 import { worstStatus } from '../exit-status.js';
 import { executeChanges, outcomeStatus } from './execute.js';
+import { checkAvailability, reportUnavailable } from './availability.js';
 import {
   confirmChanges,
   formatListed,
@@ -54,8 +55,8 @@ export async function applyOwner(
   io: Io,
 ): Promise<ApplyRunResult> {
   const {
-    changes,
-    blocked,
+    changes: planned,
+    blocked: refusedByPlan,
     errors,
     skipped = [],
     scanned,
@@ -66,6 +67,9 @@ export async function applyOwner(
     { quiet: true },
   );
 
+  const { ready: changes, unavailable } = checkAvailability(planned);
+  const blocked = [...refusedByPlan, ...unavailable];
+
   reportUnexamined(errors, io.say);
   reportSkipped(skipped, io.say);
   const unread = errors.length > 0 ? EXIT_BLOCKED : EXIT_SUCCESS;
@@ -75,17 +79,20 @@ export async function applyOwner(
   };
   const nothingDone = { applied: 0, failed: 0, blocked: blocked.length, ...leftAlone };
   const held = { outcomes: [], blocked, errors, skipped };
+  reportUnavailable(unavailable, io.say);
 
   if (changes.length === 0) {
     const narrowed = options.repo !== undefined || options.type !== undefined;
     io.say(
-      blocked.length > 0
+      refusedByPlan.length > 0
         ? `Nothing to apply. ${blocked.length} change(s) are blocked — run 'octoform plan' to see why.`
-        : errors.length > 0
-          ? 'Nothing to apply to what could be examined.'
-          : scanned === 0 && (narrowed || !scope.organization)
-            ? 'No repositories match.'
-            : 'Nothing to apply. Every matching repository already matches the configuration.',
+        : blocked.length > 0
+          ? `Nothing to apply. ${blocked.length} change(s) are blocked.`
+          : errors.length > 0
+            ? 'Nothing to apply to what could be examined.'
+            : scanned === 0 && (narrowed || !scope.organization)
+              ? 'No repositories match.'
+              : 'Nothing to apply. Every matching repository already matches the configuration.',
     );
     return {
       status: worstStatus(unread, blocked.length > 0 ? EXIT_BLOCKED : EXIT_SUCCESS),
@@ -101,9 +108,9 @@ export async function applyOwner(
     for (const change of group) io.say(`    ${formatListed(change)}`);
     io.say('');
   }
-  if (blocked.length > 0) {
+  if (refusedByPlan.length > 0) {
     io.say(
-      `(${blocked.length} more are blocked and will not be attempted — see 'octoform plan')\n`,
+      `(${refusedByPlan.length} more are blocked and will not be attempted — see 'octoform plan')\n`,
     );
   }
 

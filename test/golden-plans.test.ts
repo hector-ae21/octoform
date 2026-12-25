@@ -50,9 +50,13 @@ function line(request: FakeRequest): string {
   const body =
     request.body === undefined
       ? ''
-      : ` ${JSON.stringify(request.body, (key, value: unknown) =>
-          key === 'query' && typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : value,
-        )}`;
+      : ` ${JSON.stringify(request.body, (key, value: unknown) => {
+          /** A sealed box differs every time it is made. */
+          if (key === 'encrypted_value') return '<box>';
+          return key === 'query' && typeof value === 'string'
+            ? value.replace(/\s+/g, ' ').trim()
+            : value;
+        })}`;
   return `${request.method} ${request.path}${request.query ?? ''}${body}`;
 }
 
@@ -83,10 +87,12 @@ async function record(scenario: Scenario): Promise<Record<string, string>> {
   }
   target.edit((state) => Object.assign(state, structuredClone(scenario.state ?? {})));
 
-  const planned = await target.run(['plan', '--format', 'json', ...slow]);
-  const text = await target.run(['plan', ...slow]);
-  const applied = await target.run(['apply', '--yes', '--allow-destructive', ...slow]);
-  const again = await target.run(['plan', '--format', 'json', ...slow]);
+  const run = (args: string[]): Promise<CliRun> =>
+    target.run(args, undefined, { env: scenario.env });
+  const planned = await run(['plan', '--format', 'json', ...slow]);
+  const text = await run(['plan', ...slow]);
+  const applied = await run(['apply', '--yes', '--allow-destructive', ...slow]);
+  const again = await run(['plan', '--format', 'json', ...slow]);
 
   const files: Record<string, string> = {
     'plan.json': document(planned),
@@ -99,9 +105,9 @@ async function record(scenario: Scenario): Promise<Record<string, string>> {
   for (const command of scenario.commands ?? []) {
     /** Commands that would ask are answered in advance, under the same file name. */
     const asks = command.includes('--apply') || command.includes('sync');
-    const run = await target.run(asks ? [...command, '--yes'] : command);
+    const recorded = await run(asks ? [...command, '--yes'] : command);
     files[`${command.join('-').replaceAll('--', '')}.txt`] =
-      `${output(run)}--- requests\n${requests(run)}`;
+      `${output(recorded)}--- requests\n${requests(recorded)}`;
   }
   return Object.fromEntries(
     Object.entries(files).map(([name, content]) => [name, normalize(content, target.dir)]),

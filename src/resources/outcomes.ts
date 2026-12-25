@@ -1,5 +1,6 @@
 /** How the result of a write is turned into one outcome for each change. */
 
+import { redact } from '../secrets/redaction.js';
 import type { AppliedChange, Change, ChangeOutcome } from '../types/index.js';
 
 /** Which outcome stands when a change was reported more than once. */
@@ -26,7 +27,7 @@ export async function attempt(
 export function describeError(error: unknown): string {
   const status = (error as { status?: number }).status;
   const message = error instanceof Error ? error.message : String(error);
-  return status ? `${status}: ${message}` : message;
+  return redact(status ? `${status}: ${message}` : message);
 }
 
 /**

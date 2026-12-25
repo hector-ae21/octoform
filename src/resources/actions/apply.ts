@@ -3,10 +3,13 @@
 import type { Octokit } from '@octokit/rest';
 import { errorMessage, errorStatus } from '../../transports/errors.js';
 import { describeError } from '../outcomes.js';
+import { SecretUnavailable, secretSender } from '../secrets.js';
+import type { SecretSender } from '../secrets.js';
 import { sendVariable } from '../variables.js';
 import {
   OIDC_SUBJECT,
   PERMISSIONS,
+  SECRETS_PATH,
   SELECTED_ACTIONS,
   VARIABLES_PATH,
   storedFields,
@@ -25,13 +28,15 @@ export interface ActionsPayload {
   keep?: Record<string, unknown>;
   /** The name of the variable the change is about. */
   variable?: string;
+  /** The name of the secret the change is about. */
+  secret?: string;
 }
 
 type ActionsChange = PlannedChange<ActionsPayload>;
 
 /**
  * One request for each endpoint, carrying all its changes, and one for each
- * variable. The changes of a request share its outcome.
+ * variable and each secret. The changes of a request share its outcome.
  */
 export async function applyActions(
   { octokit, owner, repo }: ResourceScopes['repository']['write'],
@@ -39,29 +44,43 @@ export async function applyActions(
 ): Promise<ChangeOutcome[]> {
   const requests = new Map<string, ActionsChange[]>();
   for (const change of changes) {
-    const group = change.payload?.variable === undefined ? change.payload?.path : change.id;
+    const { variable, secret, path } = change.payload ?? {};
+    const group = (variable ?? secret) === undefined ? path : change.id;
     const list = requests.get(group ?? change.id) ?? [];
     list.push(change);
     requests.set(group ?? change.id, list);
   }
 
+  const sendSecret = secretSender(octokit);
   const outcomes: ChangeOutcome[] = [];
   for (const group of requests.values()) {
     try {
-      await send(octokit, owner, repo, group);
+      await send(octokit, sendSecret, owner, repo, group);
       outcomes.push(...group.map(({ id }) => ({ id, outcome: 'applied' as const })));
     } catch (error) {
-      const result = refusedByOwner(error)
-        ? {
-            outcome: 'blocked' as const,
-            error: `GitHub does not let this repository set it: ${describeError(error)}`,
-            blockedCode: 'unsupported.enforced' as const,
-          }
-        : { outcome: 'failed' as const, error: describeError(error) };
+      const result = unmade(error);
       outcomes.push(...group.map(({ id }) => ({ id, ...result })));
     }
   }
   return outcomes;
+}
+
+/** What became of the changes of a request that was not made. */
+function unmade(error: unknown) {
+  if (error instanceof SecretUnavailable) {
+    return {
+      outcome: 'blocked' as const,
+      error: describeError(error),
+      blockedCode: 'secret.unavailable' as const,
+    };
+  }
+  return refusedByOwner(error)
+    ? {
+        outcome: 'blocked' as const,
+        error: `GitHub does not let this repository set it: ${describeError(error)}`,
+        blockedCode: 'unsupported.enforced' as const,
+      }
+    : { outcome: 'failed' as const, error: describeError(error) };
 }
 
 /** A setting an organization or enterprise fixes is refused with a conflict or says so. */
@@ -72,13 +91,19 @@ function refusedByOwner(error: unknown): boolean {
 
 async function send(
   octokit: Octokit,
+  sendSecret: SecretSender,
   owner: string,
   repo: string,
   group: readonly ActionsChange[],
 ): Promise<void> {
   const [first] = group;
   if (!first?.payload) throw new Error('no Actions setting to change');
-  const { path, variable } = first.payload;
+  const { path, variable, secret } = first.payload;
+
+  if (secret !== undefined) {
+    await sendSecret(SECRETS_PATH, { owner, repo }, first, secret);
+    return;
+  }
 
   if (variable !== undefined) {
     await sendVariable(octokit, VARIABLES_PATH, { owner, repo }, first, variable);

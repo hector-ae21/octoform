@@ -122,6 +122,8 @@ export interface ProposalValues {
 /** What a proposal says about how it is applied. */
 export interface ProposalDetails<Payload = unknown> {
   payload?: Payload;
+  /** The environment variable whose value the change sends. */
+  valueFrom?: string;
   /** Defaults to `create` when `from` is absent and `update` otherwise. */
   operation?: Change['operation'];
   /** Defaults to `normal`. */

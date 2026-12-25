@@ -50,8 +50,8 @@ organization, and supports:
 | Branches | Default-branch rename, ensured branches, repository rulesets, and classic branch protection |
 | Access | Direct collaborators and team grants, with revocation stated rather than inferred |
 | Collections | Labels, milestones, and repository custom-property values |
-| Environments | Creation and removal, user and team reviewers, self-review, wait time, deployment branches and tags, protection apps, and variables |
-| Actions | Repository permissions and allowed actions, workflow token, access, fork pull requests, retention, cache limits, OIDC subject, and variables |
+| Environments | Creation and removal, user and team reviewers, self-review, wait time, deployment branches and tags, protection apps, variables, and secrets |
+| Actions | Repository permissions and allowed actions, workflow token, access, fork pull requests, retention, cache limits, OIDC subject, variables, and secrets |
 | Files | Safe create-if-missing seeding without overwrite or deletion |
 | Organization | Profile, member policies, custom-property definitions, organization rulesets targeted by repository name or property, and Actions permissions, runner groups, and variables |
 | Teams | Creation, nesting, visibility, and who is on each one |
@@ -227,6 +227,14 @@ settings, so their logs and artifacts require the same confidentiality as the
 repositories they describe; a saved plan is written with owner-only
 permissions where the platform supports them. An Actions variable is not a
 secret: its value is printed in plans.
+
+The value of an Actions secret is never in the configuration, in a plan or in the
+output. The configuration names an environment variable that starts with
+`OCTOFORM_SECRET_`, and no other variable can be named. The value is read when the
+change is applied, and encrypted with the public key of the repository or
+environment before it is sent. GitHub never returns it, so Octoform sets a missing
+secret and leaves an existing one alone, unless `updated_since` asks for a newer
+one.
 
 Pull-request workflows should remain read-only. Place write credentials behind
 a protected environment, explicit authorization, pinned dependencies, and a
