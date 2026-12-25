@@ -3,7 +3,12 @@
 import type { ERROR_CODES } from '../cli-contract.js';
 import type { AppliedChange, ApplySummary } from './apply.js';
 import type { OwnerScope } from './config.js';
-import type { InspectedApps, InspectedCapabilities, InspectedMembers } from './inspect.js';
+import type {
+  InspectedApps,
+  InspectedCapabilities,
+  InspectedMembers,
+  InspectedRepositoryPolicy,
+} from './inspect.js';
 import type { PlanError, SkippedRepository } from './plan.js';
 import type { Change } from './repository.js';
 
@@ -244,6 +249,8 @@ export interface InteractionsOutput extends OperationOutput<
 /** The result of `inspect config` for one owner. */
 export interface InspectConfigOutput {
   resolved: OwnerScope;
+  /** With `--repo`, what applies to that repository. */
+  repository?: InspectedRepositoryPolicy;
 }
 
 /** The result of `inspect members` for one owner. */

@@ -4,7 +4,11 @@ export {
   reportInspectedConfig,
   reportInspectedMembers,
 } from '../report/inspect.js';
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import type { Octokit } from '@octokit/rest';
+import { isExcluded, policyFor } from '../config/resolve.js';
+import { leavesOf } from '../core/leaves.js';
+import { entryNamed } from '../core/names.js';
 import {
   detectLimits,
   detectRulesetCapability,
@@ -25,8 +29,12 @@ import type {
   InspectedMembers,
   InspectedOwner,
   InspectedRepository,
+  InspectedRepositoryPolicy,
   InstalledApp,
+  MergeTrace,
   OwnerScope,
+  PolicySet,
+  ValueOrigin,
 } from '../types/index.js';
 
 /**
@@ -35,11 +43,68 @@ import type {
  * compare a repository against.
  *
  * Read-only and offline — it never contacts GitHub, the same as
- * `config validate`. What it cannot yet show is which layer contributed each
- * value; today it shows only the final, resolved shape.
+ * `config validate`.
  */
 export function inspectConfig(scopes: OwnerScope[]): InspectedOwner[] {
   return scopes.map((scope) => ({ owner: scope.owner, resolved: scope }));
+}
+
+/**
+ * What applies to one repository of an owner, and which layer of which file
+ * wrote each value. Offline: the type is the one the configuration declares for
+ * the repository, or else the one given.
+ *
+ * @param scope - An owner of a traced load.
+ * @param asked - The repository, with the type it has when that is known.
+ * @param trace - The trace of the load.
+ * @param root - The root configuration file, which paths are relative to.
+ */
+export function inspectRepositoryPolicy(
+  scope: OwnerScope,
+  asked: { name: string; type?: string },
+  trace: MergeTrace,
+  root: string,
+): InspectedRepositoryPolicy {
+  const declared = entryNamed(scope.repos, asked.name);
+  const name = declared?.[0] ?? asked.name;
+  const type = declared?.[1].type ?? asked.type;
+  const policy = policyFor(scope, { name, type }, trace);
+  const typeUnknown = type === undefined && Object.keys(scope.types ?? {}).length > 0;
+  return {
+    name,
+    ...(type === undefined ? {} : { type }),
+    ...(typeUnknown ? { typeUnknown } : {}),
+    managed: !isExcluded(scope, name) && policy.manage !== false,
+    policy,
+    origins: originsOf(policy, trace, dirname(resolve(root))),
+  };
+}
+
+/** Who wrote each leaf of a traced policy, by the dotted path of the leaf. */
+function originsOf(
+  policy: PolicySet,
+  trace: MergeTrace,
+  base: string,
+): Record<string, ValueOrigin[]> {
+  const shown = (file: string): string => {
+    const within = relative(base, file);
+    const outside = within === '..' || within.startsWith(`..${sep}`) || isAbsolute(within);
+    return (outside ? file : within).split(sep).join('/');
+  };
+  return Object.fromEntries(
+    leavesOf(policy).map(({ path, mapping, key }) => {
+      const origins = new Map<string, ValueOrigin>();
+      for (const written of trace.get(mapping)?.get(key) ?? []) {
+        const file = shown(written.file);
+        origins.set(JSON.stringify([written.layer, file]), {
+          layer: written.layer,
+          file,
+          ...(written.value === null ? { cancelled: true } : {}),
+        });
+      }
+      return [path, [...origins.values()]];
+    }),
+  );
 }
 
 /**

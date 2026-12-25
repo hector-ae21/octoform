@@ -2585,6 +2585,10 @@
       "properties": {
         "resolved": {
           "$ref": "#/definitions/OwnerScope"
+        },
+        "repository": {
+          "$ref": "#/definitions/InspectedRepositoryPolicy",
+          "description": "With `--repo`, what applies to that repository."
         }
       },
       "required": [
@@ -6350,6 +6354,73 @@
       },
       "additionalProperties": false,
       "description": "Repositories dropped from every command, by name."
+    },
+    "InspectedRepositoryPolicy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "description": "Absent when the repository has none, or when it cannot be known offline."
+        },
+        "typeUnknown": {
+          "type": "boolean",
+          "const": true,
+          "description": "The owner declares types and nothing says which one the repository has."
+        },
+        "managed": {
+          "type": "boolean",
+          "description": "False for an excluded repository and under `manage: false`."
+        },
+        "policy": {
+          "$ref": "#/definitions/PolicySet",
+          "description": "The policy of the repository, without a type layer when the type is unknown."
+        },
+        "origins": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/ValueOrigin"
+            }
+          },
+          "description": "For the dotted path of each leaf value of `policy`, the layers that wrote it."
+        }
+      },
+      "required": [
+        "name",
+        "managed",
+        "policy",
+        "origins"
+      ],
+      "additionalProperties": false,
+      "description": "What the configuration applies to one repository, and where it was written."
+    },
+    "ValueOrigin": {
+      "type": "object",
+      "properties": {
+        "layer": {
+          "type": "string",
+          "description": "As the file names it, such as `types.library` or `owners.acme.defaults`."
+        },
+        "file": {
+          "type": "string",
+          "description": "Relative to the directory of the root configuration when inside it, and absolute otherwise, with forward slashes."
+        },
+        "cancelled": {
+          "type": "boolean",
+          "const": true,
+          "description": "The layer wrote `null`, which stops the value from being managed."
+        }
+      },
+      "required": [
+        "layer",
+        "file"
+      ],
+      "additionalProperties": false,
+      "description": "One layer that wrote a value of a policy."
     },
     "InspectCapabilitiesDocument": {
       "type": "object",

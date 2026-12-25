@@ -94,3 +94,25 @@ export interface SemanticsEntry {
   field: string;
   merge: MergeSemantics;
 }
+
+/** One layer that wrote a key, with what it wrote there. */
+export interface WrittenValue {
+  /** The layer as the file names it, such as `types.library`. */
+  readonly layer: string;
+  /** Absolute path of the file. */
+  readonly file: string;
+  readonly value: unknown;
+}
+
+/** Who contributed to each key of the mappings a traced load builds. */
+export type MergeTrace = WeakMap<object, ReadonlyMap<string, readonly WrittenValue[]>>;
+
+/** One leaf of a tree of mappings. */
+export interface Leaf {
+  /** The keys that lead to it, joined with dots. */
+  path: string;
+  /** The mapping that holds it, and under which key. */
+  mapping: object;
+  key: string;
+  value: unknown;
+}

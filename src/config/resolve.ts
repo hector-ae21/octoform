@@ -2,7 +2,7 @@ import { asWritten, external } from '../report/format.js';
 import { accessSync, constants, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, extname, isAbsolute, relative, resolve as resolvePath, sep } from 'node:path';
 import { CONFIG, OWNER_BLOCK, POLICY_SET, REPO_ENTRY, textProblem } from './shape.js';
-import { mergeByShape } from './merge.js';
+import { carried, mergeByShape } from './merge.js';
 import { sourceDigest } from './digest.js';
 import { readYaml } from './yaml.js';
 import { findCredentialShapedValue } from './credential-scan.js';
@@ -15,6 +15,7 @@ import type {
   ConfigVersion,
   ErrorCode,
   Field,
+  MergeTrace,
   ObjectShape,
   OwnerBlock,
   OwnerScope,
@@ -86,11 +87,33 @@ export function loadConfigWithOverrides(
   path: string,
   overrides: ReadonlyMap<string, string>,
 ): ReturnType<typeof loadConfigWithSources> {
+  return load(path, overrides);
+}
+
+/**
+ * Load a configuration as {@link loadConfigWithSources} does, following who
+ * wrote every value of every policy.
+ *
+ * @param path - The root configuration file.
+ * @returns What was loaded, with the trace {@link policyFor} takes.
+ */
+export function loadConfigTraced(
+  path: string,
+): ReturnType<typeof loadConfigWithSources> & { trace: MergeTrace } {
+  const trace: MergeTrace = new WeakMap();
+  return { ...load(path, new Map(), trace), trace };
+}
+
+function load(
+  path: string,
+  overrides: ReadonlyMap<string, string>,
+  trace?: MergeTrace,
+): ReturnType<typeof loadConfigWithSources> {
   const sources = new Map<string, string>();
   const warned = new Set<string>();
-  const draft = resolveFile(resolvePath(path), [], sources, overrides, warned);
+  const draft = resolveFile(resolvePath(path), [], sources, overrides, warned, trace);
   return {
-    config: normalize(draft, path),
+    config: normalize(draft, path, trace),
     sourceDigests: Object.fromEntries(sources),
     singleOwnerForm: !draft.owners,
     warnings: [...warned].map((message) => ({ code: 'config.yaml-warning', message })),
@@ -104,6 +127,7 @@ function resolveFile(
   sources: Map<string, string>,
   overrides: ReadonlyMap<string, string>,
   warned: Set<string>,
+  trace?: MergeTrace,
 ): Config {
   if (stack.includes(absolutePath)) {
     throw new ConfigError(
@@ -144,16 +168,53 @@ function resolveFile(
 
   const { imports = [], ...ownContent } = file;
   resolveFileSources(ownContent, dirname(absolutePath));
+  if (trace) recordWriters(ownContent, absolutePath, trace);
 
   let merged: Config | undefined;
   for (const importPath of imports) {
     const importedAbsolute = resolvePath(dirname(absolutePath), importPath);
     refuseOtherThanConfiguration(importPath, importedAbsolute, absolutePath);
-    const imported = resolveFile(importedAbsolute, nextStack, sources, overrides, warned);
-    merged = merged ? mergeConfig(merged, imported) : imported;
+    const imported = resolveFile(importedAbsolute, nextStack, sources, overrides, warned, trace);
+    merged = merged ? mergeConfig(merged, imported, trace) : imported;
   }
 
-  return mergeConfig(merged ?? {}, ownContent);
+  return mergeConfig(merged ?? {}, ownContent, trace);
+}
+
+/**
+ * Note, on every policy set a file writes, which layer and file wrote each key.
+ * The sets are replaced by copies, so that one YAML alias used in two layers is
+ * followed as two.
+ */
+function recordWriters(draft: Config, file: string, trace: MergeTrace): void {
+  const record = <T>(value: T, layer: string): T => {
+    if (!isMapping(value)) return value;
+    const entries = Object.entries(value).map(([key, held]) => [key, record(held, layer)] as const);
+    const copy = Object.fromEntries(entries);
+    trace.set(copy, new Map(entries.map(([key, held]) => [key, [{ layer, file, value: held }]])));
+    return copy as T;
+  };
+  const recordEach = <T extends object>(sets: T, group: string): T =>
+    Object.fromEntries(
+      Object.entries(sets).map(([name, set]) => [name, record(set, `${group}.${name}`)]),
+    ) as T;
+  const recordBlock = (block: OwnerBlock, prefix: string): OwnerBlock => {
+    if (block.defaults) block.defaults = record(block.defaults, `${prefix}defaults`);
+    if (block.types) block.types = recordEach(block.types, `${prefix}types`);
+    if (block.repos) block.repos = recordEach(block.repos, `${prefix}repos`);
+    return block;
+  };
+
+  recordBlock(draft, '');
+  if (draft.policies) draft.policies = recordEach(draft.policies, 'policies');
+  if (draft.owners) {
+    draft.owners = Object.fromEntries(
+      Object.entries(draft.owners).map(([login, block]) => [
+        login,
+        recordBlock({ ...block }, `owners.${login}.`),
+      ]),
+    );
+  }
 }
 
 /** The extensions a file named by `imports` may have, in lower case. */
@@ -515,7 +576,7 @@ function seedSource(base: string, from: string): string {
  * imports beat earlier ones, and a file's own content beats everything it
  * imports.
  */
-function mergeConfig(base: Config, over: Config): Config {
+function mergeConfig(base: Config, over: Config, trace?: MergeTrace): Config {
   if (base.owner && over.owner && !sameName(base.owner, over.owner)) {
     throw new ConfigError(
       `Conflicting "owner": "${external(base.owner)}" vs "${external(over.owner)}". A file meant to be shared across ` +
@@ -523,7 +584,7 @@ function mergeConfig(base: Config, over: Config): Config {
     );
   }
 
-  return mergeByShape(CONFIG, base, over);
+  return mergeByShape(CONFIG, base, over, trace);
 }
 
 /**
@@ -533,7 +594,7 @@ function mergeConfig(base: Config, over: Config): Config {
  * owner states only what differs. A single-owner file has no owner block at
  * all and becomes that same shared layer, named.
  */
-function normalize(draft: Config, path: string): ResolvedConfig {
+function normalize(draft: Config, path: string, trace?: MergeTrace): ResolvedConfig {
   if (draft.owner && draft.owners) {
     throw new ConfigError(
       `${external(path)} resolves to both "owner" ("${external(draft.owner)}") and "owners" ` +
@@ -565,11 +626,11 @@ function normalize(draft: Config, path: string): ResolvedConfig {
     );
   }
 
-  const policies = resolveNamedPolicies(draft.policies ?? {}, path);
+  const policies = resolveNamedPolicies(draft.policies ?? {}, path, trace);
   const blocks: Array<[string, OwnerBlock, string]> = draft.owners
     ? Object.entries(draft.owners).map(([login, block]) => [
         login,
-        mergeByShape(OWNER_BLOCK, shared, block),
+        mergeByShape(OWNER_BLOCK, shared, block, trace),
         `owners.${login}.`,
       ])
     : [[draft.owner ?? '', shared, '']];
@@ -588,7 +649,7 @@ function normalize(draft: Config, path: string): ResolvedConfig {
   return {
     version: draft.version ?? CONFIG_VERSION,
     owners: blocks.map(([login, fields, prefix]) =>
-      expandScope(login, fields, policies, path, prefix),
+      expandScope(login, fields, policies, path, prefix, trace),
     ),
   };
 }
@@ -607,6 +668,7 @@ function expandScope(
   policies: ReadonlyMap<string, PolicySet>,
   path: string,
   prefix: string,
+  trace?: MergeTrace,
 ): OwnerScope {
   const where = (suffix: string): string => `${external(path)}: ${external(prefix + suffix)}`;
   const expand = <T extends PolicySet>(
@@ -619,7 +681,7 @@ function expandScope(
         .filter(([, value]) => isManaged(value))
         .map(([key, value]) => [
           key,
-          applyPolicies(value, shape, policies, where(`${group}.${key}`)),
+          applyPolicies(value, shape, policies, where(`${group}.${key}`), trace),
         ]),
     );
 
@@ -627,7 +689,9 @@ function expandScope(
     owner,
     ...fields,
     ...(fields.defaults
-      ? { defaults: applyPolicies(fields.defaults, POLICY_SET, policies, where('defaults')) }
+      ? {
+          defaults: applyPolicies(fields.defaults, POLICY_SET, policies, where('defaults'), trace),
+        }
       : {}),
     ...(fields.types ? { types: expand(fields.types, POLICY_SET, 'types') } : {}),
     ...(fields.repos ? { repos: expand(fields.repos, REPO_ENTRY, 'repos') } : {}),
@@ -650,6 +714,7 @@ function expandScope(
 function resolveNamedPolicies(
   declared: Record<string, PolicySet>,
   path: string,
+  trace?: MergeTrace,
 ): ReadonlyMap<string, PolicySet> {
   const resolved = new Map<string, PolicySet>();
 
@@ -671,9 +736,14 @@ function resolveNamedPolicies(
         [...stack, name],
         `${external(path)}: policies.${external(name)}`,
       );
-      out = mergeByShape(POLICY_SET, out, referenced);
+      out = mergeByShape(POLICY_SET, out, referenced, trace);
     }
-    const expanded = mergeByShape(POLICY_SET, out, own as PolicySet);
+    const expanded = mergeByShape(
+      POLICY_SET,
+      out,
+      carried(trace, declaration, own as PolicySet),
+      trace,
+    );
     resolved.set(name, expanded);
     return expanded;
   };
@@ -688,16 +758,18 @@ function applyPolicies<T extends PolicySet>(
   shape: ObjectShape,
   policies: ReadonlyMap<string, PolicySet>,
   where: string,
+  trace?: MergeTrace,
 ): T {
   const { policies: references, ...own } = layer;
+  carried(trace, layer, own);
   if (!references || references.length === 0) return own as T;
   let out: PolicySet = {};
   for (const reference of references) {
     const policy = policies.get(reference);
     if (!policy) throw unknownPolicy(reference, [...policies.keys()], where);
-    out = mergeByShape(POLICY_SET, out, policy);
+    out = mergeByShape(POLICY_SET, out, policy, trace);
   }
-  return mergeByShape(shape, out as T, own as T);
+  return mergeByShape(shape, out as T, own as T, trace);
 }
 
 function unknownPolicy(name: string, known: string[], where: string): ConfigError {
@@ -728,17 +800,30 @@ function validateTypeReferences(scope: OwnerScope, path: string): void {
  * A repository with no type simply skips that middle layer.
  */
 export function resolvePolicy(scope: OwnerScope, repo: RepoState): PolicySet {
-  let policy = mergeByShape<PolicySet>(POLICY_SET, undefined, scope.defaults);
+  return policyFor(scope, repo);
+}
 
-  const type = repoType(scope, repo);
+/**
+ * {@link resolvePolicy} from the two things it reads about a repository.
+ *
+ * @param trace - The trace of the load that built `scope`, to follow it further.
+ */
+export function policyFor(
+  scope: OwnerScope,
+  repo: Pick<RepoState, 'name' | 'type'>,
+  trace?: MergeTrace,
+): PolicySet {
+  let policy = mergeByShape<PolicySet>(POLICY_SET, undefined, scope.defaults, trace);
+
+  const type = typeFor(scope, repo);
   if (type && scope.types?.[type]) {
-    policy = mergeByShape(POLICY_SET, policy, scope.types[type]);
+    policy = mergeByShape(POLICY_SET, policy, scope.types[type], trace);
   }
 
   const entry = entryNamed(scope.repos, repo.name)?.[1];
   if (entry) {
     const { type: _declaredType, ...rest } = entry;
-    policy = mergeByShape(POLICY_SET, policy, rest);
+    policy = mergeByShape(POLICY_SET, policy, carried(trace, entry, rest), trace);
   }
 
   return policy;
@@ -752,6 +837,10 @@ export function resolvePolicy(scope: OwnerScope, repo: RepoState): PolicySet {
  * properties API to read from.
  */
 export function repoType(scope: OwnerScope, repo: RepoState): string | undefined {
+  return typeFor(scope, repo);
+}
+
+function typeFor(scope: OwnerScope, repo: Pick<RepoState, 'name' | 'type'>): string | undefined {
   return entryNamed(scope.repos, repo.name)?.[1]?.type ?? repo.type;
 }
 
