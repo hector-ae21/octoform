@@ -32,6 +32,11 @@ const CONFIG = `
 version: 1
 owners:
   acme:
+    organization:
+      actions:
+        secrets:
+          TRICKY: { from_env: OCTOFORM_SECRET_TRICKY, visibility: all }
+          PLAIN: { from_env: OCTOFORM_SECRET_PLAIN, visibility: selected, repositories: [thing] }
     defaults:
       actions:
         secrets:
@@ -67,8 +72,15 @@ const account = (config = CONFIG): Fixture =>
 const SCOPES = [
   '/repos/acme/thing/actions/secrets',
   '/repos/acme/thing/environments/production/secrets',
+  '/orgs/acme/actions/secrets',
 ];
-const PUTS = [`PUT ${SCOPES[0]}/TRICKY`, `PUT ${SCOPES[0]}/PLAIN`, `PUT ${SCOPES[1]}/TRICKY`];
+const PUTS = [
+  `PUT ${SCOPES[0]}/TRICKY`,
+  `PUT ${SCOPES[0]}/PLAIN`,
+  `PUT ${SCOPES[1]}/TRICKY`,
+  `PUT ${SCOPES[2]}/TRICKY`,
+  `PUT ${SCOPES[2]}/PLAIN`,
+];
 const KEYS = SCOPES.map((scope) => `GET ${scope}/public-key`);
 
 /** What goes wrong: the routes that answer with the plaintext, and how. */

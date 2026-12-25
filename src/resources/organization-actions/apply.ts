@@ -3,7 +3,10 @@
 import type { Octokit } from '@octokit/rest';
 import { errorMessage, errorStatus } from '../../transports/errors.js';
 import { storedFields } from '../actions/endpoints.js';
+import { ACTIONS_SECRETS, sendOrganizationSecret } from '../organization-secrets.js';
 import { describeError } from '../outcomes.js';
+import { SecretUnavailable, secretSender } from '../secrets.js';
+import type { SecretSender } from '../secrets.js';
 import {
   ENDPOINTS,
   OIDC_PROPERTIES_PATH,
@@ -18,6 +21,7 @@ import {
 import type {
   BlockedCode,
   ChangeOutcome,
+  OrganizationSecretPayload,
   PlannedChange,
   ResourceScopes,
 } from '../../types/index.js';
@@ -40,7 +44,8 @@ export type OrganizationActionsPayload =
   | { kind: 'group'; id?: number; body?: Record<string, unknown> }
   | { kind: 'groupRepositories'; id: number; ids: number[] }
   | { kind: 'variable'; name: string; body?: Record<string, unknown> }
-  | { kind: 'variableRepositories'; name: string; ids: number[] };
+  | { kind: 'variableRepositories'; name: string; ids: number[] }
+  | OrganizationSecretPayload;
 
 type ActionsChange = PlannedChange<OrganizationActionsPayload>;
 
@@ -58,23 +63,36 @@ export async function applyOrganizationActions(
     requests.set(group, list);
   }
 
+  const sendSecret = secretSender(octokit);
   const outcomes: ChangeOutcome[] = [];
   for (const group of requests.values()) {
     try {
-      await send(octokit, owner, group);
+      await send(octokit, sendSecret, owner, group);
       outcomes.push(...group.map(({ id }) => ({ id, outcome: 'applied' as const })));
     } catch (error) {
-      const result = refusedByOwner(error)
-        ? {
-            outcome: 'blocked' as const,
-            error: `GitHub does not let this organization set it: ${describeError(error)}`,
-            blockedCode: refusalCode(error),
-          }
-        : { outcome: 'failed' as const, error: describeError(error) };
+      const result = unmade(error);
       outcomes.push(...group.map(({ id }) => ({ id, ...result })));
     }
   }
   return outcomes;
+}
+
+/** What became of the changes of a request that was not made. */
+function unmade(error: unknown) {
+  if (error instanceof SecretUnavailable) {
+    return {
+      outcome: 'blocked' as const,
+      error: describeError(error),
+      blockedCode: 'secret.unavailable' as const,
+    };
+  }
+  return refusedByOwner(error)
+    ? {
+        outcome: 'blocked' as const,
+        error: `GitHub does not let this organization set it: ${describeError(error)}`,
+        blockedCode: refusalCode(error),
+      }
+    : { outcome: 'failed' as const, error: describeError(error) };
 }
 
 /** A setting an enterprise fixes, or a plan does not include, is refused and says so. */
@@ -90,7 +108,12 @@ function refusalCode(error: unknown): BlockedCode {
   return /plan\b|upgrade/i.test(errorMessage(error)) ? 'unsupported.plan' : 'unsupported.enforced';
 }
 
-async function send(octokit: Octokit, org: string, group: readonly ActionsChange[]): Promise<void> {
+async function send(
+  octokit: Octokit,
+  sendSecret: SecretSender,
+  org: string,
+  group: readonly ActionsChange[],
+): Promise<void> {
   const [first] = group;
   const payload = first?.payload;
   if (!first || !payload) throw new Error('no Actions setting to change');
@@ -146,6 +169,10 @@ async function send(octokit: Octokit, org: string, group: readonly ActionsChange
         name: payload.name,
         selected_repository_ids: payload.ids,
       });
+      return;
+    case 'secret':
+    case 'secretRepositories':
+      await sendOrganizationSecret(octokit, sendSecret, org, ACTIONS_SECRETS, first, payload);
   }
 }
 

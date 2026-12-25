@@ -96,6 +96,12 @@ export interface FakeSecret {
   key_id: string;
 }
 
+export interface FakeOrganizationSecret extends FakeSecret {
+  visibility: string;
+  /** Ids of the repositories that may use it. */
+  repositories?: number[];
+}
+
 export interface FakeInvitation {
   login?: string | null;
   email?: string;
@@ -117,6 +123,7 @@ export interface FakeOwner {
   actions?: Record<string, Record<string, unknown>>;
   runnerGroups?: FakeRunnerGroup[];
   variables?: FakeVariable[];
+  secrets?: FakeOrganizationSecret[];
   /** Custom properties added to the OpenID Connect token. */
   oidcProperties?: Array<{ custom_property_name: string; inclusion_source: string }>;
   id: number;
@@ -1340,6 +1347,56 @@ function routes(state: FakeState): Array<[string, Handler]> {
       ([method = '', o = '', name = ''], body) =>
         withOrg(o, (held) => {
           const found = held.variables?.find((entry) => entry.name === name.toUpperCase());
+          if (!found) return missing;
+          if (found.visibility !== 'selected') {
+            return { status: 409, data: { message: 'Conflict' } };
+          }
+          if (method === 'GET') return selection(held, o, found.repositories);
+          found.repositories = body.selected_repository_ids as number[];
+          return empty;
+        }),
+    ],
+    [
+      `GET ${org}/actions/secrets`,
+      ([o = '']) =>
+        withOrg(o, (held) => {
+          const secrets = (held.secrets ?? []).map(({ name, updated_at, visibility }) => ({
+            name,
+            updated_at,
+            visibility,
+          }));
+          return ok({ total_count: secrets.length, secrets });
+        }),
+    ],
+    [`GET ${org}/actions/secrets/public-key`, ([o = '']) => withOrg(o, publicKey)],
+    [
+      `(PUT|DELETE) ${org}/actions/secrets/([^/]+)`,
+      ([method = '', o = '', name = ''], body) =>
+        withOrg(o, (held) => {
+          const list = (held.secrets ??= []);
+          if (
+            method === 'PUT' &&
+            !['all', 'private', 'selected'].includes(String(body.visibility))
+          ) {
+            return { status: 422, data: { message: 'visibility is required' } };
+          }
+          const answer = writtenSecret(list, method, name, body);
+          const written = list.find((entry) => entry.name === name.toUpperCase());
+          if (method === 'PUT' && written && answer.status < 300) {
+            written.visibility = String(body.visibility);
+            delete written.repositories;
+            if (body.selected_repository_ids) {
+              written.repositories = body.selected_repository_ids as number[];
+            }
+          }
+          return answer;
+        }),
+    ],
+    [
+      `(GET|PUT) ${org}/actions/secrets/([^/]+)/repositories`,
+      ([method = '', o = '', name = ''], body) =>
+        withOrg(o, (held) => {
+          const found = held.secrets?.find((entry) => entry.name === name.toUpperCase());
           if (!found) return missing;
           if (found.visibility !== 'selected') {
             return { status: 409, data: { message: 'Conflict' } };

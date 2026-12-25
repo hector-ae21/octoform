@@ -78,12 +78,17 @@ function organizationActionsProblem(
   for (const [name, group] of Object.entries(actions.runner_groups ?? {})) {
     if (group && group.mode !== 'absent') entries.push([`runner_groups.${name}`, group]);
   }
-  for (const [name, variable] of Object.entries(actions.variables ?? {})) {
-    if (!variable || typeof variable === 'string' || variable.mode === 'absent') continue;
-    if (variable.visibility === 'selected' && !variable.repositories) {
-      return `"variables.${name}.visibility: selected" without "repositories". List them.`;
+  for (const [kind, held] of [
+    ['variables', actions.variables],
+    ['secrets', actions.secrets],
+  ] as const) {
+    for (const [name, entry] of Object.entries(held ?? {})) {
+      if (!entry || typeof entry === 'string' || entry.mode === 'absent') continue;
+      if (entry.visibility === 'selected' && !entry.repositories) {
+        return `"${kind}.${name}.visibility: selected" without "repositories". List them.`;
+      }
+      entries.push([`${kind}.${name}`, entry]);
     }
-    entries.push([`variables.${name}`, variable]);
   }
   for (const [at, { visibility, repositories }] of entries) {
     if (repositories && managed(visibility) && visibility !== 'selected') {

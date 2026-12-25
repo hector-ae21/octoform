@@ -1,4 +1,4 @@
-/** Actions secrets, which a repository and each of its environments hold. */
+/** Reading, planning and sending secrets. */
 
 import type { Octokit } from '@octokit/rest';
 import { instantOf } from '../config/shape.js';
@@ -22,20 +22,28 @@ import type {
  *
  * @param route - The route of the collection.
  * @param params - What the route is filled in with.
+ * @param keep - What is kept of each listed secret.
  */
-export async function readSecrets(
+export async function readSecrets<Held extends ExistingSecret = ExistingSecret>(
   octokit: Octokit,
   route: string,
   params: Record<string, string>,
   onError?: OnReadError,
-): Promise<ExistingSecret[] | typeof UNREADABLE> {
+  keep: (listed: Held) => Held = ({ name, updated_at }) => ({ name, updated_at }) as Held,
+): Promise<Held[] | typeof UNREADABLE> {
   try {
-    const listed = (await paginateAll(octokit, `GET ${route}`, params)) as ExistingSecret[];
-    return listed.map(({ name, updated_at }) => ({ name, updated_at }));
+    const listed = (await paginateAll(octokit, `GET ${route}`, params)) as Held[];
+    return listed.map(keep);
   } catch (error) {
     onError?.(error);
     return UNREADABLE;
   }
+}
+
+/** Whether a stored secret was last updated before `updated_since`. */
+export function isStale({ updated_at }: ExistingSecret, since: string | undefined): boolean {
+  const due = since === undefined ? undefined : instantOf(since);
+  return due !== undefined && Date.parse(updated_at) < due;
 }
 
 /**
@@ -81,8 +89,7 @@ export function planSecrets<Payload>(
       draft(key, from, null, { operation: 'delete', risk, payload: payload(current.name) });
       continue;
     }
-    const due = since === undefined ? undefined : instantOf(since);
-    if (current && !(due !== undefined && Date.parse(current.updated_at) < due)) continue;
+    if (current && !isStale(current, since)) continue;
     draft(key, from, to, {
       operation: current ? 'update' : 'create',
       risk,
@@ -111,6 +118,7 @@ export type SecretSender = (
   params: Record<string, string>,
   change: Pick<Change, 'operation' | 'valueFrom'>,
   name: string,
+  settings?: Record<string, unknown>,
 ) => Promise<void>;
 
 /**
@@ -130,7 +138,7 @@ export function secretSender(octokit: Octokit): SecretSender {
     return held;
   };
 
-  return async (route, params, change, name) => {
+  return async (route, params, change, name, settings) => {
     const one: string = `${route}/{secret_name}`;
     if (change.operation === 'delete') {
       await octokit.request(`DELETE ${one}`, { ...params, secret_name: name });
@@ -145,6 +153,7 @@ export function secretSender(octokit: Octokit): SecretSender {
       secret_name: name,
       encrypted_value: await seal(value, key),
       key_id,
+      ...settings,
     });
   };
 }

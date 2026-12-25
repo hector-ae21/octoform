@@ -583,6 +583,46 @@
       ]
     },
     {
+      "id": "organization-actions-secrets",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.actions.secrets"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/actions/secrets",
+        "GET /orgs/{org}/actions/secrets/public-key",
+        "GET /orgs/{org}/actions/secrets/{secret_name}/repositories"
+      ],
+      "writeRoutes": [
+        "DELETE /orgs/{org}/actions/secrets/{secret_name}",
+        "PUT /orgs/{org}/actions/secrets/{secret_name}",
+        "PUT /orgs/{org}/actions/secrets/{secret_name}/repositories"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-secrets-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-secrets-write"
+      ],
+      "limitations": [
+        "GitHub never returns the value of a secret, so a change made by hand cannot be noticed. updated_since sends the value again.",
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "Changing who can use a secret through visibility sends its value again.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
       "id": "organization-actions-variables",
       "area": "organization",
       "support": "supported",

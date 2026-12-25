@@ -195,6 +195,24 @@
       "description": "Creating, changing and removing the runner groups of an organization."
     },
     {
+      "id": "organization-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_secrets",
+      "scope": "organization",
+      "name": "Secrets",
+      "access": "read",
+      "description": "Reading the names of the Actions secrets of an organization, their repositories and its public key."
+    },
+    {
+      "id": "organization-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_secrets",
+      "scope": "organization",
+      "name": "Secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Actions secrets of an organization."
+    },
+    {
       "id": "organization-variables-read",
       "tokenType": "fine-grained",
       "githubPermission": "organization_actions_variables",
@@ -329,6 +347,10 @@
     "DELETE /orgs/{org}/actions/runner-groups/{runner_group_id}": [
       "classic-admin-org",
       "organization-runners-write"
+    ],
+    "DELETE /orgs/{org}/actions/secrets/{secret_name}": [
+      "classic-admin-org",
+      "organization-secrets-write"
     ],
     "DELETE /orgs/{org}/actions/variables/{name}": [
       "classic-admin-org",
@@ -488,6 +510,18 @@
     "GET /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories": [
       "classic-admin-org",
       "organization-runners-read"
+    ],
+    "GET /orgs/{org}/actions/secrets": [
+      "classic-admin-org",
+      "organization-secrets-read"
+    ],
+    "GET /orgs/{org}/actions/secrets/public-key": [
+      "classic-admin-org",
+      "organization-secrets-read"
+    ],
+    "GET /orgs/{org}/actions/secrets/{secret_name}/repositories": [
+      "classic-admin-org",
+      "organization-secrets-read"
     ],
     "GET /orgs/{org}/actions/variables": [
       "classic-admin-org",
@@ -897,6 +931,14 @@
     "PUT /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories": [
       "classic-admin-org",
       "organization-runners-write"
+    ],
+    "PUT /orgs/{org}/actions/secrets/{secret_name}": [
+      "classic-admin-org",
+      "organization-secrets-write"
+    ],
+    "PUT /orgs/{org}/actions/secrets/{secret_name}/repositories": [
+      "classic-admin-org",
+      "organization-secrets-write"
     ],
     "PUT /orgs/{org}/actions/variables/{name}/repositories": [
       "classic-admin-org",
@@ -2190,6 +2232,46 @@
       "limitations": [
         "Variables are not secrets: plans print their values.",
         "A declared repository name that now leads to a renamed or transferred repository blocks the change."
+      ]
+    },
+    {
+      "id": "organization-actions-secrets",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.actions.secrets"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/actions/secrets",
+        "GET /orgs/{org}/actions/secrets/public-key",
+        "GET /orgs/{org}/actions/secrets/{secret_name}/repositories"
+      ],
+      "writeRoutes": [
+        "PUT /orgs/{org}/actions/secrets/{secret_name}",
+        "DELETE /orgs/{org}/actions/secrets/{secret_name}",
+        "PUT /orgs/{org}/actions/secrets/{secret_name}/repositories"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-secrets-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-secrets-write"
+      ],
+      "limitations": [
+        "GitHub never returns the value of a secret, so a change made by hand cannot be noticed. updated_since sends the value again.",
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "Changing who can use a secret through visibility sends its value again.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent."
       ]
     },
     {

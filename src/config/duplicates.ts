@@ -154,6 +154,9 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
     if (typeof variable !== 'object') continue;
     refuse(variable?.repositories, `${at}.variables.${name}.repositories`);
   }
+  for (const [name, secret] of Object.entries(actions?.secrets ?? {})) {
+    refuse(secret?.repositories, `${at}.secrets.${name}.repositories`);
+  }
   for (const [slug, team] of Object.entries(scope.organization?.teams ?? {})) {
     for (const role of ['maintainers', 'members'] as const) {
       refuse(team?.membership?.[role], `organization.teams.${slug}.membership.${role}`);

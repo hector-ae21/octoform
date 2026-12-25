@@ -975,6 +975,14 @@ export interface OrganizationVariableSetting {
 /** An organization variable's value, alone or in a mapping. */
 export type OrganizationVariableDeclaration = string | OrganizationVariableSetting;
 
+/** A secret of an organization. */
+export interface OrganizationSecretDeclaration extends SecretDeclaration {
+  /** Needed to create the secret. A change sends the value again. */
+  visibility?: OrganizationVisibility;
+  /** Complete. Needs `visibility: selected`, which needs it too. */
+  repositories?: string[];
+}
+
 /** Desired GitHub Actions configuration of an organization. */
 export interface OrganizationActionsPolicy {
   enabled_repositories?: Managed<RepositorySelection>;
@@ -994,6 +1002,8 @@ export interface OrganizationActionsPolicy {
   runner_groups?: Record<string, Managed<RunnerGroupPolicy>>;
   /** Variables by name, which GitHub compares without case. */
   variables?: Record<string, Managed<OrganizationVariableDeclaration>>;
+  /** Secrets by name, which GitHub compares without case. */
+  secrets?: Record<string, Managed<OrganizationSecretDeclaration>>;
 }
 
 /**

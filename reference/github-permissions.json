@@ -24,6 +24,13 @@
         "additionalPermissions": false
       }
     ],
+    "DELETE /orgs/{org}/actions/secrets/{secret_name}": [
+      {
+        "permission": "organization_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /orgs/{org}/actions/variables/{name}": [
       {
         "permission": "organization_actions_variables",
@@ -294,6 +301,27 @@
     "GET /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories": [
       {
         "permission": "organization_self_hosted_runners",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/secrets": [
+      {
+        "permission": "organization_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/secrets/public-key": [
+      {
+        "permission": "organization_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/secrets/{secret_name}/repositories": [
+      {
+        "permission": "organization_secrets",
         "access": "read",
         "additionalPermissions": false
       }
@@ -1020,6 +1048,20 @@
     "PUT /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories": [
       {
         "permission": "organization_self_hosted_runners",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/actions/secrets/{secret_name}": [
+      {
+        "permission": "organization_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/actions/secrets/{secret_name}/repositories": [
+      {
+        "permission": "organization_secrets",
         "access": "write",
         "additionalPermissions": false
       }

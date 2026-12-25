@@ -73,6 +73,7 @@ export const organizationActions: ResourceAdapter<
       'actionsOidcProperties',
       'actionsRunnerGroups',
       'actionsVariables',
+      'actionsSecrets',
       'actionsRepositoryIds',
     ],
     async read({ octokit, owner, failed }, { actions }) {
