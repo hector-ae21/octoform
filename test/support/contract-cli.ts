@@ -60,8 +60,10 @@ function requiredBy(usage: string, words: number): string[] {
       .slice(words + 1)
       .join(' ');
     while (/\[[^[\]]*\]/.test(text)) text = text.replace(/\[[^[\]]*\](\.\.\.)?/g, '');
-    text = text.replace(/<[^<> ]*> \| --[\w-]+ <[^<> ]*>/g, '');
-    return (text.match(/--[\w-]+|(?<!--[\w-]+ )<[^<> ]*>/g) ?? []) as string[];
+    const items = text.matchAll(
+      /<[^<> ]*> \| --[\w-]+ <[^<> ]*>|(--[\w-]+|(?<!--[\w-]+ )<[^<> ]*>)/g,
+    );
+    return [...items].flatMap((item) => (item[1] === undefined ? [] : [item[1]]));
   });
   const [first = [], ...others] = forms;
   return first.filter((item) => others.every((form) => form.includes(item)));
