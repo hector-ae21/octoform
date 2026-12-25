@@ -6409,7 +6409,7 @@
           "type": "string",
           "description": "Relative to the directory of the root configuration when inside it, and absolute otherwise, with forward slashes."
         },
-        "cancelled": {
+        "canceled": {
           "type": "boolean",
           "const": true,
           "description": "The layer wrote `null`, which stops the value from being managed."

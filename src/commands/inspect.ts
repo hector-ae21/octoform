@@ -99,7 +99,7 @@ function originsOf(
         origins.set(JSON.stringify([written.layer, file]), {
           layer: written.layer,
           file,
-          ...(written.value === null ? { cancelled: true } : {}),
+          ...(written.value === null ? { canceled: true } : {}),
         });
       }
       return [path, [...origins.values()]];

@@ -33094,7 +33094,7 @@
 				},
 				{
 					"id": 1842,
-					"name": "cancelled",
+					"name": "canceled",
 					"variant": "declaration",
 					"kind": 1024,
 					"flags": {
@@ -65371,7 +65371,7 @@
 		"1842": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/inspect.ts",
-			"qualifiedName": "ValueOrigin.cancelled"
+			"qualifiedName": "ValueOrigin.canceled"
 		},
 		"1843": {
 			"packageName": "@hector21/octoform",

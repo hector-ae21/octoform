@@ -111,7 +111,7 @@ describe('who wrote each value', () => {
     assert.deepEqual(report.origins, {
       'security.vulnerability_alerts': from('policies.alerts', 'shared/base.yml'),
       'security.secret_scanning': from('owners.acme.repos.Svc', 'layered.yml'),
-      'repo.homepage': [{ layer: 'owners.acme.repos.Svc', file: 'layered.yml', cancelled: true }],
+      'repo.homepage': [{ layer: 'owners.acme.repos.Svc', file: 'layered.yml', canceled: true }],
       'repo.topics': from('defaults', 'layered.yml'),
       features: from('defaults', 'shared/deepest.yml'),
       'merge.allow_squash': from('owners.acme.defaults', 'layered.yml'),

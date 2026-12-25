@@ -95,7 +95,7 @@ function sources(origins: ValueOrigin[]): string {
   return origins
     .map(
       (origin) =>
-        `${origin.cancelled ? 'cancelled by' : 'from'} ${printable(origin.layer)} in ${printable(origin.file)}`,
+        `${origin.canceled ? 'canceled by' : 'from'} ${printable(origin.layer)} in ${printable(origin.file)}`,
     )
     .join(', ');
 }

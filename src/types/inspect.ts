@@ -36,7 +36,7 @@ export interface ValueOrigin {
    */
   file: string;
   /** The layer wrote `null`, which stops the value from being managed. */
-  cancelled?: true;
+  canceled?: true;
 }
 
 /** What `inspect capabilities` reports for one owner. */
