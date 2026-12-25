@@ -371,6 +371,10 @@ export interface FakeState {
   holdRepositoryRequests?: boolean;
   /** The most repositories that were being asked about at the same time. */
   mostRepositoriesAtOnce?: number;
+  /** The most repository requests that were open at the same time, when they are held. */
+  mostRequestsAtOnce?: number;
+  /** Write the state back when the process exits and not at each request, for large runs. */
+  savesOnExitOnly?: boolean;
 }
 
 export interface Answer {
@@ -2822,6 +2826,8 @@ export function serve(state: FakeState, unserved?: Answer): typeof fetch {
     const name = /^\/repos\/([^/]+\/[^/]+)/.exec(path)?.[1];
     if (name === undefined) return;
     open.set(name, (open.get(name) ?? 0) + 1);
+    const requests = [...open.values()].reduce((sum, count) => sum + count, 0);
+    state.mostRequestsAtOnce = Math.max(state.mostRequestsAtOnce ?? 0, requests);
     state.mostRepositoriesAtOnce = Math.max(state.mostRepositoriesAtOnce ?? 0, open.size);
     await new Promise((resolve) => setImmediate(resolve));
     const left = (open.get(name) ?? 1) - 1;
@@ -2845,7 +2851,7 @@ export function serve(state: FakeState, unserved?: Answer): typeof fetch {
     });
     const authorization = new Headers(init?.headers).get('authorization');
     if (authorization !== null) (state.authorizations ??= []).push(authorization);
-    save(state);
+    if (!state.savesOnExitOnly) save(state);
     if (state.holdRepositoryRequests) await hold(path);
 
     const line = `${method} ${path}`;

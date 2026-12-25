@@ -1,0 +1,78 @@
+[
+  {
+    "owner": "acme",
+    "resolved": {
+      "owner": "acme",
+      "organization": {
+        "codespaces": {
+          "secrets": {
+            "NPM_TOKEN": {
+              "from_env": "OCTOFORM_SECRET_ONE",
+              "updated_since": "2020-06-01",
+              "visibility": "selected",
+              "repositories": [
+                "app"
+              ]
+            },
+            "OLD": {
+              "mode": "absent"
+            }
+          }
+        },
+        "copilot": {
+          "code_review": {
+            "default_effort": "high",
+            "runner": {
+              "type": "labeled",
+              "labels": [
+                "gpu"
+              ],
+              "group": "review",
+              "allow_repository_customization": false
+            }
+          }
+        },
+        "interactions": {
+          "pull_request_cap": {
+            "enabled": false,
+            "max_open": 5,
+            "include_drafts": true
+          }
+        }
+      },
+      "defaults": {
+        "codespaces": {
+          "secrets": {
+            "REGISTRY_TOKEN": {
+              "from_env": "OCTOFORM_SECRET_ONE",
+              "updated_since": "2020-06-01"
+            },
+            "GONE": {
+              "mode": "absent"
+            }
+          }
+        },
+        "copilot": {
+          "code_review": {
+            "effort": "max",
+            "severity_filter": "low",
+            "custom_instructions": false,
+            "mcp": true,
+            "cross_repo_context": true
+          }
+        },
+        "interactions": {
+          "pull_request_cap": {
+            "enabled": true,
+            "max_open": 3,
+            "include_drafts": false,
+            "bypass": [
+              "dana",
+              "eli"
+            ]
+          }
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,471 @@
+{
+  "exit": 1,
+  "owners": [
+    {
+      "owner": "acme",
+      "result": {
+        "changes": [
+          {
+            "repo": "app",
+            "key": "features.issues",
+            "from": false,
+            "to": true,
+            "id": "acme/app#features.issues",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "features.wiki",
+            "from": true,
+            "to": false,
+            "id": "acme/app#features.wiki",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "features.projects",
+            "from": true,
+            "to": false,
+            "id": "acme/app#features.projects",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "features.discussions",
+            "from": false,
+            "to": true,
+            "payload": {
+              "repositoryId": "acme/app"
+            },
+            "id": "acme/app#features.discussions",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "merge.allow_squash",
+            "from": false,
+            "to": true,
+            "id": "acme/app#merge.allow_squash",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "merge.allow_merge_commit",
+            "from": true,
+            "to": false,
+            "id": "acme/app#merge.allow_merge_commit",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "merge.allow_rebase",
+            "from": true,
+            "to": false,
+            "id": "acme/app#merge.allow_rebase",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "merge.allow_auto_merge",
+            "from": false,
+            "to": true,
+            "id": "acme/app#merge.allow_auto_merge",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "merge.allow_update_branch",
+            "from": false,
+            "to": true,
+            "id": "acme/app#merge.allow_update_branch",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "merge.delete_branch_on_merge",
+            "from": false,
+            "to": true,
+            "id": "acme/app#merge.delete_branch_on_merge",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "security.vulnerability_alerts",
+            "from": false,
+            "to": true,
+            "id": "acme/app#security.vulnerability_alerts",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "security.automated_security_fixes",
+            "from": false,
+            "to": true,
+            "id": "acme/app#security.automated_security_fixes",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "security.private_vulnerability_reporting",
+            "from": false,
+            "to": true,
+            "id": "acme/app#security.private_vulnerability_reporting",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "security.secret_scanning",
+            "from": false,
+            "to": true,
+            "id": "acme/app#security.secret_scanning",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "security.secret_scanning_push_protection",
+            "from": false,
+            "to": true,
+            "id": "acme/app#security.secret_scanning_push_protection",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "security.code_scanning_default_setup",
+            "from": false,
+            "to": true,
+            "id": "acme/app#security.code_scanning_default_setup",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "default_branch.name",
+            "from": "master",
+            "to": "main",
+            "payload": {
+              "from": "master",
+              "to": "main"
+            },
+            "id": "acme/app#default_branch.name",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "ensure_branches.main",
+            "from": null,
+            "to": "branch from main",
+            "payload": {
+              "branch": "main",
+              "from": "main"
+            },
+            "id": "acme/app#ensure_branches.main",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": [
+              "acme/app#default_branch.name"
+            ]
+          },
+          {
+            "repo": "app",
+            "key": "ensure_branches.develop",
+            "from": null,
+            "to": "branch from main",
+            "payload": {
+              "branch": "develop",
+              "from": "main"
+            },
+            "id": "acme/app#ensure_branches.develop",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": [
+              "acme/app#default_branch.name"
+            ]
+          },
+          {
+            "repo": "site",
+            "key": "features.wiki",
+            "from": true,
+            "to": false,
+            "id": "acme/site#features.wiki",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "features.projects",
+            "from": true,
+            "to": false,
+            "id": "acme/site#features.projects",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "features.discussions",
+            "from": false,
+            "to": true,
+            "payload": {
+              "repositoryId": "acme/site"
+            },
+            "id": "acme/site#features.discussions",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "merge.allow_squash",
+            "from": false,
+            "to": true,
+            "id": "acme/site#merge.allow_squash",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "merge.allow_merge_commit",
+            "from": true,
+            "to": false,
+            "id": "acme/site#merge.allow_merge_commit",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "merge.allow_rebase",
+            "from": true,
+            "to": false,
+            "id": "acme/site#merge.allow_rebase",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "merge.allow_auto_merge",
+            "from": false,
+            "to": true,
+            "id": "acme/site#merge.allow_auto_merge",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "merge.allow_update_branch",
+            "from": false,
+            "to": true,
+            "id": "acme/site#merge.allow_update_branch",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "merge.delete_branch_on_merge",
+            "from": false,
+            "to": true,
+            "id": "acme/site#merge.delete_branch_on_merge",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "security.vulnerability_alerts",
+            "from": false,
+            "to": true,
+            "id": "acme/site#security.vulnerability_alerts",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "security.automated_security_fixes",
+            "from": false,
+            "to": true,
+            "id": "acme/site#security.automated_security_fixes",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "security.private_vulnerability_reporting",
+            "from": false,
+            "to": true,
+            "id": "acme/site#security.private_vulnerability_reporting",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "security.secret_scanning",
+            "from": false,
+            "to": true,
+            "id": "acme/site#security.secret_scanning",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "security.secret_scanning_push_protection",
+            "from": false,
+            "to": true,
+            "id": "acme/site#security.secret_scanning_push_protection",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "security.code_scanning_default_setup",
+            "from": false,
+            "to": true,
+            "id": "acme/site#security.code_scanning_default_setup",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "repo.description",
+            "from": "Old words",
+            "to": "Public documentation site",
+            "id": "acme/site#repo.description",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "repo.homepage",
+            "from": "",
+            "to": "https://example.org",
+            "id": "acme/site#repo.homepage",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "repo.topics",
+            "from": [
+              "old"
+            ],
+            "to": [
+              "documentation",
+              "static-site"
+            ],
+            "id": "acme/site#repo.topics",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "repo.allow_forking",
+            "from": true,
+            "to": false,
+            "id": "acme/site#repo.allow_forking",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "repo.web_commit_signoff_required",
+            "from": false,
+            "to": true,
+            "id": "acme/site#repo.web_commit_signoff_required",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          }
+        ],
+        "blocked": [],
+        "errors": [],
+        "scanned": 3
+      }
+    }
+  ]
+}

@@ -1,0 +1,2327 @@
+{
+  "exit": 4,
+  "owners": [
+    {
+      "owner": "acme",
+      "result": {
+        "changes": [
+          {
+            "id": "acme#organization.actions.secrets.NPM_TOKEN",
+            "owner": "acme",
+            "key": "organization.actions.secrets.NPM_TOKEN",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE, selected: app",
+            "payload": {
+              "kind": "secret",
+              "name": "NPM_TOKEN",
+              "visibility": "selected",
+              "ids": [
+                11000
+              ]
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE"
+          },
+          {
+            "id": "acme#organization.actions.secrets.OLD",
+            "owner": "acme",
+            "key": "organization.actions.secrets.OLD",
+            "operation": "delete",
+            "risk": "destructive",
+            "prerequisites": [],
+            "from": "set 2019-01-01T00:00:00Z, all",
+            "to": null,
+            "payload": {
+              "kind": "secret",
+              "name": "OLD"
+            }
+          },
+          {
+            "id": "acme#organization.dependabot.default_level",
+            "owner": "acme",
+            "key": "organization.dependabot.default_level",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": null,
+            "to": "internal",
+            "payload": {
+              "kind": "defaultLevel",
+              "level": "internal"
+            }
+          },
+          {
+            "id": "acme#organization.dependabot.repositories",
+            "owner": "acme",
+            "key": "organization.dependabot.repositories",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": [],
+            "to": [
+              "app"
+            ],
+            "payload": {
+              "kind": "access",
+              "add": [
+                11000
+              ],
+              "remove": []
+            }
+          },
+          {
+            "id": "acme#organization.dependabot.secrets.REGISTRY_TOKEN",
+            "owner": "acme",
+            "key": "organization.dependabot.secrets.REGISTRY_TOKEN",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE, selected: app",
+            "payload": {
+              "kind": "secret",
+              "name": "REGISTRY_TOKEN",
+              "visibility": "selected",
+              "ids": [
+                11000
+              ]
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE"
+          },
+          {
+            "id": "acme#organization.webhooks.https://audit.example.com/github",
+            "owner": "acme",
+            "key": "organization.webhooks.https://audit.example.com/github",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": null,
+            "to": "events: *; active: true; content_type: json; insecure_ssl: false; secret from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "kind": "create",
+              "url": "https://audit.example.com/github",
+              "events": [
+                "*"
+              ],
+              "active": true,
+              "content_type": "json",
+              "insecure_ssl": false
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.name",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.name",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": "Old baseline",
+            "to": "Baseline",
+            "payload": {
+              "kind": "update",
+              "id": 1,
+              "body": {
+                "name": "Baseline"
+              }
+            }
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.description",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.description",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": "Old words",
+            "to": "Applied to every repository",
+            "payload": {
+              "kind": "update",
+              "id": 1,
+              "body": {
+                "description": "Applied to every repository"
+              }
+            }
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.advanced_security",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.advanced_security",
+            "operation": "update",
+            "risk": "cost",
+            "prerequisites": [],
+            "from": "disabled",
+            "to": "enabled",
+            "payload": {
+              "kind": "update",
+              "id": 1,
+              "body": {
+                "advanced_security": "enabled"
+              }
+            }
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.dependency_graph",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.dependency_graph",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": "disabled",
+            "to": "enabled",
+            "payload": {
+              "kind": "update",
+              "id": 1,
+              "body": {
+                "dependency_graph": "enabled"
+              }
+            }
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.dependabot_alerts",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.dependabot_alerts",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": "disabled",
+            "to": "enabled",
+            "payload": {
+              "kind": "update",
+              "id": 1,
+              "body": {
+                "dependabot_alerts": "enabled"
+              }
+            }
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.secret_scanning",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.secret_scanning",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": "disabled",
+            "to": "enabled",
+            "payload": {
+              "kind": "update",
+              "id": 1,
+              "body": {
+                "secret_scanning": "enabled"
+              }
+            }
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.private_vulnerability_reporting",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.private_vulnerability_reporting",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": "disabled",
+            "to": "enabled",
+            "payload": {
+              "kind": "update",
+              "id": 1,
+              "body": {
+                "private_vulnerability_reporting": "enabled"
+              }
+            }
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.enforcement",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.enforcement",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": "unenforced",
+            "to": "enforced",
+            "payload": {
+              "kind": "update",
+              "id": 1,
+              "body": {
+                "enforcement": "enforced"
+              }
+            }
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.default_for",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.default_for",
+            "operation": "update",
+            "risk": "cost",
+            "prerequisites": [],
+            "from": "none",
+            "to": "public",
+            "payload": {
+              "kind": "default",
+              "id": 1,
+              "name": "Baseline",
+              "for": "public"
+            }
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.repositories",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.repositories",
+            "operation": "update",
+            "risk": "cost",
+            "prerequisites": [],
+            "from": [],
+            "to": [
+              "app"
+            ],
+            "payload": {
+              "kind": "attach",
+              "id": 1,
+              "name": "Baseline",
+              "attach": [
+                11000
+              ],
+              "detach": []
+            }
+          },
+          {
+            "id": "acme#organization.security.configurations.Old",
+            "owner": "acme",
+            "key": "organization.security.configurations.Old",
+            "operation": "delete",
+            "risk": "destructive",
+            "prerequisites": [
+              "acme#organization.security.configurations.Baseline.default_for",
+              "acme#organization.security.configurations.Baseline.repositories"
+            ],
+            "from": "Old",
+            "to": null,
+            "payload": {
+              "kind": "delete",
+              "id": 2
+            }
+          },
+          {
+            "id": "acme#organization.security.immutable_releases.enforced_repositories",
+            "owner": "acme",
+            "key": "organization.security.immutable_releases.enforced_repositories",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": "none",
+            "to": "selected",
+            "payload": {
+              "kind": "immutable",
+              "enforced": "selected"
+            }
+          },
+          {
+            "id": "acme#organization.security.immutable_releases.repositories",
+            "owner": "acme",
+            "key": "organization.security.immutable_releases.repositories",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": null,
+            "to": [
+              "app"
+            ],
+            "payload": {
+              "kind": "immutableRepositories",
+              "ids": [
+                11000
+              ]
+            }
+          },
+          {
+            "id": "acme#organization.security.push_protection_patterns.github_token",
+            "owner": "acme",
+            "key": "organization.security.push_protection_patterns.github_token",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": "not-set",
+            "to": "enabled",
+            "payload": {
+              "kind": "pattern",
+              "token": "github_token",
+              "custom": false,
+              "setting": "enabled"
+            }
+          },
+          {
+            "repo": "app",
+            "key": "security.code_security",
+            "from": false,
+            "to": true,
+            "id": "acme/app#security.code_security",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "cost",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "security.secret_scanning_non_provider_patterns",
+            "from": false,
+            "to": true,
+            "id": "acme/app#security.secret_scanning_non_provider_patterns",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "security.secret_scanning_ai_detection",
+            "from": false,
+            "to": true,
+            "id": "acme/app#security.secret_scanning_ai_detection",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "security.secret_scanning_delegated_alert_dismissal",
+            "from": false,
+            "to": true,
+            "id": "acme/app#security.secret_scanning_delegated_alert_dismissal",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "security.secret_scanning_delegated_bypass",
+            "from": false,
+            "to": true,
+            "id": "acme/app#security.secret_scanning_delegated_bypass",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "security.code_scanning_default_setup",
+            "from": false,
+            "to": true,
+            "id": "acme/app#security.code_scanning_default_setup",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "security.code_scanning.languages",
+            "from": null,
+            "to": [
+              "actions",
+              "javascript-typescript"
+            ],
+            "payload": {
+              "codeScanning": {
+                "languages": [
+                  "actions",
+                  "javascript-typescript"
+                ]
+              }
+            },
+            "id": "acme/app#security.code_scanning.languages",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "security.code_scanning.query_suite",
+            "from": null,
+            "to": "extended",
+            "payload": {
+              "codeScanning": {
+                "query_suite": "extended"
+              }
+            },
+            "id": "acme/app#security.code_scanning.query_suite",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "security.code_scanning.threat_model",
+            "from": null,
+            "to": "remote_and_local",
+            "payload": {
+              "codeScanning": {
+                "threat_model": "remote_and_local"
+              }
+            },
+            "id": "acme/app#security.code_scanning.threat_model",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "security.code_scanning.runner",
+            "from": null,
+            "to": "labeled code-scanning",
+            "payload": {
+              "codeScanning": {
+                "runner_type": "labeled",
+                "runner_label": "code-scanning"
+              }
+            },
+            "id": "acme/app#security.code_scanning.runner",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "security.secret_scanning_bypass_reviewers",
+            "from": [],
+            "to": [
+              "role security_manager (exempt)",
+              "team platform (always)"
+            ],
+            "payload": {
+              "reviewers": [
+                {
+                  "reviewer_id": 40,
+                  "reviewer_type": "TEAM",
+                  "mode": "ALWAYS"
+                },
+                {
+                  "reviewer_id": 9,
+                  "reviewer_type": "ROLE",
+                  "mode": "EXEMPT"
+                }
+              ]
+            },
+            "id": "acme/app#security.secret_scanning_bypass_reviewers",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "actions.secrets.DEPLOY_KEY",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/secrets",
+              "secret": "DEPLOY_KEY"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/app#actions.secrets.DEPLOY_KEY",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "actions.secrets.API_TOKEN",
+            "from": "set 2019-01-01T00:00:00Z",
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/secrets",
+              "secret": "API_TOKEN"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/app#actions.secrets.API_TOKEN",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "actions.secrets.OLD_TOKEN",
+            "from": "set 2019-01-01T00:00:00Z",
+            "to": null,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/secrets",
+              "secret": "OLD_TOKEN"
+            },
+            "id": "acme/app#actions.secrets.OLD_TOKEN",
+            "owner": "acme",
+            "operation": "delete",
+            "risk": "destructive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "dependabot.secrets.REGISTRY_TOKEN",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/dependabot/secrets",
+              "secret": "REGISTRY_TOKEN"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/app#dependabot.secrets.REGISTRY_TOKEN",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "dependabot.secrets.GONE",
+            "from": "set 2019-01-01T00:00:00Z",
+            "to": null,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/dependabot/secrets",
+              "secret": "GONE"
+            },
+            "id": "acme/app#dependabot.secrets.GONE",
+            "owner": "acme",
+            "operation": "delete",
+            "risk": "destructive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "webhooks.https://ci.example.com/github.url",
+            "from": "https://old.example.com/github",
+            "to": "https://ci.example.com/github",
+            "payload": {
+              "kind": "field",
+              "id": 1,
+              "hasSecret": true,
+              "rotation": "OCTOFORM_SECRET_ONE",
+              "field": "url",
+              "value": "https://ci.example.com/github"
+            },
+            "id": "acme/app#webhooks.https://ci.example.com/github.url",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "webhooks.https://ci.example.com/github.events",
+            "from": [
+              "push"
+            ],
+            "to": [
+              "push",
+              "pull_request"
+            ],
+            "payload": {
+              "kind": "field",
+              "id": 1,
+              "hasSecret": true,
+              "rotation": "OCTOFORM_SECRET_ONE",
+              "field": "events",
+              "value": [
+                "push",
+                "pull_request"
+              ]
+            },
+            "id": "acme/app#webhooks.https://ci.example.com/github.events",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "webhooks.https://ci.example.com/github.content_type",
+            "from": "form",
+            "to": "json",
+            "payload": {
+              "kind": "field",
+              "id": 1,
+              "hasSecret": true,
+              "rotation": "OCTOFORM_SECRET_ONE",
+              "field": "content_type",
+              "value": "json"
+            },
+            "id": "acme/app#webhooks.https://ci.example.com/github.content_type",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "webhooks.https://ci.example.com/github.insecure_ssl",
+            "from": false,
+            "to": true,
+            "warning": "the certificate of the receiver is not verified",
+            "warningCode": "webhook.unverified-tls",
+            "payload": {
+              "kind": "field",
+              "id": 1,
+              "hasSecret": true,
+              "rotation": "OCTOFORM_SECRET_ONE",
+              "field": "insecure_ssl",
+              "value": true
+            },
+            "id": "acme/app#webhooks.https://ci.example.com/github.insecure_ssl",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "webhooks.https://ci.example.com/github.secret",
+            "from": "set (webhook updated 2019-01-01T00:00:00Z)",
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "kind": "field",
+              "id": 1,
+              "hasSecret": true,
+              "field": "secret"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/app#webhooks.https://ci.example.com/github.secret",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "webhooks.https://gone.example.com/github",
+            "from": "events: push; active: true",
+            "to": null,
+            "payload": {
+              "kind": "delete",
+              "id": 2
+            },
+            "id": "acme/app#webhooks.https://gone.example.com/github",
+            "owner": "acme",
+            "operation": "delete",
+            "risk": "destructive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "webhooks.https://unsigned.example.com/github.secret",
+            "from": "set",
+            "to": null,
+            "payload": {
+              "kind": "unsign",
+              "id": 3,
+              "keep": {
+                "url": "https://unsigned.example.com/github",
+                "content_type": "form",
+                "insecure_ssl": false
+              }
+            },
+            "id": "acme/app#webhooks.https://unsigned.example.com/github.secret",
+            "owner": "acme",
+            "operation": "delete",
+            "risk": "destructive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "autolinks.TICKET-",
+            "from": null,
+            "to": "https://tickets.example.com/<num>, numbers only",
+            "payload": {
+              "op": "create",
+              "next": {
+                "key_prefix": "TICKET-",
+                "url_template": "https://tickets.example.com/<num>",
+                "is_alphanumeric": false
+              }
+            },
+            "id": "acme/app#autolinks.TICKET-",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "autolinks.OLD-",
+            "from": "https://old.example.com/<num>, alphanumeric",
+            "to": null,
+            "payload": {
+              "op": "remove",
+              "id": 1
+            },
+            "id": "acme/app#autolinks.OLD-",
+            "owner": "acme",
+            "operation": "delete",
+            "risk": "destructive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "deploy_keys.SHA256:RXm/ruZ0eTzRXKwi1AQEDynB0VgHQ2ac9KPSFdf/YnA",
+            "from": null,
+            "to": "Build server, can write",
+            "warning": "a key that can write can do what a member with admin access can",
+            "warningCode": "deploy-key.writes",
+            "payload": {
+              "op": "create",
+              "next": {
+                "title": "Build server",
+                "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB build@example",
+                "read_only": false
+              }
+            },
+            "id": "acme/app#deploy_keys.SHA256:RXm/ruZ0eTzRXKwi1AQEDynB0VgHQ2ac9KPSFdf/YnA",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "pages",
+            "from": null,
+            "to": "built from gh-pages /docs",
+            "warning": "the repository is not public, but its site may be, depending on the plan",
+            "warningCode": "pages.may-be-public",
+            "payload": {
+              "kind": "create",
+              "body": {
+                "build_type": "legacy",
+                "source": {
+                  "branch": "gh-pages",
+                  "path": "/docs"
+                }
+              }
+            },
+            "id": "acme/app#pages",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "pages.domain",
+            "from": null,
+            "to": "docs.example.com",
+            "payload": {
+              "kind": "domain",
+              "body": {
+                "cname": "docs.example.com"
+              }
+            },
+            "id": "acme/app#pages.domain",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/app#pages"
+            ]
+          },
+          {
+            "repo": "app",
+            "key": "pages.https_enforced",
+            "from": null,
+            "to": true,
+            "warning": "GitHub refuses to enforce HTTPS until the certificate of the domain exists",
+            "warningCode": "pages.no-certificate",
+            "payload": {
+              "kind": "https",
+              "body": {
+                "https_enforced": true
+              }
+            },
+            "id": "acme/app#pages.https_enforced",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": [
+              "acme/app#pages",
+              "acme/app#pages.domain"
+            ]
+          },
+          {
+            "repo": "app",
+            "key": "environments.production.secrets.DATABASE_URL",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "on": "production",
+              "secret": "DATABASE_URL"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/app#environments.production.secrets.DATABASE_URL",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "environments.staging",
+            "from": "deploy_from: protected_branches",
+            "to": "deploy_from: any",
+            "payload": {
+              "environment": {
+                "name": "staging",
+                "deploy_from": "any"
+              },
+              "keep": {
+                "wait_timer": 0,
+                "prevent_self_review": false,
+                "deployment_branch_policy": {
+                  "protected_branches": true,
+                  "custom_branch_policies": false
+                }
+              }
+            },
+            "id": "acme/app#environments.staging",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "destructive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "security.secret_scanning_non_provider_patterns",
+            "from": false,
+            "to": true,
+            "id": "acme/legacy#security.secret_scanning_non_provider_patterns",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "security.secret_scanning_ai_detection",
+            "from": false,
+            "to": true,
+            "id": "acme/legacy#security.secret_scanning_ai_detection",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "security.secret_scanning_delegated_alert_dismissal",
+            "from": false,
+            "to": true,
+            "id": "acme/legacy#security.secret_scanning_delegated_alert_dismissal",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "security.secret_scanning_delegated_bypass",
+            "from": false,
+            "to": true,
+            "id": "acme/legacy#security.secret_scanning_delegated_bypass",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "security.code_scanning_default_setup",
+            "from": false,
+            "to": true,
+            "id": "acme/legacy#security.code_scanning_default_setup",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "security.code_scanning.languages",
+            "from": null,
+            "to": [
+              "actions",
+              "javascript-typescript"
+            ],
+            "payload": {
+              "codeScanning": {
+                "languages": [
+                  "actions",
+                  "javascript-typescript"
+                ]
+              }
+            },
+            "id": "acme/legacy#security.code_scanning.languages",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "security.code_scanning.query_suite",
+            "from": null,
+            "to": "extended",
+            "payload": {
+              "codeScanning": {
+                "query_suite": "extended"
+              }
+            },
+            "id": "acme/legacy#security.code_scanning.query_suite",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "security.code_scanning.threat_model",
+            "from": null,
+            "to": "remote_and_local",
+            "payload": {
+              "codeScanning": {
+                "threat_model": "remote_and_local"
+              }
+            },
+            "id": "acme/legacy#security.code_scanning.threat_model",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "security.code_scanning.runner",
+            "from": null,
+            "to": "labeled code-scanning",
+            "payload": {
+              "codeScanning": {
+                "runner_type": "labeled",
+                "runner_label": "code-scanning"
+              }
+            },
+            "id": "acme/legacy#security.code_scanning.runner",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "security.secret_scanning_bypass_reviewers",
+            "from": [],
+            "to": [
+              "role security_manager (exempt)",
+              "team platform (always)"
+            ],
+            "payload": {
+              "reviewers": [
+                {
+                  "reviewer_id": 40,
+                  "reviewer_type": "TEAM",
+                  "mode": "ALWAYS"
+                },
+                {
+                  "reviewer_id": 9,
+                  "reviewer_type": "ROLE",
+                  "mode": "EXEMPT"
+                }
+              ]
+            },
+            "id": "acme/legacy#security.secret_scanning_bypass_reviewers",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.secrets.DEPLOY_KEY",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/secrets",
+              "secret": "DEPLOY_KEY"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/legacy#actions.secrets.DEPLOY_KEY",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.secrets.API_TOKEN",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/secrets",
+              "secret": "API_TOKEN"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/legacy#actions.secrets.API_TOKEN",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "dependabot.secrets.REGISTRY_TOKEN",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/dependabot/secrets",
+              "secret": "REGISTRY_TOKEN"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/legacy#dependabot.secrets.REGISTRY_TOKEN",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "webhooks.https://ci.example.com/github",
+            "from": null,
+            "to": "events: push, pull_request; active: true; content_type: json; insecure_ssl: true; secret from OCTOFORM_SECRET_ONE",
+            "warning": "the certificate of the receiver is not verified",
+            "warningCode": "webhook.unverified-tls",
+            "payload": {
+              "kind": "create",
+              "url": "https://ci.example.com/github",
+              "events": [
+                "push",
+                "pull_request"
+              ],
+              "active": true,
+              "content_type": "json",
+              "insecure_ssl": true
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/legacy#webhooks.https://ci.example.com/github",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "autolinks.TICKET-",
+            "from": null,
+            "to": "https://tickets.example.com/<num>, numbers only",
+            "payload": {
+              "op": "create",
+              "next": {
+                "key_prefix": "TICKET-",
+                "url_template": "https://tickets.example.com/<num>",
+                "is_alphanumeric": false
+              }
+            },
+            "id": "acme/legacy#autolinks.TICKET-",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "deploy_keys.SHA256:RXm/ruZ0eTzRXKwi1AQEDynB0VgHQ2ac9KPSFdf/YnA",
+            "from": null,
+            "to": "Build server, can write",
+            "warning": "a key that can write can do what a member with admin access can",
+            "warningCode": "deploy-key.writes",
+            "payload": {
+              "op": "create",
+              "next": {
+                "title": "Build server",
+                "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB build@example",
+                "read_only": false
+              }
+            },
+            "id": "acme/legacy#deploy_keys.SHA256:RXm/ruZ0eTzRXKwi1AQEDynB0VgHQ2ac9KPSFdf/YnA",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "pages",
+            "from": "built from gh-pages /",
+            "to": null,
+            "payload": {
+              "kind": "remove"
+            },
+            "id": "acme/legacy#pages",
+            "owner": "acme",
+            "operation": "delete",
+            "risk": "destructive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "environments.production",
+            "from": null,
+            "to": "no required reviewers",
+            "payload": {
+              "environment": {
+                "name": "production",
+                "secrets": {
+                  "DATABASE_URL": {
+                    "from_env": "OCTOFORM_SECRET_ONE",
+                    "updated_since": "2020-06-01"
+                  },
+                  "OLD_URL": {
+                    "mode": "absent"
+                  }
+                }
+              }
+            },
+            "id": "acme/legacy#environments.production",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "environments.production.secrets.DATABASE_URL",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "on": "production",
+              "secret": "DATABASE_URL"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/legacy#environments.production.secrets.DATABASE_URL",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/legacy#environments.production"
+            ]
+          },
+          {
+            "repo": "legacy",
+            "key": "environments.staging",
+            "from": null,
+            "to": "no required reviewers; deploy_from: any",
+            "payload": {
+              "environment": {
+                "name": "staging",
+                "deploy_from": "any"
+              }
+            },
+            "id": "acme/legacy#environments.staging",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "security.code_security",
+            "from": false,
+            "to": true,
+            "id": "acme/scratch#security.code_security",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "security.secret_scanning_non_provider_patterns",
+            "from": false,
+            "to": true,
+            "id": "acme/scratch#security.secret_scanning_non_provider_patterns",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "security.secret_scanning_ai_detection",
+            "from": false,
+            "to": true,
+            "id": "acme/scratch#security.secret_scanning_ai_detection",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "security.secret_scanning_delegated_alert_dismissal",
+            "from": false,
+            "to": true,
+            "id": "acme/scratch#security.secret_scanning_delegated_alert_dismissal",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "security.secret_scanning_delegated_bypass",
+            "from": false,
+            "to": true,
+            "id": "acme/scratch#security.secret_scanning_delegated_bypass",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "security.code_scanning_default_setup",
+            "from": false,
+            "to": true,
+            "id": "acme/scratch#security.code_scanning_default_setup",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "security.code_scanning.languages",
+            "from": null,
+            "to": [
+              "actions",
+              "javascript-typescript"
+            ],
+            "payload": {
+              "codeScanning": {
+                "languages": [
+                  "actions",
+                  "javascript-typescript"
+                ]
+              }
+            },
+            "id": "acme/scratch#security.code_scanning.languages",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "security.code_scanning.query_suite",
+            "from": null,
+            "to": "extended",
+            "payload": {
+              "codeScanning": {
+                "query_suite": "extended"
+              }
+            },
+            "id": "acme/scratch#security.code_scanning.query_suite",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "security.code_scanning.threat_model",
+            "from": null,
+            "to": "remote_and_local",
+            "payload": {
+              "codeScanning": {
+                "threat_model": "remote_and_local"
+              }
+            },
+            "id": "acme/scratch#security.code_scanning.threat_model",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "security.code_scanning.runner",
+            "from": null,
+            "to": "labeled code-scanning",
+            "payload": {
+              "codeScanning": {
+                "runner_type": "labeled",
+                "runner_label": "code-scanning"
+              }
+            },
+            "id": "acme/scratch#security.code_scanning.runner",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "security.secret_scanning_bypass_reviewers",
+            "from": [],
+            "to": [
+              "role security_manager (exempt)",
+              "team platform (always)"
+            ],
+            "payload": {
+              "reviewers": [
+                {
+                  "reviewer_id": 40,
+                  "reviewer_type": "TEAM",
+                  "mode": "ALWAYS"
+                },
+                {
+                  "reviewer_id": 9,
+                  "reviewer_type": "ROLE",
+                  "mode": "EXEMPT"
+                }
+              ]
+            },
+            "id": "acme/scratch#security.secret_scanning_bypass_reviewers",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.secrets.DEPLOY_KEY",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/secrets",
+              "secret": "DEPLOY_KEY"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/scratch#actions.secrets.DEPLOY_KEY",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.secrets.API_TOKEN",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/secrets",
+              "secret": "API_TOKEN"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/scratch#actions.secrets.API_TOKEN",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "dependabot.secrets.REGISTRY_TOKEN",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/dependabot/secrets",
+              "secret": "REGISTRY_TOKEN"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/scratch#dependabot.secrets.REGISTRY_TOKEN",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "webhooks.https://ci.example.com/github",
+            "from": null,
+            "to": "events: push, pull_request; active: true; content_type: json; insecure_ssl: true; secret from OCTOFORM_SECRET_ONE",
+            "warning": "the certificate of the receiver is not verified",
+            "warningCode": "webhook.unverified-tls",
+            "payload": {
+              "kind": "create",
+              "url": "https://ci.example.com/github",
+              "events": [
+                "push",
+                "pull_request"
+              ],
+              "active": true,
+              "content_type": "json",
+              "insecure_ssl": true
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/scratch#webhooks.https://ci.example.com/github",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "autolinks.TICKET-",
+            "from": null,
+            "to": "https://tickets.example.com/<num>, numbers only",
+            "payload": {
+              "op": "create",
+              "next": {
+                "key_prefix": "TICKET-",
+                "url_template": "https://tickets.example.com/<num>",
+                "is_alphanumeric": false
+              }
+            },
+            "id": "acme/scratch#autolinks.TICKET-",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "deploy_keys.SHA256:RXm/ruZ0eTzRXKwi1AQEDynB0VgHQ2ac9KPSFdf/YnA",
+            "from": null,
+            "to": "Build server, can write",
+            "warning": "a key that can write can do what a member with admin access can",
+            "warningCode": "deploy-key.writes",
+            "payload": {
+              "op": "create",
+              "next": {
+                "title": "Build server",
+                "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB build@example",
+                "read_only": false
+              }
+            },
+            "id": "acme/scratch#deploy_keys.SHA256:RXm/ruZ0eTzRXKwi1AQEDynB0VgHQ2ac9KPSFdf/YnA",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "pages",
+            "from": null,
+            "to": "built from gh-pages /docs",
+            "payload": {
+              "kind": "create",
+              "body": {
+                "build_type": "legacy",
+                "source": {
+                  "branch": "gh-pages",
+                  "path": "/docs"
+                }
+              }
+            },
+            "id": "acme/scratch#pages",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "pages.domain",
+            "from": null,
+            "to": "docs.example.com",
+            "payload": {
+              "kind": "domain",
+              "body": {
+                "cname": "docs.example.com"
+              }
+            },
+            "id": "acme/scratch#pages.domain",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/scratch#pages"
+            ]
+          },
+          {
+            "repo": "scratch",
+            "key": "pages.https_enforced",
+            "from": null,
+            "to": true,
+            "warning": "GitHub refuses to enforce HTTPS until the certificate of the domain exists",
+            "warningCode": "pages.no-certificate",
+            "payload": {
+              "kind": "https",
+              "body": {
+                "https_enforced": true
+              }
+            },
+            "id": "acme/scratch#pages.https_enforced",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": [
+              "acme/scratch#pages",
+              "acme/scratch#pages.domain"
+            ]
+          },
+          {
+            "repo": "scratch",
+            "key": "environments.production",
+            "from": null,
+            "to": "no required reviewers",
+            "payload": {
+              "environment": {
+                "name": "production",
+                "secrets": {
+                  "DATABASE_URL": {
+                    "from_env": "OCTOFORM_SECRET_ONE",
+                    "updated_since": "2020-06-01"
+                  },
+                  "OLD_URL": {
+                    "mode": "absent"
+                  }
+                }
+              }
+            },
+            "id": "acme/scratch#environments.production",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "environments.production.secrets.DATABASE_URL",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "on": "production",
+              "secret": "DATABASE_URL"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/scratch#environments.production.secrets.DATABASE_URL",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/scratch#environments.production"
+            ]
+          },
+          {
+            "repo": "scratch",
+            "key": "environments.staging",
+            "from": null,
+            "to": "no required reviewers; deploy_from: any",
+            "payload": {
+              "environment": {
+                "name": "staging",
+                "deploy_from": "any"
+              }
+            },
+            "id": "acme/scratch#environments.staging",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "security.code_security",
+            "from": false,
+            "to": true,
+            "id": "acme/site#security.code_security",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "security.secret_scanning_non_provider_patterns",
+            "from": false,
+            "to": true,
+            "id": "acme/site#security.secret_scanning_non_provider_patterns",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "security.secret_scanning_ai_detection",
+            "from": false,
+            "to": true,
+            "id": "acme/site#security.secret_scanning_ai_detection",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "security.secret_scanning_delegated_alert_dismissal",
+            "from": false,
+            "to": true,
+            "id": "acme/site#security.secret_scanning_delegated_alert_dismissal",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "security.secret_scanning_delegated_bypass",
+            "from": false,
+            "to": true,
+            "id": "acme/site#security.secret_scanning_delegated_bypass",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "security.code_scanning_default_setup",
+            "from": false,
+            "to": true,
+            "id": "acme/site#security.code_scanning_default_setup",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "security.code_scanning.languages",
+            "from": null,
+            "to": [
+              "actions",
+              "javascript-typescript"
+            ],
+            "payload": {
+              "codeScanning": {
+                "languages": [
+                  "actions",
+                  "javascript-typescript"
+                ]
+              }
+            },
+            "id": "acme/site#security.code_scanning.languages",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "security.code_scanning.query_suite",
+            "from": null,
+            "to": "extended",
+            "payload": {
+              "codeScanning": {
+                "query_suite": "extended"
+              }
+            },
+            "id": "acme/site#security.code_scanning.query_suite",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "security.code_scanning.threat_model",
+            "from": null,
+            "to": "remote_and_local",
+            "payload": {
+              "codeScanning": {
+                "threat_model": "remote_and_local"
+              }
+            },
+            "id": "acme/site#security.code_scanning.threat_model",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "security.code_scanning.runner",
+            "from": null,
+            "to": "labeled code-scanning",
+            "payload": {
+              "codeScanning": {
+                "runner_type": "labeled",
+                "runner_label": "code-scanning"
+              }
+            },
+            "id": "acme/site#security.code_scanning.runner",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "security.secret_scanning_bypass_reviewers",
+            "from": [],
+            "to": [
+              "role security_manager (exempt)",
+              "team platform (always)"
+            ],
+            "payload": {
+              "reviewers": [
+                {
+                  "reviewer_id": 40,
+                  "reviewer_type": "TEAM",
+                  "mode": "ALWAYS"
+                },
+                {
+                  "reviewer_id": 9,
+                  "reviewer_type": "ROLE",
+                  "mode": "EXEMPT"
+                }
+              ]
+            },
+            "id": "acme/site#security.secret_scanning_bypass_reviewers",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.secrets.DEPLOY_KEY",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/secrets",
+              "secret": "DEPLOY_KEY"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/site#actions.secrets.DEPLOY_KEY",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.secrets.API_TOKEN",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/secrets",
+              "secret": "API_TOKEN"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/site#actions.secrets.API_TOKEN",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "dependabot.secrets.REGISTRY_TOKEN",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/dependabot/secrets",
+              "secret": "REGISTRY_TOKEN"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/site#dependabot.secrets.REGISTRY_TOKEN",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "webhooks.https://ci.example.com/github",
+            "from": null,
+            "to": "events: push, pull_request; active: true; content_type: json; insecure_ssl: true; secret from OCTOFORM_SECRET_ONE",
+            "warning": "the certificate of the receiver is not verified",
+            "warningCode": "webhook.unverified-tls",
+            "payload": {
+              "kind": "create",
+              "url": "https://ci.example.com/github",
+              "events": [
+                "push",
+                "pull_request"
+              ],
+              "active": true,
+              "content_type": "json",
+              "insecure_ssl": true
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/site#webhooks.https://ci.example.com/github",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "autolinks.TICKET-",
+            "from": null,
+            "to": "https://tickets.example.com/<num>, numbers only",
+            "payload": {
+              "op": "create",
+              "next": {
+                "key_prefix": "TICKET-",
+                "url_template": "https://tickets.example.com/<num>",
+                "is_alphanumeric": false
+              }
+            },
+            "id": "acme/site#autolinks.TICKET-",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "deploy_keys.SHA256:RXm/ruZ0eTzRXKwi1AQEDynB0VgHQ2ac9KPSFdf/YnA",
+            "from": null,
+            "to": "Build server, can write",
+            "warning": "a key that can write can do what a member with admin access can",
+            "warningCode": "deploy-key.writes",
+            "payload": {
+              "op": "create",
+              "next": {
+                "title": "Build server",
+                "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB build@example",
+                "read_only": false
+              }
+            },
+            "id": "acme/site#deploy_keys.SHA256:RXm/ruZ0eTzRXKwi1AQEDynB0VgHQ2ac9KPSFdf/YnA",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "pages",
+            "from": null,
+            "to": "built from gh-pages /docs",
+            "payload": {
+              "kind": "create",
+              "body": {
+                "build_type": "legacy",
+                "source": {
+                  "branch": "gh-pages",
+                  "path": "/docs"
+                }
+              }
+            },
+            "id": "acme/site#pages",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "pages.domain",
+            "from": null,
+            "to": "docs.example.com",
+            "payload": {
+              "kind": "domain",
+              "body": {
+                "cname": "docs.example.com"
+              }
+            },
+            "id": "acme/site#pages.domain",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/site#pages"
+            ]
+          },
+          {
+            "repo": "site",
+            "key": "pages.https_enforced",
+            "from": null,
+            "to": true,
+            "warning": "GitHub refuses to enforce HTTPS until the certificate of the domain exists",
+            "warningCode": "pages.no-certificate",
+            "payload": {
+              "kind": "https",
+              "body": {
+                "https_enforced": true
+              }
+            },
+            "id": "acme/site#pages.https_enforced",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": [
+              "acme/site#pages",
+              "acme/site#pages.domain"
+            ]
+          },
+          {
+            "repo": "site",
+            "key": "environments.production",
+            "from": null,
+            "to": "no required reviewers",
+            "payload": {
+              "environment": {
+                "name": "production",
+                "secrets": {
+                  "DATABASE_URL": {
+                    "from_env": "OCTOFORM_SECRET_ONE",
+                    "updated_since": "2020-06-01"
+                  },
+                  "OLD_URL": {
+                    "mode": "absent"
+                  }
+                }
+              }
+            },
+            "id": "acme/site#environments.production",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "environments.production.secrets.DATABASE_URL",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "on": "production",
+              "secret": "DATABASE_URL"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/site#environments.production.secrets.DATABASE_URL",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/site#environments.production"
+            ]
+          },
+          {
+            "repo": "site",
+            "key": "environments.staging",
+            "from": null,
+            "to": "no required reviewers; deploy_from: any",
+            "payload": {
+              "environment": {
+                "name": "staging",
+                "deploy_from": "any"
+              }
+            },
+            "id": "acme/site#environments.staging",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          }
+        ],
+        "blocked": [
+          {
+            "id": "acme#organization.webhooks.https://hooks.example.com/github",
+            "owner": "acme",
+            "key": "organization.webhooks.https://hooks.example.com/github",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": null,
+            "to": "secret from OCTOFORM_SECRET_ONE",
+            "blocked": "declare events: GitHub would choose push for a new webhook without saying so",
+            "blockedCode": "declaration.missing"
+          },
+          {
+            "id": "acme#organization.webhooks.https://unsigned.example.com/github",
+            "owner": "acme",
+            "key": "organization.webhooks.https://unsigned.example.com/github",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": null,
+            "to": "present",
+            "blocked": "declare events: GitHub would choose push for a new webhook without saying so",
+            "blockedCode": "declaration.missing"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.dependency_graph_autosubmit_action",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.dependency_graph_autosubmit_action",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "to": "enabled",
+            "blocked": "GitHub does not answer with dependency_graph_autosubmit_action",
+            "blockedCode": "read.incomplete"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.dependency_graph_autosubmit_action_options",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.dependency_graph_autosubmit_action_options",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "to": "labeled_runners: true",
+            "blocked": "GitHub does not answer with dependency_graph_autosubmit_action_options",
+            "blockedCode": "read.incomplete"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.dependabot_reachability",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.dependabot_reachability",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "to": "not_set",
+            "blocked": "GitHub does not answer with dependabot_reachability",
+            "blockedCode": "read.incomplete"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.dependabot_security_updates",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.dependabot_security_updates",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "to": "disabled",
+            "blocked": "GitHub does not answer with dependabot_security_updates",
+            "blockedCode": "read.incomplete"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.dependabot_delegated_alert_dismissal",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.dependabot_delegated_alert_dismissal",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "to": "disabled",
+            "blocked": "GitHub does not answer with dependabot_delegated_alert_dismissal",
+            "blockedCode": "read.incomplete"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.code_security",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.code_security",
+            "operation": "update",
+            "risk": "cost",
+            "prerequisites": [],
+            "to": "enabled",
+            "blocked": "code_security is only available on an unbundled Advanced Security plan",
+            "blockedCode": "unsupported.plan"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.code_scanning_default_setup",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.code_scanning_default_setup",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "to": "enabled",
+            "blocked": "GitHub does not answer with code_scanning_default_setup",
+            "blockedCode": "read.incomplete"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.code_scanning_default_setup_options",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.code_scanning_default_setup_options",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "to": "runner_type: labeled, runner_label: analysis",
+            "blocked": "GitHub does not answer with code_scanning_default_setup_options",
+            "blockedCode": "read.incomplete"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.code_scanning_options",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.code_scanning_options",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "to": "allow_advanced: false",
+            "blocked": "GitHub does not answer with code_scanning_options",
+            "blockedCode": "read.incomplete"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.code_scanning_delegated_alert_dismissal",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.code_scanning_delegated_alert_dismissal",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "to": "disabled",
+            "blocked": "GitHub does not answer with code_scanning_delegated_alert_dismissal",
+            "blockedCode": "read.incomplete"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.secret_protection",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.secret_protection",
+            "operation": "update",
+            "risk": "cost",
+            "prerequisites": [],
+            "to": "enabled",
+            "blocked": "secret_protection is only available on an unbundled Advanced Security plan",
+            "blockedCode": "unsupported.plan"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.secret_scanning_push_protection",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.secret_scanning_push_protection",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "to": "enabled",
+            "blocked": "GitHub does not answer with secret_scanning_push_protection",
+            "blockedCode": "read.incomplete"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.secret_scanning_delegated_bypass",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.secret_scanning_delegated_bypass",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "to": "disabled",
+            "blocked": "GitHub does not answer with secret_scanning_delegated_bypass",
+            "blockedCode": "read.incomplete"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.secret_scanning_validity_checks",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.secret_scanning_validity_checks",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "to": "enabled",
+            "blocked": "GitHub does not answer with secret_scanning_validity_checks",
+            "blockedCode": "read.incomplete"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.secret_scanning_non_provider_patterns",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.secret_scanning_non_provider_patterns",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "to": "enabled",
+            "blocked": "GitHub does not answer with secret_scanning_non_provider_patterns",
+            "blockedCode": "read.incomplete"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.secret_scanning_generic_secrets",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.secret_scanning_generic_secrets",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "to": "not_set",
+            "blocked": "GitHub does not answer with secret_scanning_generic_secrets",
+            "blockedCode": "read.incomplete"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.secret_scanning_generic_secrets_push_protection",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.secret_scanning_generic_secrets_push_protection",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "to": "not_set",
+            "blocked": "GitHub does not answer with secret_scanning_generic_secrets_push_protection",
+            "blockedCode": "read.incomplete"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.secret_scanning_delegated_alert_dismissal",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.secret_scanning_delegated_alert_dismissal",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "to": "disabled",
+            "blocked": "GitHub does not answer with secret_scanning_delegated_alert_dismissal",
+            "blockedCode": "read.incomplete"
+          },
+          {
+            "id": "acme#organization.security.configurations.Baseline.secret_scanning_extended_metadata",
+            "owner": "acme",
+            "key": "organization.security.configurations.Baseline.secret_scanning_extended_metadata",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "to": "enabled",
+            "blocked": "GitHub does not answer with secret_scanning_extended_metadata",
+            "blockedCode": "read.incomplete"
+          },
+          {
+            "repo": "legacy",
+            "key": "security.advanced_security",
+            "to": true,
+            "blocked": "current value could not be read, so the change was not attempted",
+            "blockedCode": "read.incomplete",
+            "id": "acme/legacy#security.advanced_security",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "webhooks.https://unsigned.example.com/github",
+            "from": null,
+            "to": "present",
+            "blocked": "declare events: GitHub would choose push for a new webhook without saying so",
+            "blockedCode": "declaration.missing",
+            "id": "acme/legacy#webhooks.https://unsigned.example.com/github",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "webhooks.https://unsigned.example.com/github",
+            "from": null,
+            "to": "present",
+            "blocked": "declare events: GitHub would choose push for a new webhook without saying so",
+            "blockedCode": "declaration.missing",
+            "id": "acme/scratch#webhooks.https://unsigned.example.com/github",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "webhooks.https://unsigned.example.com/github",
+            "from": null,
+            "to": "present",
+            "blocked": "declare events: GitHub would choose push for a new webhook without saying so",
+            "blockedCode": "declaration.missing",
+            "id": "acme/site#webhooks.https://unsigned.example.com/github",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          }
+        ],
+        "errors": [],
+        "scanned": 4
+      }
+    }
+  ]
+}
