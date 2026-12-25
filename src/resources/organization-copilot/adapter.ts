@@ -121,17 +121,13 @@ function planRunner(
 
   const { configured_by: _, ...stored } = held;
   const type = wanted.type ?? stored.runner_type;
-  const labels = wanted.labels ?? stored.runner_labels;
-  const group = wanted.group ?? stored.runner_group_name;
   const unfit =
-    type === 'standard' && (wanted.labels?.length || wanted.group)
+    type === 'standard' && (wanted.labels || wanted.group)
       ? blockedBy(
           'declaration.missing',
           'the runner is standard, so its labels and group need "type: labeled"',
         )
-      : type === 'labeled' && labels.length === 0 && !group
-        ? blockedBy('declaration.invalid', 'a labeled runner needs labels or a group')
-        : undefined;
+      : undefined;
 
   for (const [name, field, value] of declared) {
     const current = stored[field];
