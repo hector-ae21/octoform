@@ -39,12 +39,16 @@ a zero major means. Security fixes are always a patch bump. See
 
 - `octoform edit set` and `octoform edit unset`, which change one key of the
   configuration of a repository or the organization and apply only the changes
-  that causes. The file is written before anything is changed on GitHub. The
-  library exports `edit`.
+  that causes. The file is written before anything is changed on GitHub. It
+  stops when a change would take along another difference pending on the same
+  object, when GitHub changed while the question was open, and when a value
+  holds a secret of the run, and it says when the edited file is an imported
+  one. The library exports `edit`.
 - `octoform edit team`, `edit role`, `edit access`, `edit property` and
   `edit ruleset`, which declare teams, organization roles, repository access,
   custom properties and rulesets without naming a key. Each one does what
-  `edit set` does with the keys it changes. A list of numbers takes no `add`
+  `edit set` does with the keys it changes. `edit team add` without `--role`
+  never demotes a maintainer. A list of numbers takes no `add`
   and no `remove`, and `property unset` always writes the configuration file.
 - The `--format json` codes `config.not-editable`, `config.edit-ineffective`,
   `config.changed`, `config.not-written`, `config.not-synchronized` and
@@ -53,6 +57,8 @@ a zero major means. Security fixes are always a patch bump. See
 
 ### Fixed
 
+- A repository value for a custom property declared with `mode: absent` is
+  blocked in the plan, instead of being refused by GitHub.
 - When the request limit is spent and resets later than a run waits, nothing
   more is sent. The error names the reset. `plan` lists the repositories it
   could not read and plans nothing for them, `apply` writes nothing more, and

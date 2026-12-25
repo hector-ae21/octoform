@@ -88,6 +88,7 @@ settings. These are the only commands that write to GitHub:
 | `classify --apply` | The classification property of the repositories it lists |
 | `properties sync` | The classification property: its definition and its values, without asking first |
 | `members invite`, `members remove`, `members convert` | One membership, after asking |
+| `edit` | The changes its edit of the configuration causes, after asking. It also writes one local configuration file |
 
 Two more write local files only: `plan --out` and `config migrate`. Every other
 command only reads. If you find a way to make one of these commands change

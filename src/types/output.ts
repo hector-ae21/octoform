@@ -299,6 +299,8 @@ export interface EditOutput extends OperationOutput<EditAction, 'changed'> {
   key: string;
   /** The absolute path of the file the key is edited in, once it is known. */
   file?: string;
+  /** Whether that file is one the root configuration imports, which others may import too. */
+  imported?: boolean;
   /** Whether the file was written. */
   fileChanged: boolean;
   /** The lines of the file the edit takes out and puts in. */

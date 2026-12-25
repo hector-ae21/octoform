@@ -46,6 +46,17 @@ the value. The resolved configuration may differ only in the key that was edited
 pending is counted and left for `apply`. A change that waits for a pending one is not
 made.
 
+**A pending difference is not taken along.** GitHub takes some objects, such as a team
+or a ruleset, in one request, so an edit of one field would also apply what was already
+pending on the others. The command stops and says to run `plan` and `apply` first.
+
+**GitHub is read again after a question.** The answer can take long. When the edit
+would no longer cause the same changes, nothing is written. With `--yes` there is no
+question, and no second reading.
+
+**An imported file is named as one.** Another configuration may import it too, and the
+command cannot know. It says so, and `--format json` reports `imported`.
+
 **The file is refused if it changed while the command ran.** Uncommitted edits are
 accepted: the command keeps them, and shows the lines it changes.
 

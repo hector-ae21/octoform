@@ -782,3 +782,303 @@ describe('a command of a resource in the shared flow', () => {
     assert.equal(read(held), CONFIG);
   });
 });
+
+interface Reported {
+  error?: { code: string };
+  owners?: Array<{
+    error?: { code: string; message: string };
+    result: { imported?: boolean; blocked?: Array<{ key: string; blocked?: string }> };
+  }>;
+}
+
+async function reported(held: Fixture, args: string[]): Promise<[CliRun, Reported]> {
+  const run = await held.run([...args, '--format', 'json']);
+  return [run, JSON.parse(run.stdout) as Reported];
+}
+
+/** Answer yes once something has happened on GitHub while the question was open. */
+function meanwhile(held: Fixture, args: string[], change: Parameters<Fixture['edit']>[0]) {
+  return held.run(args, undefined, {
+    answerWhenAsked: {
+      question: '?',
+      get reply() {
+        held.edit(change);
+        return 'y\n';
+      },
+    },
+  });
+}
+
+const coreTeam = (extra: Record<string, unknown> = {}, members?: Record<string, string>) =>
+  organization({
+    teams: {
+      core: {
+        id: 21,
+        name: 'Core',
+        privacy: 'closed',
+        members: members ?? { bob: 'member', admin: 'maintainer' },
+        ...extra,
+      },
+    },
+  });
+
+describe('a difference already pending on what an edit changes', () => {
+  const describeCore = team('update', '--team', 'core', '--description', 'Builds it');
+
+  test('stops an edit whose request would take it along', async () => {
+    const held = one(CONFIG, coreTeam({ privacy: 'secret' }));
+    const run = await refused(held, describeCore, 4, /has other pending changes/u);
+    assert.match(run.stderr, /organization\.teams\.core.*"octoform plan" and "octoform apply"/su);
+    const [asked, document] = await reported(held, describeCore);
+    assert.equal(asked.status, 4, asked.stderr);
+    assert.deepEqual(asked.writes, []);
+    assert.equal(document.owners?.[0]?.error?.code, 'run.blocked');
+  });
+
+  test('stops an edit of another rule of a ruleset changed by hand', async () => {
+    const config =
+      'owner: acme\nrepos:\n  alpha:\n    rulesets:\n      - { name: main, enforcement: active, ' +
+      'required_approvals: 1, target_branches: ["~DEFAULT_BRANCH"] }\n';
+    const held = one(config);
+    const created = await held.run(['apply', '--repo', 'alpha', '--yes']);
+    assert.equal(created.status, 0, created.stderr);
+    held.edit((state) => {
+      const rules = state.owners.acme?.repos.alpha?.rulesets[0]?.rules as Array<{
+        type: string;
+        parameters?: Record<string, unknown>;
+      }>;
+      const parameters = rules.find(({ type }) => type === 'pull_request')?.parameters;
+      assert.ok(parameters);
+      parameters.required_approving_review_count = 2;
+    });
+    await refused(
+      held,
+      set('rulesets[main].block_deletion', 'true', ...inAlpha),
+      4,
+      /rulesets\.main.*other pending changes/su,
+    );
+  });
+
+  test('does not stop an edit of the very thing that is pending', async () => {
+    const held = one(
+      CONFIG.replace('      privacy: closed\n', '      description: old\n'),
+      coreTeam({ description: 'by hand' }),
+    );
+    const run = await applied(held, describeCore);
+    assert.equal(run.writes.length, 1, run.stdout);
+  });
+
+  test('does not stop a field that a wider layer and GitHub disagree on', async () => {
+    const held = one(
+      'owner: acme\ndefaults: { repo: { description: wide } }\n',
+      organization({ repos: { alpha: repository({ settings: { description: 'by hand' } }) } }),
+    );
+    const run = await applied(held, set('repo.description', 'new', ...inAlpha));
+    assert.equal(run.writes.length, 1, run.stdout);
+  });
+
+  test('does not stop adding somebody while somebody else is pending', async () => {
+    const held = one(
+      CONFIG.replace('members: [bob]', 'members: [bob, alice]'),
+      organization({ members: ['alice', 'bob', 'dave'] }),
+    );
+    const run = await applied(held, team('add', '--team', 'core', '--user', 'dave'));
+    assert.deepEqual(
+      run.writes.map(({ path }) => path),
+      ['/orgs/acme/teams/core/memberships/dave'],
+    );
+  });
+
+  test('does not stop unset', async () => {
+    const held = one(
+      CONFIG.replace('      privacy: closed\n', '      privacy: closed\n      description: x\n'),
+      coreTeam({ privacy: 'secret', description: 'x' }),
+    );
+    await applied(held, ['edit', 'unset', 'organization.teams[core].description']);
+  });
+});
+
+describe('edit team add without --role', () => {
+  const add = (user: string, ...rest: string[]): string[] =>
+    team('add', '--team', 'core', '--user', user, ...rest);
+  const asked = /--role member or --role maintainer/u;
+
+  test('leaves a maintainer the file lists where they are', async () => {
+    const held = one();
+    const run = await applied(held, add('admin'));
+    assert.match(run.stdout, /Nothing to change\./u);
+    assert.deepEqual(run.writes, []);
+    assert.equal(read(held), CONFIG);
+  });
+
+  test('refuses a maintainer only GitHub knows', async () => {
+    await refused(one('owner: acme\n'), add('admin'), 4, asked);
+  });
+
+  test('refuses to apply a pending demotion', async () => {
+    const held = one(CONFIG, coreTeam({}, { bob: 'maintainer', admin: 'maintainer' }));
+    await refused(held, add('bob'), 4, asked);
+    const run = await applied(held, add('bob', '--role', 'member'));
+    assert.equal(run.writes.length, 1, run.stdout);
+  });
+
+  test('takes an organization owner as a maintainer only until the file says otherwise', async () => {
+    const owner = coreTeam({}, { dave: 'member' });
+    owner.admins = ['dave'];
+    const held = one('owner: acme\n', owner);
+    await refused(held, add('dave'), 4, asked);
+    await applied(held, add('dave', '--role', 'member'));
+    const again = await applied(held, add('dave'));
+    assert.match(again.stdout, /Nothing to change\./u);
+  });
+});
+
+describe('GitHub changing while the question is open', () => {
+  const describeCore = team('update', '--team', 'core', '--description', 'Builds it');
+
+  test('stops the run when the edit would cause something else', async () => {
+    const held = one();
+    const run = await meanwhile(held, [...describeCore, '--format', 'json'], (state) => {
+      const found = state.owners.acme?.teams.core;
+      assert.ok(found);
+      found.privacy = 'secret';
+    });
+    assert.equal(run.status, 4, run.stderr);
+    assert.match(run.stdout, /"run\.state-conflict"/u);
+    assert.deepEqual(run.writes, []);
+    assert.equal(read(held), CONFIG);
+  });
+
+  test('stops a run that was only going to write the file', async () => {
+    const held = one('owner: acme\n');
+    const run = await meanwhile(held, set('features.wiki', 'true', ...inAlpha), (state) => {
+      const found = state.owners.acme?.repos.alpha;
+      assert.ok(found);
+      found.settings.has_wiki = false;
+    });
+    assert.equal(run.status, 4, run.stderr);
+    assert.match(run.stderr, /GitHub changed while the command ran/u);
+    assert.deepEqual(run.writes, []);
+    assert.equal(read(held), 'owner: acme\n');
+  });
+
+  test('goes on when what the edit causes is the same', async () => {
+    const held = one();
+    const run = await meanwhile(held, describeCore, (state) => {
+      const found = state.owners.acme?.repos.beta;
+      assert.ok(found);
+      found.settings.has_wiki = false;
+    });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.writes.length, 1);
+  });
+
+  test('plans once with --yes, and again after a question', async () => {
+    const listings = (run: CliRun): number =>
+      run.requests.filter(({ path }) => path === '/orgs/acme/teams').length;
+    const unattended = await applied(one(), describeCore);
+    const answered = await one().run(describeCore, 'y\n');
+    assert.equal(answered.status, 0, answered.stderr);
+    assert.equal(listings(answered), 2 * listings(unattended));
+  });
+});
+
+describe('an edited file that the root imports', () => {
+  const add = team('add', '--team', 'core', '--user', 'alice', '--yes');
+
+  test('is said to be one others may import', async () => {
+    const root = 'owner: acme\nimports: [common.yml]\n';
+    const [held, other] = [one(root), one(root)];
+    for (const fixtures of [held, other]) {
+      write(fixtures, 'common.yml', CONFIG.replace('owner: acme\n', ''));
+    }
+    const run = await held.run(add);
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(
+      run.stdout,
+      /^File: .*common\.yml, imported by .*octoform\.yml\. Another configuration may import it too\.$/mu,
+    );
+    const [, document] = await reported(other, add);
+    assert.equal(document.owners?.[0]?.result.imported, true);
+  });
+
+  test('is not said of the root', async () => {
+    const [run, document] = await reported(one(), add);
+    assert.equal(run.status, 0, run.stderr);
+    assert.ok(!('imported' in (document.owners?.[0]?.result ?? {})));
+    assert.doesNotMatch(run.stderr, /may import it too/u);
+  });
+});
+
+describe('a secret of the run given to edit', () => {
+  const secret = 'not-shaped-like-a-token';
+
+  test('is refused without being repeated, before any request', async () => {
+    const held = one();
+    write(held, 'ruleset.json', { ...RULESET, exclude: [secret] });
+    for (const args of [
+      set('actions.variables.A', secret, ...inAlpha),
+      set(`actions.variables.${secret}`, 'x', ...inAlpha),
+      set('actions.variables.A', 'fake-token', ...inAlpha),
+      ['edit', 'unset', `actions.variables.${secret}`, ...inAlpha],
+      team('create', '--team', secret),
+      team('create', '--team', 'x', '--description', `about ${secret}`),
+      onAlpha('ruleset', 'create', '--ruleset', 'main', '--from', 'ruleset.json'),
+      ['edit', 'set', 'rulesets[main]', '--from', 'ruleset.json', ...inAlpha],
+    ]) {
+      const run = await held.run([...args, '--format', 'json'], undefined, {
+        env: { OCTOFORM_SECRET_X: secret },
+      });
+      assert.equal(run.status, 2, `${args.join(' ')}: ${run.stderr}`);
+      assert.match(run.stdout, /"usage\.invalid-value"/u);
+      assert.ok(!`${run.stdout}${run.stderr}`.includes(secret), args.join(' '));
+      assert.ok(!`${run.stdout}${run.stderr}`.includes('fake-token'), args.join(' '));
+      assert.deepEqual(run.requests, []);
+    }
+    assert.equal(read(held), CONFIG);
+  });
+});
+
+describe('a value for a property declared absent', () => {
+  const config = `${CONFIG.replace(
+    '      value_type: single_select\n      allowed_values: [gold, silver]\n',
+    '      mode: absent\n',
+  )}repos:\n  alpha:\n    properties:\n      tier: gold\n`;
+
+  test('is blocked by the plan, which names the declaration', async () => {
+    const [run, document] = await reported(one(config), ['plan']);
+    const change = document.owners?.[0]?.result.blocked?.find(
+      ({ key }) => key === 'properties.tier',
+    );
+    assert.match(change?.blocked ?? '', /organization\.properties\.tier\.mode/u, run.stdout);
+  });
+
+  test('is named by property delete, which goes on', async () => {
+    const held = one(`${CONFIG}repos:\n  alpha:\n    properties:\n      tier: gold\n`);
+    const run = await applied(held, ['edit', 'property', 'delete', '--property', 'tier']);
+    assert.match(run.stdout, /^Note: "repos" still declares a value of "tier" for alpha\./mu);
+    assert.equal(run.writes.length, 1);
+    await refused(
+      held,
+      onAlpha('property', 'set', '--property', 'tier', '--value', 'silver'),
+      4,
+      /organization\.properties\.tier\.mode/u,
+    );
+  });
+});
+
+describe('the text of an edit', () => {
+  const describeCore = team('update', '--team', 'core', '--description', 'Builds it');
+
+  test('never leaves two blank lines', async () => {
+    for (const args of [
+      [...describeCore, '--yes'],
+      [...describeCore, '--yes', '--no-yaml-sync'],
+      describeCore,
+    ]) {
+      const run = await one().run(args, 'y\n');
+      assert.equal(run.status, 0, run.stderr);
+      assert.doesNotMatch(run.stdout.replaceAll('\r\n', '\n'), /\n\n\n/u, run.stdout);
+    }
+  });
+});

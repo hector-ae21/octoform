@@ -7,15 +7,19 @@ import { findCredentialShapedValue } from '../config/credential-scan.js';
 import { parseEditKey } from '../config/edit/key.js';
 import { isMapping, sameItem, valueAt } from '../config/edit/data.js';
 import { hasControlCharacter } from '../config/identifier.js';
-import { ConfigError, resolvePolicy } from '../config/resolve.js';
-import { entryNamed } from '../core/names.js';
+import { ConfigError, isManaged, resolvePolicy } from '../config/resolve.js';
+import { entryNamed, sameName } from '../core/names.js';
 import { external } from '../report/format.js';
+import { isCleared } from '../resources/properties/comparison.js';
+import { readTeamRole } from '../resources/teams/read.js';
+import { holdsSecret } from '../secrets/redaction.js';
 import type {
   EditCommand,
   EditCommandName,
   EditKey,
   EditOperation,
   EditOption,
+  EditTranslation,
   KeyEdit,
   OwnerScope,
   PreparedEdit,
@@ -132,6 +136,29 @@ function teamDeletion(input: ResourceInput): PreparedEdit {
   return { action: 'delete', key, translate: () => ({ edits: [set(key, 'absent')] }) };
 }
 
+/**
+ * Why adding somebody without saying as what would demote a maintainer. One the
+ * configuration lists as a member is judged by what would change, because
+ * GitHub reports an organization owner as a maintainer whatever is asked.
+ */
+function demotion(slug: string, login: string, listed: boolean): EditTranslation['guard'] {
+  const change = `organization.membership.${slug}.${login}`;
+  return async (octokit, owner, changes) => {
+    const demotes = listed
+      ? changes.some(
+          ({ key, from, to }) =>
+            sameName(key, change) && String(from).startsWith('maintainer') && to === 'member',
+        )
+      : (await readTeamRole(octokit, owner, slug, login)) === 'maintainer';
+    return demotes
+      ? refused(
+          `"${external(login)}" is a maintainer of the team "${external(slug)}" on GitHub, and the ` +
+            'configuration does not say so. Give --role member or --role maintainer.',
+        )
+      : undefined;
+  };
+}
+
 function teamMember(action: 'add' | 'remove', input: ResourceInput): PreparedEdit {
   const slug = named(input.team, 'team');
   const login = named(input.user, 'user');
@@ -143,18 +170,24 @@ function teamMember(action: 'add' | 'remove', input: ResourceInput): PreparedEdi
     parseEditKey(`organization.teams[${slug}].membership.${of}`);
   const members = list('members');
   const maintainers = list('maintainers');
-  const [wanted, other] = role === 'member' ? [members, maintainers] : [maintainers, members];
   const out = [remove(members, login), remove(maintainers, login)];
   return {
     action,
-    key: action === 'add' ? wanted : members,
+    key: action === 'add' && role === 'maintainer' ? maintainers : members,
     translate: (scope) => {
       const held = teamIn(scope, slug);
       if (action === 'add') {
+        const maintains = holds(scope, maintainers, login);
+        const kept = input.role === undefined && maintains;
+        const [wanted, other] =
+          role === 'maintainer' || kept ? [maintainers, members] : [members, maintainers];
         return {
           edits: [add(wanted, login), remove(other, login)],
           baseline: out,
           ...(held?.mode === 'absent' ? { refuse: () => refused(absentTeam(slug)) } : {}),
+          ...(input.role === undefined && !maintains
+            ? { guard: demotion(slug, login, holds(scope, members, login)) }
+            : {}),
           ...(held
             ? {}
             : {
@@ -267,7 +300,29 @@ function propertyDefinition(action: 'define' | 'delete', input: ResourceInput): 
   const property = named(input.property, 'property');
   const entry = `organization.properties[${property}]`;
   if (action === 'delete') {
-    return single(action, parseEditKey(`${entry}.mode`), { op: 'set', value: 'absent' });
+    const key = parseEditKey(`${entry}.mode`);
+    return {
+      action,
+      key,
+      translate: (scope) => {
+        const holders = Object.entries(scope.repos ?? {})
+          .filter(([, repo]) => {
+            const value = entryNamed(repo.properties || undefined, property)?.[1];
+            return isManaged(value) && !isCleared(value);
+          })
+          .map(([name]) => external(name));
+        return {
+          edits: [set(key, 'absent')],
+          ...(holders.length === 0
+            ? {}
+            : {
+                note:
+                  `"repos" still declares a value of "${external(property)}" for ${holders.join(', ')}. ` +
+                  'Planning blocks it until the value is taken out.',
+              }),
+        };
+      },
+    };
   }
   return single(action, parseEditKey(entry), { op: 'set', value: mappingFrom(input) });
 }
@@ -398,6 +453,11 @@ export function prepareResourceEdit(name: EditCommandName, input: ResourceInput)
   if (findCredentialShapedValue(input) !== undefined) {
     throw invalid(
       'A value looks like a GitHub token and was rejected. A configuration file must never hold a credential.',
+    );
+  }
+  if (holdsSecret(input)) {
+    throw invalid(
+      'A value holds a secret of this run and was rejected. A configuration file must never hold a credential.',
     );
   }
   return EDIT_COMMANDS[name].prepare(input);

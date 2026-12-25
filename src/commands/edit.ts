@@ -42,6 +42,7 @@ import { TEXT_IO, complain } from '../report/io.js';
 import { reportOutcomes } from '../report/outcomes.js';
 import { reportSkipped } from '../report/plan.js';
 import { openRepository } from '../shared/target.js';
+import { holdsSecret } from '../secrets/redaction.js';
 import { rememberReads } from '../transports/remember.js';
 import { checkAvailability } from './availability.js';
 import {
@@ -121,9 +122,17 @@ function fullKey({ key, repo }: EditRequest): string {
  */
 export function prepareEdit(request: EditRequest): PreparedEdit {
   const { action, repo, value } = request;
-  if (findCredentialShapedValue({ key: request.key, repo, value }) !== undefined) {
+  const given = { key: request.key, repo, value };
+  if (findCredentialShapedValue(given) !== undefined) {
     throw new ConfigError(
       'The key or the value looks like a GitHub token and was rejected. A configuration file ' +
+        'must never hold a credential.',
+      'usage.invalid-value',
+    );
+  }
+  if (holdsSecret(given)) {
+    throw new ConfigError(
+      'The key or the value holds a secret of this run and was rejected. A configuration file ' +
         'must never hold a credential.',
       'usage.invalid-value',
     );
@@ -356,8 +365,8 @@ function editFiles(
 
 const itemsOf = ({ changes, blocked }: PlanResult): Change[] => [...changes, ...blocked];
 
-/** Whether a plan holds a change, compared by what it would do. */
-function has(result: PlanResult, change: Change): boolean {
+/** Whether two changes would do the same. */
+function alike(one: Change, other: Change): boolean {
   const effect = ({ key, repo, operation, from, to, payload, blocked }: Change): unknown[] => [
     key,
     repo,
@@ -367,7 +376,45 @@ function has(result: PlanResult, change: Change): boolean {
     payload,
     blocked,
   ];
-  return itemsOf(result).some((other) => isDeepStrictEqual(effect(other), effect(change)));
+  return isDeepStrictEqual(effect(one), effect(other));
+}
+
+/** Whether a plan holds a change, compared by what it would do. */
+function has(result: PlanResult, change: Change): boolean {
+  return itemsOf(result).some((other) => alike(other, change));
+}
+
+/** A key as changes are named, without the repository it belongs to. */
+function changeKey({ steps, repository }: EditKey): string {
+  return steps
+    .slice(repository === undefined ? 0 : 2)
+    .map((step) => step.name)
+    .join('.');
+}
+
+/**
+ * A change that would take along a difference pending on the same object: an
+ * update of more than what was edited, to something that differs from GitHub
+ * without the edit too, and differently. A membership holds one role, so there
+ * is nothing for it to take along.
+ */
+function carried(
+  changes: readonly Change[],
+  was: PlanResult,
+  bare: PlanResult,
+  edits: readonly KeyEdit[],
+): Change | undefined {
+  const edited = edits.map(({ key }) => changeKey(key).toLowerCase());
+  const covered = (name: string): boolean =>
+    edited.some((key) => name === key || name.startsWith(`${key}.`));
+  return changes.find(
+    (change) =>
+      change.operation === 'update' &&
+      !covered(change.key.toLowerCase()) &&
+      !change.key.startsWith('organization.membership.') &&
+      itemsOf(was).some((other) => other.id === change.id) &&
+      itemsOf(bare).some((other) => other.id === change.id && !alike(other, change)),
+  );
 }
 
 /** Print the changes as `apply` lists them. */
@@ -416,8 +463,20 @@ export async function editOwner(
   owner: string,
   prepared: PreparedEdit,
   options: EditOptions,
-  io: Io,
+  target: Io,
 ): Promise<EditRunResult> {
+  /** Whether what was said last left a blank line. */
+  let spaced = false;
+  const io: Io = {
+    asks: target.asks,
+    say: (line) => {
+      spaced = line === '' || line.endsWith('\n');
+      target.say(line);
+    },
+  };
+  const gap = (): void => {
+    if (!spaced) io.say('');
+  };
   const { action, key } = prepared;
   const sync = options.yamlSync ?? true;
   const output: EditOutput = {
@@ -446,6 +505,8 @@ export async function editOwner(
   const { targets, drafts } = files;
   const [{ file, text, next: written }] = drafts as [Draft];
   output.file = file;
+  const imported = file !== root;
+  if (imported) output.imported = true;
 
   const fileChanges = written !== text;
   const after = ownerIn(loadConfigWithOverrides(root, new Map([[file, written]])).config, owner);
@@ -481,35 +542,46 @@ export async function editOwner(
       ? scopeWith(root, owner, translation.baseline)
       : scopeWithoutKeys(root, Object.keys(loaded.sourceDigests), owner, targets)) ?? before;
   const only = repo ? { repo: repo.name } : { repos: [], organization: true };
-  const forget = rememberReads(octokit);
-  let plans: PlanResult[];
-  try {
-    plans = [];
-    for (const scope of [after, before, without]) {
-      plans.push(await plan(octokit, scope, only, { quiet: true }));
+  /** Plan the edited configuration, asking GitHub anew, and tell what the edit causes. */
+  const examine = async () => {
+    const forget = rememberReads(octokit);
+    const plans: PlanResult[] = [];
+    try {
+      for (const scope of [after, before, without]) {
+        plans.push(await plan(octokit, scope, only, { quiet: true }));
+      }
+    } finally {
+      forget();
     }
-  } finally {
-    forget();
-  }
-  const [next, was, bare] = plans as [PlanResult, PlanResult, PlanResult];
-
-  const [unread] = plans.flatMap((result) => result.errors);
-  if (unread) {
-    return stop(
-      refusal(
+    const [next, was, bare] = plans as [PlanResult, PlanResult, PlanResult];
+    const [unread] = plans.flatMap((result) => result.errors);
+    if (unread) {
+      return refusal(
         'github.error',
         `${external(unread.repo)} could not be examined: ${external(unread.message)}`,
-      ),
+      );
+    }
+    const pending = itemsOf(next).filter((change) => has(was, change) && has(bare, change));
+    const caused = itemsOf(next).filter((change) => !pending.includes(change));
+    const { ready, unavailable } = checkAvailability(
+      caused.filter((change) => change.blocked === undefined),
     );
-  }
+    const blocked = [...caused.filter((change) => change.blocked !== undefined), ...unavailable];
+    return {
+      next,
+      pending,
+      changes: ready,
+      blocked,
+      along: carried(ready, was, bare, translation.edits),
+      objection: await translation.guard?.(octokit, before.owner, ready),
+    };
+  };
 
-  const pending = itemsOf(next).filter((change) => has(was, change) && has(bare, change));
-  const caused = itemsOf(next).filter((change) => !pending.includes(change));
+  const examined = await examine();
+  if ('code' in examined) return stop(examined);
+  const { next, pending, blocked, along } = examined;
+  let { changes } = examined;
   output.pending = pending.length;
-  const { ready: changes, unavailable } = checkAvailability(
-    caused.filter((change) => change.blocked === undefined),
-  );
-  const blocked = [...caused.filter((change) => change.blocked !== undefined), ...unavailable];
   reportSkipped(next.skipped ?? [], io.say);
 
   const { creation } = translation;
@@ -520,6 +592,10 @@ export async function editOwner(
     )
   ) {
     return stop(refusal('run.refused', creation.message));
+  }
+
+  if (examined.objection) {
+    return stop(refusal(examined.objection.code, examined.objection.message));
   }
 
   if (blocked.length > 0) {
@@ -547,6 +623,16 @@ export async function editOwner(
     );
   }
 
+  if (along) {
+    output.changes = changes;
+    return stop(
+      refusal(
+        'run.blocked',
+        `"${external(along.key)}" has other pending changes that GitHub takes in the same request. Run "octoform plan" and "octoform apply" first.`,
+      ),
+    );
+  }
+
   output.changes = changes;
   const lines = lineChanges(text, written);
   if (sync && fileChanges) {
@@ -554,7 +640,11 @@ export async function editOwner(
       removed: lines.filter((line) => line.kind === 'removed').map((line) => line.text),
       added: lines.filter((line) => line.kind === 'added').map((line) => line.text),
     };
-    io.say(`File: ${printable(file)}`);
+    io.say(
+      imported
+        ? `File: ${printable(file)}, imported by ${printable(root)}. Another configuration may import it too.`
+        : `File: ${printable(file)}`,
+    );
     for (const line of unifiedDifference(lines)) io.say(line);
     io.say('');
   }
@@ -563,6 +653,7 @@ export async function editOwner(
   if (pending.length > 0) {
     io.say(`${pending.length} other change(s) are pending. Run "octoform plan" to see them.`);
   }
+  if (translation.note !== undefined) io.say(`Note: ${translation.note}`);
 
   const warning =
     !sync && fileChanges
@@ -604,6 +695,30 @@ export async function editOwner(
     });
   }
 
+  if (!options.yes) {
+    spaced = false;
+    const fresh = await examine();
+    if ('code' in fresh) return done(stop(fresh));
+    const same =
+      !fresh.objection &&
+      !fresh.along &&
+      fresh.blocked.length === 0 &&
+      fresh.changes.length === changes.length &&
+      fresh.changes.every((change) => changes.some((asked) => alike(asked, change)));
+    if (!same) {
+      return done(
+        stop(
+          refusal(
+            'run.state-conflict',
+            'GitHub changed while the command ran, so nothing was written or applied. Run the command again.',
+          ),
+        ),
+      );
+    }
+    changes = fresh.changes;
+    output.changes = changes;
+  }
+
   if (!unchanged(loaded.sourceDigests)) {
     return stop(
       refusal(
@@ -620,13 +735,14 @@ export async function editOwner(
       return stop({ ...refusal('config.not-written', message, EXIT_FAILED), outcome: 'failed' });
     }
     output.fileChanged = true;
-    io.say(`\nWrote ${printable(file)}.`);
+    gap();
+    io.say(`Wrote ${printable(file)}.`);
   }
 
   if (changes.length === 0) {
     return done({ status: EXIT_SUCCESS, result: { ...output, outcome: 'changed' } });
   }
-  io.say('');
+  gap();
   const outcomes = await executeChanges(octokit, before.owner, changes);
   reportOutcomes(outcomes, (result) => result.repo ?? before.owner, io.say);
   const status = outcomeStatus(outcomes, 0);
