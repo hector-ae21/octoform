@@ -2231,7 +2231,7 @@
               },
               "existing": null
             },
-            "blocked": "the ruleset \"everything\" both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+            "blocked": "the ruleset \"everything\" also governs \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
             "blockedCode": "declaration.invalid",
             "id": "acme/legacy#branch_protection.main",
             "owner": "acme",
@@ -2369,7 +2369,7 @@
                 "repository": "acme/legacy"
               }
             },
-            "blocked": "branch_protection both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+            "blocked": "branch_protection also governs \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
             "blockedCode": "declaration.invalid",
             "id": "acme/legacy#rulesets.everything",
             "owner": "acme",
@@ -2431,7 +2431,7 @@
               },
               "existing": null
             },
-            "blocked": "the ruleset \"everything\" both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+            "blocked": "the ruleset \"everything\" also governs \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
             "blockedCode": "declaration.invalid",
             "id": "acme/scratch#branch_protection.main",
             "owner": "acme",
@@ -2569,7 +2569,7 @@
                 "repository": "acme/scratch"
               }
             },
-            "blocked": "branch_protection both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+            "blocked": "branch_protection also governs \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
             "blockedCode": "declaration.invalid",
             "id": "acme/scratch#rulesets.everything",
             "owner": "acme",
@@ -2631,7 +2631,7 @@
               },
               "existing": null
             },
-            "blocked": "the ruleset \"everything\" both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+            "blocked": "the ruleset \"everything\" also governs \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
             "blockedCode": "declaration.invalid",
             "id": "acme/site#branch_protection.main",
             "owner": "acme",
@@ -2769,7 +2769,7 @@
                 "repository": "acme/site"
               }
             },
-            "blocked": "branch_protection both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
+            "blocked": "branch_protection also governs \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced",
             "blockedCode": "declaration.invalid",
             "id": "acme/site#rulesets.everything",
             "owner": "acme",

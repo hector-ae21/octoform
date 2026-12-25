@@ -64,6 +64,8 @@ export type ValueShape =
       readonly kind: 'map';
       readonly of: () => ValueShape;
       readonly foldsCase?: true;
+      /** Whether what the map holds is data to compare against, `null` included. */
+      readonly literal?: true;
       /** What is wrong with one entry, phrased to follow its path, when something is. */
       readonly entryProblem?: (name: string, value: unknown) => string | undefined;
     };

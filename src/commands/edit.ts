@@ -22,6 +22,7 @@ import { findCredentialShapedValue } from '../config/credential-scan.js';
 import { sourceDigest } from '../config/digest.js';
 import { checkEffect } from '../config/edit/effect.js';
 import { parseEditKey } from '../config/edit/key.js';
+import { countComments } from '../config/edit/layout.js';
 import { locateEdit } from '../config/edit/locate.js';
 import { editYaml } from '../config/edit/text.js';
 import { isReadOnly, writeConfiguration, writeProblem } from '../config/edit/write.js';
@@ -667,6 +668,10 @@ export async function editOwner(
     io.say(`${pending.length} other change(s) are pending. Run "octoform plan" to see them.`);
   }
   if (translation.note !== undefined) io.say(`Note: ${translation.note}`);
+  const dropped = sync && fileChanges ? countComments(text) - countComments(written) : 0;
+  if (dropped > 0) {
+    io.say(`Note: this change removes ${dropped} comment(s) under "${external(key.text)}".`);
+  }
 
   const warning =
     !sync && fileChanges

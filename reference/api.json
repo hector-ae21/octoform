@@ -2784,7 +2784,7 @@
 								"content": [
 									{
 										"kind": "text",
-										"text": "When the token stopped being accepted or the rate limit was spent\n  before the report was complete, since what was not read would otherwise\n  pass for unknown."
+										"text": "When the token stopped being accepted or a rate limit refused a\n  request before the report was complete, since what was not read would\n  otherwise pass for unknown."
 									}
 								]
 							}
@@ -7753,7 +7753,26 @@
 						"summary": [
 							{
 								"kind": "text",
-								"text": "Read the organization's people: who owns it, who belongs to it, who works on\nits repositories from outside it, and who has been asked to join.\n\nThe two-factor listing is asked for separately and allowed to fail on its\nown. GitHub answers it only for an organization owner, and a token that\ngoverns repositories perfectly well may not be one — losing the rest of the\nreport over a question it was never going to be allowed to ask would be the\nwrong trade."
+								"text": "Read the organization's people: who owns it, who belongs to it, who works on\nits repositories from outside it, and who has been asked to join.\n\nThe two-factor listing is asked for separately and allowed to be refused on\nits own. GitHub answers it only for an organization owner, and a token that\ngoverns repositories perfectly well may not be one — losing the rest of the\nreport over a question it was never going to be allowed to ask would be the\nwrong trade."
+							}
+						],
+						"blockTags": [
+							{
+								"tag": "@throws",
+								"content": [
+									{
+										"kind": "text",
+										"text": "When any listing fails, other than the refusal of the two-factor one\n  to a token that is not an owner's, which leaves "
+									},
+									{
+										"kind": "code",
+										"text": "`withoutTwoFactor`"
+									},
+									{
+										"kind": "text",
+										"text": " out."
+									}
+								]
 							}
 						]
 					},

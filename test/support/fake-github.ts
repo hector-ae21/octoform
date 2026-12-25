@@ -2480,7 +2480,18 @@ function routes(state: FakeState): Array<[string, Handler]> {
           return empty;
         }),
     ],
-    [`GET ${repo}/rulesets`, ([o = '', r = '']) => withRepo(o, r, (held) => ok(held.rulesets))],
+    [
+      `GET ${repo}/rulesets`,
+      ([o = '', r = ''], _body, query) =>
+        withRepo(o, r, (held) => {
+          const parents =
+            query.get('includes_parents') === 'false' ? [] : (owner(o)?.rulesets ?? []);
+          return ok([
+            ...held.rulesets.map((entry) => ({ source_type: 'Repository', ...entry })),
+            ...parents.map((entry) => ({ source_type: 'Organization', ...entry })),
+          ]);
+        }),
+    ],
     [
       `GET ${repo}/rulesets/(\\d+)`,
       ([o = '', r = '', id = '']) => withRepo(o, r, (held) => byId(held.rulesets, id)),

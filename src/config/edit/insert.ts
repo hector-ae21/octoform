@@ -3,6 +3,7 @@
 import { isMap, isScalar, isSeq } from 'yaml';
 import type { Pair, Scalar, YAMLMap, YAMLSeq } from 'yaml';
 import { isMapping } from './data.js';
+import { keptLines } from './keep.js';
 import {
   afterColon,
   afterLine,
@@ -102,7 +103,10 @@ export function append(
   return trailing ? [line] : [{ start: end, end, text: ',' }, line];
 }
 
-/** Write a value in the place of the one a pair holds. */
+/**
+ * Write a value in the place of the one a pair holds. In a block collection
+ * replaced by one of its kind, the entries that stay keep their comments.
+ */
 export function replaceValue(
   text: string,
   collection: YAMLMap,
@@ -141,7 +145,9 @@ export function replaceValue(
     }
     const sameKind = Array.isArray(value) === isSeq(old);
     const indent = sameKind ? column(text, first) : keyColumn + offset;
-    const written = blockLines(value, indent, layout).join(layout.eol);
+    const written =
+      (sameKind ? keptLines(text, old, value, lines.end, layout) : undefined) ??
+      blockLines(value, indent, layout).join(layout.eol);
     return [{ ...lines, text: open ? written : `${written}${layout.eol}` }];
   }
 
@@ -185,7 +191,12 @@ export function replaceItem(
     return [{ start, end, text: renderFlow(value, layout) }];
   }
   const dash = dashOf(sequence, index);
-  const end = contentEnd(text, sequence.items[index]) ?? dash + 1;
+  const item = sequence.items[index];
+  const end = contentEnd(text, item) ?? dash + 1;
+  if (isMap(item) && !item.flow && lineStart(text, itemSpan(text, item, 0)[0]) <= dash) {
+    const kept = keptLines(text, item, value, end, layout);
+    if (kept !== undefined) return [{ start: lineStart(text, dash), end, text: kept }];
+  }
   const [first = '', ...rest] = itemLines(value, column(text, dash), layout);
   return [{ start: dash, end, text: [first.trimStart(), ...rest].join(layout.eol) }];
 }
