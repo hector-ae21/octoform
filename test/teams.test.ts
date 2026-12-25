@@ -8,6 +8,7 @@ import {
   teamBody,
   teamProblems,
 } from '../src/resources/teams/model.js';
+import { fixture } from './support/cli-harness.js';
 import type { Blocked, ExistingTeam, OrganizationPolicy, TeamPolicy } from '../src/types/index.js';
 
 const texts = (problems: readonly Blocked[] = []): string[] =>
@@ -194,4 +195,167 @@ test('a team reads as a sentence in the report', () => {
     'platform-oncall (Platform On-call); closed; notifications off; under platform',
   );
   assert.equal(describeTeam('design', { privacy: 'secret' }), 'design; secret');
+});
+
+test('a name GitHub would file under another slug is refused before the team is created', () => {
+  const [change, person] = planned(
+    { platform: { name: 'Platform Team', membership: { members: ['alice'] } } },
+    {},
+  ).sort((a) => (a.key === 'organization.teams.platform' ? -1 : 1));
+
+  assert.equal(change?.operation, 'create');
+  assert.equal(change?.blockedCode, 'declaration.invalid');
+  assert.match(
+    String(change?.blocked),
+    /"platform-team".*declare it under "platform-team".*rename_from: \[platform\]/u,
+  );
+  assert.equal(person?.blockedCode, 'dependency.blocked');
+});
+
+test('the slug of a name ignores accents, joins the rest with one hyphen and keeps underscores', () => {
+  const changes = planned(
+    {
+      'octoform_tmp-equipo-a': { name: 'Octoform_Tmp  Équipo.A' },
+      'diseno-web_2': { name: '  Diseño & Web_2! ' },
+    },
+    {},
+  );
+
+  assert.deepEqual(
+    changes.map((change) => change.blocked),
+    [undefined, undefined],
+  );
+});
+
+test('a team that exists under its key with the declared name is not refused', () => {
+  const odd: ExistingTeam = { ...platform, name: 'Platform Team' };
+  const [change] = planned(
+    { platform: { name: 'Platform Team', description: 'New' } },
+    { platform: odd },
+  );
+
+  assert.equal(change?.operation, 'update');
+  assert.equal(change?.blocked, undefined);
+});
+
+test('a new name or a rename that would move the slug elsewhere is refused', () => {
+  const [renaming] = planned({ platform: { name: 'Platform Team' } });
+  const [moving] = planned({ core: { name: 'Core Team', rename_from: ['platform'] } });
+
+  assert.match(String(renaming?.blocked), /"platform-team"/u);
+  assert.match(String(moving?.blocked), /"core-team"/u);
+});
+
+test('a rename that declares no name sends the key as the name', () => {
+  const [change] = planned({ core: { rename_from: ['platform'] } });
+
+  assert.deepEqual(change?.payload, { team: 'platform', body: { name: 'core' } });
+});
+
+test('an existing team moved under a parent this run creates waits for it', () => {
+  const changes = planned({ platform: { parent: 'design' }, design: {} });
+  const moved = changes.find((change) => change.key === 'organization.teams.platform');
+
+  assert.equal(moved?.operation, 'update');
+  assert.deepEqual(moved?.prerequisites, ['acme#organization.teams.design']);
+});
+
+const creating = 'POST /orgs/acme/teams';
+
+async function applied(config: string, failure: number, message: string, entry?: string) {
+  const held = fixture(config, {
+    acme: {
+      id: 1,
+      kind: 'org',
+      settings: {},
+      repos: {},
+      properties: {},
+      rulesets: [],
+      roles: [],
+      teams: { platform: { id: 2, name: 'platform', members: {} } },
+    },
+  });
+  held.edit((state) => {
+    state.failures[creating] = failure;
+    state.messages = { [creating]: message };
+    if (entry) {
+      state.errors = {
+        [creating]: [{ resource: 'Team', code: 'unprocessable', field: 'data', message: entry }],
+      };
+    }
+  });
+  return held.run(['apply', '--yes']);
+}
+
+const DESIGN = `owner: acme
+organization:
+  teams:
+    platform:
+      parent: design
+    design: {}
+`;
+
+test('an update under a parent whose creation failed is not attempted', async () => {
+  const run = await applied(DESIGN, 500, 'boom');
+
+  assert.deepEqual(
+    run.writes.map((request) => `${request.method} ${request.path}`),
+    [creating],
+  );
+  assert.match(run.stdout + run.stderr, /not attempted/u);
+});
+
+test('a name taken by a team the token cannot see is explained', async () => {
+  const run = await applied(
+    'owner: acme\norganization:\n  teams:\n    design: {}\n',
+    422,
+    'Validation Failed',
+    'Name must be unique for this org',
+  );
+  const said = run.stdout + run.stderr;
+
+  assert.match(said, /this token cannot see it, perhaps because it is secret/u);
+  assert.match(said, /token of an organization owner/u);
+  assert.match(said, /Name must be unique for this org/u);
+});
+
+test('another refusal of a team creation keeps only what GitHub said', async () => {
+  const run = await applied(
+    'owner: acme\norganization:\n  teams:\n    design: {}\n',
+    422,
+    'Validation Failed',
+    'Name is too long',
+  );
+
+  assert.doesNotMatch(run.stdout + run.stderr, /cannot see it/u);
+});
+
+test('a new team whose key GitHub would rewrite is refused when the key is its name', () => {
+  const [change] = planned({ 'design.v2': {} }, {});
+
+  assert.equal(change?.blockedCode, 'declaration.invalid');
+  assert.match(String(change?.blocked), /declare it under "design-v2"$/u);
+});
+
+test('a rename that would send such a key as the name is refused too', () => {
+  const [change] = planned({ 'core.v2': { rename_from: ['platform'] } });
+
+  assert.match(String(change?.blocked), /declare it under "core-v2"/u);
+});
+
+test('an existing team stored under its key is not refused for how the key is spelled', () => {
+  const dotted: ExistingTeam = { ...platform, slug: 'design.v2', name: 'design.v2' };
+  const [change] = planned({ 'design.v2': { description: 'New' } }, { 'design.v2': dotted });
+
+  assert.equal(change?.operation, 'update');
+  assert.equal(change?.blocked, undefined);
+});
+
+test('a name that leaves nothing to derive a slug from is not judged', () => {
+  const changes = planned({ design: { name: '設計' }, '***': {} }, {});
+
+  assert.deepEqual(
+    changes.map((change) => change.blocked),
+    [undefined, undefined],
+  );
 });
