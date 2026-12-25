@@ -15,7 +15,7 @@ import {
 import { withinLimit } from '../transports/resilience.js';
 import { capability } from '../github/capabilities.js';
 import { DEFAULT_CONCURRENCY, mapWithConcurrency } from '../core/concurrency.js';
-import { planRepo } from '../core/plan.js';
+import { planRepo, policyLeavesAlone } from '../core/plan.js';
 import { planOrganization } from '../core/organization.js';
 import { linkToOrganization, observeResources } from '../resources/engine.js';
 import { RESOURCES } from '../resources/index.js';
@@ -150,7 +150,7 @@ export async function planOwner(
   const skipped: SkippedRepository[] = targets
     .filter(
       (repo) =>
-        repo.archived && !unresolved(repo) && resolvePolicy(scope, repo).repo?.archived !== false,
+        !unresolved(repo) && policyLeavesAlone(repo, resolvePolicy(scope, repo)) === 'archived',
     )
     .map((repo) => ({ repo: repo.name, reason: 'archived' }));
   const examined = targets.filter((repo) => !skipped.some((entry) => entry.repo === repo.name));

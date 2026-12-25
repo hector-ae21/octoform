@@ -2178,7 +2178,7 @@
 							},
 							{
 								"kind": "text",
-								"text": " is set.\n\nA repository that already has a type is never re-examined. Classification\nexists to fill in what is missing, not to argue with a decision somebody\nalready made — including one made by hand, against the rules.\n\nNothing is proposed for a repository when a file its rules need cannot be\nread, and nothing at all when the recorded types cannot be read."
+								"text": " is set.\n\nA repository that already has a type is never re-examined. Classification\nexists to fill in what is missing, not to argue with a decision somebody\nalready made — including one made by hand, against the rules.\n\nA proposal for a repository the configuration leaves alone is shown and not\nrecorded, and one note says which and why.\n\nNothing is proposed for a repository when a file its rules need cannot be\nread, and nothing at all when the recorded types cannot be read."
 							}
 						],
 						"blockTags": [
@@ -3570,7 +3570,7 @@
 							},
 							{
 								"kind": "text",
-								"text": " is set. A schema that already matches is not written.\n\nOrganizations only, and not because of an oversight: custom properties are\nan organization-level feature and a personal account has no such API. There,\n"
+								"text": " is set. A schema that already matches is not written.\n\nA declared repository that does not exist, or that the configuration leaves\nalone, is not written to, and one note says which and why.\n\nOrganizations only, and not because of an oversight: custom properties are\nan organization-level feature and a personal account has no such API. There,\n"
 							},
 							{
 								"kind": "code",

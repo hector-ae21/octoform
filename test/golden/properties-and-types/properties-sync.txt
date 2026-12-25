@@ -20,6 +20,7 @@ Property values recorded.
     "GET /orgs/acme",
     "GET /orgs/acme/properties/schema?per_page=100",
     "GET /orgs/acme/properties/values?per_page=100",
+    "GET /orgs/acme/repos?per_page=100&type=all",
     "GET /user"
   ]
 }
