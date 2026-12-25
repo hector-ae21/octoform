@@ -30,3 +30,4 @@ export * from './transport.js';
 export * from './diagnostics.js';
 export * from './output.js';
 export * from './resources.js';
+export * from './edit.js';

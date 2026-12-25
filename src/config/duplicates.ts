@@ -9,16 +9,13 @@
  */
 
 import { nameKey } from '../core/names.js';
-import { fingerprint } from '../core/fingerprint.js';
-import type { OwnerScope, PolicySet, RulesetPolicy } from '../types/index.js';
+import { ENTRY_IDENTITY } from './identity.js';
+import type { EntryIdentity, OwnerScope, PolicySet, RulesetPolicy } from '../types/index.js';
 
 /** The form two spellings of one entry share. */
 type Comparison = (value: string) => string;
 
-/** URLs of webhooks, two spellings of which can be one. */
-const address: Comparison = (value) => new URL(value).href;
-
-/** Branches, paths, titles and ruleset names, which are matched as written. */
+/** Lists matched as written. */
 const exact: Comparison = (value) => value;
 
 /**
@@ -48,6 +45,18 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
     }
   };
 
+  const entries = (
+    declared: readonly object[] | null | undefined,
+    path: string,
+    identity: EntryIdentity,
+  ): void => {
+    refuse(
+      declared?.map((entry) => identity.written(entry as Record<string, unknown>)),
+      path,
+      identity.same,
+    );
+  };
+
   const ruleset = (declared: RulesetPolicy, path: string): void => {
     for (const [index, bypass] of (declared.bypass ?? []).entries()) {
       for (const actors of ['users', 'teams', 'apps', 'roles'] as const) {
@@ -57,44 +66,19 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
   };
 
   const rulesets = (declared: readonly RulesetPolicy[] | undefined, path: string): void => {
-    refuse(
-      declared?.map((entry) => entry.name),
-      path,
-      exact,
-    );
+    entries(declared, path, ENTRY_IDENTITY.RulesetPolicy);
     for (const [index, entry] of (declared ?? []).entries()) ruleset(entry, `${path}[${index}]`);
   };
 
   const policySet = (policy: PolicySet | null | undefined, path: string): void => {
     if (!policy) return;
-    refuse(
-      policy.webhooks?.map((webhook) => webhook.url),
-      `${path}.webhooks`,
-      address,
-    );
-    refuse(
-      policy.autolinks?.map((autolink) => autolink.prefix),
-      `${path}.autolinks`,
-    );
+    entries(policy.webhooks, `${path}.webhooks`, ENTRY_IDENTITY.WebhookPolicy);
+    entries(policy.autolinks, `${path}.autolinks`, ENTRY_IDENTITY.AutolinkPolicy);
     /** Compared and named by fingerprint, without repeating the key. */
-    refuse(
-      policy.deploy_keys?.map((entry) => fingerprint(entry.key)),
-      `${path}.deploy_keys`,
-      exact,
-    );
-    refuse(
-      policy.labels?.map((label) => label.name),
-      `${path}.labels`,
-    );
-    refuse(
-      policy.milestones?.map((milestone) => milestone.title),
-      `${path}.milestones`,
-      exact,
-    );
-    refuse(
-      policy.environments?.map((environment) => environment.name),
-      `${path}.environments`,
-    );
+    entries(policy.deploy_keys, `${path}.deploy_keys`, ENTRY_IDENTITY.DeployKeyPolicy);
+    entries(policy.labels, `${path}.labels`, ENTRY_IDENTITY.LabelPolicy);
+    entries(policy.milestones, `${path}.milestones`, ENTRY_IDENTITY.MilestonePolicy);
+    entries(policy.environments, `${path}.environments`, ENTRY_IDENTITY.EnvironmentPolicy);
     for (const [index, environment] of (policy.environments ?? []).entries()) {
       const at = `${path}.environments[${index}]`;
       refuse(environment.reviewers, `${at}.reviewers`);
@@ -128,10 +112,10 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
       exact,
     );
     rulesets(policy.rulesets ?? undefined, `${path}.rulesets`);
-    refuse(
-      policy.branch_protection?.map((protection) => protection.branch),
+    entries(
+      policy.branch_protection,
       `${path}.branch_protection`,
-      exact,
+      ENTRY_IDENTITY.BranchProtectionPolicy,
     );
     for (const [index, protection] of (policy.branch_protection ?? []).entries()) {
       for (const field of [
@@ -147,11 +131,7 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
         }
       }
     }
-    refuse(
-      policy.files?.map((entry) => entry.path),
-      `${path}.files`,
-      exact,
-    );
+    entries(policy.files, `${path}.files`, ENTRY_IDENTITY.FilePolicy);
     refuse(policy.ensure_branches, `${path}.ensure_branches`, exact);
     refuse(
       policy.interactions?.pull_request_cap?.bypass,
@@ -166,11 +146,7 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
     policySet(policy, `repos.${name}`);
 
   rulesets(scope.organization?.rulesets, 'organization.rulesets');
-  refuse(
-    scope.organization?.webhooks?.map((webhook) => webhook.url),
-    'organization.webhooks',
-    address,
-  );
+  entries(scope.organization?.webhooks, 'organization.webhooks', ENTRY_IDENTITY.WebhookPolicy);
   const actions = scope.organization?.actions;
   const at = 'organization.actions';
   refuse(actions?.repositories ?? undefined, `${at}.repositories`);
@@ -197,9 +173,10 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
     refuse(secret?.repositories, `${at}.secrets.${name}.repositories`);
   }
   const security = scope.organization?.security;
-  refuse(
-    security?.configurations?.map((configuration) => configuration.name),
+  entries(
+    security?.configurations,
     'organization.security.configurations',
+    ENTRY_IDENTITY.SecurityConfigurationPolicy,
   );
   for (const [index, configuration] of (security?.configurations ?? []).entries()) {
     refuse(
