@@ -25,6 +25,8 @@ export {
   readPlanArtifact,
   verifyPlanArtifact,
 } from './config/plan-artifact.js';
+export { savePlan } from './commands/save-plan.js';
+export { applySavedPlan } from './commands/apply-plan.js';
 export {
   listRepos,
   getRepoDetail,
@@ -100,6 +102,9 @@ export type {
   Actor,
   AppliedChange,
   ApplyOptions,
+  Io,
+  ApplySavedPlanOptions,
+  ApplySavedPlanResult,
   ApplyRunResult,
   ApplySummary,
   AccessLevel,
@@ -354,6 +359,9 @@ export type {
   PlanRejectionReason,
   PlanResult,
   PlanSelector,
+  SavePlanOptions,
+  SavedPlan,
+  SavedPlanOwner,
   PlanSummary,
   SkippedRepository,
   PlanVerification,

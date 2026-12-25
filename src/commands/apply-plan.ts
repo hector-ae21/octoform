@@ -1,5 +1,4 @@
 import { relative, resolve as resolvePath } from 'node:path';
-import { complain } from '../report/io.js';
 import type { Octokit } from '@octokit/rest';
 import {
   EXIT_BLOCKED,
@@ -11,7 +10,9 @@ import {
 import { structuralDigest } from '../config/digest.js';
 import { readPlanArtifact, toPlainChange, verifyPlanArtifact } from '../config/plan-artifact.js';
 import { loadConfigWithSources } from '../config/resolve.js';
+import { classicScopesOf } from '../cli/arguments.js';
 import { authenticatedLogin, discoverOwner } from '../github/client.js';
+import { packageVersion } from '../shared/version.js';
 import { refusedToken, stoppedRequests } from '../transports/resilience.js';
 import { checkToken } from '../transports/rest.js';
 import { sameName } from '../core/names.js';
@@ -26,6 +27,7 @@ import {
 import { reportOutcomes } from '../report/outcomes.js';
 import {
   confirmChanges,
+  declineUnasked,
   formatListed,
   placeOf,
   recapDestructive,
@@ -39,6 +41,8 @@ import { plan } from './plan.js';
 import type {
   AppliedChange,
   ApplyOutput,
+  ApplySavedPlanOptions,
+  ApplySavedPlanResult,
   Change,
   Io,
   OwnerEntry,
@@ -48,22 +52,18 @@ import type {
   RateLimitStatus,
 } from '../types/index.js';
 
-/** How a saved plan is applied. */
-export interface ApplyPlanOptions {
-  /** Skip the confirmation prompt. Does not authorize destructive changes. */
-  yes: boolean;
-  /**
-   * Authorize destructive changes. With `yes`, without it nothing in the file
-   * is applied when any owner has one.
-   */
-  allowDestructive?: boolean;
-  /** Repositories read or applied to at once. */
-  concurrency?: number;
-  /** The `--config` given: a plan made with any other configuration is refused. */
-  configPath?: string;
+/**
+ * What {@link applyPlan} needs from whoever runs it, on top of what the
+ * library's caller chooses.
+ */
+export interface ApplyPlanOptions extends ApplySavedPlanOptions {
   /** The running version, which has to be the one that saved the plan. */
   octoformVersion: string;
   io: Io;
+  /** Where the reason of a refusal is printed. */
+  complain: Io['say'];
+  /** Whether the question can be asked through `io`. */
+  canAsk: boolean;
   /** Build the client, once the file has been read. */
   connect: () => Octokit;
   /** The classic scopes the token needs, checked before GitHub is asked anything else. */
@@ -74,11 +74,44 @@ export interface ApplyPlanOptions {
   loaded: (singleOwnerForm: boolean, warnings: readonly Problem[]) => void;
 }
 
-/** How a saved plan's run ended: by owner, or for the file as a whole. */
-export interface ApplyPlanRun {
-  status: number;
-  owners: Array<OwnerEntry<ApplyOutput>>;
-  error?: Problem;
+/**
+ * Apply exactly a plan saved by {@link savePlan} or `octoform plan --out`, with
+ * every check of `octoform apply --plan`: the token's scopes, the
+ * configuration, the actor, the owners' numeric ids, the octoform version, the
+ * expiry, the authorization of destructive changes, and that GitHub still
+ * matches what the plan recorded. Nothing is printed unless `io` is given.
+ * The client's own notices, such as a rate-limit wait, go where it was created
+ * to send them.
+ *
+ * A refusal is returned in `error`, or in the `error` of each owner.
+ *
+ * @param planFile - Path of the saved plan.
+ * @throws ConfigError when the file cannot be read as a saved plan.
+ * @throws AuthError when the token lacks a scope the command needs.
+ *
+ * @example
+ * ```ts
+ * const run = await applySavedPlan(createClient(), 'plan.json', { yes: true });
+ * if (run.error) console.error(run.error.code, run.error.message);
+ * ```
+ */
+export async function applySavedPlan(
+  octokit: Octokit,
+  planFile: string,
+  options: ApplySavedPlanOptions,
+): Promise<ApplySavedPlanResult> {
+  const io = options.io ?? { say: () => {}, asks: process.stdout };
+  return await applyPlan(planFile, {
+    ...options,
+    io,
+    complain: io.say,
+    canAsk: options.io !== undefined,
+    octoformVersion: packageVersion(),
+    connect: () => octokit,
+    scopes: classicScopesOf('apply'),
+    entered: () => {},
+    loaded: () => {},
+  });
 }
 
 /**
@@ -97,8 +130,8 @@ export interface ApplyPlanRun {
 export async function applyPlan(
   planFile: string,
   options: ApplyPlanOptions,
-): Promise<ApplyPlanRun> {
-  const { io } = options;
+): Promise<ApplySavedPlanResult> {
+  const { io, complain } = options;
   const artifact = readPlanArtifact(planFile);
   const pinned = options.configPath;
   if (
@@ -163,7 +196,7 @@ export async function applyPlan(
 
   show(artifact.configPath, attempted, planFile, changeCount, io.say);
   const changes = attempted.flatMap((owner) => owner.changes);
-  const refused = refuseUnauthorized(changes, options, 'nothing was applied');
+  const refused = refuseUnauthorized(changes, options, 'nothing was applied', complain);
   if (refused !== undefined) {
     return {
       status: EXIT_BLOCKED,
@@ -173,11 +206,14 @@ export async function applyPlan(
       })),
     };
   }
-  const declined = await confirmChanges(
-    attempted.map((owner) => ({ owner: owner.login, changes: owner.changes })),
-    options,
-    io,
-  );
+  const declined =
+    options.yes || options.canAsk
+      ? await confirmChanges(
+          attempted.map((owner) => ({ owner: owner.login, changes: owner.changes })),
+          options,
+          io,
+        )
+      : declineUnasked(changes, options);
   if (declined !== undefined) {
     return {
       status: EXIT_CHANGES_PENDING,
@@ -230,7 +266,7 @@ export async function applyPlan(
   };
 }
 
-function refusedFile(error: Problem): ApplyPlanRun {
+function refusedFile(error: Problem): ApplySavedPlanResult {
   return { status: EXIT_USAGE_ERROR, owners: [], error };
 }
 

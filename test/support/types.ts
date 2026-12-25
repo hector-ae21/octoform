@@ -1,5 +1,13 @@
 /** Types the test support modules and their users share. */
 
+import type {
+  ApplySavedPlanOptions,
+  ApplySavedPlanResult,
+  SavePlanOptions,
+  SavedPlan,
+} from '../../src/types/index.js';
+import type { FakeRequest } from './fake-github.js';
+
 /** The size of a simulated estate. */
 export interface Scale {
   /** Organizations the configuration declares. */
@@ -124,3 +132,29 @@ export interface RecordedExport {
 
 /** The codes of each list, by the name of the list. */
 export type RecordedCodes = Record<string, string[]>;
+
+/** One call of the library made by `run-library.js`. */
+export type LibraryCall =
+  | { name: 'savePlan'; options: SavePlanOptions }
+  | {
+      name: 'applySavedPlan';
+      options: Omit<ApplySavedPlanOptions, 'io'>;
+      /** Give the call an `io`, and collect what it is told. */
+      listen: boolean;
+    };
+
+/** What a library call returned or threw, and what it said to its `io`. */
+export interface LibraryOutcome {
+  saved?: SavedPlan;
+  applied?: ApplySavedPlanResult;
+  thrown?: { message: string; code?: string };
+  said: string[];
+}
+
+/** A library call as seen from outside its process. */
+export interface LibraryRun extends LibraryOutcome {
+  /** The requests that would have changed something. */
+  writes: FakeRequest[];
+  stdout: string;
+  stderr: string;
+}

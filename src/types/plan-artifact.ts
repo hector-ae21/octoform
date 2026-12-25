@@ -1,5 +1,6 @@
 /** Types for the saved plan artifact `plan --out` writes and `apply --plan` consumes. */
 
+import type { PlanResult } from './plan.js';
 import type { Change } from './repository.js';
 
 /** The version of `octoform plan --out`'s file format, independent of the package version. */
@@ -66,3 +67,33 @@ export type PlanRejectionReason =
 /** The result of checking a saved plan before applying it. */
 export type PlanVerification =
   { valid: true } | { valid: false; reason: PlanRejectionReason; detail: string };
+
+/** What `savePlan` plans and how long the file it writes holds. */
+export interface SavePlanOptions {
+  /** The declared owners to plan. All of them when absent or empty. */
+  owners?: readonly string[];
+  /** Plan one repository, by name or as `owner/name`. */
+  repo?: string;
+  /** Plan the repositories of one configured type. */
+  type?: string;
+  /** How long the file can be applied, in whole minutes. Defaults to 60. */
+  expiryMinutes?: number;
+  /** Repositories read at once. Defaults to the documented concurrency default. */
+  concurrency?: number;
+}
+
+/** The plan of one owner, as a saved plan was built from it. */
+export interface SavedPlanOwner {
+  owner: string;
+  plan: PlanResult;
+}
+
+/** What `savePlan` wrote, and what it was built from. */
+export interface SavedPlan {
+  artifact: PlanArtifact;
+  /**
+   * In the order the configuration declares them. A repository that could not
+   * be read is in `plan.errors`, and the file holds no changes for it.
+   */
+  owners: SavedPlanOwner[];
+}

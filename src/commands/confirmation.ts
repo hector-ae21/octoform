@@ -55,6 +55,7 @@ function listedWithPlace(change: Change): string {
  *
  * @param changes - Everything that would be applied or refused together.
  * @param refused - What is reported as not done.
+ * @param tell - Where the reason is printed.
  * @returns The reason as it is, without terminal escaping, or nothing when the
  *   changes may go ahead.
  */
@@ -62,6 +63,7 @@ export function refuseUnauthorized(
   changes: readonly Change[],
   options: ConfirmationOptions,
   refused: string,
+  tell: Io['say'] = complain,
 ): string | undefined {
   const destructive = destructiveOf(changes);
   if (!options.yes || options.allowDestructive || destructive.length === 0) return undefined;
@@ -69,7 +71,7 @@ export function refuseUnauthorized(
     `${refused}. --yes does not authorize destructive changes:\n` +
     lines.map((line) => `  ${line}\n`).join('') +
     'Add --allow-destructive to apply them with the rest.';
-  complain(`Refused: ${message(destructive.map(listedWithPlace))}`);
+  tell(`Refused: ${message(destructive.map(listedWithPlace))}`);
   return message(destructive.map((change) => `${placeOf(change)}  ${change.key}`));
 }
 
@@ -117,4 +119,17 @@ export async function confirmChanges(
     );
   }
   return undefined;
+}
+
+/**
+ * What is said of changes that need a confirmation when nobody can be asked
+ * for it: the message of an unanswered question, naming the options that let
+ * the run go ahead.
+ */
+export function declineUnasked(changes: readonly Change[], options: ConfirmationOptions): string {
+  const needed =
+    options.allowDestructive || destructiveOf(changes).length === 0
+      ? '"yes"'
+      : '"yes" and "allowDestructive"';
+  return abortMessage('unanswered', undefined, needed);
 }

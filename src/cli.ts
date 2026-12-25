@@ -1,7 +1,6 @@
 import { complain, say } from './report/io.js';
 import { ConfigError } from './config/resolve.js';
 import { asShown, asWritten, external } from './report/format.js';
-import { readFileSync } from 'node:fs';
 import { EXIT_FAILED, EXIT_SUCCESS, EXIT_USAGE_ERROR } from './cli-exit-codes.js';
 import { renderUsage } from './cli-contract.js';
 import {
@@ -19,30 +18,12 @@ import { runOnline } from './cli/online.js';
 import { Run } from './cli/run.js';
 import { applyPlan } from './commands/apply-plan.js';
 import { errorCode, errorExitStatus, printedMessage } from './exit-status.js';
+import { packageVersion } from './shared/version.js';
 import type { CliArguments, ErrorCode } from './types/index.js';
 
 export { parseArgs } from './cli/arguments.js';
 
 const USAGE = renderUsage();
-
-/**
- * The running package's own version, read from `package.json` relative to
- * this compiled file rather than imported, so it resolves correctly whether
- * this is a local build or an installed npm package — both keep `package.json`
- * one directory above `dist/`.
- *
- * @returns A reader that opens the file on its first call and remembers it.
- */
-function packageVersion(): () => string {
-  let version: string | undefined;
-  return () => {
-    if (version === undefined) {
-      const raw = readFileSync(new URL('../package.json', import.meta.url), 'utf8');
-      version = (JSON.parse(raw) as { version: string }).version;
-    }
-    return version;
-  };
-}
 
 /**
  * Run one command line.
@@ -54,23 +35,22 @@ function packageVersion(): () => string {
  */
 export async function main(argv: string[]): Promise<number> {
   tolerateClosedPipes();
-  const version = packageVersion();
   const typed = typedCommand(argv);
   const namespace = typed.split(' ')[0];
   if (namespace === 'ops' || namespace === 'edit') registerSecrets();
   if (namespace === 'edit')
     register((process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN)?.trim() ?? '');
-  const run = new Run(asksForJson(argv), typed, version);
+  const run = new Run(asksForJson(argv), typed, packageVersion);
   let status: number;
   try {
-    status = await dispatch(argv, run, version);
+    status = await dispatch(argv, run);
   } catch (error) {
     status = reportError(run, error);
   }
   return run.finish(status);
 }
 
-async function dispatch(argv: string[], run: Run, version: () => string): Promise<number> {
+async function dispatch(argv: string[], run: Run): Promise<number> {
   let args: CliArguments;
   try {
     args = parseArgs(argv);
@@ -86,7 +66,7 @@ async function dispatch(argv: string[], run: Run, version: () => string): Promis
   }
   if (args.version && !args.command) {
     run.textOnly();
-    say(version());
+    say(packageVersion());
     return EXIT_SUCCESS;
   }
   if (!args.command) {
@@ -125,8 +105,10 @@ async function dispatch(argv: string[], run: Run, version: () => string): Promis
       allowDestructive: args.allowDestructive,
       concurrency: args.concurrency,
       configPath: args.flags.includes('config') ? args.config : undefined,
-      octoformVersion: version(),
+      octoformVersion: packageVersion(),
       io: run.io,
+      complain,
+      canAsk: true,
       connect: () => run.client(),
       scopes: classicScopesOf('apply'),
       entered: (budget) => run.noteRateLimit(budget),
@@ -136,7 +118,7 @@ async function dispatch(argv: string[], run: Run, version: () => string): Promis
     if (done.error) run.fail(done.error.code, done.error.message);
     return done.status;
   }
-  return await runOnline(run, args, command, version);
+  return await runOnline(run, args, command, packageVersion);
 }
 
 function refuseUsage(run: Run, message: string, code: ErrorCode): number {

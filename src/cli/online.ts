@@ -25,11 +25,13 @@ import {
 import { runDisable, runDispatch, runEnable } from '../operations/workflows.js';
 import { planOwner, summarizePlan } from '../commands/plan.js';
 import { syncProperties } from '../commands/properties.js';
-import { buildPlanArtifact, checkPlanTarget, writePlanArtifact } from '../config/plan-artifact.js';
+import { identifyPlan, writeSavedPlan } from '../commands/save-plan.js';
+import type { IdentifiedPlan } from '../commands/save-plan.js';
+import { checkPlanTarget } from '../config/plan-artifact.js';
 import { loadConfigWithSources } from '../config/resolve.js';
 import { parseRepoSelector } from '../config/selectors.js';
 import { worstStatus } from '../exit-status.js';
-import { authenticatedLogin, detectOwnerKind, discoverOwner } from '../github/client.js';
+import { authenticatedLogin, detectOwnerKind } from '../github/client.js';
 import { renderAudit } from '../report/audit.js';
 import { printable } from '../report/format.js';
 import {
@@ -268,8 +270,7 @@ async function runPlan(session: Session): Promise<number> {
   const { run, args, octokit, selection, each, enter } = session;
   await enter(['repo'], 'read');
   await checkRepository(run, octokit, selection);
-  const planResults = new Map<string, PlanResult>();
-  const ownerIds = new Map<string, number>();
+  const plans = new Map<string, IdentifiedPlan>();
   const status = await each(async (scope) => {
     const result = await planOwner(
       octokit,
@@ -277,37 +278,32 @@ async function runPlan(session: Session): Promise<number> {
       { repo: selection.repoName, type: args.type, concurrency: args.concurrency },
       { quiet: run.machine, reuseReads: true },
     );
-    if (args.out) {
-      ownerIds.set(scope.owner, (await discoverOwner(octokit, scope.owner)).id);
-      planResults.set(scope.owner, result);
-    }
+    if (args.out) plans.set(scope.owner, await identifyPlan(octokit, scope.owner, result));
     return {
       status: planExitStatus(result),
       summary: toRecord(summarizePlan(result)),
       result,
     };
   });
-  if (args.out && selection.owners.length > 0)
-    await savePlan(session, args.out, planResults, ownerIds);
+  if (args.out && selection.owners.length > 0) await saveReviewedPlan(session, args.out, plans);
   return status;
 }
 
-async function savePlan(
+async function saveReviewedPlan(
   { run, args, octokit, selection, sourceDigests, version }: Session,
   out: string,
-  planResults: Map<string, PlanResult>,
-  ownerIds: Map<string, number>,
+  plans: ReadonlyMap<string, IdentifiedPlan>,
 ): Promise<void> {
   const unplanned = selection.owners
     .map((scope) => scope.owner)
-    .filter((owner) => !planResults.has(owner));
+    .filter((owner) => !plans.has(owner));
   if (unplanned.length > 0) {
     const message = `No plan was saved: could not plan ${unplanned.join(', ')}.`;
     complain(message);
     run.warn({ code: 'plan.not-saved', message });
     return;
   }
-  const unread = [...planResults].flatMap(([owner, result]) =>
+  const unread = [...plans].flatMap(([owner, { result }]) =>
     result.errors.map((error) => `${owner}/${error.repo}`),
   );
   if (unread.length > 0) {
@@ -316,17 +312,14 @@ async function savePlan(
     complain(message(unread.map(printable)));
     run.warn({ code: 'plan.incomplete', message: message(unread) });
   }
-  const artifact = buildPlanArtifact(
-    await authenticatedLogin(octokit),
-    args.config,
+  const artifact = await writeSavedPlan(octokit, out, {
+    configPath: args.config,
     sourceDigests,
-    selection.owners,
-    planResults,
-    ownerIds,
-    version(),
-    args.expiresIn,
-  );
-  writePlanArtifact(out, artifact);
+    owners: selection.owners,
+    plans,
+    octoformVersion: version(),
+    expiryMinutes: args.expiresIn,
+  });
   const saved = `Saved plan to ${printable(out)} (expires ${artifact.expiresAt}).`;
   run.io.say(run.machine ? saved : `\n${saved}`);
 }
