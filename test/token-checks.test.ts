@@ -57,6 +57,52 @@ const budgetWarnings = (run: CliRun): string[] =>
 
 const applySaved = ['apply', '--plan', 'plan.json', '--yes', '--format', 'json'];
 
+describe('a client stopped while capabilities are inspected', { concurrency: true }, () => {
+  const inspect = ['inspect', 'capabilities', '--format', 'json'];
+
+  /** How many requests a whole inspection sends. */
+  const whole = async (): Promise<number> => (await target().run(inspect)).requests.length;
+
+  const stops = async (
+    change: (state: FakeState, sent: number) => void,
+    status: number,
+    code: string,
+  ): Promise<void> => {
+    const sent = await whole();
+    const held = target();
+    held.edit((state) => {
+      change(state, sent - 1);
+    });
+
+    const run = await held.run(inspect);
+
+    assert.equal(run.status, status, run.stdout + run.stderr);
+    const [owner] = (JSON.parse(run.stdout) as { owners: Array<{ error?: { code: string } }> })
+      .owners;
+    assert.equal(owner?.error?.code, code);
+  };
+
+  test('a token refused after the first requests ends with status 3 and auth.rejected', async () => {
+    await stops(
+      (state, after) => {
+        state.revoked = { token: 'fake-token', after };
+      },
+      3,
+      'auth.rejected',
+    );
+  });
+
+  test('a request limit spent after the first requests ends with status 5 and github.rate-limit', async () => {
+    await stops(
+      (state, after) => {
+        state.spentLimit = { after, status: 403, reset: Math.floor(Date.now() / 1000) + 3600 };
+      },
+      5,
+      'github.rate-limit',
+    );
+  });
+});
+
 describe('the check of the token', { concurrency: true }, () => {
   test('apply refuses a token without the repo scope with exit 3 and auth.scope, and writes nothing', async () => {
     const held = target();

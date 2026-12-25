@@ -2777,6 +2777,17 @@
 								"kind": "text",
 								"text": "What octoform determined this owner supports, and the evidence behind it —\nthe same discovery and applicability checks every command already runs,\nsurfaced directly instead of inferred from a plan's side effects."
 							}
+						],
+						"blockTags": [
+							{
+								"tag": "@throws",
+								"content": [
+									{
+										"kind": "text",
+										"text": "When the token stopped being accepted or the rate limit was spent\n  before the report was complete, since what was not read would otherwise\n  pass for unknown."
+									}
+								]
+							}
 						]
 					},
 					"parameters": [
