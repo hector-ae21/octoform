@@ -9,6 +9,12 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
+GitHub Actions settings, complete environments, GitHub App tokens and a stable
+JSON output for every command. Read the next two changes before you upgrade a
+job that runs unattended or reads the JSON output.
+
 **`--yes` no longer authorizes destructive changes.** An unattended
 `apply --yes` whose plan removes something now applies nothing for that owner
 and exits `4`; `apply --plan --yes` applies nothing from the file, for any
