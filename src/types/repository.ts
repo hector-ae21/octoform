@@ -421,6 +421,8 @@ export interface OrganizationState {
   roles?: Record<string, ExistingRole>;
   /** The names a ruleset has to send as numbers, already looked up. */
   resolved?: Resolution;
+  /** Declared repository names that lead elsewhere now, with where each one does. */
+  movedRepositories?: Record<string, string>;
 }
 
 /** A repository as a selection lists it. */
@@ -579,6 +581,8 @@ export interface RepoStructure {
    * through writing one.
    */
   resolved?: Resolution;
+  /** Declared repository names that lead elsewhere now, with where each one does. */
+  movedRepositories?: Record<string, string>;
 }
 
 /**

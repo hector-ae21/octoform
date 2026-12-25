@@ -28,7 +28,7 @@ function capabilityCode({ status, source }: PlanOptions['rulesetCapability']): B
 
 export function planRulesets(
   declarations: readonly RulesetPolicy[],
-  observed: Pick<RepoStructure, 'rulesets' | 'resolved'>,
+  observed: Pick<RepoStructure, 'rulesets' | 'resolved' | 'movedRepositories'>,
   repo: RepoDetail,
   repository: string,
   options: PlanOptions,
@@ -85,7 +85,12 @@ export function planRulesets(
      */
     const refused = allOf([
       ...bypassProblems(declared, context.resolution, options.ownerKind, target.target),
-      ...workflowProblems(declared, context.resolution, context.repository),
+      ...workflowProblems(
+        declared,
+        context.resolution,
+        context.repository,
+        observed.movedRepositories,
+      ),
     ]);
     if (refused) {
       changes.push({

@@ -21,6 +21,7 @@ import type {
 interface Observed {
   rulesets: ExistingRuleset[];
   resolved: Resolution;
+  movedRepositories: Record<string, string>;
 }
 
 interface Payload {
@@ -52,7 +53,7 @@ export const organizationRulesets: ResourceAdapter<
   declared: (policy) => (policy.rulesets?.length ? policy.rulesets : undefined),
 
   observe: {
-    parts: ['rulesets', 'resolved'],
+    parts: ['rulesets', 'resolved', 'movedRepositories'],
     async read({ octokit, owner, failed }, declared) {
       const found = await readOrganizationRulesets(octokit, owner, (error) =>
         failed?.('organization.rulesets.', error),
@@ -64,11 +65,15 @@ export const organizationRulesets: ResourceAdapter<
        * exception raised part way through applying.
        */
       const unresolved = new Map<string, unknown>();
+      const movedRepositories: Record<string, string> = {};
       const resolved = await resolveIdentities(
         octokit,
         owner,
         namesToResolve({ rulesets: declared }, ''),
         (error, resolvable) => unresolved.set(identityKey(resolvable), error),
+        (resolvable, now) => {
+          movedRepositories[resolvable.name] = now;
+        },
       );
       for (const ruleset of declared) {
         for (const resolvable of namesToResolve({ rulesets: [ruleset] }, '')) {
@@ -78,7 +83,7 @@ export const organizationRulesets: ResourceAdapter<
           }
         }
       }
-      return { rulesets: found ?? UNREADABLE, resolved };
+      return { rulesets: found ?? UNREADABLE, resolved, movedRepositories };
     },
   },
 
@@ -86,6 +91,9 @@ export const organizationRulesets: ResourceAdapter<
     const state = {
       ...(observed.rulesets === UNREADABLE ? {} : { rulesets: observed.rulesets }),
       ...(observed.resolved === UNREADABLE ? {} : { resolved: observed.resolved }),
+      ...(observed.movedRepositories === UNREADABLE
+        ? {}
+        : { movedRepositories: observed.movedRepositories }),
     };
     return drafted<Payload>((draft) =>
       planOrganizationRulesets(owner, options.ownerKind, state, { rulesets: declared }, draft),

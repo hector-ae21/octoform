@@ -30,7 +30,10 @@ interface Declared {
   ensured: string[];
 }
 
-type Observed = Pick<RepoStructure, 'rulesets' | 'resolved' | 'branchProtection'>;
+type Observed = Pick<
+  RepoStructure,
+  'rulesets' | 'resolved' | 'movedRepositories' | 'branchProtection'
+>;
 
 type Payload = BranchPayload | RulesetPayload;
 
@@ -63,7 +66,7 @@ export const protection: ResourceAdapter<'repository', Declared, Observed, Paylo
   },
 
   observe: {
-    parts: ['rulesets', 'resolved', 'branchProtection'],
+    parts: ['rulesets', 'resolved', 'movedRepositories', 'branchProtection'],
     async read({ octokit, owner, repo, failed }, declared) {
       const observed: Observation<Observed> = {};
       if (declared.rulesets) {
@@ -75,9 +78,17 @@ export const protection: ResourceAdapter<'repository', Declared, Observed, Paylo
         const names = namesToResolve(declared, repository);
         const unresolved = new Map<string, unknown>();
         if (names.length > 0) {
-          observed.resolved = await resolveIdentities(octokit, owner, names, (error, resolvable) =>
-            unresolved.set(identityKey(resolvable), error),
+          const moved: Record<string, string> = {};
+          observed.resolved = await resolveIdentities(
+            octokit,
+            owner,
+            names,
+            (error, resolvable) => unresolved.set(identityKey(resolvable), error),
+            (resolvable, now) => {
+              moved[resolvable.name] = now;
+            },
           );
+          observed.movedRepositories = moved;
         }
         for (const ruleset of declared.rulesets) {
           for (const resolvable of namesToResolve({ rulesets: [ruleset] }, repository)) {
@@ -127,7 +138,11 @@ export const protection: ResourceAdapter<'repository', Declared, Observed, Paylo
     if (declared.rulesets) {
       planRulesets(
         declared.rulesets,
-        { rulesets: readable(observed.rulesets), resolved: readable(observed.resolved) },
+        {
+          rulesets: readable(observed.rulesets),
+          resolved: readable(observed.resolved),
+          movedRepositories: readable(observed.movedRepositories),
+        },
         target,
         `${owner}/${target.name}`,
         options,

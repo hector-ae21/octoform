@@ -60,6 +60,8 @@ export interface ApplyOutput {
   blocked: OutputChange[];
   errors: PlanError[];
   skipped: SkippedRepository[];
+  /** With `--plan`, the configuration the saved plan was made with. */
+  configPath?: string;
   /** The operator did not agree to apply. */
   declined?: boolean;
 }

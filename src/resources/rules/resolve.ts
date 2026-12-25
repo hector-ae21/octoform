@@ -2,6 +2,7 @@
 
 import type { Octokit } from '@octokit/rest';
 import { UNREADABLE } from '../../config/sentinels.js';
+import { movedTo } from '../../core/names.js';
 import { errorStatus } from '../../transports/errors.js';
 import { identityKey } from './identity.js';
 import type { OnReadError, Resolution, Resolvable } from '../../types/index.js';
@@ -23,11 +24,16 @@ export async function resolveIdentities(
   owner: string,
   names: readonly Resolvable[],
   onError?: (error: unknown, resolvable: Resolvable) => void,
+  onMoved?: (resolvable: Resolvable, now: string) => void,
 ): Promise<Resolution> {
   const entries = await Promise.all(
     names.map(async (resolvable) => {
-      const found = await lookupIdentity(octokit, owner, resolvable, (error) =>
-        onError?.(error, resolvable),
+      const found = await lookupIdentity(
+        octokit,
+        owner,
+        resolvable,
+        (error) => onError?.(error, resolvable),
+        (now) => onMoved?.(resolvable, now),
       );
       return [identityKey(resolvable), found] as const;
     }),
@@ -40,10 +46,17 @@ async function lookupIdentity(
   owner: string,
   resolvable: Resolvable,
   onError: OnReadError,
+  onMoved: (now: string) => void,
 ): Promise<number | null | typeof UNREADABLE> {
   const [route, parameters] = identityRequest(owner, resolvable);
   try {
     const { data } = await octokit.request(route, parameters);
+    const { owner: asked, repo } = parameters;
+    const now = asked && repo ? movedTo(data, asked, repo) : undefined;
+    if (now !== undefined) {
+      onMoved(now);
+      return null;
+    }
     const id = (data as { id?: unknown }).id;
     return typeof id === 'number' ? id : UNREADABLE;
   } catch (error) {

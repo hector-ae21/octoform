@@ -112,6 +112,7 @@ async function dispatch(argv: string[], run: Run, version: () => string): Promis
       yes: args.yes,
       allowDestructive: args.allowDestructive,
       concurrency: args.concurrency,
+      configPath: args.flags.includes('config') ? args.config : undefined,
       octoformVersion: version(),
       io: run.io,
       connect: () => run.client(),

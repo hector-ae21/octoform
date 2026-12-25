@@ -220,7 +220,12 @@ owners:
     const artifact = JSON.parse(readFileSync(path, 'utf8')) as {
       owners: Array<Record<string, unknown>>;
     };
-    artifact.owners.push({ ...artifact.owners[0], login: 'globex', id: 12 });
+    const copied = JSON.stringify(artifact.owners[0]).replaceAll('"acme#', '"globex#');
+    artifact.owners.push({
+      ...(JSON.parse(copied.replaceAll('"acme/', '"globex/')) as Record<string, unknown>),
+      login: 'globex',
+      id: 12,
+    });
     writeFileSync(path, JSON.stringify(artifact));
 
     assertRefused(await target.run(applySaved), /globex: is no longer declared/);

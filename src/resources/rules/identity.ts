@@ -264,11 +264,13 @@ export function bypassProblems(
  * @param policy - The declared ruleset.
  * @param resolution - Names already looked up.
  * @param repository - `owner/name` a workflow defaults to.
+ * @param moved - Declared names that lead to another repository now.
  */
 export function workflowProblems(
   policy: RulesetPolicy,
   resolution: Resolution,
   repository: string,
+  moved: Readonly<Record<string, string>> = {},
 ): Blocked[] {
   const problems: Blocked[] = [];
 
@@ -276,7 +278,10 @@ export function workflowProblems(
     const name = workflowRepository(workflow, repository);
     if (name === undefined) continue;
     const id = resolution.get(identityKey({ kind: 'repository', name }));
-    if (id === UNREADABLE) {
+    const now = moved[name];
+    if (now !== undefined) {
+      problems.push(blockedBy('reference.not-found', `"${name}" is now "${now}"`));
+    } else if (id === UNREADABLE) {
       problems.push(blockedBy('read.incomplete', `could not look up the repository "${name}"`));
     } else if (id === null || id === undefined) {
       problems.push(

@@ -139,7 +139,7 @@ export const CLI_CONTRACT: CliContract = {
     {
       path: ['apply'],
       usage:
-        'octoform apply      [--config <path>] [--owner <login>]... [--repo <name>] [--type <type>] [--yes] [--allow-destructive] [--strict] [--concurrency <n>] [--fail-fast] [--format <text|json>] | octoform apply --plan <path> [--yes] [--allow-destructive] [--concurrency <n>] [--format <text|json>]',
+        'octoform apply      [--config <path>] [--owner <login>]... [--repo <name>] [--type <type>] [--yes] [--allow-destructive] [--strict] [--concurrency <n>] [--fail-fast] [--format <text|json>] | octoform apply --plan <path> [--config <path>] [--yes] [--allow-destructive] [--concurrency <n>] [--format <text|json>]',
       summary:
         'Plan again, request confirmation according to risk, and apply unblocked changes; or apply exactly a saved plan with --plan.',
       mode: 'confirmed-write',
@@ -157,7 +157,9 @@ export const CLI_CONTRACT: CliContract = {
         'format',
         'help',
       ],
-      forms: { plan: ['plan', 'yes', 'allow-destructive', 'concurrency', 'format', 'help'] },
+      forms: {
+        plan: ['plan', 'config', 'yes', 'allow-destructive', 'concurrency', 'format', 'help'],
+      },
       classicScopes: ['repo'],
     },
     {
@@ -401,7 +403,7 @@ export const CLI_CONTRACT: CliContract = {
     '--repo has to name a repository a selected owner has, and --type a type the configuration declares or uses.',
     'Archived repositories are reported as skipped, unless the policy unarchives them.',
     'A run against more than one owner prints a total across every owner it reached.',
-    'apply --plan verifies the octoform version, actor, owner identity, source and configuration digests, expiry and the current state on GitHub before applying anything; a stale or altered plan is refused, never repaired. Only --yes, --allow-destructive and --concurrency can accompany it.',
+    'apply --plan verifies the octoform version, actor, owner identity, source and configuration digests, expiry and the current state on GitHub before applying anything; a stale or altered plan is refused, never repaired. Only --config, --yes, --allow-destructive and --concurrency can accompany it. With --config, a plan made with another configuration file is refused.',
     'Exit codes are frozen for the v0 line: their meaning never changes once published here.',
     '--format json writes exactly one document to stdout, also when the run fails, and everything meant for people, questions included, to stderr. Its owners array has one entry per owner, in run order. --help stays text.',
   ],

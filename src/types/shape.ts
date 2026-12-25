@@ -31,6 +31,8 @@ export type ValueShape =
       readonly minimum?: number;
       /** The largest integer accepted. */
       readonly maximum?: number;
+      /** How a name has to be written, when it has one form. */
+      readonly form?: 'owner/name';
     }
   /** One of the closed set of `values`, or an object of the given shape. */
   | {

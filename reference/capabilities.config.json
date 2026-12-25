@@ -1143,7 +1143,9 @@
         "A rename must declare repo.rename_from, so that a shared policy layer cannot rename every repository it covers.",
         "Repositories are declared under repos.<name>, so the entry that asked for a rename stops matching once it is applied; the plan reports that as a warning.",
         "GitHub reports internal visibility but does not accept it back, so leaving it is reported as a change the configuration cannot reverse.",
-        "Archiving is sent after every other change and only if they all succeeded; unarchiving is sent before them. An archived repository with no unarchive declared is not planned against at all."
+        "Archiving is sent after every other change and only if they all succeeded; unarchiving is sent before them. An archived repository with no unarchive declared is not planned against at all.",
+        "Making a repository public is reported as destructive. It waits for the planned rulesets, branch protection, access and environments of the repository and is not sent when one of them fails; one blocked in the plan does not stop it.",
+        "Secret scanning, push protection, private vulnerability reporting, code scanning default setup, the fork pull request approval and the selected action patterns are sent after the repository is made public, and not at all when it is not."
       ]
     },
     {
@@ -1609,8 +1611,9 @@
       ],
       "writePermissions": ["classic-repo", "repository-administration-write"],
       "limitations": [
-        "A workflow's repository is declared by name and resolved to the id GitHub stores; writing repository_id directly skips the lookup.",
-        "A declared workflow is compared against the stored one through that id, so the same path in another repository is a different requirement."
+        "A workflow's repository is declared as owner/name and resolved to the id GitHub stores; writing repository_id directly skips the lookup.",
+        "A declared workflow is compared against the stored one through that id, so the same path in another repository is a different requirement.",
+        "A declared repository name that now leads to a renamed or transferred repository blocks the change."
       ]
     },
     {
@@ -2018,7 +2021,8 @@
         "Lists of repositories are complete; a name that matches no repository blocks the change.",
         "A repository renamed by the same run is found only under its current name.",
         "A custom property an enterprise added to the token is left in place.",
-        "A setting an enterprise fixes is known only when GitHub refuses the write, and is then reported as blocked."
+        "A setting an enterprise fixes is known only when GitHub refuses the write, and is then reported as blocked.",
+        "A declared repository name that now leads to a renamed or transferred repository blocks the change."
       ]
     },
     {
@@ -2057,7 +2061,8 @@
       "limitations": [
         "The default group and the ones inherited from an enterprise cannot be removed, and no group is renamed.",
         "Not every plan has custom runner groups; a refusal is reported as blocked.",
-        "Runners and their registration are not managed."
+        "Runners and their registration are not managed.",
+        "A declared repository name that now leads to a renamed or transferred repository blocks the change."
       ]
     },
     {
@@ -2094,7 +2099,8 @@
         "organization-variables-write"
       ],
       "limitations": [
-        "Variables are not secrets: plans print their values."
+        "Variables are not secrets: plans print their values.",
+        "A declared repository name that now leads to a renamed or transferred repository blocks the change."
       ]
     },
     {
@@ -2227,7 +2233,8 @@
         "A files[].from that resolves outside the directory of the file declaring it is refused when the configuration loads, as is one that cannot be read.",
         "The source is copied byte for byte, so a file that is not text survives.",
         "Existence is probed on the branch the file would be created on, not on the default branch.",
-        "GitHub also lists Workflows write for this write, marked as an additional permission, without saying when it applies."
+        "GitHub also lists Workflows write for this write, marked as an additional permission, without saying when it applies.",
+        "A source has to be a regular file which, with links followed, stays in the folder of the configuration file that names it and outside any .git there."
       ]
     },
     {

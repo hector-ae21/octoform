@@ -196,7 +196,13 @@ const RULE_SETTINGS: Readonly<Record<string, Field>> = {
 
 const WORKFLOW_REQUIREMENT: ObjectShape = {
   name: 'WorkflowRequirement',
-  fields: { path: scalar, repository: scalar, repository_id: scalar, ref: scalar, sha: scalar },
+  fields: {
+    path: scalar,
+    repository: { shape: { kind: 'scalar', form: 'owner/name' }, merge: 'scalar' },
+    repository_id: scalar,
+    ref: scalar,
+    sha: scalar,
+  },
 };
 
 const RULESET_BYPASS: ObjectShape = {
