@@ -170,6 +170,10 @@ string.
 
 ### Fixed
 
+- A mistyped command or subcommand is refused as such, with exit status `2`,
+  before the configuration is loaded, a token is looked for or GitHub is asked.
+  So is a word a command does not take: `apply <name>` used to apply to every
+  repository. Use `--repo <name>` for one.
 - A read GitHub answered with `408`, or with a `200` whose body was lost on the
   way, is sent again like any other passing failure.
 - Text from GitHub, from the configuration, from arguments and from file names
