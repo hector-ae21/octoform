@@ -1,7 +1,7 @@
 import { external } from '../report/format.js';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, relative, resolve, sep } from 'node:path';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { ConfigError, loadConfig, loadConfigWithSources } from '../config/resolve.js';
 import {
   declaresRootRepositories,
@@ -120,13 +120,29 @@ function strandedImports(path: string): string[] {
 }
 
 /**
+ * The `git` to start. Windows looks for a bare name in the working directory
+ * first, so there it is the first `git.exe` of the absolute folders of `PATH`,
+ * or `undefined` when none holds one.
+ */
+function gitExecutable(): string | undefined {
+  if (process.platform !== 'win32') return 'git';
+  return (process.env.PATH ?? '')
+    .split(delimiter)
+    .filter((folder) => isAbsolute(folder))
+    .map((folder) => join(folder, 'git.exe'))
+    .find((candidate) => existsSync(candidate));
+}
+
+/**
  * Whether `path` has uncommitted changes, or `undefined` when it is not
  * inside a git working tree at all — in which case there is no dirty-tree
  * protection to offer, and none to refuse over either.
  */
 function uncommittedChanges(path: string): boolean | undefined {
+  const git = gitExecutable();
+  if (git === undefined) return undefined;
   try {
-    const status = execFileSync('git', ['status', '--porcelain', '--', path], {
+    const status = execFileSync(git, ['status', '--porcelain', '--', path], {
       cwd: dirname(path),
       encoding: 'utf8',
       // Outside a working tree git says so on stderr, which is this function's

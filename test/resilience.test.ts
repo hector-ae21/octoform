@@ -3,10 +3,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Octokit } from '@octokit/rest';
-import { applyResilience } from '../src/transports/resilience.js';
+import { applyResilience, spentLimit } from '../src/transports/resilience.js';
 import { graphqlRequest } from '../src/transports/graphql.js';
-import { errorExitStatus } from '../src/exit-status.js';
-import { createClient } from '../src/transports/rest.js';
+import { errorCode, errorExitStatus } from '../src/exit-status.js';
+import { createClient, paginateAll } from '../src/transports/rest.js';
+import { readFailure } from '../src/resources/diagnostics.js';
 import { detectRulesetCapability, getRepoDetail } from '../src/github/client.js';
 import { capability } from '../src/github/capabilities.js';
 import { planRepo } from '../src/core/plan.js';
@@ -411,6 +412,33 @@ test('a read GitHub gave up on is sent again', async () => {
 
   assert.deepEqual((await read(octokit)).data, { login: 'ana' });
   assert.equal(sent.length, 2);
+});
+
+test('a paginated read whose every answer lost its body fails instead of listing nothing', async () => {
+  const { octokit, sent } = client([{ status: 200, data: '' }]);
+
+  await assert.rejects(paginateAll(octokit, 'GET /orgs/{org}/repos', { org: 'acme' }), {
+    name: 'MissingBodyError',
+    message: 'GitHub answered GET /orgs/acme/repos without a body.',
+    status: 500,
+  });
+  assert.equal(sent.length, 4);
+});
+
+test('a read that fails for a missing body is a server failure, not a refusal', async () => {
+  const { octokit } = client([{ status: 200, data: '' }]);
+  const error = await read(octokit).then(
+    () => assert.fail('expected a failure'),
+    (thrown: unknown) => thrown,
+  );
+
+  assert.equal(errorExitStatus(error), EXIT_FAILED);
+  assert.equal(errorCode(error), 'github.unavailable');
+  assert.equal(spentLimit(octokit), undefined);
+  assert.deepEqual(readFailure(error), {
+    code: 'read.failed',
+    reason: 'GitHub answered GET /user without a body.',
+  });
 });
 
 test('a read whose answer lost its body is sent again, and a write is not', async () => {
