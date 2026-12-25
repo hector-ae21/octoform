@@ -76,6 +76,8 @@ export {
 } from './operations/members.js';
 export { disableWorkflow, dispatchWorkflow, enableWorkflow } from './operations/workflows.js';
 export { cancelRun, rerunRun } from './operations/runs.js';
+export { listRunners, removeRunner } from './operations/runners.js';
+export { listDeliveries, redeliverWebhook } from './operations/webhooks.js';
 export { validateConfig, migrateConfig } from './commands/config.js';
 export { selectOwners, parseRepoSelector, narrowToQualifiedRepo } from './config/selectors.js';
 export { migrateToMultiOwner } from './config/migrate.js';
@@ -227,6 +229,19 @@ export type {
   WorkflowOutput,
   RunDocument,
   RunOutput,
+  CollectionOptions,
+  RunnerRemovalOptions,
+  RedeliveryOptions,
+  RunnerSummary,
+  RunnerListDocument,
+  RunnerListOutput,
+  RunnerRemovalDocument,
+  RunnerRemovalOutput,
+  DeliverySummary,
+  DeliveryListDocument,
+  DeliveryListOutput,
+  RedeliveryDocument,
+  RedeliveryOutput,
   MergeQueueRule,
   MergeCommitMessage,
   MergeCommitTitle,

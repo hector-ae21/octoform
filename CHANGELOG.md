@@ -17,6 +17,11 @@ a zero major means. Security fixes are always a patch bump. See
 - `ops workflow dispatch`, `enable` and `disable`, and `ops run cancel` and
   `rerun`, with `--failed` for the failed jobs only.
 - The `--format json` code `run.state-conflict`.
+- `ops runners list` and `remove`, for the self-hosted runners of an
+  organization or a repository. A removal beside `--yes` needs
+  `--allow-destructive`.
+- `ops webhooks deliveries` and `redeliver`, without the content of any
+  delivery.
 
 ## [0.7.0] - 2026-12-25
 

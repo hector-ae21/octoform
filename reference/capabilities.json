@@ -2363,6 +2363,54 @@
       ]
     },
     {
+      "id": "runner-operations",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [],
+      "commands": [
+        "ops runners list",
+        "ops runners remove"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/actions/runners",
+        "GET /orgs/{org}/properties/values",
+        "GET /repos/{owner}/{repo}",
+        "GET /repos/{owner}/{repo}/actions/runners"
+      ],
+      "writeRoutes": [
+        "DELETE /orgs/{org}/actions/runners/{runner_id}",
+        "DELETE /repos/{owner}/{repo}/actions/runners/{runner_id}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "classic-repo",
+        "organization-custom-properties-read",
+        "organization-runners-read",
+        "repository-administration-read",
+        "repository-metadata-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "classic-repo",
+        "organization-runners-write",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "Operations rather than declarations: each acts once on one named target, and apply never does any of it.",
+        "The owner has to be declared, and a repository the configuration excludes or declares with manage: false is refused.",
+        "A write is not sent again after a network or server failure, since it may have taken effect.",
+        "A runner is named exactly; a name several runners share, and a busy runner, are refused.",
+        "Removal beside --yes needs --allow-destructive, and the runner has to be registered again to come back.",
+        "No registration, removal or just-in-time token is requested or printed.",
+        "The runners of an organization have no counterpart on a personal account."
+      ]
+    },
+    {
       "id": "secret-scanning-settings",
       "area": "security",
       "support": "supported",
@@ -2534,6 +2582,59 @@
       ],
       "limitations": [
         "A forbidden or unavailable endpoint is reported as unreadable state."
+      ]
+    },
+    {
+      "id": "webhook-delivery-operations",
+      "area": "repository",
+      "support": "supported",
+      "configPaths": [],
+      "commands": [
+        "ops webhooks deliveries",
+        "ops webhooks redeliver"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/hooks",
+        "GET /orgs/{org}/hooks/{hook_id}/deliveries",
+        "GET /orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}",
+        "GET /orgs/{org}/properties/values",
+        "GET /repos/{owner}/{repo}",
+        "GET /repos/{owner}/{repo}/hooks",
+        "GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries",
+        "GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}"
+      ],
+      "writeRoutes": [
+        "POST /orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}/attempts",
+        "POST /repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}/attempts"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org-hook",
+        "classic-repo",
+        "organization-custom-properties-read",
+        "organization-webhooks-read",
+        "repository-metadata-read",
+        "repository-webhooks-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org-hook",
+        "classic-repo",
+        "organization-webhooks-write",
+        "repository-webhooks-write"
+      ],
+      "limitations": [
+        "Operations rather than declarations: each acts once on one named target, and apply never does any of it.",
+        "The owner has to be declared, and a repository the configuration excludes or declares with manage: false is refused.",
+        "A write is not sent again after a network or server failure, since it may have taken effect.",
+        "The webhook is matched by its address, as declared webhooks are; printed addresses leave out credentials and the query.",
+        "One page of 30 deliveries is listed. A delivery beyond it is read on its own, and only its summary is kept.",
+        "Payloads and headers are never printed or kept.",
+        "A classic token needs admin:org_hook for the webhooks of an organization.",
+        "The webhooks of an organization have no counterpart on a personal account."
       ]
     },
     {

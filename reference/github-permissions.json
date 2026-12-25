@@ -24,6 +24,13 @@
         "additionalPermissions": false
       }
     ],
+    "DELETE /orgs/{org}/actions/runners/{runner_id}": [
+      {
+        "permission": "organization_self_hosted_runners",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /orgs/{org}/actions/secrets/{secret_name}": [
       {
         "permission": "organization_secrets",
@@ -125,6 +132,13 @@
         "permission": "members",
         "access": "read",
         "additionalPermissions": true
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/actions/runners/{runner_id}": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
       }
     ],
     "DELETE /repos/{owner}/{repo}/actions/secrets/{secret_name}": [
@@ -380,6 +394,13 @@
         "additionalPermissions": false
       }
     ],
+    "GET /orgs/{org}/actions/runners": [
+      {
+        "permission": "organization_self_hosted_runners",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /orgs/{org}/actions/secrets": [
       {
         "permission": "organization_secrets",
@@ -472,6 +493,20 @@
       }
     ],
     "GET /orgs/{org}/hooks": [
+      {
+        "permission": "organization_hooks",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/hooks/{hook_id}/deliveries": [
+      {
+        "permission": "organization_hooks",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}": [
       {
         "permission": "organization_hooks",
         "access": "read",
@@ -695,6 +730,13 @@
         "additionalPermissions": false
       }
     ],
+    "GET /repos/{owner}/{repo}/actions/runners": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /repos/{owner}/{repo}/actions/runs/{run_id}": [
       {
         "permission": "actions",
@@ -850,6 +892,20 @@
       }
     ],
     "GET /repos/{owner}/{repo}/hooks": [
+      {
+        "permission": "repository_hooks",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries": [
+      {
+        "permission": "repository_hooks",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}": [
       {
         "permission": "repository_hooks",
         "access": "read",
@@ -1147,6 +1203,13 @@
         "additionalPermissions": false
       }
     ],
+    "POST /orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}/attempts": [
+      {
+        "permission": "organization_hooks",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "POST /orgs/{org}/invitations": [
       {
         "permission": "members",
@@ -1258,6 +1321,13 @@
       }
     ],
     "POST /repos/{owner}/{repo}/hooks": [
+      {
+        "permission": "repository_hooks",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}/attempts": [
       {
         "permission": "repository_hooks",
         "access": "write",

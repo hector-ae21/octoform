@@ -22,6 +22,41 @@ export interface RerunOptions extends OperationOptions {
   failed?: boolean;
 }
 
+/** Where an operation looks: the organization itself, or one of its repositories. */
+export interface CollectionOptions {
+  /** The repository. The organization when absent. */
+  repo?: string;
+}
+
+/** How the removal of a runner was invoked. */
+export interface RunnerRemovalOptions extends OperationOptions, CollectionOptions {
+  /** Authorize the removal beside `yes`, and ask y/N in place of the owner login. */
+  allowDestructive?: boolean;
+}
+
+/** How a redelivery was invoked. */
+export interface RedeliveryOptions extends OperationOptions, CollectionOptions {}
+
+/** The collection an operation acts on, ready to be asked for. */
+export interface OperationCollection {
+  /** The repository as GitHub spells it, unless this is the organization. */
+  repository?: string;
+  /** The route every request on the collection starts with. */
+  path: '/repos/{owner}/{repo}' | '/orgs/{org}';
+  params: Record<string, string>;
+  /** The owner or `owner/repo`, as GitHub spells it. */
+  place: string;
+}
+
+/** What makes a write one that needs more than a plain yes. */
+export interface DestructiveQuestion {
+  /** What it takes to undo the write, as a sentence. */
+  consequence: string;
+  /** The owner login to type unless the write was authorized. */
+  owner: string;
+  authorized: boolean;
+}
+
 /** An operation that ends without having done what it was asked. */
 export interface StoppedOperation {
   status: number;

@@ -56,6 +56,7 @@
         "organization-runner-groups",
         "organization-security-configurations",
         "organization-teams",
+        "runner-operations",
         "secret-scanning-settings",
         "team-membership"
       ]
@@ -68,7 +69,8 @@
       "access": "write",
       "description": "Additional classic scope required to read and write the webhooks of an organization.",
       "capabilityIds": [
-        "organization-webhooks"
+        "organization-webhooks",
+        "webhook-delivery-operations"
       ]
     },
     {
@@ -134,9 +136,11 @@
         "repository-webhooks",
         "ruleset-bypass-actors",
         "ruleset-required-workflows",
+        "runner-operations",
         "secret-scanning-settings",
         "team-repository-access",
         "vulnerability-alerts",
+        "webhook-delivery-operations",
         "workflow-operations",
         "workflow-run-operations"
       ]
@@ -204,6 +208,8 @@
       "capabilityIds": [
         "organization-custom-properties",
         "organization-property-definitions",
+        "runner-operations",
+        "webhook-delivery-operations",
         "workflow-operations",
         "workflow-run-operations"
       ]
@@ -302,7 +308,8 @@
       "access": "read",
       "description": "Reading the runner groups of an organization.",
       "capabilityIds": [
-        "organization-runner-groups"
+        "organization-runner-groups",
+        "runner-operations"
       ]
     },
     {
@@ -314,7 +321,8 @@
       "access": "write",
       "description": "Creating, changing and removing the runner groups of an organization.",
       "capabilityIds": [
-        "organization-runner-groups"
+        "organization-runner-groups",
+        "runner-operations"
       ]
     },
     {
@@ -374,7 +382,8 @@
       "access": "read",
       "description": "Reading the webhooks of an organization.",
       "capabilityIds": [
-        "organization-webhooks"
+        "organization-webhooks",
+        "webhook-delivery-operations"
       ]
     },
     {
@@ -386,7 +395,8 @@
       "access": "write",
       "description": "Creating, changing and removing the webhooks of an organization.",
       "capabilityIds": [
-        "organization-webhooks"
+        "organization-webhooks",
+        "webhook-delivery-operations"
       ]
     },
     {
@@ -441,6 +451,7 @@
         "repository-rulesets",
         "ruleset-bypass-actors",
         "ruleset-required-workflows",
+        "runner-operations",
         "team-repository-access",
         "vulnerability-alerts"
       ]
@@ -477,6 +488,7 @@
         "repository-topics",
         "ruleset-bypass-actors",
         "ruleset-required-workflows",
+        "runner-operations",
         "secret-scanning-settings",
         "team-repository-access",
         "vulnerability-alerts"
@@ -626,8 +638,10 @@
         "repository-property-values",
         "repository-topics",
         "ruleset-required-workflows",
+        "runner-operations",
         "secret-scanning-settings",
         "team-repository-access",
+        "webhook-delivery-operations",
         "workflow-operations",
         "workflow-run-operations"
       ]
@@ -739,7 +753,8 @@
       "access": "read",
       "description": "Reading the webhooks of one repository.",
       "capabilityIds": [
-        "repository-webhooks"
+        "repository-webhooks",
+        "webhook-delivery-operations"
       ]
     },
     {
@@ -751,7 +766,8 @@
       "access": "write",
       "description": "Creating, changing and removing the webhooks of one repository.",
       "capabilityIds": [
-        "repository-webhooks"
+        "repository-webhooks",
+        "webhook-delivery-operations"
       ]
     },
     {
@@ -785,6 +801,17 @@
       "access": "write",
       "capabilityIds": [
         "organization-runner-groups"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-runners-write"
+      ]
+    },
+    {
+      "route": "DELETE /orgs/{org}/actions/runners/{runner_id}",
+      "access": "write",
+      "capabilityIds": [
+        "runner-operations"
       ],
       "permissionProfiles": [
         "classic-admin-org",
@@ -947,6 +974,17 @@
         "repository-administration-write"
       ],
       "additionalPermissions": true
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/actions/runners/{runner_id}",
+      "access": "write",
+      "capabilityIds": [
+        "runner-operations"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
     },
     {
       "route": "DELETE /repos/{owner}/{repo}/actions/secrets/{secret_name}",
@@ -1375,6 +1413,17 @@
       ]
     },
     {
+      "route": "GET /orgs/{org}/actions/runners",
+      "access": "read",
+      "capabilityIds": [
+        "runner-operations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-runners-read"
+      ]
+    },
+    {
       "route": "GET /orgs/{org}/actions/secrets",
       "access": "read",
       "capabilityIds": [
@@ -1521,7 +1570,30 @@
       "route": "GET /orgs/{org}/hooks",
       "access": "read",
       "capabilityIds": [
-        "organization-webhooks"
+        "organization-webhooks",
+        "webhook-delivery-operations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org-hook",
+        "organization-webhooks-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/hooks/{hook_id}/deliveries",
+      "access": "read",
+      "capabilityIds": [
+        "webhook-delivery-operations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org-hook",
+        "organization-webhooks-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}",
+      "access": "read",
+      "capabilityIds": [
+        "webhook-delivery-operations"
       ],
       "permissionProfiles": [
         "classic-admin-org-hook",
@@ -1628,6 +1700,8 @@
       "access": "read",
       "capabilityIds": [
         "organization-custom-properties",
+        "runner-operations",
+        "webhook-delivery-operations",
         "workflow-operations",
         "workflow-run-operations"
       ],
@@ -1785,7 +1859,9 @@
         "repository-metadata",
         "repository-topics",
         "ruleset-required-workflows",
+        "runner-operations",
         "secret-scanning-settings",
+        "webhook-delivery-operations",
         "workflow-operations",
         "workflow-run-operations"
       ],
@@ -1898,6 +1974,17 @@
       "access": "read",
       "capabilityIds": [
         "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/actions/runners",
+      "access": "read",
+      "capabilityIds": [
+        "runner-operations"
       ],
       "permissionProfiles": [
         "classic-repo",
@@ -2155,7 +2242,30 @@
       "route": "GET /repos/{owner}/{repo}/hooks",
       "access": "read",
       "capabilityIds": [
-        "repository-webhooks"
+        "repository-webhooks",
+        "webhook-delivery-operations"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-webhooks-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries",
+      "access": "read",
+      "capabilityIds": [
+        "webhook-delivery-operations"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-webhooks-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}",
+      "access": "read",
+      "capabilityIds": [
+        "webhook-delivery-operations"
       ],
       "permissionProfiles": [
         "classic-repo",
@@ -2667,6 +2777,17 @@
       ]
     },
     {
+      "route": "POST /orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}/attempts",
+      "access": "write",
+      "capabilityIds": [
+        "webhook-delivery-operations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org-hook",
+        "organization-webhooks-write"
+      ]
+    },
+    {
       "route": "POST /orgs/{org}/invitations",
       "access": "write",
       "capabilityIds": [
@@ -2839,6 +2960,17 @@
       "access": "write",
       "capabilityIds": [
         "repository-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-webhooks-write"
+      ]
+    },
+    {
+      "route": "POST /repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}/attempts",
+      "access": "write",
+      "capabilityIds": [
+        "webhook-delivery-operations"
       ],
       "permissionProfiles": [
         "classic-repo",

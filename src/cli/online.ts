@@ -13,6 +13,8 @@ import { classifyOwner } from '../commands/classify.js';
 import { inspectCapabilities, inspectMembers } from '../commands/inspect.js';
 import { runConvert, runInvite, runRemove, runWithdraw } from '../operations/members.js';
 import { runCancel, runRerun } from '../operations/runs.js';
+import { runRunnerList, runRunnerRemoval } from '../operations/runners.js';
+import { runDeliveries, runRedeliver } from '../operations/webhooks.js';
 import { runDisable, runDispatch, runEnable } from '../operations/workflows.js';
 import { plan, summarizePlan } from '../commands/plan.js';
 import { syncProperties } from '../commands/properties.js';
@@ -75,7 +77,12 @@ export async function runOnline(
   const { config, sourceDigests, singleOwnerForm } = loadConfigWithSources(args.config);
   run.configurationLoaded(singleOwnerForm);
   refuseUnknownType(config, args);
-  const oneTarget = command.name === 'workflow' || command.name === 'run' || isWithdrawal(command);
+  const oneTarget =
+    command.name === 'workflow' ||
+    command.name === 'run' ||
+    command.name === 'runners' ||
+    command.name === 'webhooks' ||
+    isWithdrawal(command);
   if (oneTarget) requireOneOwner(config, args);
   if (args.command === 'plan' && args.out !== undefined) checkPlanTarget(args.out);
   const octokit = run.client();
@@ -129,6 +136,10 @@ export async function runOnline(
       return await runWorkflow(session, command.action, command.workflow);
     case 'run':
       return await runWorkflowRun(session, command.action, command.run);
+    case 'runners':
+      return await runRunners(session, command);
+    case 'webhooks':
+      return await runWebhooks(session, command);
     case 'inspect':
       return command.listing === 'members'
         ? await runInspectMembers(session)
@@ -353,6 +364,35 @@ async function runWorkflowRun(
   const options = { yes: args.yes, failed: args.failed };
   const command = action === 'cancel' ? runCancel : runRerun;
   return await each((scope) => command(octokit, scope, repo, id, options, run.io));
+}
+
+async function runRunners(
+  { args, run, octokit, selection, each, enter }: Session,
+  command: Extract<OnlineCommand, { name: 'runners' }>,
+): Promise<number> {
+  await enter(['repo'], command.action === 'list' ? 'read' : 'write');
+  const where = selection.repoName === undefined ? {} : { repo: selection.repoName };
+  if (command.action === 'list') {
+    return await each((scope) => runRunnerList(octokit, scope, where, run.io));
+  }
+  const options = { ...where, yes: args.yes, allowDestructive: args.allowDestructive };
+  return await each((scope) => runRunnerRemoval(octokit, scope, command.runner, options, run.io));
+}
+
+async function runWebhooks(
+  { args, run, octokit, selection, each, enter }: Session,
+  command: Extract<OnlineCommand, { name: 'webhooks' }>,
+): Promise<number> {
+  await enter(['repo'], command.action === 'deliveries' ? 'read' : 'write');
+  const where = selection.repoName === undefined ? {} : { repo: selection.repoName };
+  const { url } = command;
+  if (command.action === 'deliveries') {
+    return await each((scope) => runDeliveries(octokit, scope, url, where, run.io));
+  }
+  const options = { ...where, yes: args.yes };
+  return await each((scope) =>
+    runRedeliver(octokit, scope, url, command.delivery, options, run.io),
+  );
 }
 
 async function runInspectMembers({ run, octokit, each, enter }: Session): Promise<number> {
