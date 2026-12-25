@@ -88,16 +88,16 @@ function parseArgs(args) {
 }
 
 /**
- * The documentation site publishes one immutable line per MAJOR.MINOR, so the
- * schema URL each release points at follows the release rather than a pinned
- * literal that has to be remembered at every version bump.
+ * The documentation site publishes one edition per major version from `1.0.0`,
+ * such as `1.x`, and one per MAJOR.MINOR before it. The schema URL of a release
+ * follows its version rather than a literal that has to be changed by hand.
  */
 function documentationLine(version) {
   const [major, minor] = version.split('.');
-  return `${major}.${minor}`;
+  return major === '0' ? `0.${minor}` : `${major}.x`;
 }
 
-/** The published, immutable address of one generated schema. */
+/** The published address of one generated schema. */
 function schemaUrl(docsLine, name) {
   return 'https://hector-ae21.github.io/octoform-docs/' + docsLine + '/assets/' + name;
 }

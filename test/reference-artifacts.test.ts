@@ -71,16 +71,15 @@ test('the CLI manifest is the exact runtime help contract', () => {
 });
 
 /**
- * Documentation is published one immutable line per MAJOR.MINOR, so a schema
- * URL that stayed pinned across a release would point at the previous line's
- * copy of itself.
+ * Documentation is published in one edition per major version, so the schema URL
+ * names the edition of this version.
  */
 function publishedSchemaUrl(name: string): string {
-  const [major, minor] = packageMetadata.version.split('.');
-  return `https://hector-ae21.github.io/octoform-docs/${major}.${minor}/assets/${name}`;
+  const [major] = packageMetadata.version.split('.');
+  return `https://hector-ae21.github.io/octoform-docs/${major}.x/assets/${name}`;
 }
 
-test('every generated schema is published under this release documentation line', () => {
+test('every generated schema is published under the documentation edition of this release', () => {
   for (const name of [
     'cli-output.schema.json',
     'config.schema.json',

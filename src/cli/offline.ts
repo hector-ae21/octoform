@@ -3,12 +3,13 @@
 import { printable } from '../report/format.js';
 import { complain } from '../report/io.js';
 import { entryNamed } from '../core/names.js';
-import { EXIT_SUCCESS, EXIT_USAGE_ERROR } from '../cli-exit-codes.js';
+import { EXIT_FAILED, EXIT_SUCCESS, EXIT_USAGE_ERROR } from '../cli-exit-codes.js';
 import { migration, validation } from '../commands/config.js';
 import { inspectConfig, inspectRepositoryPolicy } from '../commands/inspect.js';
-import { loadConfigTraced, loadConfigWithSources } from '../config/resolve.js';
+import { ConfigError, loadConfigTraced, loadConfigWithSources } from '../config/resolve.js';
 import { narrowToQualifiedRepo, parseRepoSelector, selectOwners } from '../config/selectors.js';
 import { renderMigration, renderValidation } from '../report/config.js';
+import { printedMessage } from '../exit-status.js';
 import { reportInspectedConfig } from '../report/inspect.js';
 import type {
   CliArguments,
@@ -32,7 +33,15 @@ export function validate(run: Run, args: CliArguments): number {
 
 /** `config migrate`. */
 export function migrate(run: Run, args: CliArguments): number {
-  const done = migration(args.config, { write: args.write });
+  let done;
+  try {
+    done = migration(args.config, { write: args.write });
+  } catch (error) {
+    if (!(error instanceof ConfigError) || error.code !== 'config.not-written') throw error;
+    complain(printedMessage(error));
+    run.fail(error.code, error.message);
+    return EXIT_FAILED;
+  }
   run.result = {
     changed: true,
     written: done.written,

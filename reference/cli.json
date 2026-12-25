@@ -1655,5 +1655,5 @@
     "Exit codes are frozen for the v0 line: their meaning never changes once published here.",
     "--format json writes exactly one document to stdout, also when the run fails, and everything meant for people, questions included, to stderr. Its owners array has one entry per owner, in run order. --help stays text."
   ],
-  "productVersion": "1.0.0"
+  "productVersion": "1.0.1"
 }

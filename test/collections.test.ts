@@ -3,7 +3,13 @@ import { test } from 'node:test';
 import { matchByName } from '../src/core/collections.js';
 import { isCleared, samePropertyValue } from '../src/resources/properties/comparison.js';
 import { normalizeColor, sameLabel } from '../src/resources/labels/model.js';
-import { dueDate, dueTimestamp, sameMilestone } from '../src/resources/milestones/model.js';
+import { milestones } from '../src/resources/milestones/adapter.js';
+import {
+  dueDate,
+  dueTimestamp,
+  sameMilestone,
+  writableDue,
+} from '../src/resources/milestones/model.js';
 import type { ExistingLabel, ExistingMilestone } from '../src/types/index.js';
 
 const label = (over: Partial<ExistingLabel> = {}): ExistingLabel => ({
@@ -38,7 +44,7 @@ test('only what a label declares is compared', () => {
 test('a due date is compared as a day, not as the timestamp GitHub chose', () => {
   assert.equal(dueDate('2026-03-01T07:00:00Z'), '2026-03-01');
   assert.equal(dueDate(null), undefined);
-  assert.equal(dueTimestamp('2026-03-01'), '2026-03-01T00:00:00Z');
+  assert.equal(dueTimestamp('2026-03-01'), '2026-03-01T12:00:00Z');
   assert.ok(
     sameMilestone(milestone(), { title: 'v1.0', due: '2026-03-01' }),
     'so a time nobody asked for is not a difference',
@@ -81,4 +87,42 @@ test('an empty value asks for the property to be unset, the way an empty descrip
   assert.equal(isCleared('platform'), false);
   assert.ok(samePropertyValue(undefined, ''), 'already unset, so nothing to do');
   assert.equal(samePropertyValue('platform', ''), false);
+});
+
+test('a due date is sent at noon, so GitHub stores the declared day', () => {
+  for (const written of ['2027-03-15', '2027-03-15T00:00:00Z', '2027-03-15T23:00:00Z']) {
+    assert.equal(dueTimestamp(written), '2027-03-15T12:00:00Z');
+    assert.ok(sameMilestone(milestone({ due: '2027-03-15' }), { title: 'v1.0', due: written }));
+  }
+});
+
+test('a due that is no date blocks its milestone and no other', () => {
+  for (const due of ['next week', '2027-02-30', '2027-3-15']) {
+    const changes = milestones.plan({
+      declared: [{ title: 'bad', due }, { title: 'good' }],
+      observed: { milestones: {} },
+    } as unknown as Parameters<typeof milestones.plan>[0]);
+
+    assert.deepEqual(
+      changes.map((change) => [change.key, 'blockedCode' in change ? change.blockedCode : null]),
+      [
+        ['milestones.bad', 'declaration.invalid'],
+        ['milestones.good', null],
+      ],
+    );
+  }
+});
+
+test('every form of timestamp GitHub takes stays writable, and an empty due declares none', () => {
+  for (const due of [
+    '2027-03-15',
+    '2027-03-15T10:00:00Z',
+    '2027-03-15T10:00:00.000+01:00',
+    '2027-03-15T10:00:00',
+  ]) {
+    assert.ok(writableDue(due), due);
+    assert.equal(dueTimestamp(due), '2027-03-15T12:00:00Z');
+  }
+  assert.equal(dueTimestamp(''), '');
+  assert.ok(sameMilestone(milestone({ due: undefined }), { title: 'v1.0', due: '' }));
 });

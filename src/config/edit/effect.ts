@@ -14,8 +14,13 @@ import type {
   RepoState,
 } from '../../types/index.js';
 
-/** Whether a resolved value holds everything that was asked for. */
+/**
+ * Whether a resolved value holds everything that was asked for. A `null` asks
+ * for nothing to be managed, which resolution can also express by leaving the
+ * key out.
+ */
 function covers(held: unknown, wanted: unknown): boolean {
+  if (wanted === null) return held === null || held === undefined;
   if (isMapping(wanted)) {
     return (
       isMapping(held) && Object.entries(wanted).every(([key, value]) => covers(held[key], value))

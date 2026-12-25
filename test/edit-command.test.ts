@@ -237,6 +237,21 @@ describe('edit set', () => {
     assert.match(read(held), /00ff00/u);
   });
 
+  test('accepts a null for a field of a list entry, which leaves it unmanaged', async () => {
+    const held = one('owner: acme\nrepos:\n  alpha:\n    labels: [{ name: bug, color: ff0000 }]\n');
+    const run = await held.run([
+      'edit',
+      'set',
+      'labels[bug]',
+      '{ color: null, description: broken }',
+      '--repo',
+      'alpha',
+      '--yes',
+    ]);
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(read(held), /description: broken/u);
+  });
+
   test('takes the value of --from, from a file', async () => {
     const held = one('owner: acme\n');
     write(held, 'topics.json', '["x", "y"]');
@@ -571,6 +586,27 @@ describe('edit set', () => {
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /^- {8}- a # why a$/mu);
   });
+
+  test('says how many comments a change removes, before asking and with --yes', async () => {
+    const config =
+      'owner: acme\nrepos:\n  alpha:\n    repo:\n      topics:\n        - a # why a\n        - b # why b\n        - c # why c\n';
+    const args = ['edit', 'set', 'repo.topics', '[b]', '--repo', 'alpha'];
+    const note = /^Note: this change removes 2 comment\(s\) under "repo\.topics"\.$/mu;
+
+    const asked = await one(config).run(args, 'n\n');
+    assert.match(asked.stdout, note);
+
+    const held = one(config);
+    const run = await held.run([...args, '--yes']);
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, note);
+    assert.match(read(held), /- b # why b$/mu);
+  });
+
+  test('says nothing about comments when the change removes none', async () => {
+    const run = await one('owner: acme\n# kept\n').run([...wiki, '--yes']);
+    assert.doesNotMatch(run.stdout, /comment\(s\)/u);
+  });
 });
 
 describe('edit unset', () => {
@@ -698,4 +734,42 @@ test('the codes published before keep their meaning', () => {
     assert.equal(createHash('sha256').update(meaning).digest('hex').slice(0, 12), digest, code);
   }
   assert.ok(Object.keys(EARLIER_CODES).length > 0);
+});
+
+describe('a value typed for edit set', () => {
+  const typed = (value: string): string[] => [
+    'edit',
+    'set',
+    'repo.description',
+    value,
+    '--repo',
+    'alpha',
+    '--yes',
+  ];
+
+  for (const value of [
+    'C # compiler',
+    '&co tools',
+    '!important text',
+    '[&a x, *a]',
+    '{ a: &b 1 }',
+    '[x] # y',
+  ]) {
+    test(`refuses ${value}, which YAML would not keep as written`, async () => {
+      const held = one('owner: acme\n');
+      const { run, document } = await json(held, typed(value));
+      assert.equal(run.status, 2, run.stdout + run.stderr);
+      assert.equal(errorOf(document).code, 'usage.invalid-value');
+      assert.match(errorOf(document).message, /Quote a text/u);
+      assert.deepEqual(run.writes, []);
+      assert.equal(read(held), 'owner: acme\n');
+    });
+  }
+
+  test('keeps a quoted text as written', async () => {
+    const held = one('owner: acme\n');
+    const run = await held.run(typed("'C # compiler'"));
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.deepEqual(run.writes[0]?.body, { description: 'C # compiler' });
+  });
 });

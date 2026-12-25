@@ -12,6 +12,9 @@ import type { BranchProtectionPolicy, ChangeProposal, RulesetPolicy } from '../.
  * run would report the half it is looking at as correct. Both sides are
  * blocked rather than one, because there is no basis for deciding which of the
  * two the author meant.
+ *
+ * A disabled ruleset enforces nothing, and a branch it excludes is not one it
+ * governs, so neither is a conflict.
  */
 export function refuseOverlappingProtection(
   declared: { branch_protection?: BranchProtectionPolicy[]; rulesets?: RulesetPolicy[] },
@@ -24,9 +27,11 @@ export function refuseOverlappingProtection(
     for (const ruleset of declared.rulesets) {
       const target = targetOf(ruleset);
       if (target?.target !== 'branch') continue;
+      if (ruleset.enforcement === 'disabled') continue;
       if (!coversBranch(target.include, protection.branch, defaultBranch)) continue;
+      if (coversBranch(ruleset.exclude ?? [], protection.branch, defaultBranch)) continue;
 
-      const contested = `both govern "${protection.branch}"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced`;
+      const contested = `also governs "${protection.branch}"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced`;
       block(
         changes,
         `branch_protection.${protection.branch}`,

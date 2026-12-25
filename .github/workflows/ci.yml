@@ -90,7 +90,8 @@ jobs:
   # automatically, so create the missing version tag once a version branch
   # moves, then explicitly dispatch the release workflow on that tag rather
   # than relying on the push-to-tag trigger to fire on its own. Matches vN.x
-  # for any maintained major without edits here.
+  # for any maintained major without edits here. A tag left without its GitHub
+  # Release is an unfinished release, so it is dispatched again.
   release:
     name: tag and start release
     if: >-
@@ -152,8 +153,31 @@ jobs:
           git tag -a "$VERSION_TAG" --cleanup=verbatim -F "$RUNNER_TEMP/tag-message.md"
           git push origin "$VERSION_TAG"
 
+      # Only a missing Release is a reason to start over; any other failure to
+      # read it stops the job.
+      - name: Check whether an existing tag lacks its GitHub Release
+        id: release
+        if: steps.tag.outputs.exists == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_TAG: ${{ steps.package.outputs.tag }}
+        run: |
+          if error="$(gh release view "$VERSION_TAG" --json tagName 2>&1 >/dev/null)"; then
+            echo "GitHub Release $VERSION_TAG already exists"
+            exit 0
+          fi
+          if [ "$error" != "release not found" ]; then
+            echo "::error::Could not read GitHub Release $VERSION_TAG: $error"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "refs/tags/$VERSION_TAG^{commit}" "$GITHUB_SHA"; then
+            echo "::error::Tag $VERSION_TAG has no GitHub Release and is not an ancestor of $GITHUB_SHA"
+            exit 1
+          fi
+          echo "missing=true" >> "$GITHUB_OUTPUT"
+
       - name: Start release workflow
-        if: steps.tag.outputs.exists == 'false'
+        if: steps.tag.outputs.exists == 'false' || steps.release.outputs.missing == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION_TAG: ${{ steps.package.outputs.tag }}
