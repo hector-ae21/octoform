@@ -186,6 +186,32 @@ const CASES: Record<string, Case> = {
     },
     publicKeys: 1,
   },
+  webhooks: {
+    deletes: {
+      policy: { webhooks: [{ url: 'https://gone.example.com/', mode: 'absent' }] },
+      listings: {
+        'GET /repos/{owner}/{repo}/hooks': [
+          {
+            id: 2,
+            updated_at: '2019-01-01T00:00:00Z',
+            config: { url: 'https://gone.example.com/' },
+          },
+        ],
+      },
+      risks: { 'webhooks.https://gone.example.com/': 'destructive' },
+    },
+    policy: {
+      webhooks: [
+        {
+          url: 'https://new.example.com/',
+          events: ['push'],
+          secret: { from_env: 'OCTOFORM_SECRET_CONFORMANCE' },
+        },
+      ],
+    },
+    repository: {},
+    listings: { 'GET /repos/{owner}/{repo}/hooks': [] },
+  },
   properties: {
     deletes: false,
     policy: { properties: { tier: 'gold' } },
@@ -628,6 +654,32 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
       'GET /orgs/{org}/dependabot/secrets/public-key': SECRET_KEY,
       'GET /repos/{owner}/{repo}': { id: 1 },
     },
+  },
+  organization_webhooks: {
+    deletes: {
+      policy: { webhooks: [{ url: 'https://gone.example.com/', mode: 'absent' }] },
+      listings: {
+        'GET /orgs/{org}/hooks': [
+          {
+            id: 2,
+            updated_at: '2019-01-01T00:00:00Z',
+            config: { url: 'https://gone.example.com/' },
+          },
+        ],
+      },
+      risks: { 'organization.webhooks.https://gone.example.com/': 'destructive' },
+    },
+    policy: {
+      webhooks: [
+        {
+          url: 'https://new.example.com/',
+          events: ['push'],
+          secret: { from_env: 'OCTOFORM_SECRET_CONFORMANCE' },
+        },
+      ],
+    },
+    owner: {},
+    listings: { 'GET /orgs/{org}/hooks': [] },
   },
   organization_settings: {
     deletes: false,

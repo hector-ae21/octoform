@@ -1192,6 +1192,56 @@ owners:
   },
 };
 
+const webhooks: Scenario = {
+  name: 'webhooks',
+  env: { OCTOFORM_SECRET_HOOK: 'hook-value' },
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      webhooks:
+        - url: https://audit.example.com/github
+          events: ['*']
+          active: true
+          content_type: json
+          insecure_ssl: false
+          secret: { from_env: OCTOFORM_SECRET_HOOK }
+    defaults:
+      webhooks:
+        - url: https://ci.example.com/github
+          rename_from: [https://old.example.com/github]
+          events: [push, pull_request]
+          active: true
+          content_type: json
+          insecure_ssl: true
+          secret: { from_env: OCTOFORM_SECRET_HOOK, updated_since: 2020-06-01 }
+        - url: http://plain.example.com/github
+          events: [push]
+        - url: https://gone.example.com/github
+          mode: absent
+        - url: https://unsigned.example.com/github
+          secret: { mode: absent }
+`,
+  owners: {
+    acme: organization(11, {
+      alpha: repository({
+        hooks: [
+          { url: 'https://old.example.com/github', secret: 'old' },
+          { url: 'https://gone.example.com/github' },
+          { url: 'https://unsigned.example.com/github', secret: 'old' },
+          { url: 'https://undeclared.example.com/private-path' },
+        ].map((config, id) => ({
+          id: id + 1,
+          active: true,
+          events: ['push'],
+          updated_at: '2019-01-01T00:00:00Z',
+          config: { content_type: 'form', insecure_ssl: '0', ...config },
+        })),
+      }),
+    }),
+  },
+};
+
 export const SCENARIOS: readonly Scenario[] = [
   repositorySettings,
   renamesAndBranches,
@@ -1215,4 +1265,5 @@ export const SCENARIOS: readonly Scenario[] = [
   severalOwners,
   singleOwnerFile,
   secrets,
+  webhooks,
 ];

@@ -142,6 +142,13 @@ export type ChangeOutcome = Pick<AppliedChange, 'id'> &
     | { outcome: 'blocked'; error: string; blockedCode: BlockedCode }
   );
 
+/** An outcome still to be given the id of its change. */
+export type UnattributedOutcome = ChangeOutcome extends infer Outcome
+  ? Outcome extends unknown
+    ? Omit<Outcome, 'id'>
+    : never
+  : never;
+
 /** One reason a change cannot be attempted before another. */
 export interface DependencyRule {
   /** Key, or key prefix, of the change that has to wait. */

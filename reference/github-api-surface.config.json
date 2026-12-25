@@ -1219,7 +1219,17 @@
         "PUT /orgs/{org}/dependabot/secrets/{secret_name}/repositories",
         "GET /orgs/{org}/dependabot/repository-access",
         "PUT /orgs/{org}/dependabot/repository-access/default-level",
-        "PATCH /orgs/{org}/dependabot/repository-access"
+        "PATCH /orgs/{org}/dependabot/repository-access",
+        "GET /repos/{owner}/{repo}/hooks",
+        "POST /repos/{owner}/{repo}/hooks",
+        "PATCH /repos/{owner}/{repo}/hooks/{hook_id}",
+        "PATCH /repos/{owner}/{repo}/hooks/{hook_id}/config",
+        "DELETE /repos/{owner}/{repo}/hooks/{hook_id}",
+        "GET /orgs/{org}/hooks",
+        "POST /orgs/{org}/hooks",
+        "PATCH /orgs/{org}/hooks/{hook_id}",
+        "PATCH /orgs/{org}/hooks/{hook_id}/config",
+        "DELETE /orgs/{org}/hooks/{hook_id}"
       ]
     },
     "reviewedOperations": [

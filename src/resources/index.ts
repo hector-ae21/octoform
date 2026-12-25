@@ -18,6 +18,7 @@ import { roles } from './roles/adapter.js';
 import { teams } from './teams/adapter.js';
 import { properties } from './properties/adapter.js';
 import { protection } from './protection/adapter.js';
+import { organizationWebhooks, webhooks } from './webhooks/adapter.js';
 import { createRegistry, registered } from './registry.js';
 import { settings } from './settings/adapter.js';
 
@@ -26,6 +27,7 @@ export const RESOURCES = createRegistry({
     registered(settings),
     registered(actions),
     registered(dependabot),
+    registered(webhooks),
     registered(defaultBranch),
     registered(ensureBranches),
     registered(access),
@@ -41,6 +43,7 @@ export const RESOURCES = createRegistry({
     registered(propertyDefinitions),
     registered(organizationActions),
     registered(organizationDependabot),
+    registered(organizationWebhooks),
     registered(teams),
     registered(roles),
     registered(organizationRulesets),

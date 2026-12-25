@@ -1,0 +1,19 @@
+exit 1
+--- stdout
+9 change(s) across 1 repositories:
+
+  (acme: the organization itself)
+    organization.webhooks.https://audit.example.com/github: (unset) -> events: *; active: true; content_type: json; insecure_ssl: false; secret from OCTOFORM_SECRET_HOOK
+
+  alpha
+    webhooks.https://ci.example.com/github.url: https://old.example.com/github -> https://ci.example.com/github
+    webhooks.https://ci.example.com/github.events: push -> push, pull_request
+    webhooks.https://ci.example.com/github.content_type: form -> json
+    webhooks.https://ci.example.com/github.insecure_ssl: false -> true  [warning: the certificate of the receiver is not verified]
+    webhooks.https://ci.example.com/github.secret: set (webhook updated 2019-01-01T00:00:00Z) -> value from OCTOFORM_SECRET_HOOK
+    webhooks.http://plain.example.com/github: (unset) -> events: push  [warning: the URL is http, so what is delivered can be read on the way]
+    webhooks.https://gone.example.com/github: events: push; active: true -> (unset)
+    webhooks.https://unsigned.example.com/github.secret: set -> (unset)
+
+Nothing was changed. This command only reports.
+--- stderr

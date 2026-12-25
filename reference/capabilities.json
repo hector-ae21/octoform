@@ -1137,6 +1137,45 @@
       ]
     },
     {
+      "id": "organization-webhooks",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.webhooks"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/hooks"
+      ],
+      "writeRoutes": [
+        "DELETE /orgs/{org}/hooks/{hook_id}",
+        "PATCH /orgs/{org}/hooks/{hook_id}",
+        "PATCH /orgs/{org}/hooks/{hook_id}/config",
+        "POST /orgs/{org}/hooks"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org-hook",
+        "organization-webhooks-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org-hook",
+        "organization-webhooks-write"
+      ],
+      "limitations": [
+        "A rotation of a secret is judged by the date of the webhook, which any edit moves.",
+        "The URL is printed in plans, so a URL that is itself a credential does not belong here.",
+        "The secret comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A webhook the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
       "id": "owner-kind",
       "area": "discovery",
       "support": "supported",
@@ -1954,6 +1993,46 @@
         "repository-administration-write"
       ],
       "limitations": []
+    },
+    {
+      "id": "repository-webhooks",
+      "area": "repository",
+      "support": "supported",
+      "configPaths": [
+        "webhooks"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/hooks"
+      ],
+      "writeRoutes": [
+        "DELETE /repos/{owner}/{repo}/hooks/{hook_id}",
+        "PATCH /repos/{owner}/{repo}/hooks/{hook_id}",
+        "PATCH /repos/{owner}/{repo}/hooks/{hook_id}/config",
+        "POST /repos/{owner}/{repo}/hooks"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-webhooks-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-webhooks-write"
+      ],
+      "limitations": [
+        "A rotation of a secret is judged by the date of the webhook, which any edit moves.",
+        "The URL is printed in plans, so a URL that is itself a credential does not belong here.",
+        "The secret comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A webhook the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
     },
     {
       "id": "ruleset-bypass-actors",

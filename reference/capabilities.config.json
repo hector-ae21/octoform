@@ -25,6 +25,14 @@
       "description": "Additional classic scope required before organization custom-property writes."
     },
     {
+      "id": "classic-admin-org-hook",
+      "tokenType": "classic-pat",
+      "scope": "organization",
+      "name": "admin:org_hook",
+      "access": "write",
+      "description": "Additional classic scope required to read and write the webhooks of an organization."
+    },
+    {
       "id": "classic-read-org",
       "tokenType": "classic-pat",
       "scope": "organization",
@@ -177,6 +185,24 @@
       "description": "Creating, changing and removing the Dependabot secrets of one repository."
     },
     {
+      "id": "repository-webhooks-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "repository_hooks",
+      "scope": "repository",
+      "name": "Webhooks",
+      "access": "read",
+      "description": "Reading the webhooks of one repository."
+    },
+    {
+      "id": "repository-webhooks-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "repository_hooks",
+      "scope": "repository",
+      "name": "Webhooks",
+      "access": "write",
+      "description": "Creating, changing and removing the webhooks of one repository."
+    },
+    {
       "id": "repository-secrets-read",
       "tokenType": "fine-grained",
       "githubPermission": "secrets",
@@ -247,6 +273,24 @@
       "name": "Dependabot secrets",
       "access": "write",
       "description": "Creating, changing and removing the Dependabot secrets of an organization."
+    },
+    {
+      "id": "organization-webhooks-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_hooks",
+      "scope": "organization",
+      "name": "Webhooks",
+      "access": "read",
+      "description": "Reading the webhooks of an organization."
+    },
+    {
+      "id": "organization-webhooks-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_hooks",
+      "scope": "organization",
+      "name": "Webhooks",
+      "access": "write",
+      "description": "Creating, changing and removing the webhooks of an organization."
     },
     {
       "id": "organization-variables-read",
@@ -396,6 +440,10 @@
       "classic-admin-org",
       "organization-dependabot-secrets-write"
     ],
+    "DELETE /orgs/{org}/hooks/{hook_id}": [
+      "classic-admin-org-hook",
+      "organization-webhooks-write"
+    ],
     "DELETE /orgs/{org}/memberships/{username}": [
       "classic-admin-org",
       "organization-members-write"
@@ -465,6 +513,10 @@
     "DELETE /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}": [
       "classic-repo",
       "repository-environments-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/hooks/{hook_id}": [
+      "classic-repo",
+      "repository-webhooks-write"
     ],
     "DELETE /repos/{owner}/{repo}/immutable-releases": [
       "classic-repo",
@@ -594,6 +646,10 @@
     "GET /orgs/{org}/failed_invitations": [
       "classic-read-org",
       "organization-members-read"
+    ],
+    "GET /orgs/{org}/hooks": [
+      "classic-admin-org-hook",
+      "organization-webhooks-read"
     ],
     "GET /orgs/{org}/invitations": [
       "classic-read-org",
@@ -783,6 +839,10 @@
       "classic-repo",
       "repository-contents-read"
     ],
+    "GET /repos/{owner}/{repo}/hooks": [
+      "classic-repo",
+      "repository-webhooks-read"
+    ],
     "GET /repos/{owner}/{repo}/immutable-releases": [
       "classic-repo",
       "repository-administration-read"
@@ -857,6 +917,14 @@
       "classic-admin-org",
       "organization-administration-write"
     ],
+    "PATCH /orgs/{org}/hooks/{hook_id}": [
+      "classic-admin-org-hook",
+      "organization-webhooks-write"
+    ],
+    "PATCH /orgs/{org}/hooks/{hook_id}/config": [
+      "classic-admin-org-hook",
+      "organization-webhooks-write"
+    ],
     "PATCH /orgs/{org}/properties/values": [
       "classic-repo",
       "classic-admin-org",
@@ -877,6 +945,14 @@
     "PATCH /repos/{owner}/{repo}/code-scanning/default-setup": [
       "classic-repo",
       "repository-administration-write"
+    ],
+    "PATCH /repos/{owner}/{repo}/hooks/{hook_id}": [
+      "classic-repo",
+      "repository-webhooks-write"
+    ],
+    "PATCH /repos/{owner}/{repo}/hooks/{hook_id}/config": [
+      "classic-repo",
+      "repository-webhooks-write"
     ],
     "PATCH /repos/{owner}/{repo}/invitations/{invitation_id}": [
       "classic-repo",
@@ -907,6 +983,10 @@
     "POST /orgs/{org}/actions/variables": [
       "classic-admin-org",
       "organization-variables-write"
+    ],
+    "POST /orgs/{org}/hooks": [
+      "classic-admin-org-hook",
+      "organization-webhooks-write"
     ],
     "POST /orgs/{org}/invitations": [
       "classic-admin-org",
@@ -945,6 +1025,10 @@
       "classic-repo",
       "repository-contents-write",
       "repository-workflows-write"
+    ],
+    "POST /repos/{owner}/{repo}/hooks": [
+      "classic-repo",
+      "repository-webhooks-write"
     ],
     "POST /repos/{owner}/{repo}/labels": [
       "classic-repo",
@@ -2474,6 +2558,85 @@
       "limitations": [
         "GitHub has no way to clear the default level once it is set.",
         "The list of repositories is complete: one that is not listed loses the access."
+      ]
+    },
+    {
+      "id": "repository-webhooks",
+      "area": "repository",
+      "support": "supported",
+      "configPaths": [
+        "webhooks"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/hooks"
+      ],
+      "writeRoutes": [
+        "POST /repos/{owner}/{repo}/hooks",
+        "PATCH /repos/{owner}/{repo}/hooks/{hook_id}",
+        "PATCH /repos/{owner}/{repo}/hooks/{hook_id}/config",
+        "DELETE /repos/{owner}/{repo}/hooks/{hook_id}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-webhooks-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-webhooks-write"
+      ],
+      "limitations": [
+        "A rotation of a secret is judged by the date of the webhook, which any edit moves.",
+        "The URL is printed in plans, so a URL that is itself a credential does not belong here.",
+        "The secret comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A webhook the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
+      "id": "organization-webhooks",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.webhooks"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/hooks"
+      ],
+      "writeRoutes": [
+        "POST /orgs/{org}/hooks",
+        "PATCH /orgs/{org}/hooks/{hook_id}",
+        "PATCH /orgs/{org}/hooks/{hook_id}/config",
+        "DELETE /orgs/{org}/hooks/{hook_id}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org-hook",
+        "organization-webhooks-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org-hook",
+        "organization-webhooks-write"
+      ],
+      "limitations": [
+        "A rotation of a secret is judged by the date of the webhook, which any edit moves.",
+        "The URL is printed in plans, so a URL that is itself a credential does not belong here.",
+        "The secret comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A webhook the policy does not name is left alone; removing one is spelled mode: absent."
       ]
     },
     {

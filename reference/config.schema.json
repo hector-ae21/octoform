@@ -115,6 +115,12 @@
         "dependabot": {
           "$ref": "#/definitions/OrganizationDependabotPolicy"
         },
+        "webhooks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/WebhookPolicy"
+          }
+        },
         "profile": {
           "$ref": "#/definitions/OrganizationProfile"
         },
@@ -698,6 +704,73 @@
         "internal"
       ],
       "description": "What Dependabot may read of an organization without a repository listed."
+    },
+    "WebhookPolicy": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "An absolute `http` or `https` URL without user information."
+        },
+        "rename_from": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "URLs the hook may still have."
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Needed to create the hook. `*` stands alone."
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "content_type": {
+          "type": "string",
+          "enum": [
+            "json",
+            "form"
+          ]
+        },
+        "insecure_ssl": {
+          "type": "boolean"
+        },
+        "secret": {
+          "$ref": "#/definitions/SecretDeclaration"
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes the hook, and takes no other key but `url`."
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false,
+      "description": "A webhook of a repository or an organization, identified by its URL."
+    },
+    "SecretDeclaration": {
+      "type": "object",
+      "properties": {
+        "from_env": {
+          "type": "string",
+          "description": "The environment variable that holds the value, named `OCTOFORM_SECRET_*`. Required unless `mode` is `absent`."
+        },
+        "updated_since": {
+          "type": "string",
+          "description": "Send the value again when the secret was last updated before this moment: `YYYY-MM-DD`, meaning midnight UTC, or `YYYY-MM-DDTHH:MM:SSZ`."
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes the secret."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A secret of a repository or an environment. GitHub never gives a value back, so the configuration names where it comes from and never holds it."
     },
     "OrganizationProfile": {
       "type": "object",
@@ -1698,6 +1771,12 @@
         "dependabot": {
           "$ref": "#/definitions/DependabotPolicy"
         },
+        "webhooks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/WebhookPolicy"
+          }
+        },
         "files": {
           "type": "array",
           "items": {
@@ -2660,25 +2739,6 @@
       ],
       "description": "A managed setting is tri-state:\n\n  true       enforce it on   false      enforce it off   undefined  not managed at all, leave whatever the repository has\n\n`null` is accepted as an explicit \"stop managing this\", which is how a repository-level entry cancels a policy it would otherwise inherit from its type or from the defaults. Both collapse to `undefined` once resolved."
     },
-    "SecretDeclaration": {
-      "type": "object",
-      "properties": {
-        "from_env": {
-          "type": "string",
-          "description": "The environment variable that holds the value, named `OCTOFORM_SECRET_*`. Required unless `mode` is `absent`."
-        },
-        "updated_since": {
-          "type": "string",
-          "description": "Send the value again when the secret was last updated before this moment: `YYYY-MM-DD`, meaning midnight UTC, or `YYYY-MM-DDTHH:MM:SSZ`."
-        },
-        "mode": {
-          "$ref": "#/definitions/CollectionMode",
-          "description": "`absent` removes the secret."
-        }
-      },
-      "additionalProperties": false,
-      "description": "A secret of a repository or an environment. GitHub never gives a value back, so the configuration names where it comes from and never holds it."
-    },
     "ActionsPolicy": {
       "type": "object",
       "properties": {
@@ -2963,6 +3023,12 @@
         },
         "dependabot": {
           "$ref": "#/definitions/DependabotPolicy"
+        },
+        "webhooks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/WebhookPolicy"
+          }
         },
         "files": {
           "type": "array",

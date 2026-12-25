@@ -407,6 +407,7 @@ export interface OrganizationState {
   actionsSecrets?: ExistingOrganizationSecret[];
   /** What declared repository names resolved to, by the name in lower case. */
   actionsRepositoryIds?: Record<string, NameLookup>;
+  organizationWebhooks?: ExistingWebhook[];
   dependabotAccess?: ExistingDependabotAccess;
   dependabotSecrets?: ExistingOrganizationSecret[];
   /** What the repository names of the Dependabot policy resolved to. */
@@ -475,6 +476,19 @@ export interface ExistingOrganizationVariable extends ExistingVariable {
   repositories?: ExistingRepositoryRef[] | typeof UNREADABLE;
 }
 
+/** A webhook as GitHub answers it, without the mask of its secret. */
+export interface ExistingWebhook {
+  id: number;
+  url: string;
+  events: string[];
+  active: boolean;
+  content_type: string;
+  insecure_ssl: boolean;
+  has_secret: boolean;
+  /** When anything of the hook last changed. */
+  updated_at: string;
+}
+
 /** What Dependabot may read of an organization's repositories. */
 export interface ExistingDependabotAccess {
   default_level: 'public' | 'internal' | null;
@@ -540,6 +554,7 @@ export interface RepoStructure {
   actionsVariables?: ExistingVariable[];
   actionsSecrets?: ExistingSecret[];
   dependabotSecrets?: ExistingSecret[];
+  webhooks?: ExistingWebhook[];
   /** Environments that exist, each with its current required reviewers. */
   environments?: ExistingEnvironment[];
   /** What the declared names of reviewers and protection apps resolved to. */

@@ -33,6 +33,10 @@ version: 1
 owners:
   acme:
     organization:
+      webhooks:
+        - url: https://one.example.com/
+          events: [push]
+          secret: { from_env: OCTOFORM_SECRET_TRICKY }
       actions:
         secrets:
           TRICKY: { from_env: OCTOFORM_SECRET_TRICKY, visibility: all }
@@ -41,6 +45,10 @@ owners:
         secrets:
           TRICKY: { from_env: OCTOFORM_SECRET_TRICKY, visibility: all }
     defaults:
+      webhooks:
+        - url: https://two.example.com/
+          events: [push]
+          secret: { from_env: OCTOFORM_SECRET_PLAIN }
       dependabot:
         secrets:
           PLAIN: { from_env: OCTOFORM_SECRET_PLAIN }
@@ -90,6 +98,8 @@ const PUTS = [
   `PUT ${SCOPES[2]}/PLAIN`,
   `PUT ${SCOPES[3]}/PLAIN`,
   `PUT ${SCOPES[4]}/TRICKY`,
+  'POST /repos/acme/thing/hooks',
+  'POST /orgs/acme/hooks',
 ];
 const KEYS = SCOPES.map((scope) => `GET ${scope}/public-key`);
 
@@ -109,6 +119,18 @@ function strings(value: unknown): string[] {
   return Object.entries(value).flatMap(([key, held]) => [key, ...strings(held)]);
 }
 
+/** The one place a secret is sent as text: the `config` of a webhook. */
+function withoutHookSecrets(requests: CliRun['requests']): CliRun['requests'] {
+  return requests.map((request) => {
+    if (request.method === 'GET' || !/\/hooks(\/\d+(\/config)?)?$/u.test(request.path)) {
+      return request;
+    }
+    const { secret: _, config, ...body } = (request.body ?? {}) as Record<string, unknown>;
+    const { secret: __, ...rest } = (config ?? {}) as Record<string, unknown>;
+    return { ...request, body: { ...body, ...(config ? { config: rest } : {}) } };
+  });
+}
+
 function assertNoSecret(run: CliRun, github: Fixture): void {
   const file = join(github.dir, 'plan.json');
   const saved = existsSync(file) ? readFileSync(file, 'utf8') : '';
@@ -116,7 +138,7 @@ function assertNoSecret(run: CliRun, github: Fixture): void {
     stdout: run.stdout,
     stderr: run.stderr,
     'the saved plan': saved,
-    'a request': `${JSON.stringify(run.requests)}\n${strings(run.requests).join('\n')}`,
+    'a request': `${JSON.stringify(withoutHookSecrets(run.requests))}\n${strings(withoutHookSecrets(run.requests)).join('\n')}`,
   };
   for (const [where, text] of Object.entries(held)) {
     for (const needle of NEEDLES) {

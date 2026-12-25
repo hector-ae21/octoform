@@ -208,6 +208,19 @@ const WARNED: Array<[WarningCode, () => Change[]]> = [
         { structure: { workflowsNamingDefaultBranch: ['.github/workflows/ci.yml'] } },
       ),
   ],
+  ...(
+    [
+      ['webhook.plain-http', 'http://hook.example.com/'],
+      ['webhook.unverified-tls', 'https://hook.example.com/'],
+    ] as const
+  ).map(([code, url]): [WarningCode, () => Change[]] => [
+    code,
+    () =>
+      repositoryPlan(
+        { webhooks: [{ url, events: ['push'], insecure_ssl: true }] },
+        { structure: { webhooks: [] } },
+      ),
+  ]),
   [
     'change.irreversible',
     () =>

@@ -57,6 +57,17 @@
       ]
     },
     {
+      "id": "classic-admin-org-hook",
+      "tokenType": "classic-pat",
+      "scope": "organization",
+      "name": "admin:org_hook",
+      "access": "write",
+      "description": "Additional classic scope required to read and write the webhooks of an organization.",
+      "capabilityIds": [
+        "organization-webhooks"
+      ]
+    },
+    {
       "id": "classic-read-org",
       "tokenType": "classic-pat",
       "scope": "organization",
@@ -112,6 +123,7 @@
         "repository-property-values",
         "repository-rulesets",
         "repository-topics",
+        "repository-webhooks",
         "ruleset-bypass-actors",
         "ruleset-required-workflows",
         "secret-scanning-settings",
@@ -331,6 +343,30 @@
       "description": "Creating, changing and removing the Actions variables of an organization.",
       "capabilityIds": [
         "organization-actions-variables"
+      ]
+    },
+    {
+      "id": "organization-webhooks-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_hooks",
+      "scope": "organization",
+      "name": "Webhooks",
+      "access": "read",
+      "description": "Reading the webhooks of an organization.",
+      "capabilityIds": [
+        "organization-webhooks"
+      ]
+    },
+    {
+      "id": "organization-webhooks-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_hooks",
+      "scope": "organization",
+      "name": "Webhooks",
+      "access": "write",
+      "description": "Creating, changing and removing the webhooks of an organization.",
+      "capabilityIds": [
+        "organization-webhooks"
       ]
     },
     {
@@ -637,6 +673,30 @@
       ]
     },
     {
+      "id": "repository-webhooks-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "repository_hooks",
+      "scope": "repository",
+      "name": "Webhooks",
+      "access": "read",
+      "description": "Reading the webhooks of one repository.",
+      "capabilityIds": [
+        "repository-webhooks"
+      ]
+    },
+    {
+      "id": "repository-webhooks-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "repository_hooks",
+      "scope": "repository",
+      "name": "Webhooks",
+      "access": "write",
+      "description": "Creating, changing and removing the webhooks of one repository.",
+      "capabilityIds": [
+        "repository-webhooks"
+      ]
+    },
+    {
       "id": "repository-workflows-write",
       "tokenType": "fine-grained",
       "githubPermission": "workflows",
@@ -704,6 +764,17 @@
       "permissionProfiles": [
         "classic-admin-org",
         "organization-dependabot-secrets-write"
+      ]
+    },
+    {
+      "route": "DELETE /orgs/{org}/hooks/{hook_id}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org-hook",
+        "organization-webhooks-write"
       ]
     },
     {
@@ -905,6 +976,17 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-environments-write"
+      ]
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/hooks/{hook_id}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-webhooks-write"
       ]
     },
     {
@@ -1274,6 +1356,17 @@
       "permissionProfiles": [
         "classic-read-org",
         "organization-members-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/hooks",
+      "access": "read",
+      "capabilityIds": [
+        "organization-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org-hook",
+        "organization-webhooks-read"
       ]
     },
     {
@@ -1825,6 +1918,17 @@
       ]
     },
     {
+      "route": "GET /repos/{owner}/{repo}/hooks",
+      "access": "read",
+      "capabilityIds": [
+        "repository-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-webhooks-read"
+      ]
+    },
+    {
       "route": "GET /repos/{owner}/{repo}/immutable-releases",
       "access": "read",
       "capabilityIds": [
@@ -2046,6 +2150,28 @@
       ]
     },
     {
+      "route": "PATCH /orgs/{org}/hooks/{hook_id}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org-hook",
+        "organization-webhooks-write"
+      ]
+    },
+    {
+      "route": "PATCH /orgs/{org}/hooks/{hook_id}/config",
+      "access": "write",
+      "capabilityIds": [
+        "organization-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org-hook",
+        "organization-webhooks-write"
+      ]
+    },
+    {
       "route": "PATCH /orgs/{org}/properties/values",
       "access": "write",
       "capabilityIds": [
@@ -2115,6 +2241,28 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-environments-write"
+      ]
+    },
+    {
+      "route": "PATCH /repos/{owner}/{repo}/hooks/{hook_id}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-webhooks-write"
+      ]
+    },
+    {
+      "route": "PATCH /repos/{owner}/{repo}/hooks/{hook_id}/config",
+      "access": "write",
+      "capabilityIds": [
+        "repository-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-webhooks-write"
       ]
     },
     {
@@ -2204,6 +2352,17 @@
       "permissionProfiles": [
         "classic-admin-org",
         "organization-variables-write"
+      ]
+    },
+    {
+      "route": "POST /orgs/{org}/hooks",
+      "access": "write",
+      "capabilityIds": [
+        "organization-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org-hook",
+        "organization-webhooks-write"
       ]
     },
     {
@@ -2318,6 +2477,17 @@
         "repository-workflows-write"
       ],
       "additionalPermissions": true
+    },
+    {
+      "route": "POST /repos/{owner}/{repo}/hooks",
+      "access": "write",
+      "capabilityIds": [
+        "repository-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-webhooks-write"
+      ]
     },
     {
       "route": "POST /repos/{owner}/{repo}/labels",

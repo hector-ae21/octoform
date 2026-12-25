@@ -229,7 +229,9 @@
         "rename.configuration",
         "rename.preserved",
         "workflow.affected",
-        "change.irreversible"
+        "change.irreversible",
+        "webhook.plain-http",
+        "webhook.unverified-tls"
       ],
       "description": "One of the codes of  {@link  WARNING_CODES } ."
     }

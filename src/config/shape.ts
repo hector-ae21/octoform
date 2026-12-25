@@ -479,6 +479,71 @@ const secrets: Field = {
   merge: 'merge-by-key',
 };
 
+/** Why a written value cannot be the URL of a webhook. The URL is never repeated. */
+function urlProblem(written: unknown): string | undefined {
+  if (typeof written !== 'string' || !/^https?:\/\//i.test(written)) {
+    return 'an absolute http or https URL';
+  }
+  let url: URL;
+  try {
+    url = new URL(written);
+  } catch {
+    return 'an absolute http or https URL';
+  }
+  return url.username || url.password ? 'a URL without user information' : undefined;
+}
+
+function webhookProblem(hook: Readonly<Record<string, unknown>>): string | undefined {
+  const written = (held: unknown): boolean => held !== undefined && held !== null;
+  const { url, rename_from: former, events, mode } = hook;
+  const address = urlProblem(url);
+  if (address !== undefined) return `needs a "url" that is ${address}`;
+  for (const old of (former as unknown[] | null | undefined) ?? []) {
+    const problem = urlProblem(old);
+    if (problem !== undefined) return `has a "rename_from" entry that is not ${problem}`;
+  }
+  if (mode === 'absent') {
+    return Object.entries(hook).some(
+      ([key, held]) => !['url', 'mode'].includes(key) && written(held),
+    )
+      ? 'is removed with "mode: absent", which takes only "url"'
+      : undefined;
+  }
+  if (!written(events)) return undefined;
+  const list = events as unknown[];
+  if (list.length === 0 || !list.every((event) => typeof event === 'string' && event !== '')) {
+    return 'has "events" that are not a list of at least one name';
+  }
+  if (new Set(list).size !== list.length) return 'names an event twice';
+  return list.includes('*') && list.length > 1
+    ? 'lists "*" among other "events"; it stands alone'
+    : undefined;
+}
+
+const WEBHOOK_POLICY: ObjectShape = {
+  name: 'WebhookPolicy',
+  fields: {
+    url: scalar,
+    rename_from: scalarList,
+    events: scalarList,
+    active: toggle,
+    content_type: enumeration('json', 'form'),
+    insecure_ssl: toggle,
+    secret: {
+      shape: {
+        kind: 'any',
+        problem: (value) => {
+          const problem = secretSettingProblem(value);
+          return problem === undefined ? undefined : `${problem}. ${SECRET_FORM}`;
+        },
+      },
+      merge: 'replace',
+    },
+    mode: enumeration('present', 'absent'),
+  },
+  problem: webhookProblem,
+};
+
 const DEPLOYMENT_PATTERNS: ObjectShape = {
   name: 'DeploymentPatterns',
   fields: { branches: scalarList, tags: scalarList },
@@ -564,6 +629,7 @@ const POLICY_SET: ObjectShape = {
     environments: objectList(() => ENVIRONMENT_POLICY),
     actions: object(() => ACTIONS_POLICY),
     dependabot: object(() => DEPENDABOT_POLICY),
+    webhooks: objectList(() => WEBHOOK_POLICY),
     files: objectList(() => FILE_POLICY),
   },
 };
@@ -825,6 +891,7 @@ const ORGANIZATION_POLICY: ObjectShape = {
   fields: {
     actions: object(() => ORGANIZATION_ACTIONS_POLICY),
     dependabot: object(() => ORGANIZATION_DEPENDABOT_POLICY),
+    webhooks: objectList(() => WEBHOOK_POLICY),
     profile: object(() => ORGANIZATION_PROFILE),
     members: object(() => ORGANIZATION_MEMBER_POLICY),
     properties: mapOfObjects(() => PROPERTY_DEFINITION),

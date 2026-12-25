@@ -331,6 +331,11 @@
       "merge": "merge-by-key"
     },
     {
+      "shape": "OrganizationPolicy",
+      "field": "webhooks",
+      "merge": "replace"
+    },
+    {
       "shape": "OrganizationRulesetPolicy",
       "field": "allowed_merge_methods",
       "merge": "replace"
@@ -546,6 +551,11 @@
       "merge": "merge-by-key"
     },
     {
+      "shape": "PolicySet",
+      "field": "webhooks",
+      "merge": "replace"
+    },
+    {
       "shape": "PropertyDefinition",
       "field": "allowed_values",
       "merge": "replace"
@@ -634,6 +644,11 @@
       "shape": "RepoEntry",
       "field": "security",
       "merge": "merge-by-key"
+    },
+    {
+      "shape": "RepoEntry",
+      "field": "webhooks",
+      "merge": "replace"
     },
     {
       "shape": "RepoPolicy",
@@ -828,6 +843,21 @@
     {
       "shape": "TeamPolicy",
       "field": "rename_from",
+      "merge": "replace"
+    },
+    {
+      "shape": "WebhookPolicy",
+      "field": "events",
+      "merge": "replace"
+    },
+    {
+      "shape": "WebhookPolicy",
+      "field": "rename_from",
+      "merge": "replace"
+    },
+    {
+      "shape": "WebhookPolicy",
+      "field": "secret",
       "merge": "replace"
     }
   ],
