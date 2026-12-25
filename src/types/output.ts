@@ -279,6 +279,39 @@ export interface OwnerEntry<Result> {
   warnings?: Problem[];
 }
 
+/** What an `edit` command does, which is its last word. */
+export type EditAction =
+  | 'set'
+  | 'unset'
+  | 'create'
+  | 'update'
+  | 'delete'
+  | 'add'
+  | 'remove'
+  | 'grant'
+  | 'revoke'
+  | 'define';
+
+/** The result of an `edit` command for one owner. */
+export interface EditOutput extends OperationOutput<EditAction, 'changed'> {
+  repository?: string;
+  /** The key, with `organization.` in front when it names no repository. */
+  key: string;
+  /** The absolute path of the file the key is edited in, once it is known. */
+  file?: string;
+  /** Whether that file is one the root configuration imports, which others may import too. */
+  imported?: boolean;
+  /** Whether the file was written. */
+  fileChanged: boolean;
+  /** The lines of the file the edit takes out and puts in. */
+  diff: { removed: string[]; added: string[] };
+  /** The changes the edit causes. */
+  changes: OutputChange[];
+  outcomes: OutputOutcome[];
+  /** Changes that were pending without the edit and are not applied. */
+  pending: number;
+}
+
 /** What every document holds. */
 export interface DocumentHeader {
   schemaVersion: 2;
@@ -362,6 +395,28 @@ export interface InteractionsDocument extends DocumentHeader {
   owners: Array<OwnerEntry<InteractionsOutput>>;
 }
 
+export interface EditDocument extends DocumentHeader {
+  command:
+    | 'edit set'
+    | 'edit unset'
+    | 'edit team create'
+    | 'edit team update'
+    | 'edit team delete'
+    | 'edit team add'
+    | 'edit team remove'
+    | 'edit role grant'
+    | 'edit role revoke'
+    | 'edit access grant'
+    | 'edit access revoke'
+    | 'edit property set'
+    | 'edit property unset'
+    | 'edit property define'
+    | 'edit property delete'
+    | 'edit ruleset create'
+    | 'edit ruleset update';
+  owners: Array<OwnerEntry<EditOutput>>;
+}
+
 export interface InspectAppsDocument extends DocumentHeader {
   command: 'inspect apps';
   owners: Array<OwnerEntry<InspectAppsOutput>>;
@@ -414,6 +469,7 @@ export type CliOutput =
   | DeliveryListDocument
   | RedeliveryDocument
   | InteractionsDocument
+  | EditDocument
   | InspectAppsDocument
   | InspectConfigDocument
   | InspectCapabilitiesDocument

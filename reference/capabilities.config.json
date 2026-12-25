@@ -1581,7 +1581,7 @@
       "area": "discovery",
       "support": "supported",
       "configPaths": [],
-      "commands": ["audit", "plan", "apply", "classify", "properties sync"],
+      "commands": ["audit","plan","apply","edit set","edit unset","edit team create","edit team update","edit team delete","edit team add","edit team remove","edit role grant","edit role revoke","edit access grant","edit access revoke","edit property set","edit property unset","edit property define","edit property delete","edit ruleset create","edit ruleset update","classify","properties sync"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /user"],
       "writeRoutes": [],
@@ -1595,7 +1595,7 @@
       "area": "discovery",
       "support": "supported",
       "configPaths": ["owner"],
-      "commands": ["audit", "plan", "apply", "classify", "properties sync"],
+      "commands": ["audit","plan","apply","edit set","edit unset","edit team create","edit team update","edit team delete","edit team add","edit team remove","edit role grant","edit role revoke","edit access grant","edit access revoke","edit property set","edit property unset","edit property define","edit property delete","edit ruleset create","edit ruleset update","classify","properties sync"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /orgs/{org}", "GET /users/{username}"],
       "writeRoutes": [],
@@ -1609,7 +1609,7 @@
       "area": "discovery",
       "support": "supported",
       "configPaths": ["exclude.repos", "repos"],
-      "commands": ["audit", "plan", "apply", "classify", "properties sync"],
+      "commands": ["audit","plan","apply","edit set","edit unset","edit team create","edit team update","edit team delete","edit team add","edit team remove","edit role grant","edit role revoke","edit access grant","edit access revoke","edit property set","edit property unset","edit property define","edit property delete","edit ruleset create","edit ruleset update","classify","properties sync"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": [
         "GET /installation/repositories",
@@ -1644,7 +1644,7 @@
       "area": "repository",
       "support": "supported",
       "configPaths": ["features.issues", "features.wiki", "features.projects"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}"],
       "writeRoutes": ["PATCH /repos/{owner}/{repo}"],
@@ -1658,7 +1658,7 @@
       "area": "repository",
       "support": "supported",
       "configPaths": ["features.discussions"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}"],
       "writeRoutes": [],
@@ -1674,7 +1674,7 @@
       "area": "repository",
       "support": "supported",
       "configPaths": ["features.sponsorships", "features.pull_requests", "repo.issue_creation", "repo.pull_request_creation"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": [],
       "writeRoutes": [],
@@ -1691,7 +1691,7 @@
       "area": "repository",
       "support": "supported",
       "configPaths": ["repo.visibility", "repo.archived", "repo.template", "repo.name", "repo.rename_from"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}"],
       "writeRoutes": ["PATCH /repos/{owner}/{repo}"],
@@ -1712,7 +1712,7 @@
       "area": "repository",
       "support": "supported",
       "configPaths": ["merge"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}"],
       "writeRoutes": ["PATCH /repos/{owner}/{repo}"],
@@ -1726,7 +1726,7 @@
       "area": "repository",
       "support": "supported",
       "configPaths": ["repo.description", "repo.homepage", "repo.allow_forking", "repo.web_commit_signoff_required"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}"],
       "writeRoutes": ["PATCH /repos/{owner}/{repo}"],
@@ -1740,7 +1740,7 @@
       "area": "repository",
       "support": "supported",
       "configPaths": ["repo.topics"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}"],
       "writeRoutes": ["PUT /repos/{owner}/{repo}/topics"],
@@ -1762,7 +1762,7 @@
         "security.secret_scanning_delegated_bypass",
         "security.secret_scanning_bypass_reviewers"
       ],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": [
         "GET /repos/{owner}/{repo}",
@@ -1790,7 +1790,7 @@
       "area": "security",
       "support": "supported",
       "configPaths": ["security.vulnerability_alerts"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}/vulnerability-alerts"],
       "writeRoutes": ["PUT /repos/{owner}/{repo}/vulnerability-alerts", "DELETE /repos/{owner}/{repo}/vulnerability-alerts"],
@@ -1804,7 +1804,7 @@
       "area": "security",
       "support": "supported",
       "configPaths": ["security.automated_security_fixes"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}/automated-security-fixes"],
       "writeRoutes": ["PUT /repos/{owner}/{repo}/automated-security-fixes", "DELETE /repos/{owner}/{repo}/automated-security-fixes"],
@@ -1818,7 +1818,7 @@
       "area": "security",
       "support": "supported",
       "configPaths": ["security.private_vulnerability_reporting"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}/private-vulnerability-reporting"],
       "writeRoutes": ["PUT /repos/{owner}/{repo}/private-vulnerability-reporting", "DELETE /repos/{owner}/{repo}/private-vulnerability-reporting"],
@@ -1837,7 +1837,7 @@
         "security.code_security",
         "security.advanced_security"
       ],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}/code-scanning/default-setup", "GET /repos/{owner}/{repo}"],
       "writeRoutes": ["PATCH /repos/{owner}/{repo}/code-scanning/default-setup", "PATCH /repos/{owner}/{repo}"],
@@ -1856,7 +1856,7 @@
       "area": "security",
       "support": "supported",
       "configPaths": ["security.immutable_releases"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}/immutable-releases"],
       "writeRoutes": [
@@ -1875,7 +1875,7 @@
       "area": "branches",
       "support": "supported",
       "configPaths": ["default_branch.name", "default_branch.rename_from"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}", "GET /repos/{owner}/{repo}/contents/{path}"],
       "writeRoutes": ["POST /repos/{owner}/{repo}/branches/{branch}/rename"],
@@ -1889,7 +1889,7 @@
       "area": "branches",
       "support": "supported",
       "configPaths": ["ensure_branches"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}/branches/{branch}", "GET /repos/{owner}/{repo}/git/ref/{ref}"],
       "writeRoutes": ["POST /repos/{owner}/{repo}/git/refs"],
@@ -1910,7 +1910,7 @@
       "area": "branches",
       "support": "supported",
       "configPaths": ["branch_protection"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": [
         "GET /repos/{owner}/{repo}/branches/{branch}/protection",
@@ -1939,7 +1939,7 @@
       "area": "rules",
       "support": "supported-with-capability-evidence",
       "configPaths": ["rulesets"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan","apply","edit set","edit unset","edit ruleset create","edit ruleset update"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": [
         "GET /orgs/{org}/rulesets",
@@ -1965,7 +1965,7 @@
       "area": "organization",
       "support": "supported",
       "configPaths": ["organization.teams"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan","apply","edit set","edit unset","edit team create","edit team update","edit team delete"],
       "ownerKinds": ["organization"],
       "readRoutes": ["GET /orgs/{org}/teams"],
       "writeRoutes": [
@@ -2281,7 +2281,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization",
@@ -2320,7 +2320,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization"
@@ -2360,7 +2360,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization",
@@ -2397,7 +2397,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization"
@@ -2434,7 +2434,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization",
@@ -2473,7 +2473,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization"
@@ -2572,7 +2572,7 @@
       "area": "access",
       "support": "supported",
       "configPaths": ["organization.roles"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan","apply","edit set","edit unset","edit role grant","edit role revoke"],
       "ownerKinds": ["organization"],
       "readRoutes": [
         "GET /orgs/{org}/organization-roles",
@@ -2611,7 +2611,7 @@
       "area": "organization",
       "support": "supported",
       "configPaths": ["organization.teams.*.membership"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan","apply","edit set","edit unset","edit team add","edit team remove"],
       "ownerKinds": ["organization"],
       "readRoutes": [
         "GET /orgs/{org}/teams/{team_slug}/members",
@@ -2644,7 +2644,7 @@
       "area": "rules",
       "support": "supported",
       "configPaths": ["organization.rulesets"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan","apply","edit set","edit unset","edit ruleset create","edit ruleset update"],
       "ownerKinds": ["organization"],
       "readRoutes": ["GET /orgs/{org}/rulesets", "GET /orgs/{org}/rulesets/{ruleset_id}"],
       "writeRoutes": ["POST /orgs/{org}/rulesets", "PUT /orgs/{org}/rulesets/{ruleset_id}"],
@@ -2666,7 +2666,7 @@
       "area": "rules",
       "support": "supported",
       "configPaths": ["rulesets[].bypass"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan","apply","edit set","edit unset","edit ruleset create","edit ruleset update"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": [
         "GET /repos/{owner}/{repo}/rulesets/{ruleset_id}",
@@ -2694,7 +2694,7 @@
       "area": "rules",
       "support": "supported",
       "configPaths": ["rulesets[].required_workflows"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan","apply","edit set","edit unset","edit ruleset create","edit ruleset update"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}/rulesets/{ruleset_id}", "GET /repos/{owner}/{repo}"],
       "writeRoutes": ["POST /repos/{owner}/{repo}/rulesets", "PUT /repos/{owner}/{repo}/rulesets/{ruleset_id}"],
@@ -2716,7 +2716,7 @@
       "area": "organization",
       "support": "supported",
       "configPaths": ["organization.profile"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization"],
       "readRoutes": ["GET /orgs/{org}"],
       "writeRoutes": ["PATCH /orgs/{org}"],
@@ -2734,7 +2734,7 @@
       "area": "organization",
       "support": "supported",
       "configPaths": ["organization.members"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization"],
       "readRoutes": ["GET /orgs/{org}"],
       "writeRoutes": ["PATCH /orgs/{org}"],
@@ -2754,7 +2754,7 @@
       "area": "organization",
       "support": "supported",
       "configPaths": ["organization.properties"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan","apply","edit set","edit unset","edit property define","edit property delete"],
       "ownerKinds": ["organization"],
       "readRoutes": ["GET /orgs/{org}/properties/schema"],
       "writeRoutes": [
@@ -2778,7 +2778,7 @@
       "area": "access",
       "support": "supported",
       "configPaths": ["access.users"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan","apply","edit set","edit unset","edit access grant","edit access revoke"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}/collaborators", "GET /repos/{owner}/{repo}/invitations"],
       "writeRoutes": [
@@ -2810,7 +2810,7 @@
       "area": "access",
       "support": "supported",
       "configPaths": ["access.teams"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan","apply","edit set","edit unset","edit access grant","edit access revoke"],
       "ownerKinds": ["organization"],
       "readRoutes": [
         "GET /repos/{owner}/{repo}/teams",
@@ -2849,7 +2849,7 @@
       "area": "collections",
       "support": "supported",
       "configPaths": ["labels"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}/labels"],
       "writeRoutes": [
@@ -2880,7 +2880,7 @@
       "area": "collections",
       "support": "supported",
       "configPaths": ["milestones"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}/milestones"],
       "writeRoutes": [
@@ -2911,7 +2911,7 @@
       "area": "collections",
       "support": "supported",
       "configPaths": ["properties"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan","apply","edit set","edit unset","edit property set","edit property unset"],
       "ownerKinds": ["organization"],
       "readRoutes": ["GET /repos/{owner}/{repo}/properties/values"],
       "writeRoutes": [
@@ -2943,7 +2943,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization",
@@ -2991,7 +2991,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization"
@@ -3024,7 +3024,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization",
@@ -3060,7 +3060,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization",
@@ -3108,7 +3108,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization"
@@ -3168,7 +3168,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization"
@@ -3208,7 +3208,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization"
@@ -3246,7 +3246,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization"
@@ -3286,7 +3286,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization",
@@ -3324,7 +3324,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization"
@@ -3365,7 +3365,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization"
@@ -3400,7 +3400,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization",
@@ -3440,7 +3440,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization"
@@ -3479,7 +3479,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization"
@@ -3527,7 +3527,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization"
@@ -3564,7 +3564,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization"
@@ -3598,7 +3598,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization",
@@ -3634,7 +3634,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization",
@@ -3671,7 +3671,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization",
@@ -3719,7 +3719,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization",
@@ -3766,7 +3766,7 @@
       "area": "actions",
       "support": "supported",
       "configPaths": ["actions.cache.size_gb"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}/actions/cache/storage-limit"],
       "writeRoutes": ["PUT /repos/{owner}/{repo}/actions/cache/storage-limit"],
@@ -3780,7 +3780,7 @@
       "area": "actions",
       "support": "supported",
       "configPaths": ["actions.oidc_subject"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}/actions/oidc/customization/sub"],
       "writeRoutes": ["PUT /repos/{owner}/{repo}/actions/oidc/customization/sub"],
@@ -3794,7 +3794,7 @@
       "area": "actions",
       "support": "supported",
       "configPaths": ["actions.variables"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}/actions/variables"],
       "writeRoutes": [
@@ -3819,7 +3819,7 @@
       ],
       "commands": [
         "plan",
-        "apply"
+        "apply", "edit set", "edit unset"
       ],
       "ownerKinds": [
         "organization",
@@ -3853,7 +3853,7 @@
       "area": "files",
       "support": "supported",
       "configPaths": ["files"],
-      "commands": ["plan", "apply"],
+      "commands": ["plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}/contents/{path}"],
       "writeRoutes": ["PUT /repos/{owner}/{repo}/contents/{path}"],
@@ -3879,7 +3879,7 @@
       "area": "classification",
       "support": "supported",
       "configPaths": ["classify", "repos.*.type", "types"],
-      "commands": ["classify", "plan", "apply"],
+      "commands": ["classify", "plan", "apply", "edit set", "edit unset"],
       "ownerKinds": ["organization", "personal"],
       "readRoutes": ["GET /repos/{owner}/{repo}/contents/{path}"],
       "writeRoutes": [],
@@ -3893,7 +3893,7 @@
       "area": "classification",
       "support": "organization-only",
       "configPaths": ["classify.property", "types", "repos.*.type"],
-      "commands": ["audit", "plan", "apply", "classify --apply", "properties sync"],
+      "commands": ["audit","plan","apply","edit set","edit unset","edit property define","edit property delete","classify --apply","properties sync"],
       "ownerKinds": ["organization"],
       "readRoutes": ["GET /orgs/{org}/properties/values"],
       "writeRoutes": ["PUT /orgs/{org}/properties/schema/{custom_property_name}", "PATCH /orgs/{org}/properties/values"],

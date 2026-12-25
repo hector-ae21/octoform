@@ -95,7 +95,8 @@ export const properties: ResourceAdapter<'repository', Declared, Observed, Paylo
 
   observe: {
     parts: ['propertyValues'],
-    async read({ octokit, owner, repo, failed }) {
+    async read({ octokit, owner, repo, failed, known }) {
+      if (known?.propertyValues) return { propertyValues: known.propertyValues };
       const values = await readRepositoryProperties(octokit, owner, repo.name, (error) =>
         failed?.('properties.', error),
       );

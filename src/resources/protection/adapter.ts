@@ -3,6 +3,7 @@
  * branch must not be governed by both.
  */
 
+import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { identityKey, namesToResolve } from '../rules/identity.js';
 import { attempt } from '../outcomes.js';
@@ -28,6 +29,8 @@ interface Declared {
   rulesets?: RulesetPolicy[];
   /** The branches the same policy ensures exist. */
   ensured: string[];
+  /** The name the default branch is declared to have. */
+  renamedTo?: string;
 }
 
 type Observed = Pick<
@@ -58,7 +61,9 @@ export const protection: ResourceAdapter<'repository', Declared, Observed, Paylo
   declared(policy) {
     const { branch_protection, rulesets } = policy;
     if (!branch_protection?.length && !rulesets?.length) return undefined;
+    const renamedTo = policy.default_branch?.name;
     return {
+      ...(isManaged(renamedTo) ? { renamedTo } : {}),
       ...(branch_protection?.length ? { branch_protection } : {}),
       ...(rulesets?.length ? { rulesets } : {}),
       ensured: policy.ensure_branches ?? [],
@@ -133,6 +138,7 @@ export const protection: ResourceAdapter<'repository', Declared, Observed, Paylo
         readable(observed.branchProtection),
         declared.ensured,
         changes,
+        declared.renamedTo === target.default_branch ? undefined : declared.renamedTo,
       );
     }
     if (declared.rulesets) {

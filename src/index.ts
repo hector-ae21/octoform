@@ -66,6 +66,7 @@ export { audit } from './commands/audit.js';
 export { plan, summarizePlan } from './commands/plan.js';
 export { apply, summarizeApply } from './commands/apply.js';
 export { classify } from './commands/classify.js';
+export { edit } from './commands/edit.js';
 export { propertiesSync } from './commands/properties.js';
 export {
   INVITATION_ROLES,
@@ -317,6 +318,12 @@ export type {
   ClassifyOutput,
   CliOutput,
   DocumentHeader,
+  EditAction,
+  EditDocument,
+  EditOptions,
+  EditOutput,
+  EditRequest,
+  EditRunResult,
   ErrorCode,
   BlockedCode,
   WarningCode,
@@ -366,6 +373,14 @@ export type {
   PlanVerification,
   PolicySet,
   PositiveInteger,
+  NonNegativeInteger,
+  RulesetApprovals,
+  ProtectionApprovals,
+  MergeQueueEntries,
+  MergeQueueWaitMinutes,
+  CheckTimeoutMinutes,
+  FileSizeMegabytes,
+  FilePathLength,
   PropertiesSyncOptions,
   PropertyDefinition,
   PropertyEditors,

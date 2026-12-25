@@ -9,6 +9,72 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-25
+
+Editing: commands that change one part of the configuration file and apply only
+that change. Values of the wrong type are now refused when the file loads.
+
+### Changed
+
+- **Breaking:** a value of the wrong type is refused when the configuration
+  loads, instead of being sent to GitHub. Write booleans as `true` or `false`,
+  without quotes: `yes`, `no`, `on` and `off` are text. Write numbers without
+  quotes. Quote text that YAML reads as a number or a boolean, such as
+  `name: '2024'`, `color: '000000'`, `owner: '2024'` or a custom property value
+  `'true'`. Lists take no empty item.
+- **Breaking:** numbers outside the range GitHub takes are refused:
+  `required_approvals` (0 to 10 in a ruleset, 0 to 6 in branch protection), the
+  merge queue counts (0 to 100) and waits (0 to 360, and 1 to 360 for the check
+  timeout), `max_file_size` (1 to 100), `max_file_path_length` (1 to 32767),
+  and `repository_id` and bypass role ids (at least 1). `allowed_merge_methods`
+  takes only `merge`, `squash` and `rebase`.
+- **Breaking:** an entry of `labels`, `milestones`, `environments`, `rulesets`,
+  `branch_protection` or `files` without the field that names it is refused.
+- The `default_value` of a property definition takes a list, as the published
+  schema already did.
+- A run asks GitHub for less. A security setting with an endpoint of its own is
+  read only when the policy declares it, the account behind the token is asked
+  for once, and `plan` reads each organization once and takes property values
+  from the organization's listing. Commands that show every setting still read
+  all of them.
+- `getRepoDetail`, when given a policy, leaves out the security settings with
+  an endpoint of their own that the policy does not declare.
+
+### Added
+
+- `octoform edit set` and `octoform edit unset`, which change one key of the
+  configuration of a repository or the organization and apply only the changes
+  that causes. The file is written before anything is changed on GitHub. It
+  stops when a change would take along another difference pending on the same
+  object, when GitHub changed while the question was open, and when a value
+  holds a secret of the run, and it says when the edited file is an imported
+  one. The library exports `edit`.
+- `octoform edit team`, `edit role`, `edit access`, `edit property` and
+  `edit ruleset`, which declare teams, organization roles, repository access,
+  custom properties and rulesets without naming a key. Each one does what
+  `edit set` does with the keys it changes. `edit team add` without `--role`
+  never demotes a maintainer. A list of numbers takes no `add`
+  and no `remove`, and `property unset` always writes the configuration file.
+- The `--format json` codes `config.not-editable`, `config.edit-ineffective`,
+  `config.changed`, `config.not-written`, `config.not-synchronized` and
+  `run.blocked`.
+- `octoform --version` and `-v`, which print the version.
+
+### Fixed
+
+- A repository value for a custom property declared with `mode: absent` is
+  blocked in the plan, instead of being refused by GitHub.
+- When the request limit is spent and resets later than a run waits, nothing
+  more is sent. The error names the reset. `plan` lists the repositories it
+  could not read and plans nothing for them, `apply` writes nothing more, and
+  `apply --plan` no longer takes a reading cut short for a change in GitHub.
+- `ensure_branches` naming the branch the default branch is renamed to no
+  longer plans its creation, which GitHub refused after the rename.
+- Protecting or publishing that branch waits for the rename.
+- A blocked rename of the default branch now blocks the other `ensure_branches`
+  entries, unless a branch of the new name is known to exist. What needs a
+  blocked branch, its protection, its files or its Pages site, is blocked too.
+
 ## [0.8.1] - 2026-12-25
 
 A security fix: no message repeats the text of a configuration file.

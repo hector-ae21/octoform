@@ -1,4 +1,4 @@
-import type { CliContract } from './types/cli.js';
+import type { CliCommandContract, CliContract } from './types/cli.js';
 
 export type { CliCommandContract, CliContract, CliOptionContract } from './types/cli.js';
 
@@ -19,6 +19,12 @@ export const ERROR_CODES = {
   'config.legacy-owner': 'The configuration uses the single "owner" form.',
   'config.yaml-warning': 'The YAML parser warns about a configuration file, which was still read.',
   'config.unknown-selection': 'A selector names something the run does not have.',
+  'config.not-editable': 'The key cannot be edited by a command and has to be edited by hand.',
+  'config.edit-ineffective':
+    'The edit would not mean what it says once the configuration files are merged.',
+  'config.changed': 'A configuration file changed while the command ran.',
+  'config.not-written': 'The configuration file could not be written.',
+  'config.not-synchronized': 'GitHub was changed, or would be, without writing the configuration.',
   'auth.missing': 'No token was found.',
   'auth.rejected': 'GitHub refused the token.',
   'auth.scope': 'The token lacks a required scope.',
@@ -43,6 +49,7 @@ export const ERROR_CODES = {
   'run.declined': 'The question was declined, or got no answer.',
   'run.needs-permission': 'Destructive changes were not authorized by their flag.',
   'run.refused': 'The command refused to do what was asked, to protect the account.',
+  'run.blocked': 'A change the command needs cannot be made, or waits for one that is pending.',
   'run.state-conflict': 'What GitHub holds does not allow the operation as it stands.',
   'run.unexpected': 'Something failed that octoform did not expect.',
   'run.unsupported-node': 'This Node.js is older than octoform requires.',
@@ -112,6 +119,37 @@ export const WARNING_CODES = {
   'webhook.unverified-tls': 'A webhook delivers without verifying the certificate of the receiver.',
 } as const;
 
+/**
+ * One command that edits the configuration of a resource. Every one asks before
+ * writing and takes the same shared options.
+ */
+function editCommand(
+  name: string,
+  own: string,
+  summary: string,
+  taken: string[],
+  scope: 'repository' | 'organization',
+  unsynchronized = true,
+): CliCommandContract {
+  const sync = unsynchronized ? ['no-yaml-sync'] : [];
+  const shared = [
+    '[--config <path>]',
+    '[--owner <login>]',
+    '[--yes]',
+    '[--allow-destructive]',
+    ...(unsynchronized ? ['[--no-yaml-sync]'] : []),
+    '[--format <text|json>]',
+  ];
+  return {
+    path: ['edit', ...name.split(' ')],
+    usage: `octoform edit ${name} ${own} ${shared.join(' ')}`,
+    summary,
+    mode: 'confirmed-write',
+    options: ['config', 'owner', ...taken, 'yes', 'allow-destructive', ...sync, 'format', 'help'],
+    classicScopes: scope === 'repository' ? ['repo'] : ['repo', 'admin:org'],
+  };
+}
+
 /** Canonical metadata used by help output and generated CLI reference data. */
 export const CLI_CONTRACT: CliContract = {
   schemaVersion: 1,
@@ -175,6 +213,142 @@ export const CLI_CONTRACT: CliContract = {
       },
       classicScopes: ['repo'],
     },
+    {
+      path: ['edit', 'set'],
+      usage:
+        'octoform edit set   <key> <value> | --from <file> [--repo <name>] [--config <path>] [--owner <login>] [--yes] [--allow-destructive] [--no-yaml-sync] [--format <text|json>]',
+      summary:
+        'Set one key of the configuration of a repository or the organization, and apply the changes it causes. Asks first.',
+      mode: 'confirmed-write',
+      options: [
+        'config',
+        'owner',
+        'repo',
+        'from',
+        'yes',
+        'allow-destructive',
+        'no-yaml-sync',
+        'format',
+        'help',
+      ],
+      classicScopes: ['repo'],
+    },
+    {
+      path: ['edit', 'unset'],
+      usage:
+        'octoform edit unset <key> [--repo <name>] [--config <path>] [--owner <login>] [--yes] [--allow-destructive] [--format <text|json>]',
+      summary:
+        'Stop managing one key, and apply the changes a wider layer then causes. Asks first.',
+      mode: 'confirmed-write',
+      options: ['config', 'owner', 'repo', 'yes', 'allow-destructive', 'format', 'help'],
+      classicScopes: ['repo'],
+    },
+    editCommand(
+      'team create',
+      '--team <slug> [--name <name>] [--description <text>] [--privacy <secret|closed>] [--parent <slug>]',
+      'Declare one team, and create it.',
+      ['team', 'name', 'description', 'privacy', 'parent'],
+      'organization',
+    ),
+    editCommand(
+      'team update',
+      '--team <slug> [--name <name>] [--description <text>] [--privacy <secret|closed>] [--parent <slug>]',
+      'Change what is declared of one team.',
+      ['team', 'name', 'description', 'privacy', 'parent'],
+      'organization',
+    ),
+    editCommand(
+      'team delete',
+      '--team <slug>',
+      'Declare one team absent, which deletes it. Destructive.',
+      ['team'],
+      'organization',
+    ),
+    editCommand(
+      'team add',
+      '--team <slug> --user <login> [--role <role>]',
+      'Put one person on a team, or move them between members and maintainers.',
+      ['team', 'user', 'role'],
+      'organization',
+    ),
+    editCommand(
+      'team remove',
+      '--team <slug> --user <login>',
+      'Take one person off a team whose membership is authoritative. Destructive.',
+      ['team', 'user'],
+      'organization',
+    ),
+    editCommand(
+      'role grant',
+      '--role <role> [--user <login>] [--team <slug>]',
+      'Give one person or team an organization role.',
+      ['role', 'user', 'team'],
+      'organization',
+    ),
+    editCommand(
+      'role revoke',
+      '--role <role> [--user <login>] [--team <slug>]',
+      'Take an organization role that is authoritative from one person or team. Destructive.',
+      ['role', 'user', 'team'],
+      'organization',
+    ),
+    editCommand(
+      'access grant',
+      '--repo <name> --permission <level> [--user <login>] [--team <slug>]',
+      'Give one person or team a level of access to a repository.',
+      ['repo', 'permission', 'user', 'team'],
+      'repository',
+    ),
+    editCommand(
+      'access revoke',
+      '--repo <name> [--user <login>] [--team <slug>]',
+      'Declare that one person or team has no access to a repository. Destructive.',
+      ['repo', 'user', 'team'],
+      'repository',
+    ),
+    editCommand(
+      'property set',
+      '--repo <name> --property <name> --value <value>...',
+      'Set the value of one custom property of a repository. An empty value clears it.',
+      ['repo', 'property', 'value'],
+      'repository',
+    ),
+    editCommand(
+      'property unset',
+      '--repo <name> --property <name>',
+      'Stop managing one custom property of a repository. GitHub keeps the value.',
+      ['repo', 'property'],
+      'repository',
+      false,
+    ),
+    editCommand(
+      'property define',
+      '--property <name> --from <file>',
+      'Define one custom property of the organization.',
+      ['property', 'from'],
+      'organization',
+    ),
+    editCommand(
+      'property delete',
+      '--property <name>',
+      'Declare one custom property absent, which deletes it. Destructive.',
+      ['property'],
+      'organization',
+    ),
+    editCommand(
+      'ruleset create',
+      '--ruleset <name> --from <file> [--repo <name>]',
+      'Declare one ruleset of the organization, or of a repository.',
+      ['ruleset', 'from', 'repo'],
+      'organization',
+    ),
+    editCommand(
+      'ruleset update',
+      '--ruleset <name> --from <file> [--repo <name>]',
+      'Replace one declared ruleset of the organization, or of a repository.',
+      ['ruleset', 'from', 'repo'],
+      'organization',
+    ),
     {
       path: ['classify'],
       usage:
@@ -513,19 +687,19 @@ export const CLI_CONTRACT: CliContract = {
       id: 'repo',
       syntax: '--repo <name>',
       description:
-        'Limit to, or for ops name, one repository; accepts "owner/name" to disambiguate',
+        'Limit to, or for ops and edit name, one repository; accepts "owner/name" to disambiguate',
     },
     { id: 'type', syntax: '--type <type>', description: 'Limit to repositories of one type' },
     {
       id: 'user',
       syntax: '--user <login>',
-      description: 'members, ops members: the one person the command is about',
+      description: 'members, ops members, edit: the one person the command is about',
     },
     {
       id: 'role',
       syntax: '--role <role>',
-      description: 'members invite: admin, direct_member or billing_manager',
-      default: 'direct_member',
+      description:
+        'members invite: admin, direct_member (default) or billing_manager; edit team add: member (default) or maintainer; edit role: the name of the organization role',
     },
     {
       id: 'workflow',
@@ -584,8 +758,49 @@ export const CLI_CONTRACT: CliContract = {
       id: 'allow-destructive',
       syntax: '--allow-destructive',
       description:
-        'apply, members remove and convert, ops runners remove: authorize destructive changes; needed beside --yes, and without it replaces typing the owner login by y/N',
+        'apply, edit, members remove and convert, ops runners remove: authorize destructive changes; needed beside --yes, and without it replaces typing the owner login by y/N',
     },
+    {
+      id: 'from',
+      syntax: '--from <file>',
+      description:
+        'edit set, property define and ruleset: take the value from a .yml, .yaml or .json file',
+    },
+    {
+      id: 'no-yaml-sync',
+      syntax: '--no-yaml-sync',
+      description: 'edit: apply without writing the configuration file',
+    },
+    { id: 'team', syntax: '--team <slug>', description: 'edit: one team, by its slug' },
+    { id: 'name', syntax: '--name <name>', description: 'edit team: the display name' },
+    {
+      id: 'description',
+      syntax: '--description <text>',
+      description: 'edit team: the description; an empty text clears it',
+    },
+    {
+      id: 'privacy',
+      syntax: '--privacy <secret|closed>',
+      description: 'edit team: who sees the team',
+    },
+    {
+      id: 'parent',
+      syntax: '--parent <slug>',
+      description: 'edit team: the team above; an empty text moves it to the top',
+    },
+    {
+      id: 'permission',
+      syntax: '--permission <level>',
+      description: 'edit access grant: read, triage, write, maintain, admin or a custom role',
+    },
+    { id: 'property', syntax: '--property <name>', description: 'edit property: one property' },
+    {
+      id: 'value',
+      syntax: '--value <value>',
+      description:
+        'edit property set: the value, repeated for a multi_select; an empty value clears it on GitHub',
+    },
+    { id: 'ruleset', syntax: '--ruleset <name>', description: 'edit ruleset: one ruleset' },
     {
       id: 'apply',
       syntax: '--apply',
@@ -636,6 +851,7 @@ export const CLI_CONTRACT: CliContract = {
       default: 'text',
     },
     { id: 'help', syntax: '--help, -h', description: 'Show this message' },
+    { id: 'version', syntax: '--version, -v', description: 'Print the version' },
   ],
   credentials: [
     {
@@ -681,6 +897,9 @@ export const CLI_CONTRACT: CliContract = {
     'Fine-grained tokens are authorized by GitHub per endpoint because they do not expose classic scope headers.',
     'A configuration that names several owners runs each of them in turn, in the order it names them.',
     'config validate and config migrate never contact GitHub.',
+    'edit writes the configuration file first and then applies only the changes the edit causes; what was pending is counted and left to apply. Nothing is written when the edited configuration is invalid, would not mean what was asked, or needs a change that is blocked.',
+    'edit takes one account. With --repo the key is one of that repository; without it, one of the organization, and a classic token then needs repo and admin:org.',
+    'The edit commands of teams, roles, access, properties and rulesets are edit set under another name: the same questions, exit codes and JSON. The configuration cannot express deleting a ruleset.',
     'ops acts at once on one named target and leaves no desired state; apply never does any of it. members is another name of ops members, except for withdraw.',
     'members remove and members convert are destructive, in both spellings: they ask for the owner login to be typed instead of y, --yes does not authorize them, and without --allow-destructive the exit status is then 4.',
     'members, ops members, ops workflow, ops run, ops runners, ops webhooks and ops interactions take one account. With several declared owners and no --owner the exit status is 2 and nothing is asked of GitHub.',

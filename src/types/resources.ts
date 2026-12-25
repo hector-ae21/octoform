@@ -40,6 +40,8 @@ export interface ResourceScopes {
       owner: string;
       repo: RepoState;
       account?: RunningAccount;
+      /** What was read already and stands in for asking again. */
+      known?: AlreadyRead;
       /** Told why a read made for a key, or key prefix, failed. */
       failed?: (claim: KeyClaim, failure: unknown) => void;
     };
@@ -60,6 +62,8 @@ export interface ResourceScopes {
       octokit: Octokit;
       owner: string;
       account?: RunningAccount;
+      /** What was read already and stands in for asking again. */
+      known?: AlreadyRead;
       /** The parts the families before this one have read. */
       earlier?: Readonly<Record<string, unknown>>;
       /** Told why a read made for a key, or key prefix, failed. */
@@ -67,6 +71,18 @@ export interface ResourceScopes {
     };
     write: { octokit: Octokit; owner: string };
   };
+}
+
+/**
+ * What a run that only reads has already been answered, so that it is not asked
+ * for twice. A run that writes gives none, and reads everything where it is
+ * compared.
+ */
+export interface AlreadyRead {
+  /** The body of `GET /orgs/{org}`. */
+  organization?: Readonly<Record<string, unknown>>;
+  /** The custom property values of the repository, from the organization's listing. */
+  propertyValues?: Record<string, string | string[]>;
 }
 
 /** Whether an adapter belongs to a repository or to an organization. */
@@ -138,8 +154,9 @@ export interface ProposalDetails<Payload = unknown> {
   /** Keys of changes in the same plan that this one cannot be applied before. */
   waitsFor?: readonly string[];
   /**
-   * Key prefixes of the same target. This change waits for every planned change
-   * under one of them, and is blocked when one of those is.
+   * Keys, or key prefixes ending with a dot, of the same target. This change
+   * waits for every planned change under one of them, and is blocked when one of
+   * those is.
    */
   guardedBy?: readonly string[];
   /**

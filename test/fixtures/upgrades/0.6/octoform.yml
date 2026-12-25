@@ -1,0 +1,75 @@
+version: 1
+owners:
+  acme:
+    organization:
+      actions:
+        enabled_repositories: selected
+        repositories: [app, site]
+        allowed_actions: selected
+        selected_actions: { github_owned: true, verified: false, patterns: ['acme/*'] }
+        sha_pinning_required: true
+        workflow_permissions: { default: write, can_approve_pull_requests: false }
+        fork_pull_requests:
+          approval: all_external_contributors
+          private:
+            run_workflows: true
+            send_write_tokens: false
+            send_secrets_and_variables: false
+            require_approval: true
+        retention_days: 30
+        self_hosted_runners: { enabled_repositories: selected, repositories: [app] }
+        oidc_subject: { claims: [repo, context], immutable: true, properties: [project-type] }
+        runner_groups:
+          production:
+            visibility: selected
+            repositories: [app]
+            allows_public_repositories: false
+            workflows: ['acme/site/.github/workflows/deploy.yml@refs/heads/main']
+          old-group: { mode: absent }
+        variables:
+          REGISTRY: { value: ghcr.io, visibility: selected, repositories: [app] }
+          REGION: { value: eu-west-1, visibility: all }
+          OLD_NAME: { mode: absent }
+    defaults:
+      actions:
+        enabled: true
+        allowed_actions: selected
+        selected_actions: { github_owned: true, verified: false, patterns: ['acme/*'] }
+        sha_pinning_required: true
+        workflow_permissions: { default: read, can_approve_pull_requests: false }
+        access_level: organization
+        fork_pull_requests:
+          approval: all_external_contributors
+          private:
+            run_workflows: true
+            send_write_tokens: false
+            send_secrets_and_variables: false
+            require_approval: true
+        retention_days: 30
+        cache: { retention_days: 14, size_gb: 5 }
+        oidc_subject: { use_default: false, claims: [repo, context], immutable: true }
+        variables:
+          NODE_VERSION: '24'
+          REGION: { value: eu-west-1 }
+          OLD_NAME: { mode: absent }
+      environments:
+        - name: production
+          team_reviewers: [platform]
+          prevent_self_review: true
+          wait_minutes: 10
+          deploy_from: protected_branches
+        - name: staging
+          deploy_from: any
+        - name: release
+          deploy_from: { branches: [main, 'release/*'], tags: ['v*'] }
+          protection_apps: [helper]
+          variables:
+            REGION: eu-west-1
+            TIER: { value: gold }
+            OLD_NAME: { mode: absent }
+        - name: audited
+          prevent_self_review: true
+        - name: preview
+          deploy_from: any
+        - { name: old, mode: absent }
+      repo: { visibility: public }

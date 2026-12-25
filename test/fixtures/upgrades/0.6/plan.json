@@ -1,0 +1,2666 @@
+{
+  "exit": 4,
+  "owners": [
+    {
+      "owner": "acme",
+      "result": {
+        "changes": [
+          {
+            "id": "acme#organization.actions.enabled_repositories",
+            "owner": "acme",
+            "key": "organization.actions.enabled_repositories",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": "all",
+            "to": "selected",
+            "payload": {
+              "kind": "endpoint",
+              "endpoint": "permissions",
+              "field": "enabled_repositories",
+              "keep": {
+                "enabled_repositories": "all",
+                "allowed_actions": "all",
+                "sha_pinning_required": false
+              }
+            }
+          },
+          {
+            "id": "acme#organization.actions.allowed_actions",
+            "owner": "acme",
+            "key": "organization.actions.allowed_actions",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": "all",
+            "to": "selected",
+            "payload": {
+              "kind": "endpoint",
+              "endpoint": "permissions",
+              "field": "allowed_actions",
+              "keep": {
+                "enabled_repositories": "all",
+                "allowed_actions": "all",
+                "sha_pinning_required": false
+              }
+            }
+          },
+          {
+            "id": "acme#organization.actions.sha_pinning_required",
+            "owner": "acme",
+            "key": "organization.actions.sha_pinning_required",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": false,
+            "to": true,
+            "payload": {
+              "kind": "endpoint",
+              "endpoint": "permissions",
+              "field": "sha_pinning_required",
+              "keep": {
+                "enabled_repositories": "all",
+                "allowed_actions": "all",
+                "sha_pinning_required": false
+              }
+            }
+          },
+          {
+            "id": "acme#organization.actions.selected_actions.github_owned",
+            "owner": "acme",
+            "key": "organization.actions.selected_actions.github_owned",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme#organization.actions.enabled_repositories",
+              "acme#organization.actions.allowed_actions"
+            ],
+            "from": null,
+            "to": true,
+            "payload": {
+              "kind": "endpoint",
+              "endpoint": "selected_actions",
+              "field": "github_owned_allowed"
+            }
+          },
+          {
+            "id": "acme#organization.actions.selected_actions.verified",
+            "owner": "acme",
+            "key": "organization.actions.selected_actions.verified",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme#organization.actions.enabled_repositories",
+              "acme#organization.actions.allowed_actions"
+            ],
+            "from": null,
+            "to": false,
+            "payload": {
+              "kind": "endpoint",
+              "endpoint": "selected_actions",
+              "field": "verified_allowed"
+            }
+          },
+          {
+            "id": "acme#organization.actions.selected_actions.patterns",
+            "owner": "acme",
+            "key": "organization.actions.selected_actions.patterns",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme#organization.actions.enabled_repositories",
+              "acme#organization.actions.allowed_actions"
+            ],
+            "from": null,
+            "to": [
+              "acme/*"
+            ],
+            "payload": {
+              "kind": "endpoint",
+              "endpoint": "selected_actions",
+              "field": "patterns_allowed"
+            }
+          },
+          {
+            "id": "acme#organization.actions.workflow_permissions.default",
+            "owner": "acme",
+            "key": "organization.actions.workflow_permissions.default",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": "read",
+            "to": "write",
+            "payload": {
+              "kind": "endpoint",
+              "endpoint": "workflow",
+              "field": "default_workflow_permissions",
+              "keep": {
+                "default_workflow_permissions": "read",
+                "can_approve_pull_request_reviews": false
+              }
+            }
+          },
+          {
+            "id": "acme#organization.actions.fork_pull_requests.approval",
+            "owner": "acme",
+            "key": "organization.actions.fork_pull_requests.approval",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": "first_time_contributors",
+            "to": "all_external_contributors",
+            "payload": {
+              "kind": "endpoint",
+              "endpoint": "fork_approval",
+              "field": "approval_policy",
+              "keep": {
+                "approval_policy": "first_time_contributors"
+              }
+            }
+          },
+          {
+            "id": "acme#organization.actions.fork_pull_requests.private.run_workflows",
+            "owner": "acme",
+            "key": "organization.actions.fork_pull_requests.private.run_workflows",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": false,
+            "to": true,
+            "payload": {
+              "kind": "endpoint",
+              "endpoint": "fork_private",
+              "field": "run_workflows_from_fork_pull_requests",
+              "keep": {
+                "run_workflows_from_fork_pull_requests": false,
+                "send_write_tokens_to_workflows": false,
+                "send_secrets_and_variables": false,
+                "require_approval_for_fork_pr_workflows": false
+              }
+            }
+          },
+          {
+            "id": "acme#organization.actions.fork_pull_requests.private.require_approval",
+            "owner": "acme",
+            "key": "organization.actions.fork_pull_requests.private.require_approval",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": false,
+            "to": true,
+            "payload": {
+              "kind": "endpoint",
+              "endpoint": "fork_private",
+              "field": "require_approval_for_fork_pr_workflows",
+              "keep": {
+                "run_workflows_from_fork_pull_requests": false,
+                "send_write_tokens_to_workflows": false,
+                "send_secrets_and_variables": false,
+                "require_approval_for_fork_pr_workflows": false
+              }
+            }
+          },
+          {
+            "id": "acme#organization.actions.retention_days",
+            "owner": "acme",
+            "key": "organization.actions.retention_days",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": [],
+            "from": 90,
+            "to": 30,
+            "payload": {
+              "kind": "endpoint",
+              "endpoint": "retention",
+              "field": "days",
+              "keep": {
+                "days": 90
+              }
+            }
+          },
+          {
+            "id": "acme#organization.actions.self_hosted_runners.enabled_repositories",
+            "owner": "acme",
+            "key": "organization.actions.self_hosted_runners.enabled_repositories",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": "all",
+            "to": "selected",
+            "payload": {
+              "kind": "endpoint",
+              "endpoint": "self_hosted_runners",
+              "field": "enabled_repositories",
+              "keep": {
+                "enabled_repositories": "all"
+              }
+            }
+          },
+          {
+            "id": "acme#organization.actions.oidc_subject.immutable",
+            "owner": "acme",
+            "key": "organization.actions.oidc_subject.immutable",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": null,
+            "to": true,
+            "payload": {
+              "kind": "endpoint",
+              "endpoint": "oidc_subject",
+              "field": "use_immutable_subject",
+              "keep": {
+                "include_claim_keys": [
+                  "repo",
+                  "context"
+                ]
+              }
+            }
+          },
+          {
+            "id": "acme#organization.actions.repositories",
+            "owner": "acme",
+            "key": "organization.actions.repositories",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme#organization.actions.enabled_repositories"
+            ],
+            "from": null,
+            "to": [
+              "app",
+              "site"
+            ],
+            "payload": {
+              "kind": "repositories",
+              "path": "/orgs/{org}/actions/permissions/repositories",
+              "ids": [
+                11000,
+                11001
+              ]
+            }
+          },
+          {
+            "id": "acme#organization.actions.self_hosted_runners.repositories",
+            "owner": "acme",
+            "key": "organization.actions.self_hosted_runners.repositories",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme#organization.actions.self_hosted_runners.enabled_repositories"
+            ],
+            "from": null,
+            "to": [
+              "app"
+            ],
+            "payload": {
+              "kind": "repositories",
+              "path": "/orgs/{org}/actions/permissions/self-hosted-runners/repositories",
+              "ids": [
+                11000
+              ]
+            }
+          },
+          {
+            "id": "acme#organization.actions.oidc_subject.properties.project-type",
+            "owner": "acme",
+            "key": "organization.actions.oidc_subject.properties.project-type",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": null,
+            "to": "project-type",
+            "payload": {
+              "kind": "property",
+              "name": "project-type"
+            }
+          },
+          {
+            "id": "acme#organization.actions.runner_groups.production",
+            "owner": "acme",
+            "key": "organization.actions.runner_groups.production",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": null,
+            "to": "visibility: selected; allows_public_repositories: false; repositories: app; workflows: acme/site/.github/workflows/deploy.yml@refs/heads/main",
+            "payload": {
+              "kind": "group",
+              "body": {
+                "name": "production",
+                "visibility": "selected",
+                "allows_public_repositories": false,
+                "selected_repository_ids": [
+                  11000
+                ],
+                "restricted_to_workflows": true,
+                "selected_workflows": [
+                  "acme/site/.github/workflows/deploy.yml@refs/heads/main"
+                ]
+              }
+            }
+          },
+          {
+            "id": "acme#organization.actions.runner_groups.old-group",
+            "owner": "acme",
+            "key": "organization.actions.runner_groups.old-group",
+            "operation": "delete",
+            "risk": "destructive",
+            "prerequisites": [],
+            "from": "old-group",
+            "to": null,
+            "payload": {
+              "kind": "group",
+              "id": 1
+            }
+          },
+          {
+            "id": "acme#organization.actions.variables.REGISTRY",
+            "owner": "acme",
+            "key": "organization.actions.variables.REGISTRY",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": null,
+            "to": "ghcr.io (visibility: selected); repositories: app",
+            "payload": {
+              "kind": "variable",
+              "name": "REGISTRY",
+              "body": {
+                "value": "ghcr.io",
+                "visibility": "selected",
+                "selected_repository_ids": [
+                  11000
+                ]
+              }
+            }
+          },
+          {
+            "id": "acme#organization.actions.variables.REGION",
+            "owner": "acme",
+            "key": "organization.actions.variables.REGION",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": null,
+            "to": "eu-west-1 (visibility: all)",
+            "payload": {
+              "kind": "variable",
+              "name": "REGION",
+              "body": {
+                "value": "eu-west-1",
+                "visibility": "all"
+              }
+            }
+          },
+          {
+            "id": "acme#organization.actions.variables.OLD_NAME",
+            "owner": "acme",
+            "key": "organization.actions.variables.OLD_NAME",
+            "operation": "delete",
+            "risk": "destructive",
+            "prerequisites": [],
+            "from": "gone",
+            "to": null,
+            "payload": {
+              "kind": "variable",
+              "name": "OLD_NAME"
+            }
+          },
+          {
+            "repo": "app",
+            "key": "repo.visibility",
+            "from": "private",
+            "to": "public",
+            "id": "acme/app#repo.visibility",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "destructive",
+            "prerequisites": [
+              "acme/app#environments.production",
+              "acme/app#environments.staging",
+              "acme/app#environments.release",
+              "acme/app#environments.release.branches.main",
+              "acme/app#environments.release.branches.release/*",
+              "acme/app#environments.release.tags.v*",
+              "acme/app#environments.release.protection_apps.helper",
+              "acme/app#environments.audited",
+              "acme/app#environments.preview",
+              "acme/app#environments.old"
+            ]
+          },
+          {
+            "repo": "app",
+            "key": "actions.allowed_actions",
+            "from": "all",
+            "to": "selected",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions",
+              "field": "allowed_actions",
+              "keep": {
+                "enabled": true,
+                "allowed_actions": "all",
+                "sha_pinning_required": false
+              }
+            },
+            "id": "acme/app#actions.allowed_actions",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "actions.sha_pinning_required",
+            "from": false,
+            "to": true,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions",
+              "field": "sha_pinning_required",
+              "keep": {
+                "enabled": true,
+                "allowed_actions": "all",
+                "sha_pinning_required": false
+              }
+            },
+            "id": "acme/app#actions.sha_pinning_required",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "actions.selected_actions.github_owned",
+            "from": null,
+            "to": true,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/selected-actions",
+              "field": "github_owned_allowed"
+            },
+            "id": "acme/app#actions.selected_actions.github_owned",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/app#actions.allowed_actions",
+              "acme/app#repo.visibility"
+            ]
+          },
+          {
+            "repo": "app",
+            "key": "actions.selected_actions.verified",
+            "from": null,
+            "to": false,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/selected-actions",
+              "field": "verified_allowed"
+            },
+            "id": "acme/app#actions.selected_actions.verified",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/app#actions.allowed_actions",
+              "acme/app#repo.visibility"
+            ]
+          },
+          {
+            "repo": "app",
+            "key": "actions.selected_actions.patterns",
+            "from": null,
+            "to": [
+              "acme/*"
+            ],
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/selected-actions",
+              "field": "patterns_allowed"
+            },
+            "id": "acme/app#actions.selected_actions.patterns",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/app#actions.allowed_actions",
+              "acme/app#repo.visibility"
+            ]
+          },
+          {
+            "repo": "app",
+            "key": "actions.access_level",
+            "from": "none",
+            "to": "organization",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/access",
+              "field": "access_level",
+              "keep": {
+                "access_level": "none"
+              }
+            },
+            "id": "acme/app#actions.access_level",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "actions.fork_pull_requests.approval",
+            "from": "first_time_contributors",
+            "to": "all_external_contributors",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval",
+              "field": "approval_policy",
+              "keep": {
+                "approval_policy": "first_time_contributors"
+              }
+            },
+            "id": "acme/app#actions.fork_pull_requests.approval",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/app#repo.visibility"
+            ]
+          },
+          {
+            "repo": "app",
+            "key": "actions.fork_pull_requests.private.run_workflows",
+            "from": false,
+            "to": true,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos",
+              "field": "run_workflows_from_fork_pull_requests",
+              "keep": {
+                "run_workflows_from_fork_pull_requests": false,
+                "send_write_tokens_to_workflows": false,
+                "send_secrets_and_variables": false,
+                "require_approval_for_fork_pr_workflows": false
+              }
+            },
+            "id": "acme/app#actions.fork_pull_requests.private.run_workflows",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "actions.fork_pull_requests.private.require_approval",
+            "from": false,
+            "to": true,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos",
+              "field": "require_approval_for_fork_pr_workflows",
+              "keep": {
+                "run_workflows_from_fork_pull_requests": false,
+                "send_write_tokens_to_workflows": false,
+                "send_secrets_and_variables": false,
+                "require_approval_for_fork_pr_workflows": false
+              }
+            },
+            "id": "acme/app#actions.fork_pull_requests.private.require_approval",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "actions.retention_days",
+            "from": 90,
+            "to": 30,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention",
+              "field": "days",
+              "keep": {
+                "days": 90
+              }
+            },
+            "id": "acme/app#actions.retention_days",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "actions.cache.retention_days",
+            "from": 7,
+            "to": 14,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/cache/retention-limit",
+              "field": "max_cache_retention_days",
+              "keep": {
+                "max_cache_retention_days": 7
+              }
+            },
+            "id": "acme/app#actions.cache.retention_days",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "actions.cache.size_gb",
+            "from": 10,
+            "to": 5,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/cache/storage-limit",
+              "field": "max_cache_size_gb",
+              "keep": {
+                "max_cache_size_gb": 10
+              }
+            },
+            "id": "acme/app#actions.cache.size_gb",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "actions.oidc_subject.use_default",
+            "from": true,
+            "to": false,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/oidc/customization/sub",
+              "field": "use_default",
+              "keep": {
+                "use_default": true
+              }
+            },
+            "id": "acme/app#actions.oidc_subject.use_default",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "actions.oidc_subject.claims",
+            "from": null,
+            "to": [
+              "repo",
+              "context"
+            ],
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/oidc/customization/sub",
+              "field": "include_claim_keys",
+              "keep": {
+                "use_default": true
+              }
+            },
+            "id": "acme/app#actions.oidc_subject.claims",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "actions.oidc_subject.immutable",
+            "from": null,
+            "to": true,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/oidc/customization/sub",
+              "field": "use_immutable_subject",
+              "keep": {
+                "use_default": true
+              }
+            },
+            "id": "acme/app#actions.oidc_subject.immutable",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "actions.variables.NODE_VERSION",
+            "from": null,
+            "to": "24",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/variables/{name}",
+              "variable": "NODE_VERSION"
+            },
+            "id": "acme/app#actions.variables.NODE_VERSION",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "actions.variables.REGION",
+            "from": null,
+            "to": "eu-west-1",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/variables/{name}",
+              "variable": "REGION"
+            },
+            "id": "acme/app#actions.variables.REGION",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "environments.production",
+            "from": "reviewers: dana; prevent_self_review: false; wait_minutes: 30",
+            "to": "reviewers: dana; team reviewers: platform; prevent_self_review: true; wait_minutes: 10",
+            "payload": {
+              "environment": {
+                "name": "production",
+                "team_reviewers": [
+                  "platform"
+                ],
+                "prevent_self_review": true,
+                "wait_minutes": 10,
+                "deploy_from": "protected_branches",
+                "reviewers": [
+                  "dana"
+                ]
+              },
+              "reviewer_ids": {
+                "user:dana": 600,
+                "team:platform": 40
+              },
+              "keep": {
+                "wait_timer": 30,
+                "prevent_self_review": false,
+                "deployment_branch_policy": {
+                  "protected_branches": true,
+                  "custom_branch_policies": false
+                }
+              }
+            },
+            "id": "acme/app#environments.production",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "environments.staging",
+            "from": "deploy_from: protected_branches",
+            "to": "deploy_from: any",
+            "payload": {
+              "environment": {
+                "name": "staging",
+                "deploy_from": "any"
+              },
+              "keep": {
+                "wait_timer": 0,
+                "prevent_self_review": false,
+                "deployment_branch_policy": {
+                  "protected_branches": true,
+                  "custom_branch_policies": false
+                }
+              }
+            },
+            "id": "acme/app#environments.staging",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "destructive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "environments.release",
+            "from": null,
+            "to": "no required reviewers; deploy_from: patterns",
+            "payload": {
+              "environment": {
+                "name": "release",
+                "deploy_from": {
+                  "branches": [
+                    "main",
+                    "release/*"
+                  ],
+                  "tags": [
+                    "v*"
+                  ]
+                },
+                "protection_apps": [
+                  "helper"
+                ],
+                "variables": {
+                  "REGION": "eu-west-1",
+                  "TIER": {
+                    "value": "gold"
+                  },
+                  "OLD_NAME": {
+                    "mode": "absent"
+                  }
+                }
+              }
+            },
+            "id": "acme/app#environments.release",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "environments.release.branches.main",
+            "from": null,
+            "to": "main",
+            "payload": {
+              "on": "release",
+              "pattern": {
+                "type": "branch",
+                "name": "main"
+              }
+            },
+            "id": "acme/app#environments.release.branches.main",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/app#environments.release"
+            ]
+          },
+          {
+            "repo": "app",
+            "key": "environments.release.branches.release/*",
+            "from": null,
+            "to": "release/*",
+            "payload": {
+              "on": "release",
+              "pattern": {
+                "type": "branch",
+                "name": "release/*"
+              }
+            },
+            "id": "acme/app#environments.release.branches.release/*",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/app#environments.release"
+            ]
+          },
+          {
+            "repo": "app",
+            "key": "environments.release.tags.v*",
+            "from": null,
+            "to": "v*",
+            "payload": {
+              "on": "release",
+              "pattern": {
+                "type": "tag",
+                "name": "v*"
+              }
+            },
+            "id": "acme/app#environments.release.tags.v*",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/app#environments.release"
+            ]
+          },
+          {
+            "repo": "app",
+            "key": "environments.release.protection_apps.helper",
+            "from": null,
+            "to": "helper",
+            "payload": {
+              "on": "release",
+              "app": {
+                "slug": "helper",
+                "id": 700
+              }
+            },
+            "id": "acme/app#environments.release.protection_apps.helper",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/app#environments.release"
+            ]
+          },
+          {
+            "repo": "app",
+            "key": "environments.release.variables.REGION",
+            "from": null,
+            "to": "eu-west-1",
+            "payload": {
+              "on": "release",
+              "variable": "REGION"
+            },
+            "id": "acme/app#environments.release.variables.REGION",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": [
+              "acme/app#environments.release"
+            ]
+          },
+          {
+            "repo": "app",
+            "key": "environments.release.variables.TIER",
+            "from": null,
+            "to": "gold",
+            "payload": {
+              "on": "release",
+              "variable": "TIER"
+            },
+            "id": "acme/app#environments.release.variables.TIER",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": [
+              "acme/app#environments.release"
+            ]
+          },
+          {
+            "repo": "app",
+            "key": "environments.audited",
+            "from": "prevent_self_review: false",
+            "to": "prevent_self_review: true",
+            "payload": {
+              "environment": {
+                "name": "audited",
+                "prevent_self_review": true,
+                "reviewers": [
+                  "dana"
+                ]
+              },
+              "reviewer_ids": {
+                "user:dana": 600
+              },
+              "keep": {
+                "wait_timer": 0,
+                "prevent_self_review": false,
+                "deployment_branch_policy": null
+              }
+            },
+            "id": "acme/app#environments.audited",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "environments.preview",
+            "from": null,
+            "to": "no required reviewers; deploy_from: any",
+            "payload": {
+              "environment": {
+                "name": "preview",
+                "deploy_from": "any"
+              }
+            },
+            "id": "acme/app#environments.preview",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "environments.old",
+            "from": "old",
+            "to": null,
+            "warning": "its secrets and variables are deleted with it",
+            "warningCode": "removal.contents",
+            "payload": {
+              "environment": {
+                "name": "old",
+                "mode": "absent"
+              }
+            },
+            "id": "acme/app#environments.old",
+            "owner": "acme",
+            "operation": "delete",
+            "risk": "destructive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.allowed_actions",
+            "from": "all",
+            "to": "selected",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions",
+              "field": "allowed_actions",
+              "keep": {
+                "enabled": true,
+                "allowed_actions": "all",
+                "sha_pinning_required": false
+              }
+            },
+            "id": "acme/legacy#actions.allowed_actions",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.sha_pinning_required",
+            "from": false,
+            "to": true,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions",
+              "field": "sha_pinning_required",
+              "keep": {
+                "enabled": true,
+                "allowed_actions": "all",
+                "sha_pinning_required": false
+              }
+            },
+            "id": "acme/legacy#actions.sha_pinning_required",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.selected_actions.github_owned",
+            "from": null,
+            "to": true,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/selected-actions",
+              "field": "github_owned_allowed"
+            },
+            "id": "acme/legacy#actions.selected_actions.github_owned",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/legacy#actions.allowed_actions"
+            ]
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.selected_actions.verified",
+            "from": null,
+            "to": false,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/selected-actions",
+              "field": "verified_allowed"
+            },
+            "id": "acme/legacy#actions.selected_actions.verified",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/legacy#actions.allowed_actions"
+            ]
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.selected_actions.patterns",
+            "from": null,
+            "to": [
+              "acme/*"
+            ],
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/selected-actions",
+              "field": "patterns_allowed"
+            },
+            "id": "acme/legacy#actions.selected_actions.patterns",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/legacy#actions.allowed_actions"
+            ]
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.fork_pull_requests.approval",
+            "from": "first_time_contributors",
+            "to": "all_external_contributors",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval",
+              "field": "approval_policy",
+              "keep": {
+                "approval_policy": "first_time_contributors"
+              }
+            },
+            "id": "acme/legacy#actions.fork_pull_requests.approval",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.retention_days",
+            "from": 90,
+            "to": 30,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention",
+              "field": "days",
+              "keep": {
+                "days": 90
+              }
+            },
+            "id": "acme/legacy#actions.retention_days",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.cache.retention_days",
+            "from": 7,
+            "to": 14,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/cache/retention-limit",
+              "field": "max_cache_retention_days",
+              "keep": {
+                "max_cache_retention_days": 7
+              }
+            },
+            "id": "acme/legacy#actions.cache.retention_days",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.cache.size_gb",
+            "from": 10,
+            "to": 5,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/cache/storage-limit",
+              "field": "max_cache_size_gb",
+              "keep": {
+                "max_cache_size_gb": 10
+              }
+            },
+            "id": "acme/legacy#actions.cache.size_gb",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.oidc_subject.use_default",
+            "from": true,
+            "to": false,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/oidc/customization/sub",
+              "field": "use_default",
+              "keep": {
+                "use_default": true
+              }
+            },
+            "id": "acme/legacy#actions.oidc_subject.use_default",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.oidc_subject.claims",
+            "from": null,
+            "to": [
+              "repo",
+              "context"
+            ],
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/oidc/customization/sub",
+              "field": "include_claim_keys",
+              "keep": {
+                "use_default": true
+              }
+            },
+            "id": "acme/legacy#actions.oidc_subject.claims",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.oidc_subject.immutable",
+            "from": null,
+            "to": true,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/oidc/customization/sub",
+              "field": "use_immutable_subject",
+              "keep": {
+                "use_default": true
+              }
+            },
+            "id": "acme/legacy#actions.oidc_subject.immutable",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.variables.NODE_VERSION",
+            "from": null,
+            "to": "24",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/variables/{name}",
+              "variable": "NODE_VERSION"
+            },
+            "id": "acme/legacy#actions.variables.NODE_VERSION",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.variables.REGION",
+            "from": null,
+            "to": "eu-west-1",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/variables/{name}",
+              "variable": "REGION"
+            },
+            "id": "acme/legacy#actions.variables.REGION",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "environments.production",
+            "from": null,
+            "to": "team reviewers: platform; prevent_self_review: true; wait_minutes: 10; deploy_from: protected_branches",
+            "payload": {
+              "environment": {
+                "name": "production",
+                "team_reviewers": [
+                  "platform"
+                ],
+                "prevent_self_review": true,
+                "wait_minutes": 10,
+                "deploy_from": "protected_branches"
+              },
+              "reviewer_ids": {
+                "team:platform": 40
+              }
+            },
+            "id": "acme/legacy#environments.production",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "environments.staging",
+            "from": null,
+            "to": "no required reviewers; deploy_from: any",
+            "payload": {
+              "environment": {
+                "name": "staging",
+                "deploy_from": "any"
+              }
+            },
+            "id": "acme/legacy#environments.staging",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "environments.release",
+            "from": null,
+            "to": "no required reviewers; deploy_from: patterns",
+            "payload": {
+              "environment": {
+                "name": "release",
+                "deploy_from": {
+                  "branches": [
+                    "main",
+                    "release/*"
+                  ],
+                  "tags": [
+                    "v*"
+                  ]
+                },
+                "protection_apps": [
+                  "helper"
+                ],
+                "variables": {
+                  "REGION": "eu-west-1",
+                  "TIER": {
+                    "value": "gold"
+                  },
+                  "OLD_NAME": {
+                    "mode": "absent"
+                  }
+                }
+              }
+            },
+            "id": "acme/legacy#environments.release",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "environments.release.branches.main",
+            "from": null,
+            "to": "main",
+            "payload": {
+              "on": "release",
+              "pattern": {
+                "type": "branch",
+                "name": "main"
+              }
+            },
+            "id": "acme/legacy#environments.release.branches.main",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/legacy#environments.release"
+            ]
+          },
+          {
+            "repo": "legacy",
+            "key": "environments.release.branches.release/*",
+            "from": null,
+            "to": "release/*",
+            "payload": {
+              "on": "release",
+              "pattern": {
+                "type": "branch",
+                "name": "release/*"
+              }
+            },
+            "id": "acme/legacy#environments.release.branches.release/*",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/legacy#environments.release"
+            ]
+          },
+          {
+            "repo": "legacy",
+            "key": "environments.release.tags.v*",
+            "from": null,
+            "to": "v*",
+            "payload": {
+              "on": "release",
+              "pattern": {
+                "type": "tag",
+                "name": "v*"
+              }
+            },
+            "id": "acme/legacy#environments.release.tags.v*",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/legacy#environments.release"
+            ]
+          },
+          {
+            "repo": "legacy",
+            "key": "environments.release.protection_apps.helper",
+            "from": null,
+            "to": "helper",
+            "payload": {
+              "on": "release",
+              "app": {
+                "slug": "helper",
+                "id": 700
+              }
+            },
+            "id": "acme/legacy#environments.release.protection_apps.helper",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/legacy#environments.release"
+            ]
+          },
+          {
+            "repo": "legacy",
+            "key": "environments.release.variables.REGION",
+            "from": null,
+            "to": "eu-west-1",
+            "payload": {
+              "on": "release",
+              "variable": "REGION"
+            },
+            "id": "acme/legacy#environments.release.variables.REGION",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": [
+              "acme/legacy#environments.release"
+            ]
+          },
+          {
+            "repo": "legacy",
+            "key": "environments.release.variables.TIER",
+            "from": null,
+            "to": "gold",
+            "payload": {
+              "on": "release",
+              "variable": "TIER"
+            },
+            "id": "acme/legacy#environments.release.variables.TIER",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": [
+              "acme/legacy#environments.release"
+            ]
+          },
+          {
+            "repo": "legacy",
+            "key": "environments.audited",
+            "from": null,
+            "to": "no required reviewers; prevent_self_review: true",
+            "payload": {
+              "environment": {
+                "name": "audited",
+                "prevent_self_review": true
+              }
+            },
+            "id": "acme/legacy#environments.audited",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "environments.preview",
+            "from": null,
+            "to": "no required reviewers; deploy_from: any",
+            "payload": {
+              "environment": {
+                "name": "preview",
+                "deploy_from": "any"
+              }
+            },
+            "id": "acme/legacy#environments.preview",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.allowed_actions",
+            "from": "all",
+            "to": "selected",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions",
+              "field": "allowed_actions",
+              "keep": {
+                "enabled": true,
+                "allowed_actions": "all",
+                "sha_pinning_required": false
+              }
+            },
+            "id": "acme/scratch#actions.allowed_actions",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.sha_pinning_required",
+            "from": false,
+            "to": true,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions",
+              "field": "sha_pinning_required",
+              "keep": {
+                "enabled": true,
+                "allowed_actions": "all",
+                "sha_pinning_required": false
+              }
+            },
+            "id": "acme/scratch#actions.sha_pinning_required",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.selected_actions.github_owned",
+            "from": null,
+            "to": true,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/selected-actions",
+              "field": "github_owned_allowed"
+            },
+            "id": "acme/scratch#actions.selected_actions.github_owned",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/scratch#actions.allowed_actions"
+            ]
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.selected_actions.verified",
+            "from": null,
+            "to": false,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/selected-actions",
+              "field": "verified_allowed"
+            },
+            "id": "acme/scratch#actions.selected_actions.verified",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/scratch#actions.allowed_actions"
+            ]
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.selected_actions.patterns",
+            "from": null,
+            "to": [
+              "acme/*"
+            ],
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/selected-actions",
+              "field": "patterns_allowed"
+            },
+            "id": "acme/scratch#actions.selected_actions.patterns",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/scratch#actions.allowed_actions"
+            ]
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.fork_pull_requests.approval",
+            "from": "first_time_contributors",
+            "to": "all_external_contributors",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval",
+              "field": "approval_policy",
+              "keep": {
+                "approval_policy": "first_time_contributors"
+              }
+            },
+            "id": "acme/scratch#actions.fork_pull_requests.approval",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.retention_days",
+            "from": 90,
+            "to": 30,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention",
+              "field": "days",
+              "keep": {
+                "days": 90
+              }
+            },
+            "id": "acme/scratch#actions.retention_days",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.cache.retention_days",
+            "from": 7,
+            "to": 14,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/cache/retention-limit",
+              "field": "max_cache_retention_days",
+              "keep": {
+                "max_cache_retention_days": 7
+              }
+            },
+            "id": "acme/scratch#actions.cache.retention_days",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.cache.size_gb",
+            "from": 10,
+            "to": 5,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/cache/storage-limit",
+              "field": "max_cache_size_gb",
+              "keep": {
+                "max_cache_size_gb": 10
+              }
+            },
+            "id": "acme/scratch#actions.cache.size_gb",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.oidc_subject.use_default",
+            "from": true,
+            "to": false,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/oidc/customization/sub",
+              "field": "use_default",
+              "keep": {
+                "use_default": true
+              }
+            },
+            "id": "acme/scratch#actions.oidc_subject.use_default",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.oidc_subject.claims",
+            "from": null,
+            "to": [
+              "repo",
+              "context"
+            ],
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/oidc/customization/sub",
+              "field": "include_claim_keys",
+              "keep": {
+                "use_default": true
+              }
+            },
+            "id": "acme/scratch#actions.oidc_subject.claims",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.oidc_subject.immutable",
+            "from": null,
+            "to": true,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/oidc/customization/sub",
+              "field": "use_immutable_subject",
+              "keep": {
+                "use_default": true
+              }
+            },
+            "id": "acme/scratch#actions.oidc_subject.immutable",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.variables.NODE_VERSION",
+            "from": null,
+            "to": "24",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/variables/{name}",
+              "variable": "NODE_VERSION"
+            },
+            "id": "acme/scratch#actions.variables.NODE_VERSION",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.variables.REGION",
+            "from": null,
+            "to": "eu-west-1",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/variables/{name}",
+              "variable": "REGION"
+            },
+            "id": "acme/scratch#actions.variables.REGION",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "environments.production",
+            "from": null,
+            "to": "team reviewers: platform; prevent_self_review: true; wait_minutes: 10; deploy_from: protected_branches",
+            "payload": {
+              "environment": {
+                "name": "production",
+                "team_reviewers": [
+                  "platform"
+                ],
+                "prevent_self_review": true,
+                "wait_minutes": 10,
+                "deploy_from": "protected_branches"
+              },
+              "reviewer_ids": {
+                "team:platform": 40
+              }
+            },
+            "id": "acme/scratch#environments.production",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "environments.staging",
+            "from": null,
+            "to": "no required reviewers; deploy_from: any",
+            "payload": {
+              "environment": {
+                "name": "staging",
+                "deploy_from": "any"
+              }
+            },
+            "id": "acme/scratch#environments.staging",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "environments.release",
+            "from": null,
+            "to": "no required reviewers; deploy_from: patterns",
+            "payload": {
+              "environment": {
+                "name": "release",
+                "deploy_from": {
+                  "branches": [
+                    "main",
+                    "release/*"
+                  ],
+                  "tags": [
+                    "v*"
+                  ]
+                },
+                "protection_apps": [
+                  "helper"
+                ],
+                "variables": {
+                  "REGION": "eu-west-1",
+                  "TIER": {
+                    "value": "gold"
+                  },
+                  "OLD_NAME": {
+                    "mode": "absent"
+                  }
+                }
+              }
+            },
+            "id": "acme/scratch#environments.release",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "environments.release.branches.main",
+            "from": null,
+            "to": "main",
+            "payload": {
+              "on": "release",
+              "pattern": {
+                "type": "branch",
+                "name": "main"
+              }
+            },
+            "id": "acme/scratch#environments.release.branches.main",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/scratch#environments.release"
+            ]
+          },
+          {
+            "repo": "scratch",
+            "key": "environments.release.branches.release/*",
+            "from": null,
+            "to": "release/*",
+            "payload": {
+              "on": "release",
+              "pattern": {
+                "type": "branch",
+                "name": "release/*"
+              }
+            },
+            "id": "acme/scratch#environments.release.branches.release/*",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/scratch#environments.release"
+            ]
+          },
+          {
+            "repo": "scratch",
+            "key": "environments.release.tags.v*",
+            "from": null,
+            "to": "v*",
+            "payload": {
+              "on": "release",
+              "pattern": {
+                "type": "tag",
+                "name": "v*"
+              }
+            },
+            "id": "acme/scratch#environments.release.tags.v*",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/scratch#environments.release"
+            ]
+          },
+          {
+            "repo": "scratch",
+            "key": "environments.release.protection_apps.helper",
+            "from": null,
+            "to": "helper",
+            "payload": {
+              "on": "release",
+              "app": {
+                "slug": "helper",
+                "id": 700
+              }
+            },
+            "id": "acme/scratch#environments.release.protection_apps.helper",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/scratch#environments.release"
+            ]
+          },
+          {
+            "repo": "scratch",
+            "key": "environments.release.variables.REGION",
+            "from": null,
+            "to": "eu-west-1",
+            "payload": {
+              "on": "release",
+              "variable": "REGION"
+            },
+            "id": "acme/scratch#environments.release.variables.REGION",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": [
+              "acme/scratch#environments.release"
+            ]
+          },
+          {
+            "repo": "scratch",
+            "key": "environments.release.variables.TIER",
+            "from": null,
+            "to": "gold",
+            "payload": {
+              "on": "release",
+              "variable": "TIER"
+            },
+            "id": "acme/scratch#environments.release.variables.TIER",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": [
+              "acme/scratch#environments.release"
+            ]
+          },
+          {
+            "repo": "scratch",
+            "key": "environments.audited",
+            "from": null,
+            "to": "no required reviewers; prevent_self_review: true",
+            "payload": {
+              "environment": {
+                "name": "audited",
+                "prevent_self_review": true
+              }
+            },
+            "id": "acme/scratch#environments.audited",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "environments.preview",
+            "from": null,
+            "to": "no required reviewers; deploy_from: any",
+            "payload": {
+              "environment": {
+                "name": "preview",
+                "deploy_from": "any"
+              }
+            },
+            "id": "acme/scratch#environments.preview",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.allowed_actions",
+            "from": "all",
+            "to": "selected",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions",
+              "field": "allowed_actions",
+              "keep": {
+                "enabled": true,
+                "allowed_actions": "all",
+                "sha_pinning_required": false
+              }
+            },
+            "id": "acme/site#actions.allowed_actions",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.sha_pinning_required",
+            "from": false,
+            "to": true,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions",
+              "field": "sha_pinning_required",
+              "keep": {
+                "enabled": true,
+                "allowed_actions": "all",
+                "sha_pinning_required": false
+              }
+            },
+            "id": "acme/site#actions.sha_pinning_required",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.selected_actions.github_owned",
+            "from": null,
+            "to": true,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/selected-actions",
+              "field": "github_owned_allowed"
+            },
+            "id": "acme/site#actions.selected_actions.github_owned",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/site#actions.allowed_actions"
+            ]
+          },
+          {
+            "repo": "site",
+            "key": "actions.selected_actions.verified",
+            "from": null,
+            "to": false,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/selected-actions",
+              "field": "verified_allowed"
+            },
+            "id": "acme/site#actions.selected_actions.verified",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/site#actions.allowed_actions"
+            ]
+          },
+          {
+            "repo": "site",
+            "key": "actions.selected_actions.patterns",
+            "from": null,
+            "to": [
+              "acme/*"
+            ],
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/selected-actions",
+              "field": "patterns_allowed"
+            },
+            "id": "acme/site#actions.selected_actions.patterns",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/site#actions.allowed_actions"
+            ]
+          },
+          {
+            "repo": "site",
+            "key": "actions.fork_pull_requests.approval",
+            "from": "first_time_contributors",
+            "to": "all_external_contributors",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval",
+              "field": "approval_policy",
+              "keep": {
+                "approval_policy": "first_time_contributors"
+              }
+            },
+            "id": "acme/site#actions.fork_pull_requests.approval",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.retention_days",
+            "from": 90,
+            "to": 30,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention",
+              "field": "days",
+              "keep": {
+                "days": 90
+              }
+            },
+            "id": "acme/site#actions.retention_days",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.cache.retention_days",
+            "from": 7,
+            "to": 14,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/cache/retention-limit",
+              "field": "max_cache_retention_days",
+              "keep": {
+                "max_cache_retention_days": 7
+              }
+            },
+            "id": "acme/site#actions.cache.retention_days",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.cache.size_gb",
+            "from": 10,
+            "to": 5,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/cache/storage-limit",
+              "field": "max_cache_size_gb",
+              "keep": {
+                "max_cache_size_gb": 10
+              }
+            },
+            "id": "acme/site#actions.cache.size_gb",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.oidc_subject.use_default",
+            "from": true,
+            "to": false,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/oidc/customization/sub",
+              "field": "use_default",
+              "keep": {
+                "use_default": true
+              }
+            },
+            "id": "acme/site#actions.oidc_subject.use_default",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.oidc_subject.claims",
+            "from": null,
+            "to": [
+              "repo",
+              "context"
+            ],
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/oidc/customization/sub",
+              "field": "include_claim_keys",
+              "keep": {
+                "use_default": true
+              }
+            },
+            "id": "acme/site#actions.oidc_subject.claims",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.oidc_subject.immutable",
+            "from": null,
+            "to": true,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/oidc/customization/sub",
+              "field": "use_immutable_subject",
+              "keep": {
+                "use_default": true
+              }
+            },
+            "id": "acme/site#actions.oidc_subject.immutable",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.variables.NODE_VERSION",
+            "from": null,
+            "to": "24",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/variables/{name}",
+              "variable": "NODE_VERSION"
+            },
+            "id": "acme/site#actions.variables.NODE_VERSION",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.variables.REGION",
+            "from": null,
+            "to": "eu-west-1",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/actions/variables/{name}",
+              "variable": "REGION"
+            },
+            "id": "acme/site#actions.variables.REGION",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "environments.production",
+            "from": null,
+            "to": "team reviewers: platform; prevent_self_review: true; wait_minutes: 10; deploy_from: protected_branches",
+            "payload": {
+              "environment": {
+                "name": "production",
+                "team_reviewers": [
+                  "platform"
+                ],
+                "prevent_self_review": true,
+                "wait_minutes": 10,
+                "deploy_from": "protected_branches"
+              },
+              "reviewer_ids": {
+                "team:platform": 40
+              }
+            },
+            "id": "acme/site#environments.production",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "environments.staging",
+            "from": null,
+            "to": "no required reviewers; deploy_from: any",
+            "payload": {
+              "environment": {
+                "name": "staging",
+                "deploy_from": "any"
+              }
+            },
+            "id": "acme/site#environments.staging",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "environments.release",
+            "from": null,
+            "to": "no required reviewers; deploy_from: patterns",
+            "payload": {
+              "environment": {
+                "name": "release",
+                "deploy_from": {
+                  "branches": [
+                    "main",
+                    "release/*"
+                  ],
+                  "tags": [
+                    "v*"
+                  ]
+                },
+                "protection_apps": [
+                  "helper"
+                ],
+                "variables": {
+                  "REGION": "eu-west-1",
+                  "TIER": {
+                    "value": "gold"
+                  },
+                  "OLD_NAME": {
+                    "mode": "absent"
+                  }
+                }
+              }
+            },
+            "id": "acme/site#environments.release",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "environments.release.branches.main",
+            "from": null,
+            "to": "main",
+            "payload": {
+              "on": "release",
+              "pattern": {
+                "type": "branch",
+                "name": "main"
+              }
+            },
+            "id": "acme/site#environments.release.branches.main",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/site#environments.release"
+            ]
+          },
+          {
+            "repo": "site",
+            "key": "environments.release.branches.release/*",
+            "from": null,
+            "to": "release/*",
+            "payload": {
+              "on": "release",
+              "pattern": {
+                "type": "branch",
+                "name": "release/*"
+              }
+            },
+            "id": "acme/site#environments.release.branches.release/*",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/site#environments.release"
+            ]
+          },
+          {
+            "repo": "site",
+            "key": "environments.release.tags.v*",
+            "from": null,
+            "to": "v*",
+            "payload": {
+              "on": "release",
+              "pattern": {
+                "type": "tag",
+                "name": "v*"
+              }
+            },
+            "id": "acme/site#environments.release.tags.v*",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/site#environments.release"
+            ]
+          },
+          {
+            "repo": "site",
+            "key": "environments.release.protection_apps.helper",
+            "from": null,
+            "to": "helper",
+            "payload": {
+              "on": "release",
+              "app": {
+                "slug": "helper",
+                "id": 700
+              }
+            },
+            "id": "acme/site#environments.release.protection_apps.helper",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [
+              "acme/site#environments.release"
+            ]
+          },
+          {
+            "repo": "site",
+            "key": "environments.release.variables.REGION",
+            "from": null,
+            "to": "eu-west-1",
+            "payload": {
+              "on": "release",
+              "variable": "REGION"
+            },
+            "id": "acme/site#environments.release.variables.REGION",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": [
+              "acme/site#environments.release"
+            ]
+          },
+          {
+            "repo": "site",
+            "key": "environments.release.variables.TIER",
+            "from": null,
+            "to": "gold",
+            "payload": {
+              "on": "release",
+              "variable": "TIER"
+            },
+            "id": "acme/site#environments.release.variables.TIER",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "normal",
+            "prerequisites": [
+              "acme/site#environments.release"
+            ]
+          },
+          {
+            "repo": "site",
+            "key": "environments.audited",
+            "from": null,
+            "to": "no required reviewers; prevent_self_review: true",
+            "payload": {
+              "environment": {
+                "name": "audited",
+                "prevent_self_review": true
+              }
+            },
+            "id": "acme/site#environments.audited",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "environments.preview",
+            "from": null,
+            "to": "no required reviewers; deploy_from: any",
+            "payload": {
+              "environment": {
+                "name": "preview",
+                "deploy_from": "any"
+              }
+            },
+            "id": "acme/site#environments.preview",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          }
+        ],
+        "blocked": [
+          {
+            "repo": "legacy",
+            "key": "actions.access_level",
+            "from": null,
+            "to": "organization",
+            "blocked": "GitHub offers this to private and internal repositories only",
+            "blockedCode": "unsupported.visibility",
+            "id": "acme/legacy#actions.access_level",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.fork_pull_requests.private.run_workflows",
+            "from": null,
+            "to": true,
+            "blocked": "GitHub offers this to private and internal repositories only",
+            "blockedCode": "unsupported.visibility",
+            "id": "acme/legacy#actions.fork_pull_requests.private.run_workflows",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.fork_pull_requests.private.send_write_tokens",
+            "from": null,
+            "to": false,
+            "blocked": "GitHub offers this to private and internal repositories only",
+            "blockedCode": "unsupported.visibility",
+            "id": "acme/legacy#actions.fork_pull_requests.private.send_write_tokens",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.fork_pull_requests.private.send_secrets_and_variables",
+            "from": null,
+            "to": false,
+            "blocked": "GitHub offers this to private and internal repositories only",
+            "blockedCode": "unsupported.visibility",
+            "id": "acme/legacy#actions.fork_pull_requests.private.send_secrets_and_variables",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "actions.fork_pull_requests.private.require_approval",
+            "from": null,
+            "to": true,
+            "blocked": "GitHub offers this to private and internal repositories only",
+            "blockedCode": "unsupported.visibility",
+            "id": "acme/legacy#actions.fork_pull_requests.private.require_approval",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.access_level",
+            "from": null,
+            "to": "organization",
+            "blocked": "GitHub offers this to private and internal repositories only",
+            "blockedCode": "unsupported.visibility",
+            "id": "acme/scratch#actions.access_level",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.fork_pull_requests.private.run_workflows",
+            "from": null,
+            "to": true,
+            "blocked": "GitHub offers this to private and internal repositories only",
+            "blockedCode": "unsupported.visibility",
+            "id": "acme/scratch#actions.fork_pull_requests.private.run_workflows",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.fork_pull_requests.private.send_write_tokens",
+            "from": null,
+            "to": false,
+            "blocked": "GitHub offers this to private and internal repositories only",
+            "blockedCode": "unsupported.visibility",
+            "id": "acme/scratch#actions.fork_pull_requests.private.send_write_tokens",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.fork_pull_requests.private.send_secrets_and_variables",
+            "from": null,
+            "to": false,
+            "blocked": "GitHub offers this to private and internal repositories only",
+            "blockedCode": "unsupported.visibility",
+            "id": "acme/scratch#actions.fork_pull_requests.private.send_secrets_and_variables",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "actions.fork_pull_requests.private.require_approval",
+            "from": null,
+            "to": true,
+            "blocked": "GitHub offers this to private and internal repositories only",
+            "blockedCode": "unsupported.visibility",
+            "id": "acme/scratch#actions.fork_pull_requests.private.require_approval",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.access_level",
+            "from": null,
+            "to": "organization",
+            "blocked": "GitHub offers this to private and internal repositories only",
+            "blockedCode": "unsupported.visibility",
+            "id": "acme/site#actions.access_level",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.fork_pull_requests.private.run_workflows",
+            "from": null,
+            "to": true,
+            "blocked": "GitHub offers this to private and internal repositories only",
+            "blockedCode": "unsupported.visibility",
+            "id": "acme/site#actions.fork_pull_requests.private.run_workflows",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.fork_pull_requests.private.send_write_tokens",
+            "from": null,
+            "to": false,
+            "blocked": "GitHub offers this to private and internal repositories only",
+            "blockedCode": "unsupported.visibility",
+            "id": "acme/site#actions.fork_pull_requests.private.send_write_tokens",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.fork_pull_requests.private.send_secrets_and_variables",
+            "from": null,
+            "to": false,
+            "blocked": "GitHub offers this to private and internal repositories only",
+            "blockedCode": "unsupported.visibility",
+            "id": "acme/site#actions.fork_pull_requests.private.send_secrets_and_variables",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "actions.fork_pull_requests.private.require_approval",
+            "from": null,
+            "to": true,
+            "blocked": "GitHub offers this to private and internal repositories only",
+            "blockedCode": "unsupported.visibility",
+            "id": "acme/site#actions.fork_pull_requests.private.require_approval",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          }
+        ],
+        "errors": [],
+        "scanned": 4
+      }
+    }
+  ]
+}

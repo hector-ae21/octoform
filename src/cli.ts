@@ -12,6 +12,7 @@ import {
   typedCommand,
 } from './cli/arguments.js';
 import { registerSecrets } from './secrets/environment.js';
+import { register } from './secrets/redaction.js';
 import { onlineCommand } from './cli/command.js';
 import { inspectConfiguration, migrate, validate } from './cli/offline.js';
 import { runOnline } from './cli/online.js';
@@ -55,7 +56,10 @@ export async function main(argv: string[]): Promise<number> {
   tolerateClosedPipes();
   const version = packageVersion();
   const typed = typedCommand(argv);
-  if (typed.split(' ')[0] === 'ops') registerSecrets();
+  const namespace = typed.split(' ')[0];
+  if (namespace === 'ops' || namespace === 'edit') registerSecrets();
+  if (namespace === 'edit')
+    register((process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN)?.trim() ?? '');
   const run = new Run(asksForJson(argv), typed, version);
   let status: number;
   try {
@@ -78,6 +82,11 @@ async function dispatch(argv: string[], run: Run, version: () => string): Promis
   if (args.help) {
     run.textOnly();
     say(USAGE);
+    return EXIT_SUCCESS;
+  }
+  if (args.version && !args.command) {
+    run.textOnly();
+    say(version());
     return EXIT_SUCCESS;
   }
   if (!args.command) {

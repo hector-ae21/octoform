@@ -5,3 +5,5 @@ reference/
 package-lock.json
 *.md
 test/golden/
+test/fixtures/upgrades/*/plan.json
+test/fixtures/upgrades/*/policy.json

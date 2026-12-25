@@ -11,15 +11,24 @@ import {
   statSync,
 } from 'node:fs';
 import { relative, resolve as resolvePath } from 'node:path';
+import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { attempt } from '../outcomes.js';
 import { probe } from '../reads.js';
 import { blockedBy } from '../diagnostics.js';
 import type { ChangeProposal, FilePolicy, ResourceAdapter, SeedFile } from '../../types/index.js';
 
+interface Declared {
+  files: FilePolicy[];
+  /** The name the default branch is declared to have. */
+  renamedTo?: string;
+}
+
 interface Observed {
   files: Record<string, boolean>;
   seedFiles?: Record<string, SeedFile>;
+  /** Read for `ensure_branches`, and absent when the policy ensures none. */
+  branches?: Record<string, boolean>;
 }
 
 interface Payload extends SeedFile {
@@ -71,7 +80,7 @@ function readSeed(path: string): (SeedFile & { content: Buffer }) | undefined {
  * absent is safe, while overwriting whatever a repository already has at that
  * path is the fastest way to destroy work nobody asked this tool to touch.
  */
-export const files: ResourceAdapter<'repository', FilePolicy[], Observed, Payload> = {
+export const files: ResourceAdapter<'repository', Declared, Observed, Payload> = {
   id: 'files',
   scope: 'repository',
   keys: ['files.'],
@@ -89,11 +98,15 @@ export const files: ResourceAdapter<'repository', FilePolicy[], Observed, Payloa
     },
   ],
 
-  declared: (policy) => (policy.files?.length ? policy.files : undefined),
+  declared(policy) {
+    if (!policy.files?.length) return undefined;
+    const renamedTo = policy.default_branch?.name;
+    return { files: policy.files, ...(isManaged(renamedTo) ? { renamedTo } : {}) };
+  },
 
   observe: {
-    parts: ['files', 'seedFiles'],
-    async read({ octokit, owner, repo, failed }, declared) {
+    parts: ['files', 'seedFiles', 'branches'],
+    async read({ octokit, owner, repo, failed }, { files: declared }) {
       const entries = await Promise.all(
         declared.map(async (file) => {
           /**
@@ -127,10 +140,22 @@ export const files: ResourceAdapter<'repository', FilePolicy[], Observed, Payloa
     },
   },
 
-  plan({ declared: wanted, observed }) {
+  plan({ declared: { files: wanted, renamedTo }, observed, target }) {
     const existing = observed.files;
     const seeds = observed.seedFiles === UNREADABLE ? {} : (observed.seedFiles ?? {});
     const changes: Array<ChangeProposal<Payload>> = [];
+    const { branches } = observed;
+    const waitingFor = (branch: string): { waitsFor: string[]; guardedBy: string[] } => {
+      const ensured = `ensure_branches.${branch}`;
+      const broughtByRename =
+        branch === renamedTo &&
+        target.default_branch !== branch &&
+        !(branches !== UNREADABLE && branches?.[branch] === true);
+      return {
+        waitsFor: [ensured],
+        guardedBy: broughtByRename ? [ensured, 'default_branch.name'] : [ensured],
+      };
+    };
     for (const declared of wanted) {
       const key = `files.${declared.path}`;
       if (existing === UNREADABLE) {
@@ -160,9 +185,7 @@ export const files: ResourceAdapter<'repository', FilePolicy[], Observed, Payloa
         from: null,
         to: `seed from ${declared.from} (${size}, sha256 ${seed.sha256.slice(0, SHOWN_DIGEST)})`,
         payload: { file: declared, size: seed.size, sha256: seed.sha256 },
-        ...(declared.branch === undefined
-          ? {}
-          : { waitsFor: [`ensure_branches.${declared.branch}`] }),
+        ...(declared.branch === undefined ? {} : waitingFor(declared.branch)),
       });
     }
 

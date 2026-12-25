@@ -1,8 +1,16 @@
 /** Which command that asks GitHub the arguments name. */
 
+import { parseValue } from '../commands/edit.js';
+import { EDIT_COMMANDS, missingOption } from '../commands/edit-resources.js';
 import { urlProblem } from '../config/shape.js';
 import { external } from '../report/format.js';
-import type { CliArguments, OnlineCommand, UsageRefusal } from '../types/index.js';
+import type {
+  CliArguments,
+  EditCommandName,
+  EditOption,
+  OnlineCommand,
+  UsageRefusal,
+} from '../types/index.js';
 
 /**
  * The command to run, or why the arguments name none. It reads nothing but the
@@ -42,9 +50,67 @@ export function onlineCommand(args: CliArguments): OnlineCommand | UsageRefusal 
       return subcommand === 'apps' || subcommand === 'members' || subcommand === 'capabilities'
         ? { name: command, listing: subcommand }
         : wrongSubcommand('inspect config | inspect capabilities | inspect members | inspect apps');
+    case 'edit':
+      return subcommand === 'set' || subcommand === 'unset'
+        ? editCommand(subcommand, args)
+        : resourceCommand(args, wrongSubcommand);
     default:
       return refused(`Unknown command: ${external(command ?? '')}`);
   }
+}
+
+/** `edit set` takes a key and one value, typed or from a file; `unset` a key. */
+function editCommand(
+  action: 'set' | 'unset',
+  { key, value, from }: CliArguments,
+): OnlineCommand | UsageRefusal {
+  const needs = (what: string): UsageRefusal =>
+    refused(`edit ${action} needs ${what}.`, 'usage.missing-value');
+  if (!key) return needs('a key');
+  if (action === 'unset') return { name: 'edit', action, key };
+  if (value !== undefined && from !== undefined) {
+    return refused('edit set takes a value or --from, not both.', 'usage.invalid-value');
+  }
+  if (from !== undefined) return { name: 'edit', action, key, from };
+  if (value === undefined) return needs('a value or --from <file>');
+  const parsed = parseValue(value, 'The value');
+  return parsed === null || parsed === undefined
+    ? needs('a value; to stop managing a key, use "octoform edit unset"')
+    : { name: 'edit', action, key, value: parsed };
+}
+
+/** `edit <resource> <verb>`, with the options that command has to be given. */
+function resourceCommand(
+  args: CliArguments,
+  wrongSubcommand: (choices: string) => UsageRefusal,
+): OnlineCommand | UsageRefusal {
+  const { subcommand, action } = args;
+  if (subcommand === 'ruleset' && action === 'delete') {
+    return refused(
+      'The configuration cannot express deleting a ruleset: one that is left out is not managed. ' +
+        'Delete it on GitHub, and take its entry out of the file.',
+    );
+  }
+  const names = Object.keys(EDIT_COMMANDS) as EditCommandName[];
+  const command = names.find((name) => name === `${subcommand} ${action}`);
+  if (command === undefined) {
+    const verbs = names.filter((name) => name.startsWith(`${subcommand} `));
+    if (verbs.length === 0) {
+      const resources = [...new Set(names.map((name) => name.split(' ')[0]))].join(' | ');
+      return wrongSubcommand(`edit set | edit unset | edit ${resources}`);
+    }
+    return refused(
+      action
+        ? `Unknown subcommand: edit ${subcommand} ${external(action)}`
+        : `edit ${subcommand} needs a subcommand: ${verbs.map((name) => name.split(' ')[1]).join(' | ')}`,
+    );
+  }
+  const given = (option: EditOption): boolean =>
+    (option === 'value' ? args.values : args[option]) !== undefined;
+  const missing = missingOption(command, given);
+  return missing
+    ? refused(missing.message, missing.code)
+    : { name: 'edit', action: 'resource', command };
 }
 
 function refused(

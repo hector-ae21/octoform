@@ -134,6 +134,7 @@ export function planResources<S extends ResourceScope>(
   const waits = new Map<string, string[]>();
   const guarded = new Map<string, readonly string[]>();
   const unprotecting = new Set<string>();
+  const guarding = new Map<string, readonly string[]>();
   const changes = proposals.map((proposal): Change => {
     const { operation, risk, waitsFor, guardedBy, protectsNothing, ...change } = proposal;
     const id = idOf(change.repo, change.key);
@@ -172,28 +173,52 @@ export function planResources<S extends ResourceScope>(
   const planned = new Set(changes.map((change) => change.id));
   const linked = withPrerequisites(changes, registry.requires, unprotecting).map((change) => {
     const own = (waits.get(change.id) ?? []).filter((id) => planned.has(id));
-    const guards = changes.filter(
-      (other) =>
-        other.repo === change.repo &&
-        (guarded.get(change.id) ?? []).some((prefix) => other.key.startsWith(prefix)),
-    );
-    const prerequisites = [
-      ...new Set([...change.prerequisites, ...own, ...guards.map(({ id }) => id)]),
-    ];
-    const refused = guards.find(({ blocked }) => blocked !== undefined);
-    if (refused === undefined || change.blocked !== undefined) {
-      return prerequisites.length === change.prerequisites.length
-        ? change
-        : { ...change, prerequisites };
-    }
-    const { payload: _, valueFrom: _source, ...rest } = change as PlannedChange<unknown>;
-    return {
-      ...rest,
-      prerequisites,
-      ...blockedBy('dependency.blocked', `it waits for ${refused.key}, which is blocked`),
-    };
+    const claimed = guarded.get(change.id) ?? [];
+    const guards = changes
+      .filter((other) => other.repo === change.repo && claims(claimed, other.key))
+      .map(({ id }) => id);
+    if (guards.length > 0) guarding.set(change.id, guards);
+    const prerequisites = [...new Set([...change.prerequisites, ...own, ...guards])];
+    return prerequisites.length === change.prerequisites.length
+      ? change
+      : { ...change, prerequisites };
   });
-  return scope === 'organization' ? blockedByRefusals(linked) : linked;
+  const held = blockedByGuards(linked, guarding, registry.requires);
+  return scope === 'organization' ? blockedByRefusals(held) : held;
+}
+
+/**
+ * The changes, each blocked when one guarding it is, however long the chain. The
+ * reason is the one of the rule between the two, where there is one.
+ *
+ * @param guarding - By change id, the ids of the changes that guard it.
+ */
+function blockedByGuards(
+  changes: readonly Change[],
+  guarding: ReadonlyMap<string, readonly string[]>,
+  rules: readonly DependencyRule[],
+): Change[] {
+  const settled = new Map(changes.map((change) => [change.id, change]));
+  for (const change of orderByDependency(changes)) {
+    if (change.blocked !== undefined) continue;
+    const refused = (guarding.get(change.id) ?? [])
+      .flatMap((id) => settled.get(id) ?? [])
+      .find(({ blocked }) => blocked !== undefined);
+    if (refused === undefined) continue;
+    const rule = rules.find(
+      ({ dependent, requires }) =>
+        claims([dependent], change.key) && claims([requires], refused.key),
+    );
+    const { payload: _, valueFrom: _source, ...rest } = change as PlannedChange<unknown>;
+    settled.set(change.id, {
+      ...rest,
+      ...blockedBy(
+        'dependency.blocked',
+        rule?.because ?? `it waits for ${refused.key}, which is blocked`,
+      ),
+    });
+  }
+  return changes.map((change) => settled.get(change.id) ?? change);
 }
 
 /**

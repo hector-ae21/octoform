@@ -239,11 +239,11 @@ export interface CodeScanningRule {
 export interface MergeQueueRule {
   merge_method?: 'MERGE' | 'SQUASH' | 'REBASE';
   grouping_strategy?: 'ALLGREEN' | 'HEADGREEN';
-  max_entries_to_build?: number;
-  max_entries_to_merge?: number;
-  min_entries_to_merge?: number;
-  min_entries_to_merge_wait_minutes?: number;
-  check_response_timeout_minutes?: number;
+  max_entries_to_build?: MergeQueueEntries;
+  max_entries_to_merge?: MergeQueueEntries;
+  min_entries_to_merge?: MergeQueueEntries;
+  min_entries_to_merge_wait_minutes?: MergeQueueWaitMinutes;
+  check_response_timeout_minutes?: CheckTimeoutMinutes;
 }
 
 /**
@@ -262,7 +262,7 @@ export interface MergeQueueRule {
 export interface RuleSettings {
   /** Require a pull request. The keys below configure it and imply it. */
   require_pull_request?: boolean;
-  required_approvals?: number;
+  required_approvals?: RulesetApprovals;
   dismiss_stale_reviews?: boolean;
   require_code_owner_review?: boolean;
   require_last_push_approval?: boolean;
@@ -300,8 +300,8 @@ export interface RuleSettings {
 
   restricted_file_paths?: string[];
   restricted_file_extensions?: string[];
-  max_file_size?: number;
-  max_file_path_length?: number;
+  max_file_size?: FileSizeMegabytes;
+  max_file_path_length?: FilePathLength;
 
   required_workflows?: WorkflowRequirement[];
   /** Let a branch be created without the required workflows having run. */
@@ -323,7 +323,7 @@ export interface WorkflowRequirement {
   /** `owner/name` of the repository holding it. Defaults to this repository. */
   repository?: string;
   /** The id of {@link WorkflowRequirement.repository}, resolved or written. */
-  repository_id?: number;
+  repository_id?: PositiveInteger;
   /** Branch or tag to take the file from. */
   ref?: string;
   /** Commit to take the file from. */
@@ -364,7 +364,7 @@ export interface RulesetBypass {
   /** GitHub App slugs. */
   apps?: string[];
   /** Repository role ids. */
-  roles?: number[];
+  roles?: PositiveInteger[];
   /** Every deploy key on the repository, which GitHub grants as one actor. */
   deploy_keys?: boolean;
   /** Organization owners. Organization repositories only. */
@@ -554,7 +554,7 @@ export interface BranchProtectionSettings {
   enforce_admins?: boolean;
   /** Require a pull request. The review keys below configure it and imply it. */
   require_pull_request?: boolean;
-  required_approvals?: number;
+  required_approvals?: ProtectionApprovals;
   dismiss_stale_reviews?: boolean;
   require_code_owner_review?: boolean;
   require_last_push_approval?: boolean;
@@ -777,6 +777,30 @@ export interface FilePolicy {
 
 /** A whole number of at least one. */
 export type PositiveInteger = number;
+
+/** A whole number of at least zero. */
+export type NonNegativeInteger = number;
+
+/** Approving reviews a ruleset asks for, a whole number from 0 to 10. */
+export type RulesetApprovals = number;
+
+/** Approving reviews classic branch protection asks for, a whole number from 0 to 6. */
+export type ProtectionApprovals = number;
+
+/** Entries of a merge queue, a whole number from 0 to 100. */
+export type MergeQueueEntries = number;
+
+/** Minutes a merge queue waits for its group, a whole number from 0 to 360. */
+export type MergeQueueWaitMinutes = number;
+
+/** Minutes a required check has to report, a whole number from 1 to 360. */
+export type CheckTimeoutMinutes = number;
+
+/** The largest file a push may hold, in megabytes, a whole number from 1 to 100. */
+export type FileSizeMegabytes = number;
+
+/** The longest path a push may hold, in characters, a whole number from 1 to 32767. */
+export type FilePathLength = number;
 
 /** Which actions and reusable workflows may run. */
 export type AllowedActions = 'all' | 'local_only' | 'selected';
@@ -1369,7 +1393,7 @@ export interface ClassifyConfig {
 export interface AuditConfig {
   require_description?: { visibility?: 'public' | 'private' };
   require_topics?: { visibility?: 'public' | 'private' };
-  max_topics?: number;
+  max_topics?: NonNegativeInteger;
   require_type?: boolean;
 }
 

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "octoformVersion": "0.6.0",
+  "actor": "admin",
+  "observedAt": "2026-12-25T02:13:57.791Z",
+  "expiresAt": "2026-12-25T03:13:57.791Z",
+  "configPath": "octoform.yml",
+  "configDigest": "ed3c0b9d163a73e82391c63797b15bf2285dc3972180fb5e06d11f33d09703c2",
+  "sourceDigests": {
+    "octoform.yml": "2b2a44bba41df1526cb1744232df640761cc3f509841e31d0db10d03bbc32766"
+  },
+  "owners": [
+    {
+      "login": "acme",
+      "id": 11,
+      "changes": [
+        {
+          "repo": "site",
+          "key": "features.wiki",
+          "from": true,
+          "to": false,
+          "id": "acme/site#features.wiki",
+          "owner": "acme",
+          "operation": "update",
+          "risk": "normal",
+          "prerequisites": []
+        }
+      ],
+      "blocked": []
+    }
+  ]
+}

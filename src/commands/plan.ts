@@ -1,14 +1,18 @@
 import type { Octokit } from '@octokit/rest';
 import { isExcluded, repoType, resolvePolicy } from '../config/resolve.js';
-import { includesName, sameName } from '../core/names.js';
+import { entryNamed, includesName, sameName } from '../core/names.js';
+import { blockedBy } from '../resources/diagnostics.js';
 import {
   authenticatedLogin,
   detectOwnerKind,
   detectRulesetCapability,
   listRepos,
-  readPropertyValues,
+  propertyOf,
+  readListedPropertyValues,
   readRepoDetail,
+  takeDiscoveredOrganization,
 } from '../github/client.js';
+import { withinLimit } from '../transports/resilience.js';
 import { capability } from '../github/capabilities.js';
 import { DEFAULT_CONCURRENCY, mapWithConcurrency } from '../core/concurrency.js';
 import { planRepo } from '../core/plan.js';
@@ -19,6 +23,7 @@ import { runningAccount } from '../resources/account.js';
 import { renderPlan } from '../report/plan.js';
 import { TEXT_IO } from '../report/io.js';
 import type {
+  AlreadyRead,
   Change,
   OrganizationPolicy,
   OrganizationState,
@@ -48,6 +53,27 @@ export async function plan(
   only?: PlanSelector,
   opts?: { quiet?: boolean },
 ): Promise<PlanResult> {
+  return planOwner(octokit, scope, only, { ...opts, reuseReads: false });
+}
+
+/**
+ * {@link plan}. With `reuseReads`, what the run was already answered is not
+ * asked for again: the organization found while telling what the owner is, and
+ * the property values of the organization's listing. Only for a run that
+ * writes nothing.
+ *
+ * A repository whose reading met a spent request limit is reported as not read,
+ * with nothing planned for it.
+ *
+ * @throws RateLimitError when the limit is spent before the repositories are
+ *   reached.
+ */
+export async function planOwner(
+  octokit: Octokit,
+  scope: OwnerScope,
+  only: PlanSelector | undefined,
+  opts: { quiet?: boolean; reuseReads: boolean },
+): Promise<PlanResult> {
   const kind = await detectOwnerKind(octokit, scope.owner);
   /**
    * Read once for the whole run: every repository asks the same question of
@@ -58,10 +84,10 @@ export async function plan(
   const all = await listRepos(octokit, scope.owner, kind);
 
   const property = scope.classify?.property;
+  const listed =
+    property && kind === 'org' ? await readListedPropertyValues(octokit, scope.owner) : undefined;
   const types =
-    property && kind === 'org'
-      ? await readPropertyValues(octokit, scope.owner, property)
-      : new Map<string, string>();
+    property && kind === 'org' ? listed && propertyOf(listed, property) : new Map<string, string>();
   for (const repo of all) repo.type = types?.get(repo.name);
   /**
    * Without the values, a repository the configuration gives no type cannot be
@@ -91,7 +117,7 @@ export async function plan(
   const organization = (only?.organization ?? !narrowed) ? scope.organization : undefined;
 
   if (targets.length === 0 && !organization) {
-    if (!opts?.quiet) TEXT_IO.say('No repositories match.');
+    if (!opts.quiet) TEXT_IO.say('No repositories match.');
     return { changes: [], blocked: [], errors: [], scanned: 0 };
   }
 
@@ -100,12 +126,21 @@ export async function plan(
    * a policy asks about it: reading it otherwise would spend a request to
    * compare nothing.
    */
+  const discovered = opts.reuseReads ? takeDiscoveredOrganization(octokit, scope.owner) : undefined;
   const organizationChanges = organization
     ? planOrganization(
         scope.owner,
         kind,
         kind === 'org'
-          ? await readOrganization(octokit, scope.owner, organization, account)
+          ? await withinLimit(() =>
+              readOrganization(
+                octokit,
+                scope.owner,
+                organization,
+                account,
+                discovered && { organization: discovered },
+              ),
+            )
           : undefined,
         organization,
         actor,
@@ -133,15 +168,27 @@ export async function plan(
     }
     try {
       const policy = resolvePolicy(scope, repo);
-      const rulesetCapability =
-        repo.visibility !== 'private' || !policy.rulesets?.length
-          ? capability(
-              'supported',
-              'rulesets are always available on public repositories',
-              'resource-state',
-            )
-          : await detectRulesetCapability(octokit, scope.owner, repo.name, repo.default_branch);
-      const detail = await readRepoDetail(octokit, scope.owner, repo, policy, account);
+      const propertyValues = opts.reuseReads ? listed?.get(repo.name) : undefined;
+      const [rulesetCapability, detail] = await withinLimit(
+        async () =>
+          [
+            repo.visibility !== 'private' || !policy.rulesets?.length
+              ? capability(
+                  'supported',
+                  'rulesets are always available on public repositories',
+                  'resource-state',
+                )
+              : await detectRulesetCapability(octokit, scope.owner, repo.name, repo.default_branch),
+            await readRepoDetail(
+              octokit,
+              scope.owner,
+              repo,
+              policy,
+              account,
+              propertyValues && { propertyValues },
+            ),
+          ] as const,
+      );
       return {
         repo: repo.name,
         changes: planRepo(scope.owner, detail, policy, {
@@ -165,7 +212,8 @@ export async function plan(
       errors.push({ repo: result.repo, message: result.error });
       continue;
     }
-    for (const change of linkToOrganization(RESOURCES, organizationChanges, result.changes)) {
+    const linked = linkToOrganization(RESOURCES, organizationChanges, result.changes);
+    for (const change of withoutAbsentProperties(scope, linked)) {
       (change.blocked ? blocked : changes).push(change);
     }
   }
@@ -177,8 +225,32 @@ export async function plan(
     scanned: targets.length,
     ...(skipped.length === 0 ? {} : { skipped }),
   };
-  if (!opts?.quiet) renderPlan(result, TEXT_IO.say);
+  if (!opts.quiet) renderPlan(result, TEXT_IO.say);
   return result;
+}
+
+/**
+ * Block a value set for a property the organization declares absent, which
+ * GitHub refuses once the definition is gone.
+ */
+function withoutAbsentProperties(scope: OwnerScope, changes: Change[]): Change[] {
+  const prefix = 'properties.';
+  return changes.map((change) => {
+    if (!change.key.startsWith(prefix) || change.to === null || change.blocked !== undefined) {
+      return change;
+    }
+    const name = change.key.slice(prefix.length);
+    const [declared, definition] = entryNamed(scope.organization?.properties, name) ?? [];
+    return definition?.mode === 'absent'
+      ? {
+          ...change,
+          ...blockedBy(
+            'declaration.invalid',
+            `"organization.properties.${declared}.mode" is "absent", so the property is deleted and takes no value`,
+          ),
+        }
+      : change;
+  });
 }
 
 /** Gather the organization, asking only about what the policy declares. */
@@ -187,8 +259,9 @@ async function readOrganization(
   owner: string,
   policy: OrganizationPolicy,
   account: RunningAccount,
+  known: AlreadyRead | undefined,
 ): Promise<OrganizationState> {
-  const context = { octokit, owner, account };
+  const context = { octokit, owner, account, ...(known === undefined ? {} : { known }) };
   return (await observeResources(RESOURCES, 'organization', policy, context)) ?? {};
 }
 

@@ -90,6 +90,12 @@ and links the run. When the comparison itself cannot run it fails without
 touching the issue. It never updates the baseline or calls a mutation it
 compares.
 
+`npm run benchmark` plans simulated estates of 1, 5 and 20 organizations with
+10, 100 and 1,000 repositories over the fake GitHub of the tests, and prints the
+requests, elapsed time and peak memory of each. It is not part of
+`npm run verify`. Time and memory depend on the machine and include the fake;
+the request counts are what `test/scale.test.ts` holds.
+
 ## Running the CLI locally
 
 Create a local `octoform.yml` for an owner you control. Do not commit tokens,

@@ -14,14 +14,8 @@
     "GET /orgs/acme/repos?per_page=100&type=all",
     "GET /repos/acme/alpha",
     "GET /repos/acme/alpha",
-    "GET /repos/acme/alpha/automated-security-fixes",
-    "GET /repos/acme/alpha/code-scanning/default-setup",
     "GET /repos/acme/alpha/codespaces/secrets/public-key",
     "GET /repos/acme/alpha/codespaces/secrets?per_page=100",
-    "GET /repos/acme/alpha/immutable-releases",
-    "GET /repos/acme/alpha/private-vulnerability-reporting",
-    "GET /repos/acme/alpha/vulnerability-alerts",
-    "GET /user",
     "GET /user"
   ]
 }

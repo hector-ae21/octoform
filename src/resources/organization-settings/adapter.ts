@@ -8,7 +8,7 @@ import { UNREADABLE } from '../../config/sentinels.js';
 import { drafted } from '../drafts.js';
 import { describeError } from '../outcomes.js';
 import { ORGANIZATION_FIELDS, declaredOrganization } from './fields.js';
-import { getOrganizationDetail } from './read.js';
+import { getOrganizationDetail, organizationSettingsOf } from './read.js';
 import { blockedBy } from '../diagnostics.js';
 import type { OrganizationPolicy, ResourceAdapter, SettingValue } from '../../types/index.js';
 
@@ -56,7 +56,8 @@ export const organizationSettings: ResourceAdapter<
 
   observe: {
     parts: ['settings'],
-    async read({ octokit, owner, failed }) {
+    async read({ octokit, owner, failed, known }) {
+      if (known?.organization) return { settings: organizationSettingsOf(known.organization) };
       const settings = await getOrganizationDetail(octokit, owner, (error) => {
         for (const claim of organizationSettings.keys) failed?.(claim, error);
       });

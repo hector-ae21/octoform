@@ -1,0 +1,65 @@
+owner: acme
+imports:
+  - presets.yml
+classify:
+  property: project-type
+  rules:
+    - when: { file_exists: package.json, json: { private: true } }
+      type: application
+    - when: { file_exists: package.json }
+      type: library
+    - when: { visibility: private }
+      type: internal
+audit:
+  require_type: true
+  require_description: { visibility: public }
+  require_topics: { visibility: public }
+  max_topics: 8
+defaults:
+  features: { issues: true, wiki: false, projects: false, discussions: true }
+  merge:
+    allow_squash: true
+    allow_merge_commit: false
+    allow_rebase: false
+    allow_auto_merge: true
+    allow_update_branch: true
+    delete_branch_on_merge: true
+  default_branch: { name: main, rename_from: [master] }
+types:
+  library:
+    environments:
+      - name: release
+        reviewers: [dana]
+    files:
+      - { path: .github/dependabot.yml, from: seed.txt, mode: create-if-missing }
+    rulesets:
+      - name: release-branches
+        target_branches: ['v*.x', '~DEFAULT_BRANCH']
+        required_approvals: 0
+        required_checks: [build]
+        block_force_push: true
+        block_deletion: true
+  application:
+    ensure_branches: [main, develop]
+    environments:
+      - name: production
+  internal:
+    rulesets:
+      - name: protected-branches
+        target_branches: ['~DEFAULT_BRANCH']
+        block_force_push: true
+repos:
+  site:
+    features: { issues: null }
+    repo:
+      description: Public documentation site
+      homepage: https://example.org
+      topics: [documentation, static-site]
+      allow_forking: false
+      web_commit_signoff_required: true
+  legacy:
+    manage: false
+  app:
+    type: application
+exclude:
+  repos: [scratch]

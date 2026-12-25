@@ -1,0 +1,62 @@
+[
+  {
+    "change": "acme/app#features.discussions",
+    "was": {
+      "blocked": "not applicable over the REST API"
+    },
+    "now": {
+      "from": false,
+      "to": true
+    },
+    "changelog": {
+      "version": "0.5.0",
+      "entry": "`features.discussions` is now changeable instead of permanently blocked"
+    }
+  },
+  {
+    "change": "acme/site#features.discussions",
+    "was": {
+      "blocked": "not applicable over the REST API"
+    },
+    "now": {
+      "from": false,
+      "to": true
+    },
+    "changelog": {
+      "version": "0.5.0",
+      "entry": "`features.discussions` is now changeable instead of permanently blocked"
+    }
+  },
+  {
+    "change": "acme/app#environments.production",
+    "was": {
+      "to": "no required reviewers"
+    },
+    "now": null,
+    "changelog": {
+      "version": "0.6.0",
+      "entry": "**Breaking:** an environment declared without `reviewers` keeps the stored ones"
+    }
+  },
+  {
+    "change": "acme/app#ensure_branches.main",
+    "was": {
+      "to": "branch from master"
+    },
+    "now": null,
+    "changelog": {
+      "version": "0.9.0",
+      "entry": "`ensure_branches` naming the branch the default branch is renamed to no longer plans its creation"
+    }
+  },
+  {
+    "change": "acme/app#ensure_branches.develop",
+    "was": {
+      "to": "branch from master"
+    },
+    "now": {
+      "to": "branch from main"
+    },
+    "changelog": null
+  }
+]

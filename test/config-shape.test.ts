@@ -75,6 +75,18 @@ function compareObject(node: SchemaNode, shape: ObjectShape, path: string): void
   }
 }
 
+/** The types a node publishes, without the one that stops managing a value. */
+function publishedTypes(node: SchemaNode): unknown[] {
+  return [
+    ...new Set(
+      alternatives(node)
+        .flatMap((branch) => [branch.type])
+        .flat()
+        .filter((type) => type !== 'null'),
+    ),
+  ];
+}
+
 /** A single accepted value is a closed set of one, however the schema spells it. */
 function closedSet(node: SchemaNode): string[] | undefined {
   const values = node.enum ?? (node.const === undefined ? undefined : [node.const]);
@@ -106,9 +118,9 @@ function compareValue(node: SchemaNode, shape: ValueShape, path: string): void {
         shape.values === undefined ? undefined : [...shape.values].sort(),
         path,
       );
+      assert.ok(shape.type !== undefined || shape.values !== undefined, `${path} has no type`);
       if (shape.type !== undefined) {
-        const published = [resolved.type].flat().filter((type) => type !== 'null');
-        assert.deepEqual(published, [shape.type], path);
+        assert.deepEqual(publishedTypes(resolved), [shape.type], path);
         assert.equal(resolved.minimum, shape.minimum, path);
         assert.equal(resolved.maximum, shape.maximum, path);
       }
@@ -125,9 +137,22 @@ function compareValue(node: SchemaNode, shape: ValueShape, path: string): void {
       compareObject(objects[0] as SchemaNode, shape.of(), path);
       return;
     }
-    case 'scalar-list':
+    case 'scalar-list': {
       assert.equal(resolved.type, 'array', path);
+      assert.ok(resolved.items, `${path}[]`);
+      const item = deref(resolved.items);
+      assert.deepEqual(publishedTypes(item), [shape.type], `${path}[]`);
+      assert.equal(item.minimum, shape.minimum, `${path}[]`);
+      /** The default setup languages are a closed set the object checks itself. */
+      if (!path.endsWith('.languages')) {
+        assert.deepEqual(
+          closedSet(item),
+          shape.values === undefined ? undefined : [...shape.values].sort(),
+          `${path}[]`,
+        );
+      }
       return;
+    }
     case 'object':
       compareObject(resolved, shape.of(), path);
       return;
@@ -140,6 +165,14 @@ function compareValue(node: SchemaNode, shape: ValueShape, path: string): void {
     case 'map': {
       assert.equal(resolved.type, 'object', path);
       const value = shape.of();
+      if (value.kind === 'scalar') {
+        assert.ok(value.type !== undefined || value.values !== undefined, `${path} has no type`);
+      }
+      if (value.kind === 'scalar' && value.type !== undefined) {
+        const entries = resolved.additionalProperties;
+        assert.ok(entries && typeof entries === 'object', `${path}.<key>`);
+        assert.deepEqual(publishedTypes(deref(entries)), [value.type], `${path}.<key>`);
+      }
       if (value.kind !== 'object') return;
       const entry = resolved.additionalProperties;
       assert.ok(entry && typeof entry === 'object', `${path}.<key>`);

@@ -1,0 +1,5 @@
+policies:
+  branches:
+    ensure_branches: [develop]
+defaults:
+  features: { issues: true }

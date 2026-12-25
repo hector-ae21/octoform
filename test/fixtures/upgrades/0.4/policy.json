@@ -1,0 +1,75 @@
+[
+  {
+    "owner": "acme",
+    "resolved": {
+      "owner": "acme",
+      "defaults": {
+        "features": {
+          "projects": false,
+          "issues": true,
+          "wiki": false
+        },
+        "merge": {
+          "delete_branch_on_merge": true
+        }
+      },
+      "exclude": {
+        "repos": [
+          "scratch"
+        ]
+      },
+      "classify": {
+        "property": "project-type"
+      },
+      "audit": {
+        "require_type": false
+      },
+      "types": {
+        "library": {
+          "ensure_branches": [
+            "develop"
+          ],
+          "features": {
+            "wiki": true
+          }
+        }
+      },
+      "repos": {
+        "app": {
+          "type": "library",
+          "merge": {
+            "delete_branch_on_merge": null
+          }
+        },
+        "legacy": {
+          "manage": false
+        }
+      }
+    }
+  },
+  {
+    "owner": "solo",
+    "resolved": {
+      "owner": "solo",
+      "defaults": {
+        "features": {
+          "projects": false,
+          "issues": true,
+          "wiki": false
+        },
+        "merge": {
+          "delete_branch_on_merge": true
+        },
+        "security": {
+          "vulnerability_alerts": true
+        }
+      },
+      "exclude": {
+        "repos": [
+          "scratch",
+          "private-notes"
+        ]
+      }
+    }
+  }
+]

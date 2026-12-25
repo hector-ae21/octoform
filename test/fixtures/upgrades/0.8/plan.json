@@ -1,0 +1,899 @@
+{
+  "exit": 1,
+  "owners": [
+    {
+      "owner": "acme",
+      "result": {
+        "changes": [
+          {
+            "id": "acme#organization.codespaces.secrets.NPM_TOKEN",
+            "owner": "acme",
+            "key": "organization.codespaces.secrets.NPM_TOKEN",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE, selected: app",
+            "payload": {
+              "kind": "secret",
+              "name": "NPM_TOKEN",
+              "visibility": "selected",
+              "ids": [
+                11000
+              ]
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE"
+          },
+          {
+            "id": "acme#organization.codespaces.secrets.OLD",
+            "owner": "acme",
+            "key": "organization.codespaces.secrets.OLD",
+            "operation": "delete",
+            "risk": "destructive",
+            "prerequisites": [],
+            "from": "set 2019-01-01T00:00:00Z, all",
+            "to": null,
+            "payload": {
+              "kind": "secret",
+              "name": "OLD"
+            }
+          },
+          {
+            "id": "acme#organization.copilot.code_review.default_effort",
+            "owner": "acme",
+            "key": "organization.copilot.code_review.default_effort",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": [],
+            "from": "low",
+            "to": "high",
+            "payload": {
+              "kind": "effort",
+              "effort": "high",
+              "managedBy": "organization"
+            }
+          },
+          {
+            "id": "acme#organization.copilot.code_review.runner.type",
+            "owner": "acme",
+            "key": "organization.copilot.code_review.runner.type",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": "standard",
+            "to": "labeled",
+            "payload": {
+              "kind": "runner",
+              "stored": {
+                "runner_type": "standard",
+                "runner_labels": [],
+                "runner_group_name": null,
+                "allow_repository_customization": true
+              },
+              "set": {
+                "runner_type": "labeled"
+              }
+            },
+            "warning": "the runner is inherited, and this write gives Copilot code review one of its own",
+            "warningCode": "copilot.runner-replaced"
+          },
+          {
+            "id": "acme#organization.copilot.code_review.runner.labels",
+            "owner": "acme",
+            "key": "organization.copilot.code_review.runner.labels",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": [],
+            "to": [
+              "gpu"
+            ],
+            "payload": {
+              "kind": "runner",
+              "stored": {
+                "runner_type": "standard",
+                "runner_labels": [],
+                "runner_group_name": null,
+                "allow_repository_customization": true
+              },
+              "set": {
+                "runner_labels": [
+                  "gpu"
+                ]
+              }
+            },
+            "warning": "the runner is inherited, and this write gives Copilot code review one of its own",
+            "warningCode": "copilot.runner-replaced"
+          },
+          {
+            "id": "acme#organization.copilot.code_review.runner.group",
+            "owner": "acme",
+            "key": "organization.copilot.code_review.runner.group",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": null,
+            "to": "review",
+            "payload": {
+              "kind": "runner",
+              "stored": {
+                "runner_type": "standard",
+                "runner_labels": [],
+                "runner_group_name": null,
+                "allow_repository_customization": true
+              },
+              "set": {
+                "runner_group_name": "review"
+              }
+            },
+            "warning": "the runner is inherited, and this write gives Copilot code review one of its own",
+            "warningCode": "copilot.runner-replaced"
+          },
+          {
+            "id": "acme#organization.copilot.code_review.runner.allow_repository_customization",
+            "owner": "acme",
+            "key": "organization.copilot.code_review.runner.allow_repository_customization",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": true,
+            "to": false,
+            "payload": {
+              "kind": "runner",
+              "stored": {
+                "runner_type": "standard",
+                "runner_labels": [],
+                "runner_group_name": null,
+                "allow_repository_customization": true
+              },
+              "set": {
+                "allow_repository_customization": false
+              }
+            },
+            "warning": "the runner is inherited, and this write gives Copilot code review one of its own",
+            "warningCode": "copilot.runner-replaced"
+          },
+          {
+            "id": "acme#organization.interactions.pull_request_cap.enabled",
+            "owner": "acme",
+            "key": "organization.interactions.pull_request_cap.enabled",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": [],
+            "from": true,
+            "to": false,
+            "payload": {
+              "kind": "cap",
+              "enabled": true,
+              "set": {
+                "enabled": false
+              }
+            }
+          },
+          {
+            "id": "acme#organization.interactions.pull_request_cap.max_open",
+            "owner": "acme",
+            "key": "organization.interactions.pull_request_cap.max_open",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": [],
+            "from": 10,
+            "to": 5,
+            "payload": {
+              "kind": "cap",
+              "enabled": true,
+              "set": {
+                "max_open_pull_requests": 5
+              }
+            },
+            "warning": "the cap is off, so this number limits nothing until it is enabled",
+            "warningCode": "pull-request-cap.disabled"
+          },
+          {
+            "id": "acme#organization.interactions.pull_request_cap.include_drafts",
+            "owner": "acme",
+            "key": "organization.interactions.pull_request_cap.include_drafts",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": [],
+            "from": false,
+            "to": true,
+            "payload": {
+              "kind": "cap",
+              "enabled": true,
+              "set": {
+                "include_drafts": true
+              }
+            }
+          },
+          {
+            "repo": "app",
+            "key": "codespaces.secrets.REGISTRY_TOKEN",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/codespaces/secrets",
+              "secret": "REGISTRY_TOKEN"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/app#codespaces.secrets.REGISTRY_TOKEN",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "codespaces.secrets.GONE",
+            "from": "set 2019-01-01T00:00:00Z",
+            "to": null,
+            "payload": {
+              "path": "/repos/{owner}/{repo}/codespaces/secrets",
+              "secret": "GONE"
+            },
+            "id": "acme/app#codespaces.secrets.GONE",
+            "owner": "acme",
+            "operation": "delete",
+            "risk": "destructive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "copilot.code_review.effort",
+            "from": "inherit",
+            "to": "max",
+            "payload": {
+              "review_effort": "max"
+            },
+            "id": "acme/app#copilot.code_review.effort",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "copilot.code_review.severity_filter",
+            "from": "no_filter",
+            "to": "low",
+            "payload": {
+              "severity_filter": "low"
+            },
+            "id": "acme/app#copilot.code_review.severity_filter",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "copilot.code_review.custom_instructions",
+            "from": true,
+            "to": false,
+            "payload": {
+              "custom_instructions_enabled": false
+            },
+            "id": "acme/app#copilot.code_review.custom_instructions",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "copilot.code_review.mcp",
+            "from": false,
+            "to": true,
+            "payload": {
+              "mcp_enabled": true
+            },
+            "id": "acme/app#copilot.code_review.mcp",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "copilot.code_review.cross_repo_context",
+            "from": false,
+            "to": true,
+            "payload": {
+              "cross_repo_context_enabled": true
+            },
+            "id": "acme/app#copilot.code_review.cross_repo_context",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "interactions.pull_request_cap.enabled",
+            "from": false,
+            "to": true,
+            "payload": {
+              "kind": "cap",
+              "enabled": false,
+              "set": {
+                "enabled": true
+              }
+            },
+            "id": "acme/app#interactions.pull_request_cap.enabled",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "interactions.pull_request_cap.max_open",
+            "from": 10,
+            "to": 3,
+            "payload": {
+              "kind": "cap",
+              "enabled": false,
+              "set": {
+                "max_open_pull_requests": 3
+              }
+            },
+            "id": "acme/app#interactions.pull_request_cap.max_open",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "interactions.pull_request_cap.include_drafts",
+            "from": true,
+            "to": false,
+            "payload": {
+              "kind": "cap",
+              "enabled": false,
+              "set": {
+                "include_drafts": false
+              }
+            },
+            "id": "acme/app#interactions.pull_request_cap.include_drafts",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "app",
+            "key": "interactions.pull_request_cap.bypass",
+            "from": [
+              "old"
+            ],
+            "to": [
+              "dana",
+              "eli"
+            ],
+            "payload": {
+              "kind": "bypass",
+              "add": [
+                "dana",
+                "eli"
+              ],
+              "remove": [
+                "old"
+              ],
+              "removeFirst": false
+            },
+            "id": "acme/app#interactions.pull_request_cap.bypass",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "codespaces.secrets.REGISTRY_TOKEN",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/codespaces/secrets",
+              "secret": "REGISTRY_TOKEN"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/legacy#codespaces.secrets.REGISTRY_TOKEN",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "copilot.code_review.effort",
+            "from": "inherit",
+            "to": "max",
+            "payload": {
+              "review_effort": "max"
+            },
+            "id": "acme/legacy#copilot.code_review.effort",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "copilot.code_review.severity_filter",
+            "from": "no_filter",
+            "to": "low",
+            "payload": {
+              "severity_filter": "low"
+            },
+            "id": "acme/legacy#copilot.code_review.severity_filter",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "copilot.code_review.custom_instructions",
+            "from": true,
+            "to": false,
+            "payload": {
+              "custom_instructions_enabled": false
+            },
+            "id": "acme/legacy#copilot.code_review.custom_instructions",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "copilot.code_review.mcp",
+            "from": false,
+            "to": true,
+            "payload": {
+              "mcp_enabled": true
+            },
+            "id": "acme/legacy#copilot.code_review.mcp",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "copilot.code_review.cross_repo_context",
+            "from": false,
+            "to": true,
+            "payload": {
+              "cross_repo_context_enabled": true
+            },
+            "id": "acme/legacy#copilot.code_review.cross_repo_context",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "interactions.pull_request_cap.enabled",
+            "from": false,
+            "to": true,
+            "payload": {
+              "kind": "cap",
+              "enabled": false,
+              "set": {
+                "enabled": true
+              }
+            },
+            "id": "acme/legacy#interactions.pull_request_cap.enabled",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "interactions.pull_request_cap.max_open",
+            "from": 10,
+            "to": 3,
+            "payload": {
+              "kind": "cap",
+              "enabled": false,
+              "set": {
+                "max_open_pull_requests": 3
+              }
+            },
+            "id": "acme/legacy#interactions.pull_request_cap.max_open",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "interactions.pull_request_cap.include_drafts",
+            "from": true,
+            "to": false,
+            "payload": {
+              "kind": "cap",
+              "enabled": false,
+              "set": {
+                "include_drafts": false
+              }
+            },
+            "id": "acme/legacy#interactions.pull_request_cap.include_drafts",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "legacy",
+            "key": "interactions.pull_request_cap.bypass",
+            "from": [
+              "old"
+            ],
+            "to": [
+              "dana",
+              "eli"
+            ],
+            "payload": {
+              "kind": "bypass",
+              "add": [
+                "dana",
+                "eli"
+              ],
+              "remove": [
+                "old"
+              ],
+              "removeFirst": false
+            },
+            "id": "acme/legacy#interactions.pull_request_cap.bypass",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "codespaces.secrets.REGISTRY_TOKEN",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/codespaces/secrets",
+              "secret": "REGISTRY_TOKEN"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/scratch#codespaces.secrets.REGISTRY_TOKEN",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "copilot.code_review.effort",
+            "from": "inherit",
+            "to": "max",
+            "payload": {
+              "review_effort": "max"
+            },
+            "id": "acme/scratch#copilot.code_review.effort",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "copilot.code_review.severity_filter",
+            "from": "no_filter",
+            "to": "low",
+            "payload": {
+              "severity_filter": "low"
+            },
+            "id": "acme/scratch#copilot.code_review.severity_filter",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "copilot.code_review.custom_instructions",
+            "from": true,
+            "to": false,
+            "payload": {
+              "custom_instructions_enabled": false
+            },
+            "id": "acme/scratch#copilot.code_review.custom_instructions",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "copilot.code_review.mcp",
+            "from": false,
+            "to": true,
+            "payload": {
+              "mcp_enabled": true
+            },
+            "id": "acme/scratch#copilot.code_review.mcp",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "copilot.code_review.cross_repo_context",
+            "from": false,
+            "to": true,
+            "payload": {
+              "cross_repo_context_enabled": true
+            },
+            "id": "acme/scratch#copilot.code_review.cross_repo_context",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "interactions.pull_request_cap.enabled",
+            "from": false,
+            "to": true,
+            "payload": {
+              "kind": "cap",
+              "enabled": false,
+              "set": {
+                "enabled": true
+              }
+            },
+            "id": "acme/scratch#interactions.pull_request_cap.enabled",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "interactions.pull_request_cap.max_open",
+            "from": 10,
+            "to": 3,
+            "payload": {
+              "kind": "cap",
+              "enabled": false,
+              "set": {
+                "max_open_pull_requests": 3
+              }
+            },
+            "id": "acme/scratch#interactions.pull_request_cap.max_open",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "interactions.pull_request_cap.include_drafts",
+            "from": true,
+            "to": false,
+            "payload": {
+              "kind": "cap",
+              "enabled": false,
+              "set": {
+                "include_drafts": false
+              }
+            },
+            "id": "acme/scratch#interactions.pull_request_cap.include_drafts",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "scratch",
+            "key": "interactions.pull_request_cap.bypass",
+            "from": [
+              "old"
+            ],
+            "to": [
+              "dana",
+              "eli"
+            ],
+            "payload": {
+              "kind": "bypass",
+              "add": [
+                "dana",
+                "eli"
+              ],
+              "remove": [
+                "old"
+              ],
+              "removeFirst": false
+            },
+            "id": "acme/scratch#interactions.pull_request_cap.bypass",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "codespaces.secrets.REGISTRY_TOKEN",
+            "from": null,
+            "to": "value from OCTOFORM_SECRET_ONE",
+            "payload": {
+              "path": "/repos/{owner}/{repo}/codespaces/secrets",
+              "secret": "REGISTRY_TOKEN"
+            },
+            "valueFrom": "OCTOFORM_SECRET_ONE",
+            "id": "acme/site#codespaces.secrets.REGISTRY_TOKEN",
+            "owner": "acme",
+            "operation": "create",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "copilot.code_review.effort",
+            "from": "inherit",
+            "to": "max",
+            "payload": {
+              "review_effort": "max"
+            },
+            "id": "acme/site#copilot.code_review.effort",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "copilot.code_review.severity_filter",
+            "from": "no_filter",
+            "to": "low",
+            "payload": {
+              "severity_filter": "low"
+            },
+            "id": "acme/site#copilot.code_review.severity_filter",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "copilot.code_review.custom_instructions",
+            "from": true,
+            "to": false,
+            "payload": {
+              "custom_instructions_enabled": false
+            },
+            "id": "acme/site#copilot.code_review.custom_instructions",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "copilot.code_review.mcp",
+            "from": false,
+            "to": true,
+            "payload": {
+              "mcp_enabled": true
+            },
+            "id": "acme/site#copilot.code_review.mcp",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "copilot.code_review.cross_repo_context",
+            "from": false,
+            "to": true,
+            "payload": {
+              "cross_repo_context_enabled": true
+            },
+            "id": "acme/site#copilot.code_review.cross_repo_context",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "interactions.pull_request_cap.enabled",
+            "from": false,
+            "to": true,
+            "payload": {
+              "kind": "cap",
+              "enabled": false,
+              "set": {
+                "enabled": true
+              }
+            },
+            "id": "acme/site#interactions.pull_request_cap.enabled",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "interactions.pull_request_cap.max_open",
+            "from": 10,
+            "to": 3,
+            "payload": {
+              "kind": "cap",
+              "enabled": false,
+              "set": {
+                "max_open_pull_requests": 3
+              }
+            },
+            "id": "acme/site#interactions.pull_request_cap.max_open",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "normal",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "interactions.pull_request_cap.include_drafts",
+            "from": true,
+            "to": false,
+            "payload": {
+              "kind": "cap",
+              "enabled": false,
+              "set": {
+                "include_drafts": false
+              }
+            },
+            "id": "acme/site#interactions.pull_request_cap.include_drafts",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          },
+          {
+            "repo": "site",
+            "key": "interactions.pull_request_cap.bypass",
+            "from": [
+              "old"
+            ],
+            "to": [
+              "dana",
+              "eli"
+            ],
+            "payload": {
+              "kind": "bypass",
+              "add": [
+                "dana",
+                "eli"
+              ],
+              "remove": [
+                "old"
+              ],
+              "removeFirst": false
+            },
+            "id": "acme/site#interactions.pull_request_cap.bypass",
+            "owner": "acme",
+            "operation": "update",
+            "risk": "sensitive",
+            "prerequisites": []
+          }
+        ],
+        "blocked": [],
+        "errors": [],
+        "scanned": 4
+      }
+    }
+  ]
+}

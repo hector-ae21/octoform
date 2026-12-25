@@ -9,17 +9,79 @@
  * description to the published JSON Schema so neither can drift.
  */
 
-import type { Field, MergeSemantics, ObjectShape, SemanticsEntry } from '../types/shape.js';
+import type {
+  Field,
+  MergeSemantics,
+  ObjectShape,
+  SemanticsEntry,
+  ValueShape,
+} from '../types/shape.js';
 
-const scalar: Field = { shape: { kind: 'scalar' }, merge: 'scalar' };
+const text: Field = { shape: { kind: 'scalar', type: 'string' }, merge: 'scalar' };
 const toggle: Field = { shape: { kind: 'scalar', type: 'boolean' }, merge: 'scalar' };
-const count: Field = { shape: { kind: 'scalar', type: 'integer', minimum: 1 }, merge: 'scalar' };
-const scalarList: Field = { shape: { kind: 'scalar-list' }, merge: 'replace' };
+const textList: Field = { shape: { kind: 'scalar-list', type: 'string' }, merge: 'replace' };
+
+/** A whole number within the bounds GitHub documents for the setting. */
+function integer(minimum: number, maximum?: number): Field {
+  return {
+    shape: {
+      kind: 'scalar',
+      type: 'integer',
+      minimum,
+      ...(maximum === undefined ? {} : { maximum }),
+    },
+    merge: 'scalar',
+  };
+}
+
+const count = integer(1);
 
 /** A scalar restricted to a closed set of values, listed as GitHub spells them. */
 function enumeration(...values: readonly string[]): Field {
   return { shape: { kind: 'scalar', values }, merge: 'scalar' };
 }
+
+/**
+ * Left without a type: the loader has a check of its own for it, which names the
+ * accepted version and says to upgrade.
+ */
+const contractVersion: Field = { shape: { kind: 'scalar' }, merge: 'scalar' };
+
+/**
+ * What is wrong with a value that has to be text and is not. It is not repeated:
+ * YAML has already read it as something else, and it may be a secret.
+ */
+export function textProblem(value: unknown): string | undefined {
+  if (typeof value === 'string') return undefined;
+  return typeof value === 'number' || typeof value === 'boolean'
+    ? `must be text. YAML reads it as a ${typeof value}, so write it in quotes`
+    : 'must be text';
+}
+
+/** What is wrong with the value of a custom property, which GitHub takes as text. */
+function propertyValueProblem(value: unknown): string | undefined {
+  if (!Array.isArray(value)) {
+    return typeof value === 'object' ? 'must be text or a list of texts' : textProblem(value);
+  }
+  return value.every((item) => typeof item === 'string')
+    ? undefined
+    : 'must list only texts. Write a number, true or false in quotes';
+}
+
+const PROPERTY_VALUE: ValueShape = { kind: 'any', problem: propertyValueProblem };
+
+const propertyValues: Field = {
+  shape: { kind: 'map', of: () => PROPERTY_VALUE },
+  merge: 'merge-by-key',
+};
+
+/** What is wrong with an entry that lacks the field that names it in its list. */
+const namedBy =
+  (field: string) =>
+  (entry: Readonly<Record<string, unknown>>): string | undefined =>
+    typeof entry[field] === 'string' && entry[field] !== ''
+      ? undefined
+      : `needs a "${field}" written as text`;
 
 const freeMap: Field = {
   shape: { kind: 'map', of: () => ({ kind: 'any' }) },
@@ -34,8 +96,8 @@ function objectList(of: () => ObjectShape, merge: MergeSemantics = 'replace'): F
   return { shape: { kind: 'object-list', of }, merge };
 }
 
-const mapOfScalars: Field = {
-  shape: { kind: 'map', of: () => ({ kind: 'scalar' }) },
+const mapOfText: Field = {
+  shape: { kind: 'map', of: () => ({ kind: 'scalar', type: 'string' }) },
   merge: 'merge-by-key',
 };
 
@@ -53,24 +115,24 @@ function keyedByName(field: Field): Field {
 const FEATURE_POLICY: ObjectShape = {
   name: 'FeaturePolicy',
   fields: {
-    issues: scalar,
-    wiki: scalar,
-    projects: scalar,
-    discussions: scalar,
-    sponsorships: scalar,
-    pull_requests: scalar,
+    issues: toggle,
+    wiki: toggle,
+    projects: toggle,
+    discussions: toggle,
+    sponsorships: toggle,
+    pull_requests: toggle,
   },
 };
 
 const MERGE_POLICY: ObjectShape = {
   name: 'MergePolicy',
   fields: {
-    allow_squash: scalar,
-    allow_merge_commit: scalar,
-    allow_rebase: scalar,
-    allow_auto_merge: scalar,
-    allow_update_branch: scalar,
-    delete_branch_on_merge: scalar,
+    allow_squash: toggle,
+    allow_merge_commit: toggle,
+    allow_rebase: toggle,
+    allow_auto_merge: toggle,
+    allow_update_branch: toggle,
+    delete_branch_on_merge: toggle,
     squash_title: enumeration('PR_TITLE', 'COMMIT_OR_PR_TITLE'),
     squash_message: enumeration('PR_BODY', 'COMMIT_MESSAGES', 'BLANK'),
     merge_commit_title: enumeration('PR_TITLE', 'MERGE_MESSAGE'),
@@ -92,7 +154,7 @@ const CODE_SCANNING_LANGUAGES: readonly unknown[] = [
 
 const CODE_SCANNING_RUNNER_POLICY: ObjectShape = {
   name: 'CodeScanningRunnerPolicy',
-  fields: { type: enumeration('standard', 'labeled'), label: scalar },
+  fields: { type: enumeration('standard', 'labeled'), label: text },
   problem: ({ type, label }) => {
     if (typeof type !== 'string') return 'needs a "type"';
     const labeled = typeof label === 'string' && label !== '';
@@ -106,7 +168,7 @@ const CODE_SCANNING_RUNNER_POLICY: ObjectShape = {
 const CODE_SCANNING_POLICY: ObjectShape = {
   name: 'CodeScanningPolicy',
   fields: {
-    languages: scalarList,
+    languages: textList,
     query_suite: enumeration('default', 'extended'),
     threat_model: enumeration('remote', 'remote_and_local'),
     runner: object(() => CODE_SCANNING_RUNNER_POLICY, 'replace'),
@@ -121,7 +183,7 @@ const CODE_SCANNING_POLICY: ObjectShape = {
 
 const BYPASS_REVIEWER_POLICY: ObjectShape = {
   name: 'BypassReviewerPolicy',
-  fields: { team: scalar, role: scalar, mode: enumeration('always', 'exempt') },
+  fields: { team: text, role: text, mode: enumeration('always', 'exempt') },
   problem: ({ team, role }) => {
     const named = [team, role].filter((value) => value !== undefined && value !== null);
     return named.length === 1 && typeof named[0] === 'string' && named[0] !== ''
@@ -133,13 +195,13 @@ const BYPASS_REVIEWER_POLICY: ObjectShape = {
 const SECURITY_POLICY: ObjectShape = {
   name: 'SecurityPolicy',
   fields: {
-    vulnerability_alerts: scalar,
-    automated_security_fixes: scalar,
-    private_vulnerability_reporting: scalar,
-    secret_scanning: scalar,
-    secret_scanning_push_protection: scalar,
-    code_scanning_default_setup: scalar,
-    immutable_releases: scalar,
+    vulnerability_alerts: toggle,
+    automated_security_fixes: toggle,
+    private_vulnerability_reporting: toggle,
+    secret_scanning: toggle,
+    secret_scanning_push_protection: toggle,
+    code_scanning_default_setup: toggle,
+    immutable_releases: toggle,
     code_scanning: object(() => CODE_SCANNING_POLICY),
     code_security: toggle,
     advanced_security: toggle,
@@ -154,40 +216,40 @@ const SECURITY_POLICY: ObjectShape = {
 const REPO_POLICY: ObjectShape = {
   name: 'RepoPolicy',
   fields: {
-    description: scalar,
-    homepage: scalar,
-    topics: scalarList,
-    allow_forking: scalar,
-    web_commit_signoff_required: scalar,
+    description: text,
+    homepage: text,
+    topics: textList,
+    allow_forking: toggle,
+    web_commit_signoff_required: toggle,
     issue_creation: enumeration('ALL', 'COLLABORATORS_ONLY'),
     pull_request_creation: enumeration('ALL', 'COLLABORATORS_ONLY'),
     visibility: enumeration('public', 'private'),
-    archived: scalar,
-    template: scalar,
-    name: scalar,
-    rename_from: scalarList,
+    archived: toggle,
+    template: toggle,
+    name: text,
+    rename_from: textList,
   },
 };
 
 const DEFAULT_BRANCH_POLICY: ObjectShape = {
   name: 'DefaultBranchPolicy',
-  fields: { name: scalar, rename_from: scalarList },
+  fields: { name: text, rename_from: textList },
 };
 
 const PATTERN_RULE: ObjectShape = {
   name: 'PatternRule',
   fields: {
     operator: enumeration('starts_with', 'ends_with', 'contains', 'regex'),
-    pattern: scalar,
-    negate: scalar,
-    name: scalar,
+    pattern: text,
+    negate: toggle,
+    name: text,
   },
 };
 
 const CODE_SCANNING_RULE: ObjectShape = {
   name: 'CodeScanningRule',
   fields: {
-    tool: scalar,
+    tool: text,
     alerts_threshold: enumeration('none', 'errors', 'errors_and_warnings', 'all'),
     security_alerts_threshold: enumeration(
       'none',
@@ -204,64 +266,67 @@ const MERGE_QUEUE_RULE: ObjectShape = {
   fields: {
     merge_method: enumeration('MERGE', 'SQUASH', 'REBASE'),
     grouping_strategy: enumeration('ALLGREEN', 'HEADGREEN'),
-    max_entries_to_build: scalar,
-    max_entries_to_merge: scalar,
-    min_entries_to_merge: scalar,
-    min_entries_to_merge_wait_minutes: scalar,
-    check_response_timeout_minutes: scalar,
+    max_entries_to_build: integer(0, 100),
+    max_entries_to_merge: integer(0, 100),
+    min_entries_to_merge: integer(0, 100),
+    min_entries_to_merge_wait_minutes: integer(0, 360),
+    check_response_timeout_minutes: integer(1, 360),
   },
 };
 
 const COPILOT_CODE_REVIEW_RULE: ObjectShape = {
   name: 'CopilotCodeReviewRule',
-  fields: { review_draft_pull_requests: scalar, review_on_push: scalar },
+  fields: { review_draft_pull_requests: toggle, review_on_push: toggle },
 };
 
 /** Every rule a ruleset can carry, flattened as {@link RuleSettings} declares. */
 const RULE_SETTINGS: Readonly<Record<string, Field>> = {
-  require_pull_request: scalar,
-  required_approvals: scalar,
-  dismiss_stale_reviews: scalar,
-  require_code_owner_review: scalar,
-  require_last_push_approval: scalar,
-  require_thread_resolution: scalar,
-  allowed_merge_methods: scalarList,
-  required_checks: scalarList,
-  strict_required_checks: scalar,
-  checks_not_enforced_on_create: scalar,
-  required_deployments: scalarList,
-  block_creation: scalar,
-  block_update: scalar,
-  allow_fetch_and_merge: scalar,
-  block_deletion: scalar,
-  block_force_push: scalar,
-  require_linear_history: scalar,
-  require_signatures: scalar,
+  require_pull_request: toggle,
+  required_approvals: integer(0, 10),
+  dismiss_stale_reviews: toggle,
+  require_code_owner_review: toggle,
+  require_last_push_approval: toggle,
+  require_thread_resolution: toggle,
+  allowed_merge_methods: {
+    shape: { kind: 'scalar-list', type: 'string', values: ['merge', 'squash', 'rebase'] },
+    merge: 'replace',
+  },
+  required_checks: textList,
+  strict_required_checks: toggle,
+  checks_not_enforced_on_create: toggle,
+  required_deployments: textList,
+  block_creation: toggle,
+  block_update: toggle,
+  allow_fetch_and_merge: toggle,
+  block_deletion: toggle,
+  block_force_push: toggle,
+  require_linear_history: toggle,
+  require_signatures: toggle,
   merge_queue: object(() => MERGE_QUEUE_RULE),
   required_code_scanning: objectList(() => CODE_SCANNING_RULE),
-  require_license_compliance_scanning: scalar,
+  require_license_compliance_scanning: toggle,
   copilot_code_review: object(() => COPILOT_CODE_REVIEW_RULE),
   commit_message_pattern: object(() => PATTERN_RULE),
   commit_author_email_pattern: object(() => PATTERN_RULE),
   committer_email_pattern: object(() => PATTERN_RULE),
   branch_name_pattern: object(() => PATTERN_RULE),
   tag_name_pattern: object(() => PATTERN_RULE),
-  restricted_file_paths: scalarList,
-  restricted_file_extensions: scalarList,
-  max_file_size: scalar,
-  max_file_path_length: scalar,
+  restricted_file_paths: textList,
+  restricted_file_extensions: textList,
+  max_file_size: integer(1, 100),
+  max_file_path_length: integer(1, 32767),
   required_workflows: objectList(() => WORKFLOW_REQUIREMENT),
-  workflows_not_enforced_on_create: scalar,
+  workflows_not_enforced_on_create: toggle,
 };
 
 const WORKFLOW_REQUIREMENT: ObjectShape = {
   name: 'WorkflowRequirement',
   fields: {
-    path: scalar,
-    repository: { shape: { kind: 'scalar', form: 'owner/name' }, merge: 'scalar' },
-    repository_id: scalar,
-    ref: scalar,
-    sha: scalar,
+    path: text,
+    repository: { shape: { kind: 'scalar', type: 'string', form: 'owner/name' }, merge: 'scalar' },
+    repository_id: count,
+    ref: text,
+    sha: text,
   },
 };
 
@@ -269,23 +334,24 @@ const RULESET_BYPASS: ObjectShape = {
   name: 'RulesetBypass',
   fields: {
     mode: enumeration('always', 'pull_request', 'exempt'),
-    users: scalarList,
-    teams: scalarList,
-    apps: scalarList,
-    roles: scalarList,
-    deploy_keys: scalar,
-    organization_admins: scalar,
+    users: textList,
+    teams: textList,
+    apps: textList,
+    roles: { shape: { kind: 'scalar-list', type: 'integer', minimum: 1 }, merge: 'replace' },
+    deploy_keys: toggle,
+    organization_admins: toggle,
   },
 };
 
 const RULESET_POLICY: ObjectShape = {
   name: 'RulesetPolicy',
+  problem: namedBy('name'),
   fields: {
-    name: scalar,
-    target_branches: scalarList,
-    target_tags: scalarList,
-    target_pushes: scalar,
-    exclude: scalarList,
+    name: text,
+    target_branches: textList,
+    target_tags: textList,
+    target_pushes: toggle,
+    exclude: textList,
     enforcement: enumeration('active', 'evaluate', 'disabled'),
     bypass: objectList(() => RULESET_BYPASS),
     ...RULE_SETTINGS,
@@ -294,66 +360,69 @@ const RULESET_POLICY: ObjectShape = {
 
 const BRANCH_RESTRICTIONS: ObjectShape = {
   name: 'BranchRestrictions',
-  fields: { users: scalarList, teams: scalarList, apps: scalarList },
+  fields: { users: textList, teams: textList, apps: textList },
 };
 
 const BRANCH_PROTECTION_POLICY: ObjectShape = {
   name: 'BranchProtectionPolicy',
+  problem: namedBy('branch'),
   fields: {
-    branch: scalar,
-    required_checks: scalarList,
-    strict_required_checks: scalar,
-    enforce_admins: scalar,
-    require_pull_request: scalar,
-    required_approvals: scalar,
-    dismiss_stale_reviews: scalar,
-    require_code_owner_review: scalar,
-    require_last_push_approval: scalar,
+    branch: text,
+    required_checks: textList,
+    strict_required_checks: toggle,
+    enforce_admins: toggle,
+    require_pull_request: toggle,
+    required_approvals: integer(0, 6),
+    dismiss_stale_reviews: toggle,
+    require_code_owner_review: toggle,
+    require_last_push_approval: toggle,
     dismissal_restrictions: object(() => BRANCH_RESTRICTIONS),
     bypass_pull_request_allowances: object(() => BRANCH_RESTRICTIONS),
     restrict_pushes: object(() => BRANCH_RESTRICTIONS),
-    require_linear_history: scalar,
-    allow_force_pushes: scalar,
-    allow_deletions: scalar,
-    block_creations: scalar,
-    require_conversation_resolution: scalar,
-    lock_branch: scalar,
-    allow_fork_syncing: scalar,
-    require_signatures: scalar,
+    require_linear_history: toggle,
+    allow_force_pushes: toggle,
+    allow_deletions: toggle,
+    block_creations: toggle,
+    require_conversation_resolution: toggle,
+    lock_branch: toggle,
+    allow_fork_syncing: toggle,
+    require_signatures: toggle,
   },
 };
 
 const ACCESS_POLICY: ObjectShape = {
   name: 'AccessPolicy',
-  fields: { users: keyedByName(mapOfScalars), teams: keyedByName(mapOfScalars) },
+  fields: { users: keyedByName(mapOfText), teams: keyedByName(mapOfText) },
 };
 
 const LABEL_POLICY: ObjectShape = {
   name: 'LabelPolicy',
+  problem: namedBy('name'),
   fields: {
-    name: scalar,
-    color: scalar,
-    description: scalar,
-    rename_from: scalarList,
+    name: text,
+    color: text,
+    description: text,
+    rename_from: textList,
     mode: enumeration('present', 'absent'),
   },
 };
 
 const MILESTONE_POLICY: ObjectShape = {
   name: 'MilestonePolicy',
+  problem: namedBy('title'),
   fields: {
-    title: scalar,
-    description: scalar,
-    due: scalar,
+    title: text,
+    description: text,
+    due: text,
     state: enumeration('open', 'closed'),
-    rename_from: scalarList,
+    rename_from: textList,
     mode: enumeration('present', 'absent'),
   },
 };
 
 const SELECTED_ACTIONS_POLICY: ObjectShape = {
   name: 'SelectedActionsPolicy',
-  fields: { github_owned: toggle, verified: toggle, patterns: scalarList },
+  fields: { github_owned: toggle, verified: toggle, patterns: textList },
 };
 
 const WORKFLOW_PERMISSIONS_POLICY: ObjectShape = {
@@ -390,7 +459,7 @@ const ACTIONS_CACHE_POLICY: ObjectShape = {
 
 const OIDC_SUBJECT_POLICY: ObjectShape = {
   name: 'OidcSubjectPolicy',
-  fields: { use_default: toggle, claims: scalarList, immutable: toggle },
+  fields: { use_default: toggle, claims: textList, immutable: toggle },
 };
 
 /** What is wrong with the name of a variable or a secret. */
@@ -583,9 +652,9 @@ function webhookProblem(hook: Readonly<Record<string, unknown>>): string | undef
 const WEBHOOK_POLICY: ObjectShape = {
   name: 'WebhookPolicy',
   fields: {
-    url: scalar,
-    rename_from: scalarList,
-    events: scalarList,
+    url: text,
+    rename_from: textList,
+    events: textList,
     active: toggle,
     content_type: enumeration('json', 'form'),
     insecure_ssl: toggle,
@@ -628,8 +697,8 @@ function autolinkProblem(autolink: Readonly<Record<string, unknown>>): string | 
 const AUTOLINK_POLICY: ObjectShape = {
   name: 'AutolinkPolicy',
   fields: {
-    prefix: scalar,
-    url: scalar,
+    prefix: text,
+    url: text,
     alphanumeric: toggle,
     mode: enumeration('present', 'absent'),
   },
@@ -702,8 +771,8 @@ function deployKeyProblem(entry: Readonly<Record<string, unknown>>): string | un
 const DEPLOY_KEY_POLICY: ObjectShape = {
   name: 'DeployKeyPolicy',
   fields: {
-    title: scalar,
-    key: scalar,
+    title: text,
+    key: text,
     read_only: toggle,
     mode: enumeration('present', 'absent'),
   },
@@ -716,7 +785,7 @@ const HOST_NAME =
 
 const PAGES_SOURCE_POLICY: ObjectShape = {
   name: 'PagesSourcePolicy',
-  fields: { branch: scalar, path: enumeration('/', '/docs') },
+  fields: { branch: text, path: enumeration('/', '/docs') },
   problem: ({ branch }) =>
     written(branch) && (typeof branch !== 'string' || branch === '')
       ? 'needs a "branch" written as text'
@@ -728,7 +797,7 @@ const PAGES_POLICY: ObjectShape = {
   fields: {
     build: enumeration('workflow', 'branch'),
     source: object(() => PAGES_SOURCE_POLICY, 'replace'),
-    domain: scalar,
+    domain: text,
     https_enforced: toggle,
     mode: enumeration('present', 'absent'),
   },
@@ -740,15 +809,16 @@ const PAGES_POLICY: ObjectShape = {
 
 const DEPLOYMENT_PATTERNS: ObjectShape = {
   name: 'DeploymentPatterns',
-  fields: { branches: scalarList, tags: scalarList },
+  fields: { branches: textList, tags: textList },
 };
 
 const ENVIRONMENT_POLICY: ObjectShape = {
   name: 'EnvironmentPolicy',
+  problem: namedBy('name'),
   fields: {
-    name: scalar,
-    reviewers: scalarList,
-    team_reviewers: scalarList,
+    name: text,
+    reviewers: textList,
+    team_reviewers: textList,
     prevent_self_review: toggle,
     wait_minutes: {
       shape: { kind: 'scalar', type: 'integer', minimum: 0, maximum: 43200 },
@@ -762,7 +832,7 @@ const ENVIRONMENT_POLICY: ObjectShape = {
       },
       merge: 'scalar',
     },
-    protection_apps: scalarList,
+    protection_apps: textList,
     variables,
     secrets,
     mode: enumeration('present', 'absent'),
@@ -799,19 +869,20 @@ const ACTIONS_POLICY: ObjectShape = {
 
 const FILE_POLICY: ObjectShape = {
   name: 'FilePolicy',
+  problem: namedBy('path'),
   fields: {
-    path: scalar,
-    from: scalar,
+    path: text,
+    from: text,
     mode: enumeration('create-if-missing'),
-    message: scalar,
-    branch: scalar,
+    message: text,
+    branch: text,
   },
 };
 
 const COPILOT_CODE_REVIEW_POLICY: ObjectShape = {
   name: 'CopilotCodeReviewPolicy',
   fields: {
-    effort: scalar,
+    effort: text,
     severity_filter: enumeration('no_filter', 'low', 'low_and_medium'),
     custom_instructions: toggle,
     mcp: toggle,
@@ -835,7 +906,7 @@ const PULL_REQUEST_CAP_FIELDS = {
 
 const REPOSITORY_PULL_REQUEST_CAP_POLICY: ObjectShape = {
   name: 'RepositoryPullRequestCapPolicy',
-  fields: { ...PULL_REQUEST_CAP_FIELDS, bypass: scalarList },
+  fields: { ...PULL_REQUEST_CAP_FIELDS, bypass: textList },
   problem: ({ bypass }) =>
     Array.isArray(bypass) && bypass.length > 100
       ? 'lists more than 100 logins in "bypass", which is the most GitHub holds'
@@ -850,20 +921,20 @@ const INTERACTIONS_POLICY: ObjectShape = {
 const POLICY_SET: ObjectShape = {
   name: 'PolicySet',
   fields: {
-    policies: scalarList,
-    manage: scalar,
+    policies: textList,
+    manage: toggle,
     features: object(() => FEATURE_POLICY),
     merge: object(() => MERGE_POLICY),
     security: object(() => SECURITY_POLICY),
     repo: object(() => REPO_POLICY),
     default_branch: object(() => DEFAULT_BRANCH_POLICY),
-    ensure_branches: scalarList,
+    ensure_branches: textList,
     branch_protection: objectList(() => BRANCH_PROTECTION_POLICY),
     rulesets: objectList(() => RULESET_POLICY),
     access: object(() => ACCESS_POLICY),
     labels: objectList(() => LABEL_POLICY),
     milestones: objectList(() => MILESTONE_POLICY),
-    properties: freeMap,
+    properties: propertyValues,
     environments: objectList(() => ENVIRONMENT_POLICY),
     actions: object(() => ACTIONS_POLICY),
     dependabot: object(() => DEPENDABOT_POLICY),
@@ -880,25 +951,25 @@ const POLICY_SET: ObjectShape = {
 
 const REPO_ENTRY: ObjectShape = {
   name: 'RepoEntry',
-  fields: { ...POLICY_SET.fields, type: scalar },
+  fields: { ...POLICY_SET.fields, type: text },
 };
 
 export { POLICY_SET, REPO_ENTRY };
 
 const CLASSIFY_RULE_CONDITION: ObjectShape = {
   name: 'ClassifyRuleCondition',
-  fields: { file_exists: scalar, json: freeMap, visibility: enumeration('public', 'private') },
+  fields: { file_exists: text, json: freeMap, visibility: enumeration('public', 'private') },
 };
 
 const CLASSIFY_RULE: ObjectShape = {
   name: 'ClassifyRule',
-  fields: { when: object(() => CLASSIFY_RULE_CONDITION), type: scalar },
+  fields: { when: object(() => CLASSIFY_RULE_CONDITION), type: text },
 };
 
 const CLASSIFY_CONFIG: ObjectShape = {
   name: 'ClassifyConfig',
   fields: {
-    property: scalar,
+    property: text,
     rules: objectList(() => CLASSIFY_RULE, 'ordered-append'),
   },
 };
@@ -913,27 +984,27 @@ const AUDIT_CONFIG: ObjectShape = {
   fields: {
     require_description: object(() => VISIBILITY_RULE, 'replace'),
     require_topics: object(() => VISIBILITY_RULE, 'replace'),
-    max_topics: scalar,
-    require_type: scalar,
+    max_topics: integer(0),
+    require_type: toggle,
   },
 };
 
 const EXCLUDE_CONFIG: ObjectShape = {
   name: 'ExcludeConfig',
-  fields: { repos: { shape: { kind: 'scalar-list' }, merge: 'union' } },
+  fields: { repos: { shape: { kind: 'scalar-list', type: 'string' }, merge: 'union' } },
 };
 
 /** The fields an owner may declare, at the root or under `owners.<login>`. */
 const ORGANIZATION_PROFILE: ObjectShape = {
   name: 'OrganizationProfile',
   fields: {
-    name: scalar,
-    description: scalar,
-    company: scalar,
-    website: scalar,
-    location: scalar,
-    email: scalar,
-    twitter_username: scalar,
+    name: text,
+    description: text,
+    company: text,
+    website: text,
+    location: text,
+    email: text,
+    twitter_username: text,
   },
 };
 
@@ -941,18 +1012,18 @@ const ORGANIZATION_MEMBER_POLICY: ObjectShape = {
   name: 'OrganizationMemberPolicy',
   fields: {
     base_permission: enumeration('none', 'read', 'write', 'admin'),
-    create_repositories: scalar,
-    create_public_repositories: scalar,
-    create_private_repositories: scalar,
-    create_internal_repositories: scalar,
-    fork_private_repositories: scalar,
-    create_pages: scalar,
-    create_public_pages: scalar,
-    create_private_pages: scalar,
-    web_commit_signoff_required: scalar,
-    deploy_keys_enabled: scalar,
-    organization_projects: scalar,
-    repository_projects: scalar,
+    create_repositories: toggle,
+    create_public_repositories: toggle,
+    create_private_repositories: toggle,
+    create_internal_repositories: toggle,
+    fork_private_repositories: toggle,
+    create_pages: toggle,
+    create_public_pages: toggle,
+    create_private_pages: toggle,
+    web_commit_signoff_required: toggle,
+    deploy_keys_enabled: toggle,
+    organization_projects: toggle,
+    repository_projects: toggle,
   },
 };
 
@@ -960,12 +1031,12 @@ const PROPERTY_DEFINITION: ObjectShape = {
   name: 'PropertyDefinition',
   fields: {
     value_type: enumeration('string', 'url', 'true_false', 'single_select', 'multi_select'),
-    description: scalar,
-    required: scalar,
-    default_value: scalar,
-    allowed_values: scalarList,
+    description: text,
+    required: toggle,
+    default_value: { shape: PROPERTY_VALUE, merge: 'scalar' },
+    allowed_values: textList,
     values_editable_by: enumeration('org_actors', 'org_and_repo_actors'),
-    require_explicit_values: scalar,
+    require_explicit_values: toggle,
     mode: enumeration('present', 'absent'),
   },
 };
@@ -973,8 +1044,8 @@ const PROPERTY_DEFINITION: ObjectShape = {
 const RULESET_PROPERTY_MATCH: ObjectShape = {
   name: 'RulesetPropertyMatch',
   fields: {
-    name: scalar,
-    values: scalarList,
+    name: text,
+    values: textList,
     source: enumeration('custom', 'system'),
   },
 };
@@ -982,16 +1053,17 @@ const RULESET_PROPERTY_MATCH: ObjectShape = {
 const RULESET_REPOSITORIES: ObjectShape = {
   name: 'RulesetRepositories',
   fields: {
-    include: scalarList,
-    exclude: scalarList,
+    include: textList,
+    exclude: textList,
     properties: objectList(() => RULESET_PROPERTY_MATCH),
     exclude_properties: objectList(() => RULESET_PROPERTY_MATCH),
-    protected: scalar,
+    protected: toggle,
   },
 };
 
 const ORGANIZATION_RULESET_POLICY: ObjectShape = {
   name: 'OrganizationRulesetPolicy',
+  problem: namedBy('name'),
   fields: {
     ...RULESET_POLICY.fields,
     repositories: object(() => RULESET_REPOSITORIES),
@@ -1001,51 +1073,51 @@ const ORGANIZATION_RULESET_POLICY: ObjectShape = {
 const TEAM_MEMBERSHIP: ObjectShape = {
   name: 'TeamMembership',
   fields: {
-    maintainers: scalarList,
-    members: scalarList,
-    authoritative: scalar,
+    maintainers: textList,
+    members: textList,
+    authoritative: toggle,
   },
 };
 
 const TEAM_POLICY: ObjectShape = {
   name: 'TeamPolicy',
   fields: {
-    name: scalar,
-    description: scalar,
+    name: text,
+    description: text,
     privacy: enumeration('secret', 'closed'),
-    notifications: scalar,
-    parent: scalar,
+    notifications: toggle,
+    parent: text,
     membership: object(() => TEAM_MEMBERSHIP),
-    rename_from: scalarList,
+    rename_from: textList,
     mode: enumeration('present', 'absent'),
   },
 };
 
 const ROLE_HOLDERS: ObjectShape = {
   name: 'RoleHolders',
-  fields: { users: scalarList, teams: scalarList, authoritative: scalar },
+  fields: { users: textList, teams: textList, authoritative: toggle },
 };
 
 const SELF_HOSTED_RUNNERS_POLICY: ObjectShape = {
   name: 'SelfHostedRunnersPolicy',
   fields: {
     enabled_repositories: enumeration('all', 'none', 'selected'),
-    repositories: scalarList,
+    repositories: textList,
   },
 };
 
 const ORGANIZATION_OIDC_SUBJECT_POLICY: ObjectShape = {
   name: 'OrganizationOidcSubjectPolicy',
-  fields: { claims: scalarList, immutable: toggle, properties: scalarList },
+  fields: { claims: textList, immutable: toggle, properties: textList },
 };
 
 const RUNNER_GROUP_POLICY: ObjectShape = {
   name: 'RunnerGroupPolicy',
   fields: {
     visibility: enumeration('all', 'private', 'selected'),
-    repositories: scalarList,
+    repositories: textList,
     allows_public_repositories: toggle,
-    workflows: scalarList,
+    workflows: textList,
     mode: enumeration('present', 'absent'),
   },
 };
@@ -1098,7 +1170,7 @@ const ORGANIZATION_DEPENDABOT_POLICY: ObjectShape = {
   name: 'OrganizationDependabotPolicy',
   fields: {
     default_level: enumeration('public', 'internal'),
-    repositories: scalarList,
+    repositories: textList,
     secrets: organizationSecrets,
   },
 };
@@ -1112,15 +1184,15 @@ const COPILOT_RUNNER_POLICY: ObjectShape = {
   name: 'CopilotRunnerPolicy',
   fields: {
     type: enumeration('standard', 'labeled'),
-    labels: scalarList,
-    group: scalar,
+    labels: textList,
+    group: text,
     allow_repository_customization: toggle,
   },
 };
 
 const ORGANIZATION_COPILOT_CODE_REVIEW_POLICY: ObjectShape = {
   name: 'OrganizationCopilotCodeReviewPolicy',
-  fields: { default_effort: scalar, runner: object(() => COPILOT_RUNNER_POLICY) },
+  fields: { default_effort: text, runner: object(() => COPILOT_RUNNER_POLICY) },
 };
 
 const ORGANIZATION_COPILOT_POLICY: ObjectShape = {
@@ -1142,7 +1214,7 @@ const ORGANIZATION_ACTIONS_POLICY: ObjectShape = {
   name: 'OrganizationActionsPolicy',
   fields: {
     enabled_repositories: enumeration('all', 'none', 'selected'),
-    repositories: scalarList,
+    repositories: textList,
     allowed_actions: enumeration('all', 'local_only', 'selected'),
     selected_actions: object(() => SELECTED_ACTIONS_POLICY),
     sha_pinning_required: toggle,
@@ -1179,7 +1251,7 @@ const ALLOW_ADVANCED_OPTIONS: ObjectShape = {
 
 const SETUP_RUNNER_OPTIONS: ObjectShape = {
   name: 'CodeScanningSetupOptions',
-  fields: { runner_type: enumeration('standard', 'labeled', 'not_set'), runner_label: scalar },
+  fields: { runner_type: enumeration('standard', 'labeled', 'not_set'), runner_label: text },
 };
 
 const SECURITY_CONFIGURATION_SETTINGS: ObjectShape = {
@@ -1215,13 +1287,13 @@ const SECURITY_CONFIGURATION_SETTINGS: ObjectShape = {
 const SECURITY_CONFIGURATION_POLICY: ObjectShape = {
   name: 'SecurityConfigurationPolicy',
   fields: {
-    name: scalar,
-    rename_from: scalarList,
-    description: scalar,
+    name: text,
+    rename_from: textList,
+    description: text,
     settings: object(() => SECURITY_CONFIGURATION_SETTINGS),
     enforcement: enumeration('enforced', 'unenforced'),
     default_for: enumeration('all', 'none', 'public', 'private_and_internal'),
-    repositories: scalarList,
+    repositories: textList,
     mode: enumeration('present', 'absent'),
   },
   problem: (configuration) => {
@@ -1237,7 +1309,7 @@ const IMMUTABLE_RELEASES_POLICY: ObjectShape = {
   name: 'ImmutableReleasesPolicy',
   fields: {
     enforced_repositories: enumeration('all', 'none', 'selected'),
-    repositories: scalarList,
+    repositories: textList,
   },
 };
 
@@ -1292,10 +1364,10 @@ export const OWNER_BLOCK: ObjectShape = { name: 'OwnerBlock', fields: OWNER_FIEL
 export const CONFIG: ObjectShape = {
   name: 'Config',
   fields: {
-    version: scalar,
-    owner: scalar,
+    version: contractVersion,
+    owner: text,
     owners: keyedByName(mapOfObjects(() => OWNER_BLOCK)),
-    imports: { shape: { kind: 'scalar-list' }, merge: 'not-layered' },
+    imports: { shape: { kind: 'scalar-list', type: 'string' }, merge: 'not-layered' },
     policies: mapOfObjects(() => POLICY_SET),
     ...OWNER_FIELDS,
   },

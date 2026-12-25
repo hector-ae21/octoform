@@ -14,18 +14,7 @@
     "GET /orgs/acme/repos?per_page=100&type=all",
     "GET /orgs/acme/teams?per_page=100",
     "GET /repos/acme/partial",
-    "GET /repos/acme/partial/automated-security-fixes",
-    "GET /repos/acme/partial/code-scanning/default-setup",
-    "GET /repos/acme/partial/immutable-releases",
-    "GET /repos/acme/partial/private-vulnerability-reporting",
-    "GET /repos/acme/partial/vulnerability-alerts",
     "GET /repos/acme/reviving",
-    "GET /repos/acme/reviving/automated-security-fixes",
-    "GET /repos/acme/reviving/code-scanning/default-setup",
-    "GET /repos/acme/reviving/immutable-releases",
-    "GET /repos/acme/reviving/private-vulnerability-reporting",
-    "GET /repos/acme/reviving/vulnerability-alerts",
-    "GET /user",
     "GET /user"
   ]
 }

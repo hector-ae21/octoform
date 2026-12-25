@@ -4,11 +4,12 @@
  */
 
 import { abortMessage, confirm, confirmByTyping } from '../cli-prompt.js';
-import { EXIT_BLOCKED, EXIT_CHANGES_PENDING, EXIT_FAILED } from '../cli-exit-codes.js';
+import { EXIT_CHANGES_PENDING, EXIT_FAILED } from '../cli-exit-codes.js';
 import { errorCode } from '../exit-status.js';
 import { printable } from '../report/format.js';
 import { complain } from '../report/io.js';
 import { errorStatus } from '../transports/errors.js';
+import { readTarget, stopped } from '../shared/target.js';
 import type {
   DestructiveQuestion,
   ErrorCode,
@@ -28,34 +29,7 @@ export function ended<Result extends OperationOutput>(
   return { status, result, ...(error === undefined ? {} : { error }) };
 }
 
-/**
- * Say why nothing is sent.
- *
- * @param message - Built with `quote` around every value that came from outside.
- */
-export function stopped(
-  outcome: 'refused' | 'failed',
-  code: ErrorCode,
-  message: (quote: (value: string) => string) => string,
-): StoppedOperation {
-  complain(message(printable));
-  return { status: EXIT_BLOCKED, outcome, error: { code, message: message(String) } };
-}
-
-/**
- * What a read of the target answers, or `undefined` when there is none. Any
- * other failure is thrown.
- */
-export async function readTarget<Target>(
-  read: () => Promise<{ data: unknown }>,
-): Promise<Target | undefined> {
-  try {
-    return (await read()).data as Target;
-  } catch (error) {
-    if (errorStatus(error) !== 404) throw error;
-    return undefined;
-  }
-}
+export { readTarget, stopped };
 
 /** The line a question adds about an archived repository. */
 export function archivedNote(archived: boolean | undefined, place: string): string {

@@ -1,5 +1,5 @@
 {
-  "$id": "https://hector-ae21.github.io/octoform-docs/0.8/assets/cli-output.schema.json",
+  "$id": "https://hector-ae21.github.io/octoform-docs/0.9/assets/cli-output.schema.json",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$ref": "#/definitions/CliOutput",
   "definitions": {
@@ -43,6 +43,9 @@
         },
         {
           "$ref": "#/definitions/InteractionsDocument"
+        },
+        {
+          "$ref": "#/definitions/EditDocument"
         },
         {
           "$ref": "#/definitions/InspectAppsDocument"
@@ -145,6 +148,11 @@
         "config.legacy-owner",
         "config.yaml-warning",
         "config.unknown-selection",
+        "config.not-editable",
+        "config.edit-ineffective",
+        "config.changed",
+        "config.not-written",
+        "config.not-synchronized",
         "auth.missing",
         "auth.rejected",
         "auth.scope",
@@ -169,6 +177,7 @@
         "run.declined",
         "run.needs-permission",
         "run.refused",
+        "run.blocked",
         "run.state-conflict",
         "run.unexpected",
         "run.unsupported-node",
@@ -2157,6 +2166,203 @@
       "additionalProperties": false,
       "description": "A limit on interactions in force."
     },
+    "EditDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "edit set",
+            "edit unset",
+            "edit team create",
+            "edit team update",
+            "edit team delete",
+            "edit team add",
+            "edit team remove",
+            "edit role grant",
+            "edit role revoke",
+            "edit access grant",
+            "edit access revoke",
+            "edit property set",
+            "edit property unset",
+            "edit property define",
+            "edit property delete",
+            "edit ruleset create",
+            "edit ruleset update"
+          ]
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CEditOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<EditOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/EditOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "EditOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "$ref": "#/definitions/EditAction"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "changed",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "repository": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string",
+          "description": "The key, with `organization.` in front when it names no repository."
+        },
+        "file": {
+          "type": "string",
+          "description": "The absolute path of the file the key is edited in, once it is known."
+        },
+        "imported": {
+          "type": "boolean",
+          "description": "Whether that file is one the root configuration imports, which others may import too."
+        },
+        "fileChanged": {
+          "type": "boolean",
+          "description": "Whether the file was written."
+        },
+        "diff": {
+          "type": "object",
+          "properties": {
+            "removed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "added": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "removed",
+            "added"
+          ],
+          "additionalProperties": false,
+          "description": "The lines of the file the edit takes out and puts in."
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OutputChange"
+          },
+          "description": "The changes the edit causes."
+        },
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OutputOutcome"
+          }
+        },
+        "pending": {
+          "type": "number",
+          "description": "Changes that were pending without the edit and are not applied."
+        }
+      },
+      "required": [
+        "action",
+        "changes",
+        "diff",
+        "fileChanged",
+        "key",
+        "outcome",
+        "outcomes",
+        "pending"
+      ],
+      "additionalProperties": false,
+      "description": "The result of an `edit` command for one owner."
+    },
+    "EditAction": {
+      "type": "string",
+      "enum": [
+        "set",
+        "unset",
+        "create",
+        "update",
+        "delete",
+        "add",
+        "remove",
+        "grant",
+        "revoke",
+        "define"
+      ],
+      "description": "What an `edit` command does, which is its last word."
+    },
     "InspectAppsDocument": {
       "type": "object",
       "properties": {
@@ -3681,7 +3887,7 @@
           "description": "Require a pull request. The keys below configure it and imply it."
         },
         "required_approvals": {
-          "type": "number"
+          "$ref": "#/definitions/RulesetApprovals"
         },
         "dismiss_stale_reviews": {
           "type": "boolean"
@@ -3801,10 +4007,10 @@
           }
         },
         "max_file_size": {
-          "type": "number"
+          "$ref": "#/definitions/FileSizeMegabytes"
         },
         "max_file_path_length": {
-          "type": "number"
+          "$ref": "#/definitions/FilePathLength"
         },
         "required_workflows": {
           "type": "array",
@@ -3866,6 +4072,12 @@
       "additionalProperties": false,
       "description": "A ruleset an organization applies to repositories it selects, rather than one a repository carries.\n\nThe rules are the same rules, which is why this extends the repository policy instead of restating it. What it adds is the only thing an organization ruleset has that a repository's cannot: a way of saying which repositories it is about."
     },
+    "RulesetApprovals": {
+      "type": "integer",
+      "description": "Approving reviews a ruleset asks for, a whole number from 0 to 10.",
+      "minimum": 0,
+      "maximum": 10
+    },
     "MergeQueueRule": {
       "type": "object",
       "properties": {
@@ -3885,23 +4097,41 @@
           ]
         },
         "max_entries_to_build": {
-          "type": "number"
+          "$ref": "#/definitions/MergeQueueEntries"
         },
         "max_entries_to_merge": {
-          "type": "number"
+          "$ref": "#/definitions/MergeQueueEntries"
         },
         "min_entries_to_merge": {
-          "type": "number"
+          "$ref": "#/definitions/MergeQueueEntries"
         },
         "min_entries_to_merge_wait_minutes": {
-          "type": "number"
+          "$ref": "#/definitions/MergeQueueWaitMinutes"
         },
         "check_response_timeout_minutes": {
-          "type": "number"
+          "$ref": "#/definitions/CheckTimeoutMinutes"
         }
       },
       "additionalProperties": false,
       "description": "Desired merge queue behavior, when a ruleset requires one."
+    },
+    "MergeQueueEntries": {
+      "type": "integer",
+      "description": "Entries of a merge queue, a whole number from 0 to 100.",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "MergeQueueWaitMinutes": {
+      "type": "integer",
+      "description": "Minutes a merge queue waits for its group, a whole number from 0 to 360.",
+      "minimum": 0,
+      "maximum": 360
+    },
+    "CheckTimeoutMinutes": {
+      "type": "integer",
+      "description": "Minutes a required check has to report, a whole number from 1 to 360.",
+      "minimum": 1,
+      "maximum": 360
     },
     "CodeScanningRule": {
       "type": "object",
@@ -3972,6 +4202,18 @@
       ],
       "description": "How a pattern rule compares the text it is given."
     },
+    "FileSizeMegabytes": {
+      "type": "integer",
+      "description": "The largest file a push may hold, in megabytes, a whole number from 1 to 100.",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "FilePathLength": {
+      "type": "integer",
+      "description": "The longest path a push may hold, in characters, a whole number from 1 to 32767.",
+      "minimum": 1,
+      "maximum": 32767
+    },
     "WorkflowRequirement": {
       "type": "object",
       "properties": {
@@ -3984,7 +4226,7 @@
           "description": "`owner/name` of the repository holding it. Defaults to this repository."
         },
         "repository_id": {
-          "type": "number",
+          "$ref": "#/definitions/PositiveInteger",
           "description": "The id of  {@link  WorkflowRequirement.repository } , resolved or written."
         },
         "ref": {
@@ -4042,7 +4284,7 @@
         "roles": {
           "type": "array",
           "items": {
-            "type": "number"
+            "$ref": "#/definitions/PositiveInteger"
           },
           "description": "Repository role ids."
         },
@@ -4337,7 +4579,7 @@
           "additionalProperties": false
         },
         "max_topics": {
-          "type": "number"
+          "$ref": "#/definitions/NonNegativeInteger"
         },
         "require_type": {
           "type": "boolean"
@@ -4345,6 +4587,11 @@
       },
       "additionalProperties": false,
       "description": "Audit-only expectations. These never mutate anything; they exist so that \"every public repository must have a description\" is a line of configuration rather than a branch in the code."
+    },
+    "NonNegativeInteger": {
+      "type": "integer",
+      "description": "A whole number of at least zero.",
+      "minimum": 0
     },
     "PolicySet": {
       "type": "object",
@@ -4999,7 +5246,7 @@
           "description": "Require a pull request. The review keys below configure it and imply it."
         },
         "required_approvals": {
-          "type": "number"
+          "$ref": "#/definitions/ProtectionApprovals"
         },
         "dismiss_stale_reviews": {
           "type": "boolean"
@@ -5057,6 +5304,12 @@
       "additionalProperties": false,
       "description": "Classic branch protection for one branch, named."
     },
+    "ProtectionApprovals": {
+      "type": "integer",
+      "description": "Approving reviews classic branch protection asks for, a whole number from 0 to 6.",
+      "minimum": 0,
+      "maximum": 6
+    },
     "BranchRestrictions": {
       "type": "object",
       "properties": {
@@ -5090,7 +5343,7 @@
           "description": "Require a pull request. The keys below configure it and imply it."
         },
         "required_approvals": {
-          "type": "number"
+          "$ref": "#/definitions/RulesetApprovals"
         },
         "dismiss_stale_reviews": {
           "type": "boolean"
@@ -5210,10 +5463,10 @@
           }
         },
         "max_file_size": {
-          "type": "number"
+          "$ref": "#/definitions/FileSizeMegabytes"
         },
         "max_file_path_length": {
-          "type": "number"
+          "$ref": "#/definitions/FilePathLength"
         },
         "required_workflows": {
           "type": "array",

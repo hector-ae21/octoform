@@ -18,7 +18,7 @@ const executor =
   /^src[/](?:commands[/](?:apply|apply-plan|execute)|github[/]apply|resources[/]engine)\.ts$/;
 /**
  * Which files may not import which, so that applying a configuration cannot
- * reach an operation. A transitive rule also follows what the imported files
+ * reach an operation or write the configuration. A transitive rule also follows what the imported files
  * import.
  */
 const forbiddenImports = [
@@ -29,6 +29,12 @@ const forbiddenImports = [
     transitive: true,
   },
   { from: /^src[/]operations[/]/, to: executor, why: 'operations do not import the executor' },
+  {
+    from: /^src[/](?:resources[/]|core[/]|commands[/](?:apply|apply-plan|execute|plan)\.ts$)/,
+    to: /^src[/](?:commands[/]edit|config[/]edit[/]write)\.ts$/,
+    why: 'planning and applying do not write the configuration',
+    transitive: true,
+  },
 ];
 /** British forms that printed and published text spells the American way. */
 const britishSpelling =

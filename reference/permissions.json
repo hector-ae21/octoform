@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "productVersion": "0.8.1",
+  "productVersion": "0.9.0",
   "sources": {
     "githubRestApiVersion": "2026-03-10",
     "apiSurface": "github-api-surface.json",

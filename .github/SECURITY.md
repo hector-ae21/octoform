@@ -94,6 +94,7 @@ settings. These are the only commands that write to GitHub:
 | `ops runners remove` | The removal of one self-hosted runner, after asking |
 | `ops webhooks redeliver` | One webhook delivery, sent again, after asking |
 | `ops interactions limit`, `clear` | The temporary interaction limit, after asking |
+| `edit` | The changes its edit of the configuration causes, after asking. It also writes one local configuration file |
 
 Two more write local files only: `plan --out` and `config migrate`. Every other
 command only reads. If you find a way to make one of these commands change

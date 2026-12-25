@@ -1,0 +1,239 @@
+version: 1
+owners:
+  acme:
+    organization:
+      profile:
+        name: Acme
+        description: Makes things
+        company: Acme
+        website: https://example.org
+        location: Somewhere
+        email: hello@example.org
+        twitter_username: acme
+      members:
+        base_permission: read
+        create_repositories: false
+        create_public_repositories: false
+        create_private_repositories: true
+        create_internal_repositories: false
+        fork_private_repositories: false
+        create_pages: false
+        create_public_pages: false
+        create_private_pages: true
+        web_commit_signoff_required: true
+        deploy_keys_enabled: false
+        organization_projects: false
+        repository_projects: false
+      properties:
+        project-type: { value_type: single_select, allowed_values: [library, application] }
+        tier:
+          value_type: single_select
+          description: How closely it is watched
+          required: true
+          default_value: bronze
+          allowed_values: [bronze, gold]
+          values_editable_by: org_actors
+          require_explicit_values: true
+        retired: { value_type: string, mode: absent }
+      rulesets:
+        - name: org-main
+          target_branches: [main]
+          exclude: [main-old]
+          enforcement: evaluate
+          repositories:
+            properties: [{ name: tier, values: [gold], source: custom }]
+            exclude_properties: [{ name: visibility, values: [public], source: system }]
+          bypass:
+            - mode: pull_request
+              users: [dana]
+              teams: [platform]
+              apps: [helper]
+              roles: [5]
+              organization_admins: true
+            - { mode: exempt, deploy_keys: true }
+          require_pull_request: true
+          required_approvals: 2
+          dismiss_stale_reviews: true
+          require_code_owner_review: true
+          require_last_push_approval: true
+          require_thread_resolution: true
+          allowed_merge_methods: [squash]
+          required_checks: [build]
+          strict_required_checks: true
+          checks_not_enforced_on_create: true
+          required_deployments: [staging]
+          block_creation: true
+          block_update: true
+          allow_fetch_and_merge: true
+          block_deletion: true
+          block_force_push: true
+          require_linear_history: true
+          require_signatures: true
+          required_code_scanning:
+            - { tool: Scanner, alerts_threshold: errors, security_alerts_threshold: high_or_higher }
+          require_license_compliance_scanning: true
+          copilot_code_review: { review_draft_pull_requests: true, review_on_push: true }
+          commit_message_pattern:
+            { operator: starts_with, pattern: feat, negate: false, name: prefix }
+          commit_author_email_pattern:
+            { operator: ends_with, pattern: '@example.org', negate: false, name: author }
+          committer_email_pattern:
+            { operator: contains, pattern: example, negate: false, name: committer }
+          branch_name_pattern:
+            { operator: regex, pattern: '^[a-z]+$', negate: true, name: branches }
+          required_workflows:
+            - { path: .github/workflows/gate.yml, repository: acme/site, ref: main, sha: abc123 }
+            - { path: .github/workflows/scan.yml, repository_id: 42 }
+          workflows_not_enforced_on_create: true
+        - name: org-tags
+          target_tags: ['v*']
+          repositories: { include: ['~ALL'] }
+          tag_name_pattern: { operator: starts_with, pattern: v, negate: false, name: tags }
+          block_deletion: true
+        - name: org-pushes
+          target_pushes: true
+          repositories: { include: ['~ALL'] }
+          restricted_file_paths: ['secrets/**']
+          restricted_file_extensions: ['.pem']
+          max_file_size: 10
+          max_file_path_length: 200
+        - name: org-names
+          target_branches: [main]
+          repositories: { include: ['~ALL'], exclude: [scratch], protected: true }
+          block_force_push: true
+      teams:
+        platform:
+          description: Platform
+          privacy: closed
+          notifications: false
+          membership: { maintainers: [dana], members: [eli] }
+        oncall:
+          parent: platform
+          privacy: closed
+          membership: { members: [dana], authoritative: true }
+        builders: { name: builders, rename_from: [makers] }
+        stale: { mode: absent }
+      roles:
+        Auditor: { teams: [platform], users: [eli], authoritative: true }
+    defaults:
+      features: { sponsorships: true, pull_requests: true, discussions: true }
+      merge:
+        squash_title: PR_TITLE
+        squash_message: PR_BODY
+        merge_commit_title: PR_TITLE
+        merge_commit_message: PR_BODY
+      security: { immutable_releases: true }
+      repo:
+        visibility: public
+        issue_creation: COLLABORATORS_ONLY
+        pull_request_creation: COLLABORATORS_ONLY
+        template: false
+      properties: { tier: gold }
+      access:
+        users: { dana: write, eli: none }
+        teams: { platform: maintain }
+      labels:
+        - { name: bug, color: '#FF0000', description: Broken }
+        - { name: chore, rename_from: [maintenance], mode: present }
+        - { name: obsolete, mode: absent }
+      milestones:
+        - { title: First, description: The first one, due: '2030-01-31', state: open }
+        - { title: Renamed, rename_from: [Before] }
+        - { title: Dropped, mode: absent }
+      branch_protection:
+        - branch: main
+          required_checks: [build]
+          strict_required_checks: true
+          enforce_admins: true
+          require_pull_request: true
+          required_approvals: 2
+          dismiss_stale_reviews: true
+          require_code_owner_review: true
+          require_last_push_approval: true
+          dismissal_restrictions: { users: [dana], teams: [platform], apps: [helper] }
+          bypass_pull_request_allowances: { users: [dana], teams: [], apps: [] }
+          restrict_pushes: { users: [], teams: [platform], apps: [] }
+          require_linear_history: true
+          allow_force_pushes: false
+          allow_deletions: false
+          block_creations: true
+          require_conversation_resolution: true
+          lock_branch: false
+          allow_fork_syncing: true
+          require_signatures: true
+      rulesets:
+        - name: everything
+          target_branches: ['~DEFAULT_BRANCH']
+          exclude: [main-old]
+          enforcement: active
+          bypass:
+            - mode: pull_request
+              users: [dana]
+              teams: [platform]
+              apps: [helper]
+              roles: [5]
+              organization_admins: true
+            - { mode: exempt, deploy_keys: true }
+          require_pull_request: true
+          required_approvals: 2
+          dismiss_stale_reviews: true
+          require_code_owner_review: true
+          require_last_push_approval: true
+          require_thread_resolution: true
+          allowed_merge_methods: [squash]
+          required_checks: [build]
+          strict_required_checks: true
+          checks_not_enforced_on_create: true
+          required_deployments: [staging]
+          block_creation: true
+          block_update: true
+          allow_fetch_and_merge: true
+          block_deletion: true
+          block_force_push: true
+          require_linear_history: true
+          require_signatures: true
+          merge_queue:
+            merge_method: SQUASH
+            grouping_strategy: ALLGREEN
+            max_entries_to_build: 5
+            max_entries_to_merge: 4
+            min_entries_to_merge: 1
+            min_entries_to_merge_wait_minutes: 5
+            check_response_timeout_minutes: 60
+          required_code_scanning:
+            - { tool: Scanner, alerts_threshold: errors, security_alerts_threshold: high_or_higher }
+          require_license_compliance_scanning: true
+          copilot_code_review: { review_draft_pull_requests: true, review_on_push: true }
+          commit_message_pattern:
+            { operator: starts_with, pattern: feat, negate: false, name: prefix }
+          commit_author_email_pattern:
+            { operator: ends_with, pattern: '@example.org', negate: false, name: author }
+          committer_email_pattern:
+            { operator: contains, pattern: example, negate: false, name: committer }
+          branch_name_pattern:
+            { operator: regex, pattern: '^[a-z]+$', negate: true, name: branches }
+          required_workflows:
+            - { path: .github/workflows/gate.yml, repository: acme/site, ref: main, sha: abc123 }
+            - { path: .github/workflows/scan.yml, repository_id: 42 }
+          workflows_not_enforced_on_create: true
+        - name: tags
+          target_tags: ['v*']
+          tag_name_pattern: { operator: starts_with, pattern: v, negate: false, name: tags }
+          block_deletion: true
+        - name: pushes
+          target_pushes: true
+          restricted_file_paths: ['secrets/**']
+          restricted_file_extensions: ['.pem']
+          max_file_size: 10
+          max_file_path_length: 200
+      files:
+        - path: LICENSE
+          from: seed.txt
+          mode: create-if-missing
+          message: 'chore: add license'
+          branch: main
+    repos:
+      app:
+        repo: { name: application, rename_from: [app] }
+      legacy:
+        repo: { archived: true }

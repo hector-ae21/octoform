@@ -365,12 +365,21 @@ export interface FakeState {
   scopes?: string;
   /** The request budget GitHub reports; none when absent. */
   rateLimit?: { remaining: number; limit: number; reset: number };
+  /**
+   * The primary request limit: once `after` requests have been recorded, every
+   * further one is refused with this status until `reset`, in epoch seconds.
+   */
+  spentLimit?: { after: number; status: 403 | 429; reset: number };
   /** How far ahead of the real one the clock of the process is. */
   minutesLater?: number;
   /** Keep repository requests open for a turn, and count how many coincide. */
   holdRepositoryRequests?: boolean;
   /** The most repositories that were being asked about at the same time. */
   mostRepositoriesAtOnce?: number;
+  /** The most repository requests that were open at the same time, when they are held. */
+  mostRequestsAtOnce?: number;
+  /** Write the state back when the process exits and not at each request, for large runs. */
+  savesOnExitOnly?: boolean;
 }
 
 export interface Answer {
@@ -1690,6 +1699,9 @@ function routes(state: FakeState): Array<[string, Handler]> {
           if (held.refusedBranches?.includes(branch)) {
             return { status: 422, data: { message: 'Validation Failed' } };
           }
+          if (hasBranch(o, r, held, branch)) {
+            return { status: 422, data: { message: 'Reference already exists' } };
+          }
           (held.branches ??= []).push(branch);
           return ok();
         }),
@@ -2822,6 +2834,8 @@ export function serve(state: FakeState, unserved?: Answer): typeof fetch {
     const name = /^\/repos\/([^/]+\/[^/]+)/.exec(path)?.[1];
     if (name === undefined) return;
     open.set(name, (open.get(name) ?? 0) + 1);
+    const requests = [...open.values()].reduce((sum, count) => sum + count, 0);
+    state.mostRequestsAtOnce = Math.max(state.mostRequestsAtOnce ?? 0, requests);
     state.mostRepositoriesAtOnce = Math.max(state.mostRepositoriesAtOnce ?? 0, open.size);
     await new Promise((resolve) => setImmediate(resolve));
     const left = (open.get(name) ?? 1) - 1;
@@ -2845,10 +2859,22 @@ export function serve(state: FakeState, unserved?: Answer): typeof fetch {
     });
     const authorization = new Headers(init?.headers).get('authorization');
     if (authorization !== null) (state.authorizations ??= []).push(authorization);
-    save(state);
+    if (!state.savesOnExitOnly) save(state);
     if (state.holdRepositoryRequests) await hold(path);
 
     const line = `${method} ${path}`;
+    const spent = state.spentLimit;
+    if (spent && state.requests.length > spent.after) {
+      return new Response(JSON.stringify({ message: 'API rate limit exceeded' }), {
+        status: spent.status,
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          'x-ratelimit-remaining': '0',
+          'x-ratelimit-reset': String(spent.reset),
+        },
+      });
+    }
+
     let answer: Answer | undefined;
     const failure = state.failures[line];
     if (failure === 0) throw new TypeError(state.messages?.[line] ?? 'fetch failed');
@@ -2913,16 +2939,34 @@ function skipWaits(): void {
   globalThis.setTimeout = ((callback: () => void) => timer(callback, 0)) as typeof setTimeout;
 }
 
+/** What this process last wrote, or first read, of the state file. */
+let written = '';
+
 /** Write the state where the test that started the process reads it. */
 function save(state: FakeState): void {
-  if (statePath) writeFileSync(statePath, JSON.stringify(state), 'utf8');
+  if (!statePath) return;
+  written = JSON.stringify(state);
+  writeFileSync(statePath, written, 'utf8');
+}
+
+/** Take in what a test changed in the state file while the process was running. */
+function reload(state: FakeState): void {
+  const held = readFileSync(statePath as string, 'utf8');
+  if (held === written) return;
+  written = held;
+  Object.assign(state, JSON.parse(held) as FakeState);
 }
 
 const statePath = process.env.FAKE_GITHUB_STATE;
 if (statePath) {
   skipWaits();
-  const state = JSON.parse(readFileSync(statePath, 'utf8')) as FakeState;
+  written = readFileSync(statePath, 'utf8');
+  const state = JSON.parse(written) as FakeState;
   moveClock(state.minutesLater ?? 0);
-  globalThis.fetch = serve(state);
+  const served = serve(state);
+  globalThis.fetch = (async (...request: Parameters<typeof fetch>) => {
+    reload(state);
+    return await served(...request);
+  }) as typeof fetch;
   process.on('exit', () => save(state));
 }

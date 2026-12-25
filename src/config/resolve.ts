@@ -1,7 +1,7 @@
 import { asWritten, external } from '../report/format.js';
 import { accessSync, constants, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, extname, isAbsolute, relative, resolve as resolvePath, sep } from 'node:path';
-import { CONFIG, OWNER_BLOCK, POLICY_SET, REPO_ENTRY } from './shape.js';
+import { CONFIG, OWNER_BLOCK, POLICY_SET, REPO_ENTRY, textProblem } from './shape.js';
 import { mergeByShape } from './merge.js';
 import { sourceDigest } from './digest.js';
 import { readYaml } from './yaml.js';
@@ -49,7 +49,7 @@ export const CONFIG_VERSION: ConfigVersion = 1;
  * from earlier releases.
  */
 export function loadConfig(path: string): ResolvedConfig {
-  const draft = resolveFile(resolvePath(path), [], new Map(), new Set());
+  const draft = resolveFile(resolvePath(path), [], new Map(), new Map(), new Set());
   return normalize(draft, path);
 }
 
@@ -71,9 +71,24 @@ export function loadConfigWithSources(path: string): {
   /** Each with the code `config.yaml-warning`, naming a file and a position. */
   warnings: Problem[];
 } {
+  return loadConfigWithOverrides(path, new Map());
+}
+
+/**
+ * Load a configuration as {@link loadConfigWithSources} does, taking the text of
+ * some of its files from memory, so that a change can be judged before it is
+ * written.
+ *
+ * @param path - The root configuration file.
+ * @param overrides - The text to use instead of what is on disk, by absolute path.
+ */
+export function loadConfigWithOverrides(
+  path: string,
+  overrides: ReadonlyMap<string, string>,
+): ReturnType<typeof loadConfigWithSources> {
   const sources = new Map<string, string>();
   const warned = new Set<string>();
-  const draft = resolveFile(resolvePath(path), [], sources, warned);
+  const draft = resolveFile(resolvePath(path), [], sources, overrides, warned);
   return {
     config: normalize(draft, path),
     sourceDigests: Object.fromEntries(sources),
@@ -87,6 +102,7 @@ function resolveFile(
   absolutePath: string,
   stack: string[],
   sources: Map<string, string>,
+  overrides: ReadonlyMap<string, string>,
   warned: Set<string>,
 ): Config {
   if (stack.includes(absolutePath)) {
@@ -98,7 +114,7 @@ function resolveFile(
 
   let raw: string;
   try {
-    raw = readFileSync(absolutePath, 'utf8');
+    raw = overrides.get(absolutePath) ?? readFileSync(absolutePath, 'utf8');
   } catch {
     throw new ConfigError(
       `Cannot read configuration file: ${external(absolutePath)}`,
@@ -133,7 +149,7 @@ function resolveFile(
   for (const importPath of imports) {
     const importedAbsolute = resolvePath(dirname(absolutePath), importPath);
     refuseOtherThanConfiguration(importPath, importedAbsolute, absolutePath);
-    const imported = resolveFile(importedAbsolute, nextStack, sources, warned);
+    const imported = resolveFile(importedAbsolute, nextStack, sources, overrides, warned);
     merged = merged ? mergeConfig(merged, imported) : imported;
   }
 
@@ -143,19 +159,34 @@ function resolveFile(
 /** The extensions a file named by `imports` may have, in lower case. */
 const IMPORTABLE = new Set(['.yml', '.yaml', '.json']);
 
+const importable = (name: string): boolean => IMPORTABLE.has(extname(name).toLowerCase());
+
+function realPathOf(path: string): string | undefined {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Whether a file may be read on the word of a configuration or of an argument:
+ * named as a configuration file, both as written and with every link followed,
+ * and a regular file.
+ */
+export function isConfigurationFile(path: string): boolean {
+  const real = realPathOf(path);
+  if (real === undefined || !importable(path) || !importable(real)) return false;
+  return statSync(real).isFile();
+}
+
 /**
  * Refuse an import that is not named as a configuration file, or that a link
  * leads to one that is not. An error about a file can name the keys and values
  * it read, so only such a file is opened on the word of another.
  */
 function refuseOtherThanConfiguration(written: string, path: string, importer: string): void {
-  const importable = (name: string): boolean => IMPORTABLE.has(extname(name).toLowerCase());
-  let real: string | undefined;
-  try {
-    real = realpathSync.native(path);
-  } catch {
-    real = undefined;
-  }
+  const real = realPathOf(path);
   if (importable(path) && (real === undefined || importable(real))) return;
   const target = importable(path) && real !== undefined ? ` leads to ${external(real)}, which` : '';
   throw new ConfigError(
@@ -243,35 +274,13 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
           `${external(file)}: ${describe(path)} must be a single value, not a collection`,
         );
       }
-      if (shape.type === 'boolean' && typeof value !== 'boolean') {
-        throw new ConfigError(`${external(file)}: ${describe(path)} must be true or false.`);
-      }
-      if (
-        shape.type === 'integer' &&
-        !(
-          Number.isInteger(value) &&
-          (value as number) >= (shape.minimum ?? -Infinity) &&
-          (value as number) <= (shape.maximum ?? Infinity)
-        )
-      ) {
-        const least = shape.minimum === undefined ? '' : ` of at least ${shape.minimum}`;
-        const range =
-          shape.maximum === undefined ? least : ` from ${shape.minimum} to ${shape.maximum}`;
-        throw new ConfigError(
-          `${external(file)}: ${describe(path)} must be a whole number${range}.`,
-        );
-      }
+      if (!shape.values) requireType(value, shape, file, path);
       if (shape.form === 'owner/name' && !/^[^/\s]+\/[^/\s]+$/.test(String(value))) {
         throw new ConfigError(
           `${external(file)}: ${describe(path)} has to be owner/name, not "${external(String(value))}".`,
         );
       }
-      if (shape.values && !shape.values.includes(String(value))) {
-        throw new ConfigError(
-          `${external(file)}: ${describe(path)} is ${JSON.stringify(value)}, which is not one of ` +
-            `${shape.values.join(', ')}.`,
-        );
-      }
+      requireMember(value, shape.values, file, path);
       return;
     case 'value-or-object':
       if (isMapping(value)) {
@@ -286,11 +295,14 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
     case 'scalar-list':
       requireList(value, file, path);
       for (const [index, item] of (value as unknown[]).entries()) {
+        const at = `${path}[${index}]`;
         if (isMapping(item) || Array.isArray(item)) {
           throw new ConfigError(
             `${external(file)}: ${describe(`${external(path)}[${index}]`)} must be a single value`,
           );
         }
+        if (!shape.values) requireType(item, shape, file, at);
+        requireMember(item, shape.values, file, at);
       }
       return;
     case 'object':
@@ -318,6 +330,52 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
       }
       return;
   }
+}
+
+function requireMember(
+  value: unknown,
+  values: readonly string[] | undefined,
+  file: string,
+  path: string,
+): void {
+  if (!values || values.includes(String(value))) return;
+  throw new ConfigError(
+    `${external(file)}: ${describe(path)} is ${JSON.stringify(value)}, which is not one of ` +
+      `${values.join(', ')}.`,
+  );
+}
+
+/** The words YAML 1.2 reads as text where a boolean was probably meant. */
+const BOOLEAN_WORD = /^(yes|no|on|off|true|false|y|n)$/i;
+
+/** Refuse a value that is not of the declared type, saying how to write it. */
+function requireType(
+  value: unknown,
+  declared: { type?: 'boolean' | 'integer' | 'string'; minimum?: number; maximum?: number },
+  file: string,
+  path: string,
+): void {
+  const { type, minimum, maximum } = declared;
+  const refuse = (expected: string): never => {
+    throw new ConfigError(`${external(file)}: ${describe(path)} ${expected}.`);
+  };
+  if (type === 'string') refuseProblem(textProblem(value), file, path);
+  if (type === 'boolean' && typeof value !== 'boolean') {
+    refuse(
+      typeof value === 'string' && BOOLEAN_WORD.test(value)
+        ? `must be true or false. YAML reads "${value}" as text, so write true or false without quotes`
+        : 'must be true or false',
+    );
+  }
+  if (type !== 'integer') return;
+  const held = value as number;
+  if (Number.isInteger(value) && held >= (minimum ?? -Infinity) && held <= (maximum ?? Infinity)) {
+    return;
+  }
+  const least = minimum === undefined ? '' : ` of at least ${minimum}`;
+  const range = maximum === undefined ? least : ` from ${minimum} to ${maximum}`;
+  const quoted = typeof value === 'string' && /^\d+$/.test(value) ? ', written without quotes' : '';
+  refuse(`must be a whole number${range}${quoted}`);
 }
 
 /** Two keys of one map that GitHub would read as one name. */
@@ -349,7 +407,7 @@ function describe(path: string): string {
 }
 
 /** Name the declared key a misspelling is closest to, when one is close enough. */
-function suggestion(key: string, shape: ObjectShape): string {
+export function suggestion(key: string, shape: ObjectShape): string {
   const candidates = Object.keys(shape.fields)
     .map((candidate) => ({ candidate, distance: editDistance(key, candidate) }))
     .filter(({ candidate, distance }) => distance <= Math.max(2, Math.floor(candidate.length / 4)))
