@@ -84,7 +84,7 @@ const namedBy =
       : `needs a "${field}" written as text`;
 
 const freeMap: Field = {
-  shape: { kind: 'map', of: () => ({ kind: 'any' }) },
+  shape: { kind: 'map', of: () => ({ kind: 'any' }), literal: true },
   merge: 'merge-by-key',
 };
 

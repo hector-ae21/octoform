@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
+import type { Octokit } from '@octokit/rest';
+import { readOrganizationPeople } from '../src/github/client.js';
+import { MissingBodyError, RateLimitError } from '../src/transports/errors.js';
 import {
   notInTheOrganization,
   peopleNamedBy,
@@ -346,3 +349,47 @@ test('inspect members says that the two-factor list is not visible to this token
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /^ {2}without two-factor authentication: not visible to this token$/mu);
 });
+
+/** An Octokit whose two-factor listing fails with `failure` and lists nobody otherwise. */
+const twoFactorFails = (failure: unknown): Octokit =>
+  ({
+    paginate: async (_route: string, params: { filter?: string }) => {
+      if (params.filter === '2fa_disabled') throw failure;
+      return [];
+    },
+  }) as unknown as Octokit;
+
+const answered = (status: number, message: string): Error =>
+  Object.assign(new Error(message), { status, response: { data: { message } } });
+
+for (const [name, failure] of [
+  ['a 403', answered(403, 'Only owners can use this filter.')],
+  [
+    'the 422 that says only owners can filter',
+    Object.assign(new Error('Validation Failed: {"message":"Only owners can use this filter."}'), {
+      status: 422,
+      response: { data: { message: 'Validation Failed' } },
+    }),
+  ],
+] as const) {
+  test(`${name} leaves the two-factor list out`, async () => {
+    const people = await readOrganizationPeople(twoFactorFails(failure), 'acme');
+    assert.equal('withoutTwoFactor' in people, false);
+  });
+}
+
+for (const [name, failure] of [
+  ['a server error', answered(502, 'Server Error')],
+  ['a network failure', new TypeError('fetch failed')],
+  ['a missing body', new MissingBodyError('GET', '/orgs/acme/members')],
+  ['a spent rate limit', new RateLimitError(403, 0)],
+  ['a rate limit', answered(403, 'You have exceeded a secondary rate limit.')],
+  ['another validation failure', answered(422, 'Validation Failed')],
+] as const) {
+  test(`${name} on the two-factor list fails the read`, async () => {
+    await assert.rejects(
+      readOrganizationPeople(twoFactorFails(failure), 'acme'),
+      (error) => error === failure,
+    );
+  });
+}

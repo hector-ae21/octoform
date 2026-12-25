@@ -145,6 +145,20 @@ const PLANNED_ELSEWHERE: ReadonlySet<string> = new Set([
 /** A text without the newlines it ends with, such as a YAML block leaves. */
 const withoutTrailingNewlines = (written: string): string => written.replace(/[\r\n]+$/, '');
 
+/** Topics as GitHub stores them: in lowercase, each one once. */
+function storedTopics(topics: readonly string[]): string[] {
+  return [...new Set(topics.map((topic) => topic.toLowerCase()))];
+}
+
+/** A declared value in the form GitHub stores it. */
+function storedForm(key: string, written: unknown): unknown {
+  if (key === 'repo.topics') return storedTopics(written as string[]);
+  if (key === 'repo.description' && typeof written === 'string') {
+    return withoutTrailingNewlines(written);
+  }
+  return written;
+}
+
 export function planScalars(
   repo: RepoDetail,
   policy: PolicySet,
@@ -160,10 +174,7 @@ export function planScalars(
 
       const key = `${group}.${name}`;
       if (PLANNED_ELSEWHERE.has(key)) continue;
-      const wanted =
-        key === 'repo.description' && typeof written === 'string'
-          ? withoutTrailingNewlines(written)
-          : written;
+      const wanted = storedForm(key, written);
       const current = repo.settings[key];
 
       if (current === undefined) {

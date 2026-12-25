@@ -27,6 +27,43 @@ export function mergeByShape<T extends object>(
 }
 
 /**
+ * Drop every `null` field from the entries of the lists in a value, at any
+ * depth. An entry of a list is never merged with another, so a `null` in it can
+ * only mean that the field is not managed. A map declared as literal data is
+ * left as written, and so is a `null` outside a list. The input is not modified.
+ *
+ * @param shape - Declaration of the value, when there is one.
+ * @param value - The declared value.
+ * @returns The value without those fields.
+ */
+export function withoutNullEntryFields<T>(shape: ValueShape | undefined, value: T): T {
+  return compacted(shape, value, false) as T;
+}
+
+function compacted(shape: ValueShape | undefined, value: unknown, listed: boolean): unknown {
+  if (shape?.kind === 'map' && shape.literal) return value;
+  if (Array.isArray(value)) {
+    const entry: ValueShape | undefined =
+      shape?.kind === 'object-list' ? { kind: 'object', of: shape.of } : undefined;
+    return value.map((item) => compacted(entry, item, true));
+  }
+  if (!isMapping(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([, held]) => !listed || (held !== null && held !== undefined))
+      .map(([key, held]) => [key, compacted(childShape(shape, key), held, listed)]),
+  );
+}
+
+/** The declaration of what one key of a mapping holds. */
+function childShape(shape: ValueShape | undefined, key: string): ValueShape | undefined {
+  if (shape?.kind === 'map') return shape.of();
+  if (shape?.kind !== 'object' && shape?.kind !== 'value-or-object') return undefined;
+  const { fields } = shape.of();
+  return Object.hasOwn(fields, key) ? fields[key]?.shape : undefined;
+}
+
+/**
  * Entries are collected in a `Map` and materialized with `Object.fromEntries`,
  * so that a user-chosen name such as `__proto__` stays an ordinary own key.
  */

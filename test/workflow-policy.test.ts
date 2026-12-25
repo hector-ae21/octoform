@@ -40,18 +40,84 @@ test('generated release notes fail the workflow policy', async () => {
   assert.match(result.stderr, /must not generate release notes/);
 });
 
-async function verify(step: { run: string; shell?: string }) {
+test('the publishing job cannot install or run dependencies', async () => {
+  for (const run of [
+    'npm ci --ignore-scripts',
+    'npm install',
+    'npm i left-pad',
+    'npm run build',
+    'echo start && npm ci',
+    'npm install --global --ignore-scripts npm@latest',
+    'npm install --global --ignore-scripts npm@11.19.0 left-pad',
+  ]) {
+    const result = await verifyRelease({ publish: publisher(run) });
+    assert.equal(result.status, 1, run);
+    assert.match(result.stderr, /a job with id-token: write must not run/, run);
+  }
+});
+
+test('publishing must ignore lifecycle scripts', async () => {
+  for (const run of ['npm publish --provenance', 'npm publish --dry-run']) {
+    const result = await verifyRelease({ publish: publisher(run) });
+    assert.equal(result.status, 1, run);
+    assert.match(result.stderr, /npm publish must use --ignore-scripts/, run);
+  }
+});
+
+test('the publishing job may upgrade npm and publish without scripts', async () => {
+  const result = await verifyRelease({
+    build: job({ contents: 'read' }, 'npm ci --ignore-scripts\nnpm run build'),
+    publish: publisher(
+      'npm install --global --ignore-scripts npm@11.19.0\nnpm publish --ignore-scripts --provenance',
+    ),
+  });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('only one release job may request an identity token', async () => {
+  const result = await verifyRelease({
+    publish: publisher('npm --version'),
+    other: publisher('npm --version'),
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /exactly one job must have id-token: write/);
+});
+
+test('a release job that can write contents cannot install dependencies', async () => {
+  const result = await verifyRelease({
+    build: job({ contents: 'write' }, 'npm ci --ignore-scripts'),
+    publish: publisher('npm --version'),
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /a job with contents: write must not run/);
+});
+
+function job(permissions: Record<string, string>, run: string) {
+  return { 'timeout-minutes': 1, permissions, steps: [{ run }] };
+}
+
+function publisher(run: string) {
+  return job({ contents: 'write', 'id-token': 'write' }, run);
+}
+
+function verifyRelease(jobs: Record<string, ReturnType<typeof job>>) {
+  return verifyWorkflow('release.yml', jobs);
+}
+
+function verify(step: { run: string; shell?: string }) {
+  return verifyWorkflow('example.yml', {
+    example: { 'timeout-minutes': 1, permissions: {}, steps: [step] },
+  });
+}
+
+async function verifyWorkflow(name: string, jobs: object) {
   const root = await mkdtemp(resolve(tmpdir(), 'octoform-workflow-policy-'));
   try {
     const directory = resolve(root, '.github', 'workflows');
     await mkdir(directory, { recursive: true });
     await writeFile(
-      resolve(directory, 'example.yml'),
-      JSON.stringify({
-        permissions: {},
-        concurrency: { group: 'example' },
-        jobs: { example: { 'timeout-minutes': 1, permissions: {}, steps: [step] } },
-      }),
+      resolve(directory, name),
+      JSON.stringify({ permissions: {}, concurrency: { group: 'example' }, jobs }),
     );
     return spawnSync(process.execPath, [verifier, root], { encoding: 'utf8' });
   } finally {

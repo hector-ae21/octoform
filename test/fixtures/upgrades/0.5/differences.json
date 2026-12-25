@@ -63,5 +63,65 @@
       "version": "0.6.0",
       "entry": "A planned seed file shows its size and SHA-256"
     }
+  },
+  {
+    "change": "acme/legacy#branch_protection.main",
+    "was": {
+      "blocked": "the ruleset \"everything\" both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced"
+    },
+    "now": {
+      "blocked": "the ruleset \"everything\" also governs \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced"
+    },
+    "changelog": null
+  },
+  {
+    "change": "acme/legacy#rulesets.everything",
+    "was": {
+      "blocked": "branch_protection both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced"
+    },
+    "now": {
+      "blocked": "branch_protection also governs \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced"
+    },
+    "changelog": null
+  },
+  {
+    "change": "acme/scratch#branch_protection.main",
+    "was": {
+      "blocked": "the ruleset \"everything\" both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced"
+    },
+    "now": {
+      "blocked": "the ruleset \"everything\" also governs \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced"
+    },
+    "changelog": null
+  },
+  {
+    "change": "acme/scratch#rulesets.everything",
+    "was": {
+      "blocked": "branch_protection both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced"
+    },
+    "now": {
+      "blocked": "branch_protection also governs \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced"
+    },
+    "changelog": null
+  },
+  {
+    "change": "acme/site#branch_protection.main",
+    "was": {
+      "blocked": "the ruleset \"everything\" both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced"
+    },
+    "now": {
+      "blocked": "the ruleset \"everything\" also governs \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced"
+    },
+    "changelog": null
+  },
+  {
+    "change": "acme/site#rulesets.everything",
+    "was": {
+      "blocked": "branch_protection both govern \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced"
+    },
+    "now": {
+      "blocked": "branch_protection also governs \"main\"; GitHub applies both and the stricter wins per rule, so neither block describes what is enforced"
+    },
+    "changelog": null
   }
 ]
