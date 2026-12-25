@@ -237,6 +237,21 @@ describe('edit set', () => {
     assert.match(read(held), /00ff00/u);
   });
 
+  test('accepts a null for a field of a list entry, which leaves it unmanaged', async () => {
+    const held = one('owner: acme\nrepos:\n  alpha:\n    labels: [{ name: bug, color: ff0000 }]\n');
+    const run = await held.run([
+      'edit',
+      'set',
+      'labels[bug]',
+      '{ color: null, description: broken }',
+      '--repo',
+      'alpha',
+      '--yes',
+    ]);
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(read(held), /description: broken/u);
+  });
+
   test('takes the value of --from, from a file', async () => {
     const held = one('owner: acme\n');
     write(held, 'topics.json', '["x", "y"]');
