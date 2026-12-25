@@ -75,7 +75,12 @@ export function planOrganizationRulesets(
        */
       ...(unnamedWorkflows(declared).length > 0
         ? []
-        : workflowProblems(declared, context.resolution, context.repository)),
+        : workflowProblems(
+            declared,
+            context.resolution,
+            context.repository,
+            observed?.movedRepositories,
+          )),
     ]);
     if (refused) {
       draft(key, null, shown, { risk: 'sensitive', ...refused });

@@ -49,3 +49,22 @@ export function uniqueNames(names: Iterable<string>): string[] {
   }
   return [...found.values()];
 }
+
+/**
+ * The `owner/name` GitHub answered with when asked for one repository, if it
+ * is another one: a name a repository was renamed or transferred from is
+ * redirected to where it is now.
+ *
+ * @param answer - The repository GitHub returned.
+ * @param owner - The owner asked for.
+ * @param name - The name asked for.
+ */
+export function movedTo(answer: unknown, owner: string, name: string): string | undefined {
+  const {
+    full_name: fullName,
+    owner: holder,
+    name: given,
+  } = answer as { full_name?: string; owner?: { login?: string }; name?: string };
+  const now = fullName ?? (holder?.login && given ? `${holder.login}/${given}` : undefined);
+  return now === undefined || sameName(now, `${owner}/${name}`) ? undefined : now;
+}

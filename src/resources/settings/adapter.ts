@@ -19,6 +19,16 @@ interface Observed {
 
 const SENSITIVE = new Set(['repo.visibility', ARCHIVE_KEY, 'repo.name']);
 
+/**
+ * Publishing is destructive, since what was private cannot be made private
+ * again. Turning a `security.` protection off is sensitive.
+ */
+function riskOf({ key, to }: ChangeProposal): Risk {
+  if (key === 'repo.visibility' && to === 'public') return 'destructive';
+  if (key.startsWith('security.') && to === false) return 'sensitive';
+  return SENSITIVE.has(key) ? 'sensitive' : 'normal';
+}
+
 export const settings: ResourceAdapter<'repository', Declared, Observed, SettingsPayload> = {
   id: 'settings',
   scope: 'repository',
@@ -51,10 +61,10 @@ export const settings: ResourceAdapter<'repository', Declared, Observed, Setting
     const changes: ChangeProposal[] = [];
     planScalars(target, declared, workflows === UNREADABLE ? undefined : workflows, changes);
     planRename(target, declared, changes);
-    return (changes as Array<ChangeProposal<SettingsPayload>>).map((change) => {
-      const risk: Risk = SENSITIVE.has(change.key) ? 'sensitive' : 'normal';
-      return { ...change, risk };
-    });
+    return (changes as Array<ChangeProposal<SettingsPayload>>).map((change) => ({
+      ...change,
+      risk: riskOf(change),
+    }));
   },
 
   sequence: writeOrder,

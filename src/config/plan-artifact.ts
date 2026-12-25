@@ -23,7 +23,7 @@ import { dirname, join, resolve as resolvePath } from 'node:path';
 import { structuralDigest } from './digest.js';
 import { ConfigError, loadConfigWithSources } from './resolve.js';
 import { UNREADABLE } from './sentinels.js';
-import { includesName, sameName } from '../core/names.js';
+import { includesName, nameKey, sameName } from '../core/names.js';
 import type {
   Change,
   OwnerScope,
@@ -199,13 +199,14 @@ export function verifyPlanArtifact(
   let reloaded: ReturnType<typeof loadConfigWithSources>;
   try {
     reloaded = loadConfigWithSources(artifact.configPath);
-  } catch (error) {
+  } catch {
+    /** The error is left out: it can quote a line of whatever file the plan names. */
     return {
       valid: false,
       reason: 'source-digest-mismatch',
       detail:
-        `the configuration could not be reloaded from "${external(artifact.configPath)}": ` +
-        (error instanceof ConfigError ? error.marked : external((error as Error).message)),
+        `the configuration could not be reloaded from "${external(artifact.configPath)}"; ` +
+        'run octoform config validate --config with that path to see why',
     };
   }
 
@@ -217,6 +218,17 @@ export function verifyPlanArtifact(
         detail: `"${external(path)}" has changed since the plan was made`,
       };
     }
+  }
+
+  const unrecorded = Object.keys(reloaded.sourceDigests).find(
+    (path) => !Object.hasOwn(artifact.sourceDigests, path),
+  );
+  if (unrecorded !== undefined) {
+    return {
+      valid: false,
+      reason: 'source-digest-mismatch',
+      detail: `"${external(unrecorded)}" is loaded and the plan does not record it`,
+    };
   }
 
   const selected = reloaded.config.owners.filter((scope) =>
@@ -307,7 +319,30 @@ export function readPlanArtifact(path: string): PlanArtifact {
       'plan.unreadable',
     );
   }
+  const repeated = repeatedIn(parsed);
+  if (repeated !== undefined) {
+    throw new ConfigError(
+      `${external(path)} is not a valid saved plan: it holds ${repeated} twice.`,
+      'plan.unreadable',
+    );
+  }
   return parsed;
+}
+
+/** The first owner or change id a saved plan holds more than once, if any. */
+function repeatedIn({ owners }: PlanArtifact): string | undefined {
+  const logins = new Set<string>();
+  const ids = new Set<string>();
+  for (const owner of owners) {
+    const login = nameKey(owner.login);
+    if (logins.has(login)) return `the owner "${external(owner.login)}"`;
+    logins.add(login);
+    for (const { id } of [...owner.changes, ...owner.blocked]) {
+      if (ids.has(id)) return `the change "${external(id)}"`;
+      ids.add(id);
+    }
+  }
+  return undefined;
 }
 
 /** Whether a parsed file has every part verification and apply read. */
@@ -317,7 +352,8 @@ function isPlanArtifact(value: unknown): value is PlanArtifact {
   const isChange = (held: unknown): boolean =>
     isPlainObject(held) &&
     [held.id, held.owner, held.key].every(isString) &&
-    Array.isArray(held.prerequisites);
+    Array.isArray(held.prerequisites) &&
+    held.prerequisites.every(isString);
   const isOwner = (held: unknown): boolean =>
     isPlainObject(held) &&
     isString(held.login) &&

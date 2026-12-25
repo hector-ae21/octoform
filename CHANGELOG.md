@@ -86,6 +86,12 @@ string.
 
 ### Changed
 
+- **Breaking:** making a repository public is reported as `destructive`, so an
+  unattended run needs `--allow-destructive` for it. It is also sent only after
+  the planned rulesets, branch protection, access and environments of that
+  repository, and not at all when one of them fails. Settings GitHub takes only
+  on a public repository are sent after it, in the same run.
+- Turning off a `security.` setting is reported as `sensitive`.
 - **Breaking:** an environment declared without `reviewers` keeps the stored
   ones; `reviewers: []` removes them. Until now leaving the key out planned
   their removal.
@@ -220,6 +226,26 @@ string.
   warns when few API requests remain.
 - `inspect capabilities` warns when few API requests remain. A missing scope
   still does not make it fail.
+
+### Security
+
+- A `files[].from` source has to be a regular file that stays beside the
+  configuration once links are followed, and outside `.git`. It is checked again
+  when it is read, and plans show its real path.
+- `imports` reads only `.yml`, `.yaml` and `.json` files.
+- `apply --plan` refuses a file that no longer holds a change another of its
+  changes waits for, or that holds a change or an owner twice.
+- `apply --plan` shows the configuration the plan names, also in the JSON
+  document as `configPath`. With `--config` it refuses a plan made with another
+  one. The plan has to record every configuration file that is loaded.
+- A token is trimmed, and one holding whitespace or a control character is
+  refused without being printed.
+- A declared repository name that now leads to a renamed or transferred
+  repository blocks the change with `reference.not-found`.
+- A required workflow `repository` has to be written as `owner/name`. A bare
+  name was looked up as `name/name`, which can belong to someone else.
+- A saved plan whose configuration cannot be loaded no longer quotes why, since
+  that can show a line of whatever file the plan names.
 
 ## [0.5.2] - 2026-12-24
 

@@ -2,7 +2,7 @@
 
 import type { Octokit } from '@octokit/rest';
 import { UNREADABLE } from '../../config/sentinels.js';
-import { findName, includesName, nameKey, sameName } from '../../core/names.js';
+import { findName, includesName, movedTo, nameKey, sameName } from '../../core/names.js';
 import { external } from '../../report/format.js';
 import { errorStatus } from '../../transports/errors.js';
 import { paginateAll } from '../../transports/rest.js';
@@ -281,7 +281,14 @@ async function lookUpRepositories(
           owner: org,
           repo: name,
         });
-        found[nameKey(name)] = { id: (data as { id: number }).id };
+        const now = movedTo(data, org, name);
+        found[nameKey(name)] =
+          now === undefined
+            ? { id: (data as { id: number }).id }
+            : {
+                problem: `"${external(name)}" is now "${external(now)}"`,
+                code: 'reference.not-found',
+              };
       } catch (error) {
         if (errorStatus(error) === 404) {
           found[nameKey(name)] = {

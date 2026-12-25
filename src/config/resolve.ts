@@ -1,6 +1,6 @@
 import { asWritten, external } from '../report/format.js';
-import { accessSync, constants, readFileSync } from 'node:fs';
-import { dirname, isAbsolute, relative, resolve as resolvePath } from 'node:path';
+import { accessSync, constants, readFileSync, realpathSync, statSync } from 'node:fs';
+import { dirname, extname, isAbsolute, relative, resolve as resolvePath, sep } from 'node:path';
 import { parse } from 'yaml';
 import { CONFIG, OWNER_BLOCK, POLICY_SET, REPO_ENTRY } from './shape.js';
 import { mergeByShape } from './merge.js';
@@ -128,11 +128,36 @@ function resolveFile(absolutePath: string, stack: string[], sources: Map<string,
   let merged: Config | undefined;
   for (const importPath of imports) {
     const importedAbsolute = resolvePath(dirname(absolutePath), importPath);
+    refuseOtherThanConfiguration(importPath, importedAbsolute, absolutePath);
     const imported = resolveFile(importedAbsolute, nextStack, sources);
     merged = merged ? mergeConfig(merged, imported) : imported;
   }
 
   return mergeConfig(merged ?? {}, ownContent);
+}
+
+/** The extensions a file named by `imports` may have, in lower case. */
+const IMPORTABLE = new Set(['.yml', '.yaml', '.json']);
+
+/**
+ * Refuse an import that is not named as a configuration file, or that a link
+ * leads to one that is not. A parse error quotes what it read, so only such a
+ * file is opened on the word of another.
+ */
+function refuseOtherThanConfiguration(written: string, path: string, importer: string): void {
+  const importable = (name: string): boolean => IMPORTABLE.has(extname(name).toLowerCase());
+  let real: string | undefined;
+  try {
+    real = realpathSync.native(path);
+  } catch {
+    real = undefined;
+  }
+  if (importable(path) && (real === undefined || importable(real))) return;
+  const target = importable(path) && real !== undefined ? ` leads to ${external(real)}, which` : '';
+  throw new ConfigError(
+    `${external(importer)}: imports "${external(written)}"${target} is not a .yml, .yaml or .json ` +
+      `file, so it was not read.`,
+  );
 }
 
 /** An owner declared with nothing under it is an owner with an empty block. */
@@ -207,6 +232,11 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
           shape.maximum === undefined ? least : ` from ${shape.minimum} to ${shape.maximum}`;
         throw new ConfigError(
           `${external(file)}: ${describe(path)} must be a whole number${range}.`,
+        );
+      }
+      if (shape.form === 'owner/name' && !/^[^/\s]+\/[^/\s]+$/.test(String(value))) {
+        throw new ConfigError(
+          `${external(file)}: ${describe(path)} has to be owner/name, not "${external(String(value))}".`,
         );
       }
       if (shape.values && !shape.values.includes(String(value))) {
@@ -317,8 +347,8 @@ function editDistance(left: string, right: string): number {
 }
 
 /**
- * Rewrite every `files[].from` to an absolute path, resolved against the file
- * that declared it, and refuse anything octoform should not be reading.
+ * Rewrite every `files[].from` to the real path of its source, resolved against
+ * the file that declared it, and refuse anything octoform should not be reading.
  *
  * A shared preset that seeds `files/dependabot/npm.yml` means a path next to
  * itself, not next to whichever configuration happens to import it — the same
@@ -326,12 +356,12 @@ function editDistance(left: string, right: string): number {
  * preset be imported from anywhere without its file references breaking, and
  * means nothing downstream has to remember which file a policy came from.
  *
- * The two refusals are the boundary of what seeding a file means. It takes
+ * The refusals are the boundary of what seeding a file means. It takes
  * something off the operator's disk and publishes it into a repository that
  * may well be public, so the file has to be one the configuration's own author
- * put there: a path that climbs out of the declaring file's directory is
- * refused, whether it climbs with `..` or starts somewhere else entirely. And
- * a source that cannot be read is refused here rather than discovered
+ * put there: a regular file whose path, as written and with every link
+ * followed, stays inside the declaring file's directory and outside any `.git`
+ * in it. A source that cannot be read is refused here rather than discovered
  * repository by repository, because a missing seed file is one mistake in one
  * place, not a finding about every repository it would have been copied to.
  */
@@ -349,25 +379,50 @@ function resolveFileSources(draft: Config, dir: string): void {
   for (const set of sets) {
     for (const file of set?.files ?? []) {
       if (!file?.from) continue;
-      const absolute = resolvePath(base, file.from);
-      if (relative(base, absolute).startsWith('..') || isAbsolute(relative(base, absolute))) {
-        throw new ConfigError(
-          `files[].from "${external(file.from)}" resolves outside ${external(base)}. Seeding a file copies it from ` +
-            `this machine into a repository, so the source has to live beside the configuration ` +
-            `that names it.`,
-        );
-      }
-      try {
-        accessSync(absolute, constants.R_OK);
-      } catch {
-        throw new ConfigError(
-          `files[].from "${external(file.from)}" cannot be read (${external(absolute)}). A seed file is read at ` +
-            `apply time, so a missing one would fail against every repository it was declared for.`,
-        );
-      }
-      file.from = absolute;
+      file.from = seedSource(base, file.from);
     }
   }
+}
+
+/** The real path of one `files[].from` declared in `base`, once it is allowed. */
+function seedSource(base: string, from: string): string {
+  const outside = (path: string): boolean => path.startsWith('..') || isAbsolute(path);
+  const refuseOutside = (): ConfigError =>
+    new ConfigError(
+      `files[].from "${external(from)}" resolves outside ${external(base)}. Seeding a file copies it from ` +
+        `this machine into a repository, so the source has to live beside the configuration ` +
+        `that names it.`,
+    );
+
+  const absolute = resolvePath(base, from);
+  if (outside(relative(base, absolute))) throw refuseOutside();
+
+  let real: string;
+  let folder: string;
+  let regular: boolean;
+  try {
+    real = realpathSync.native(absolute);
+    folder = realpathSync.native(base);
+    accessSync(real, constants.R_OK);
+    regular = statSync(real).isFile();
+  } catch {
+    throw new ConfigError(
+      `files[].from "${external(from)}" cannot be read (${external(absolute)}). A seed file is read at ` +
+        `apply time, so a missing one would fail against every repository it was declared for.`,
+    );
+  }
+  const within = relative(folder, real);
+  if (outside(within)) throw refuseOutside();
+  if (within.split(sep).some((segment) => segment.toLowerCase() === '.git')) {
+    throw new ConfigError(
+      `files[].from "${external(from)}" is inside a .git folder, which can hold a token, so it is ` +
+        `not seeded.`,
+    );
+  }
+  if (!regular) {
+    throw new ConfigError(`files[].from "${external(from)}" is not a regular file.`);
+  }
+  return real;
 }
 
 /**

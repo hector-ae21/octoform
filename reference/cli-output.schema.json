@@ -493,6 +493,10 @@
             "$ref": "#/definitions/SkippedRepository"
           }
         },
+        "configPath": {
+          "type": "string",
+          "description": "With `--plan`, the configuration the saved plan was made with."
+        },
         "declined": {
           "type": "boolean",
           "description": "The operator did not agree to apply."

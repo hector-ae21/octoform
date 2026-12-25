@@ -1,7 +1,16 @@
 /** The files a repository is seeded with. */
 
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+} from 'node:fs';
+import { relative, resolve as resolvePath } from 'node:path';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { attempt } from '../outcomes.js';
 import { probe } from '../reads.js';
@@ -25,15 +34,35 @@ const SHOWN_DIGEST = 12;
  * byte that is not valid UTF-8, which quietly corrupts anything that is not
  * text — an icon, a font, a signature.
  *
+ * The path has to be the real one that loading the configuration accepted. The
+ * file is opened once, and what was opened has to be the regular file that path
+ * names with no link in it, so that replacing it or a folder above it with a
+ * link is not followed.
+ *
  * @returns The content and what identifies it, or nothing when unreadable.
  */
 function readSeed(path: string): (SeedFile & { content: Buffer }) | undefined {
+  let handle: number | undefined;
   try {
-    const content = readFileSync(path);
+    handle = openSync(path, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0));
+    const opened = fstatSync(handle, { bigint: true });
+    const real = realpathSync.native(path);
+    const named = statSync(real, { bigint: true });
+    if (
+      relative(real, resolvePath(path)) !== '' ||
+      !opened.isFile() ||
+      opened.dev !== named.dev ||
+      opened.ino !== named.ino
+    ) {
+      return undefined;
+    }
+    const content = readFileSync(handle);
     const sha256 = createHash('sha256').update(content).digest('hex');
     return { content, size: content.length, sha256 };
   } catch {
     return undefined;
+  } finally {
+    if (handle !== undefined) closeSync(handle);
   }
 }
 

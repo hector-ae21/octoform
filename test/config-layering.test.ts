@@ -66,6 +66,7 @@ function sample(shape: ValueShape, tag: string, key = '', references = false): u
   switch (shape.kind) {
     case 'scalar':
       if (key === 'from') return seed;
+      if (shape.form === 'owner/name') return `acme/${tag}`;
       if (shape.values?.includes('selected')) return 'selected';
       if (key === 'use_default') return false;
       if (shape.type === 'boolean') return tag !== 'over';

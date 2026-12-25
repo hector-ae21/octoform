@@ -39,15 +39,25 @@ export class AuthError extends Error {
  * Its requests wait out short rate limits, and reads are sent again after a
  * network failure or a server error. A mutation that may have been executed is
  * never sent twice.
+ *
+ * Whitespace around the token is dropped. A token that still holds whitespace
+ * or a control character is refused without being shown, since the error for
+ * an invalid header quotes its value.
  */
 export function createClient(token?: string | TokenProvider, options: ClientOptions = {}): Octokit {
   const supplied = typeof token === 'function' ? token() : token;
-  const resolved = supplied ?? process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
+  const resolved = (supplied ?? process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN)?.trim();
   if (!resolved) {
     throw new AuthError(
       'No token found. Pass one explicitly, or set GITHUB_TOKEN or GH_TOKEN, to a token with ' +
         '"repo" and, for organization custom properties and rulesets, "admin:org".',
       'auth.missing',
+    );
+  }
+  if (/[\s\p{Cc}]/u.test(resolved)) {
+    throw new AuthError(
+      'The token holds a space, a line break or a control character, so it was not used. ' +
+        'Check how the token was set.',
     );
   }
   const octokit = new Octokit({
