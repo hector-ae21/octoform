@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -142,6 +142,40 @@ test('a dirty file anywhere in the set stops the whole migration', () => {
     'the clean root must not be converted while an import cannot be',
   );
 });
+
+test(
+  'a git.exe beside the configuration is not the one asked about uncommitted changes',
+  { skip: process.platform !== 'win32' },
+  (context) => {
+    const repo = mkdtempSync(join(tmpdir(), 'octoform-migrate-planted-'));
+    const kept = process.env.NoDefaultCurrentDirectoryInExePath;
+    delete process.env.NoDefaultCurrentDirectoryInExePath;
+    context.after(() => {
+      if (kept !== undefined) process.env.NoDefaultCurrentDirectoryInExePath = kept;
+      rmSync(repo, { recursive: true, force: true });
+    });
+    const run = (...args: string[]): void => {
+      execFileSync('git', args, { cwd: repo, stdio: 'ignore' });
+    };
+    const root = join(repo, 'octoform.yml');
+    run('init');
+    run('config', 'user.email', 'test@example.invalid');
+    run('config', 'user.name', 'Test');
+    writeFileSync(root, 'owner: my-account\n', 'utf8');
+    run('add', '.');
+    run('commit', '-m', 'initial');
+    writeFileSync(root, 'owner: another-account\n', 'utf8');
+    copyFileSync(
+      join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'whoami.exe'),
+      join(repo, 'git.exe'),
+    );
+
+    assert.throws(
+      () => silently(() => migrateConfig(root, { write: true })),
+      (error: unknown) => error instanceof ConfigError && /Nothing was written/.test(error.message),
+    );
+  },
+);
 
 test('inspect config prints each selected owner under its name with the resolved configuration, and asks GitHub nothing', async () => {
   const target = fixture(
