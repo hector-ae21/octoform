@@ -2,12 +2,21 @@
 
 All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
-project uses [Semantic Versioning](https://semver.org/): while it is `0.x`, a
-breaking change bumps the middle number rather than the first, which is what
-a zero major means. Security fixes are always a patch bump. See
+project uses [Semantic Versioning](https://semver.org/). In `0.x`, a breaking
+change bumped the middle number rather than the first; from `1.0.0` it bumps the
+first. Security fixes are always a patch bump. See
 [SECURITY.md](.github/SECURITY.md) for which versions get them.
 
 ## [Unreleased]
+
+### Added
+
+- [What stays the same in `1.x`](docs/compatibility.md): the contracts that a minor
+  or patch version keeps, what can be added, and how something is retired.
+
+### Changed
+
+- `0.x` gets security fixes for one year after `1.0.0`, as patches of `0.9`.
 
 ## [0.9.0] - 2026-12-25
 

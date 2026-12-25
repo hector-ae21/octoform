@@ -2,15 +2,15 @@
 
 ## Supported versions
 
-octoform keeps one branch per living major version, named `vMAJOR.x` —
-starting from `v0.x`, which is the default branch today and where every
-change lands. `v1.x`, `v2.x` and so on get their own branches as the API
-evolves. The highest major is always the default branch and receives
+octoform keeps one branch per living major version, named `vMAJOR.x`. The
+highest major, `v1.x` today, is always the default branch and receives
 features and fixes; the previous major receives **security fixes only**,
-never features, and is published on its own when needed. Two majors back
-leaves support once the current one is stable: its `vMAJOR.x` branch is
-deleted, and `npm deprecate` points whoever is still on it at the current
-release.
+never features, and is published on its own when needed. When a major leaves
+support its `vMAJOR.x` branch is deleted, and `npm deprecate` points whoever
+is still on it at the current release.
+
+`0.x` gets security fixes for **one year after `1.0.0`**, as patches of `0.9`.
+Earlier minors of `0.x` get none: update to `0.9` or to `1.x`.
 
 **A missing `vMAJOR.x` branch is the signal that a major is unsupported.**
 There is no separate list here to fall out of date — if the branch for a
@@ -22,18 +22,15 @@ major is gone, that major is done:
 | `vMAJOR.x` branch exists, is not the default | previous major — security fixes only |
 | `vMAJOR.x` branch does not exist | unsupported — `npm deprecate` points elsewhere |
 
-Being pre-1.0 does not change the scheme, only how often the first number
-moves: while octoform is `0.x`, a breaking change bumps the **middle**
-number, because that is what semver says a zero major means. The branch
-layout, the dist-tags and everything below already work the way they will
-after 1.0.
+[What stays the same in `1.x`](../docs/compatibility.md) lists the contracts that
+a new minor or patch version keeps.
 
 What each position in the version number means:
 
 | Position | Name | Bumped when |
 |---|---|---|
-| First — `X`.y.z | major | a breaking change ships (while pre-1.0, this stays `0`) |
-| Middle — x.`Y`.z | minor | a backward-compatible feature ships — or, pre-1.0, a breaking change |
+| First — `X`.y.z | major | a breaking change ships |
+| Middle — x.`Y`.z | minor | a backward-compatible feature ships |
 | Last — x.y.`Z` | patch | a bug or **security** fix ships |
 
 **A security fix is always a patch bump**, never a major or minor one —
