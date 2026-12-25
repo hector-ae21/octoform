@@ -30,6 +30,18 @@
           "$ref": "#/definitions/RunDocument"
         },
         {
+          "$ref": "#/definitions/RunnerListDocument"
+        },
+        {
+          "$ref": "#/definitions/RunnerRemovalDocument"
+        },
+        {
+          "$ref": "#/definitions/DeliveryListDocument"
+        },
+        {
+          "$ref": "#/definitions/RedeliveryDocument"
+        },
+        {
           "$ref": "#/definitions/InspectConfigDocument"
         },
         {
@@ -1457,6 +1469,522 @@
       ],
       "additionalProperties": false,
       "description": "The result of `ops run` for one owner."
+    },
+    "RunnerListDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "const": "ops runners list"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CRunnerListOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<RunnerListOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/RunnerListOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "RunnerListOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "list"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "listed",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "repository": {
+          "type": "string",
+          "description": "Absent for the runners of the organization."
+        },
+        "runners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RunnerSummary"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "outcome"
+      ],
+      "description": "The result of `ops runners list` for one owner."
+    },
+    "RunnerSummary": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "os": {
+          "type": "string"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "type": "string"
+        },
+        "busy": {
+          "type": "boolean"
+        },
+        "groupId": {
+          "type": "number",
+          "description": "The id of its runner group, when GitHub says it."
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "os",
+        "labels",
+        "status",
+        "busy"
+      ],
+      "additionalProperties": false,
+      "description": "A self-hosted runner as listed."
+    },
+    "RunnerRemovalDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "const": "ops runners remove"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CRunnerRemovalOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<RunnerRemovalOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/RunnerRemovalOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "RunnerRemovalOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "remove"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "removed",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "repository": {
+          "type": "string"
+        },
+        "runner": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "outcome",
+        "runner"
+      ],
+      "additionalProperties": false,
+      "description": "The result of `ops runners remove` for one owner."
+    },
+    "DeliveryListDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "const": "ops webhooks deliveries"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CDeliveryListOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<DeliveryListOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/DeliveryListOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "DeliveryListOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "deliveries"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "listed",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "repository": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "description": "The address of the webhook without credentials, query or fragment."
+        },
+        "deliveries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DeliverySummary"
+          },
+          "description": "Newest first."
+        }
+      },
+      "required": [
+        "action",
+        "outcome",
+        "url"
+      ],
+      "additionalProperties": false,
+      "description": "The result of `ops webhooks deliveries` for one owner."
+    },
+    "DeliverySummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Text, since it can exceed the integers JSON numbers hold exactly."
+        },
+        "event": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "code": {
+          "type": "number",
+          "description": "The HTTP status the receiver answered with."
+        },
+        "deliveredAt": {
+          "type": "string"
+        },
+        "redelivery": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "event",
+        "status",
+        "code",
+        "deliveredAt",
+        "redelivery"
+      ],
+      "additionalProperties": false,
+      "description": "One delivery of a webhook, without what was sent or answered."
+    },
+    "RedeliveryDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "const": "ops webhooks redeliver"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CRedeliveryOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<RedeliveryOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/RedeliveryOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "RedeliveryOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "redeliver"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "redelivered",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "repository": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "delivery": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "delivery",
+        "outcome",
+        "url"
+      ],
+      "additionalProperties": false,
+      "description": "The result of `ops webhooks redeliver` for one owner."
     },
     "InspectConfigDocument": {
       "type": "object",

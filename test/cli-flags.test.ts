@@ -31,6 +31,7 @@ function typed(option: CliOptionContract): string[] {
     format: 'json',
     input: 'a=b',
     run: '1',
+    delivery: '1',
   };
   const flag = `--${option.id}`;
   return option.syntax.includes('<') ? [flag, values[option.id] ?? 'x'] : [flag];

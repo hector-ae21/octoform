@@ -1,11 +1,13 @@
-/** The repository an operation names, and whether the configuration lets it be touched. */
+/** What an operation acts on, and whether the configuration lets it be touched. */
 
 import type { Octokit } from '@octokit/rest';
 import { isExcluded, repoType, resolvePolicy } from '../config/resolve.js';
 import { sameName } from '../core/names.js';
 import { detectOwnerKind, readPropertyValues } from '../github/client.js';
+import { EXIT_USAGE_ERROR } from '../cli-exit-codes.js';
 import { readTarget, stopped } from './operation.js';
 import type {
+  OperationCollection,
   OperationRepository,
   OwnerScope,
   RepoState,
@@ -72,4 +74,37 @@ export async function openRepository(
   }
 
   return { name: found.name, defaultBranch: found.default_branch };
+}
+
+/**
+ * The collection of one repository, opened as {@link openRepository} does, or
+ * of the organization when none is named. A personal account has none of its own.
+ */
+export async function openCollection(
+  octokit: Octokit,
+  scope: OwnerScope,
+  repo: string | undefined,
+): Promise<OperationCollection | StoppedOperation> {
+  const { owner } = scope;
+  if (repo !== undefined) {
+    const repository = await openRepository(octokit, scope, repo);
+    if ('error' in repository) return repository;
+    const { name } = repository;
+    return {
+      repository: name,
+      path: '/repos/{owner}/{repo}',
+      params: { owner, repo: name },
+      place: `${owner}/${name}`,
+    };
+  }
+  if ((await detectOwnerKind(octokit, owner)) !== 'org') {
+    const refused = stopped(
+      'refused',
+      'config.not-applicable',
+      (quote) =>
+        `"${quote(owner)}" is a personal account, so name one of its repositories with --repo.`,
+    );
+    return { ...refused, status: EXIT_USAGE_ERROR };
+  }
+  return { path: '/orgs/{org}', params: { org: owner }, place: owner };
 }

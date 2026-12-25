@@ -3,13 +3,14 @@
  * ended.
  */
 
-import { abortMessage, confirm } from '../cli-prompt.js';
+import { abortMessage, confirm, confirmByTyping } from '../cli-prompt.js';
 import { EXIT_BLOCKED, EXIT_CHANGES_PENDING, EXIT_FAILED } from '../cli-exit-codes.js';
 import { errorCode } from '../exit-status.js';
 import { printable } from '../report/format.js';
 import { complain } from '../report/io.js';
 import { errorStatus } from '../transports/errors.js';
 import type {
+  DestructiveQuestion,
   ErrorCode,
   Io,
   OperationOptions,
@@ -61,6 +62,8 @@ export async function readTarget<Target>(
  *
  * @param plan - What will happen, ready to print.
  * @param check - How to find out whether a write that got no answer took effect.
+ * @param destructive - For a write that is destructive: the question says what
+ *   undoing it takes, and asks for the owner login unless it was authorized.
  */
 export async function confirmAndSend(
   plan: string,
@@ -68,12 +71,22 @@ export async function confirmAndSend(
   write: () => Promise<{ data: unknown }>,
   options: OperationOptions,
   io: Io,
+  destructive?: DestructiveQuestion,
 ): Promise<{ data: unknown } | StoppedOperation> {
   io.say(plan);
   if (!options.yes) {
-    const answer = await confirm('Do it?', io.asks);
+    const typed = destructive !== undefined && !destructive.authorized;
+    const lead = destructive === undefined ? '' : `${destructive.consequence} `;
+    const answer = typed
+      ? await confirmByTyping(
+          `${lead}Type ${printable(destructive.owner)} to confirm:`,
+          destructive.owner,
+          io.asks,
+        )
+      : await confirm(`${lead}Do it?`, io.asks);
     if (answer !== 'yes') {
-      const message = abortMessage(answer, 'Aborted. Nothing was sent.');
+      const flags = typed ? '--yes and --allow-destructive' : '--yes';
+      const message = abortMessage(answer, 'Aborted. Nothing was sent.', flags);
       io.say(message);
       return {
         status: EXIT_CHANGES_PENDING,

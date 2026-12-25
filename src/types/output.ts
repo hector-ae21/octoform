@@ -166,6 +166,60 @@ export interface RunOutput extends OperationOutput<'cancel' | 'rerun', 'canceled
   run: number;
 }
 
+/** A self-hosted runner as listed. */
+export interface RunnerSummary {
+  name: string;
+  os: string;
+  labels: string[];
+  status: string;
+  busy: boolean;
+  /** The id of its runner group, when GitHub says it. */
+  groupId?: number;
+  version?: string;
+}
+
+/** The result of `ops runners list` for one owner. */
+export interface RunnerListOutput extends OperationOutput<'list', 'listed'> {
+  /** Absent for the runners of the organization. */
+  repository?: string;
+  runners?: RunnerSummary[];
+}
+
+/** The result of `ops runners remove` for one owner. */
+export interface RunnerRemovalOutput extends OperationOutput<'remove', 'removed'> {
+  repository?: string;
+  runner: string;
+}
+
+/** One delivery of a webhook, without what was sent or answered. */
+export interface DeliverySummary {
+  /** Text, since it can exceed the integers JSON numbers hold exactly. */
+  id: string;
+  event: string;
+  action?: string;
+  status: string;
+  /** The HTTP status the receiver answered with. */
+  code: number;
+  deliveredAt: string;
+  redelivery: boolean;
+}
+
+/** The result of `ops webhooks deliveries` for one owner. */
+export interface DeliveryListOutput extends OperationOutput<'deliveries', 'listed'> {
+  repository?: string;
+  /** The address of the webhook without credentials, query or fragment. */
+  url: string;
+  /** Newest first. */
+  deliveries?: DeliverySummary[];
+}
+
+/** The result of `ops webhooks redeliver` for one owner. */
+export interface RedeliveryOutput extends OperationOutput<'redeliver', 'redelivered'> {
+  repository?: string;
+  url: string;
+  delivery: string;
+}
+
 /** The result of `inspect config` for one owner. */
 export interface InspectConfigOutput {
   resolved: OwnerScope;
@@ -259,6 +313,26 @@ export interface RunDocument extends DocumentHeader {
   owners: Array<OwnerEntry<RunOutput>>;
 }
 
+export interface RunnerListDocument extends DocumentHeader {
+  command: 'ops runners list';
+  owners: Array<OwnerEntry<RunnerListOutput>>;
+}
+
+export interface RunnerRemovalDocument extends DocumentHeader {
+  command: 'ops runners remove';
+  owners: Array<OwnerEntry<RunnerRemovalOutput>>;
+}
+
+export interface DeliveryListDocument extends DocumentHeader {
+  command: 'ops webhooks deliveries';
+  owners: Array<OwnerEntry<DeliveryListOutput>>;
+}
+
+export interface RedeliveryDocument extends DocumentHeader {
+  command: 'ops webhooks redeliver';
+  owners: Array<OwnerEntry<RedeliveryOutput>>;
+}
+
 export interface InspectConfigDocument extends DocumentHeader {
   command: 'inspect config';
   owners: Array<OwnerEntry<InspectConfigOutput>>;
@@ -301,6 +375,10 @@ export type CliOutput =
   | MembersDocument
   | WorkflowDocument
   | RunDocument
+  | RunnerListDocument
+  | RunnerRemovalDocument
+  | DeliveryListDocument
+  | RedeliveryDocument
   | InspectConfigDocument
   | InspectCapabilitiesDocument
   | InspectMembersDocument

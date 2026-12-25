@@ -81,6 +81,10 @@ export interface CliArguments {
   inputs?: Array<[string, string]>;
   run?: number;
   failed: boolean;
+  runner?: string;
+  url?: string;
+  /** The id as typed: it can exceed the integers a number holds exactly. */
+  delivery?: string;
   format: 'text' | 'json';
   /** The options given, by their id in the CLI contract. */
   flags: string[];
@@ -92,6 +96,10 @@ export type OnlineCommand =
   | { name: 'members'; action: 'invite' | 'remove' | 'convert' | 'withdraw'; login: string }
   | { name: 'workflow'; action: 'dispatch' | 'enable' | 'disable'; workflow: string }
   | { name: 'run'; action: 'cancel' | 'rerun'; run: number }
+  | { name: 'runners'; action: 'list' }
+  | { name: 'runners'; action: 'remove'; runner: string }
+  | { name: 'webhooks'; action: 'deliveries'; url: string }
+  | { name: 'webhooks'; action: 'redeliver'; url: string; delivery: string }
   | { name: 'inspect'; listing: 'capabilities' | 'members' };
 
 /** Why the arguments name no command that can run. */

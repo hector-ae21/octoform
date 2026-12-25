@@ -501,6 +501,97 @@
       "classicScopes": [
         "repo"
       ]
+    },
+    {
+      "path": [
+        "ops",
+        "runners",
+        "list"
+      ],
+      "usage": "octoform ops runners list      [--repo <name>] [--config <path>] [--owner <login>] [--strict] [--format <text|json>]",
+      "summary": "List the self-hosted runners of the organization, or of one repository. Changes nothing.",
+      "mode": "read-only",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "strict",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "runners",
+        "remove"
+      ],
+      "usage": "octoform ops runners remove    --runner <name> [--repo <name>] [--config <path>] [--owner <login>] [--yes] [--allow-destructive] [--strict] [--format <text|json>]",
+      "summary": "Remove one idle self-hosted runner, which then has to be registered again. Destructive; asks first.",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "runner",
+        "yes",
+        "allow-destructive",
+        "strict",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "webhooks",
+        "deliveries"
+      ],
+      "usage": "octoform ops webhooks deliveries --url <address> [--repo <name>] [--config <path>] [--owner <login>] [--strict] [--format <text|json>]",
+      "summary": "List the last 30 deliveries of one webhook, without their content. Changes nothing.",
+      "mode": "read-only",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "url",
+        "strict",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "webhooks",
+        "redeliver"
+      ],
+      "usage": "octoform ops webhooks redeliver  --url <address> --delivery <id> [--repo <name>] [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]",
+      "summary": "Send one delivery of a webhook again. Asks first.",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "url",
+        "delivery",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
     }
   ],
   "options": [
@@ -563,6 +654,21 @@
       "description": "ops run rerun: only the failed jobs and the ones that depend on them"
     },
     {
+      "id": "runner",
+      "syntax": "--runner <name>",
+      "description": "ops runners remove: the exact name of the runner"
+    },
+    {
+      "id": "url",
+      "syntax": "--url <address>",
+      "description": "ops webhooks: the address the webhook delivers to"
+    },
+    {
+      "id": "delivery",
+      "syntax": "--delivery <id>",
+      "description": "ops webhooks redeliver: the id of the delivery"
+    },
+    {
       "id": "yes",
       "syntax": "--yes, -y",
       "description": "Write without asking; does not authorize destructive changes"
@@ -570,7 +676,7 @@
     {
       "id": "allow-destructive",
       "syntax": "--allow-destructive",
-      "description": "apply: authorize destructive changes; needed beside --yes, and without it replaces typing the owner login by y/N"
+      "description": "apply, ops runners remove: authorize destructive changes; needed beside --yes, and without it replaces typing the owner login by y/N"
     },
     {
       "id": "apply",
@@ -863,7 +969,8 @@
     "A configuration that names several owners runs each of them in turn, in the order it names them.",
     "config validate and config migrate never contact GitHub.",
     "ops acts at once on one named target and leaves no desired state; apply never does any of it. members is another name of ops members, except for withdraw.",
-    "ops workflow, ops run and ops members withdraw take one account, and refuse a repository the configuration excludes or declares with manage: false.",
+    "ops workflow, ops run, ops runners, ops webhooks and ops members withdraw take one account, and refuse a repository the configuration excludes or declares with manage: false.",
+    "Without --repo, ops runners and ops webhooks act on the organization. A classic token then needs admin:org for its runners and admin:org_hook for its webhooks.",
     "A write is not sent again after a network or server failure, since it may have taken effect.",
     "By default a failed owner is reported and the rest of the selection continues; --fail-fast stops after the first one that fails or is refused, and names those not run.",
     "With several owners the exit status is the most severe one: 5, then 3, 2, 4, 1 and 0.",

@@ -47,6 +47,12 @@ export function parseArgs(argv: string[]): CliArguments {
       args.failed = true;
     } else if (arg === '--run') {
       args.run = positive(arg, valueOf(arg, argv[++i]), 'a run id, a positive integer');
+    } else if (arg === '--delivery') {
+      args.delivery = integerText(
+        arg,
+        valueOf(arg, argv[++i]),
+        'a delivery id, a positive integer',
+      );
     } else if (arg === '--input') {
       (args.inputs ??= []).push(input(valueOf(arg, argv[++i]), args.inputs));
     } else if (arg === '--owner') {
@@ -77,7 +83,9 @@ export function parseArgs(argv: string[]): CliArguments {
       arg === '--user' ||
       arg === '--role' ||
       arg === '--workflow' ||
-      arg === '--ref'
+      arg === '--ref' ||
+      arg === '--runner' ||
+      arg === '--url'
     ) {
       const value = valueOf(arg, argv[++i]);
       if (arg === '--config') args.config = value;
@@ -88,6 +96,8 @@ export function parseArgs(argv: string[]): CliArguments {
       else if (arg === '--role') args.role = value;
       else if (arg === '--workflow') args.workflow = value;
       else if (arg === '--ref') args.ref = value;
+      else if (arg === '--runner') args.runner = value;
+      else if (arg === '--url') args.url = value;
       else args.type = value;
     } else if (arg.startsWith('-')) {
       throw new ConfigError(`Unknown option: ${external(arg)}`, 'usage.unknown-option');
@@ -130,6 +140,17 @@ function positive(option: string, value: string, expected: string): number {
     );
   }
   return parsed;
+}
+
+/** A positive integer kept as typed, however large. */
+function integerText(option: string, value: string, expected: string): string {
+  if (!/^[1-9]\d*$/.test(value)) {
+    throw new ConfigError(
+      `${option} must be ${expected}, got "${external(value)}"`,
+      'usage.invalid-value',
+    );
+  }
+  return value;
 }
 
 /** The classic token scopes the CLI contract declares a command needs. */

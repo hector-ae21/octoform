@@ -68,7 +68,7 @@ function membership(
 
 /** The operation `ops <area> <action>` names, with the target it has to be given. */
 function operationCommand(args: CliArguments): OnlineCommand | UsageRefusal {
-  const { subcommand: area, action, user, repo, workflow, run } = args;
+  const { subcommand: area, action, user, repo, workflow, run, runner, url, delivery } = args;
   const choose = (typed: string | undefined, level: string, choices: string): UsageRefusal =>
     refused(
       typed
@@ -98,7 +98,22 @@ function operationCommand(args: CliArguments): OnlineCommand | UsageRefusal {
       }
       if (!repo) return needs('--repo <name>');
       return run === undefined ? needs('--run <id>') : { name: area, action, run };
+    case 'runners':
+      if (action === 'list') return { name: area, action };
+      if (action !== 'remove') return choose(action, 'ops runners', 'list | remove');
+      return runner ? { name: area, action, runner } : needs('--runner <name>');
+    case 'webhooks':
+      if (action !== 'deliveries' && action !== 'redeliver') {
+        return choose(action, 'ops webhooks', 'deliveries | redeliver');
+      }
+      if (!url) return needs('--url <address>');
+      if (action === 'deliveries') return { name: area, action, url };
+      return delivery ? { name: area, action, url, delivery } : needs('--delivery <id>');
     default:
-      return choose(area, 'ops', 'ops members | ops workflow | ops run');
+      return choose(
+        area,
+        'ops',
+        'ops members | ops workflow | ops run | ops runners | ops webhooks',
+      );
   }
 }

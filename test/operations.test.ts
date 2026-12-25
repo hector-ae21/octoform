@@ -6,7 +6,13 @@ import { describe, test } from 'node:test';
 import Ajv from 'ajv';
 import { fixture } from './support/cli-harness.js';
 import type { CliRun, Fixture } from './support/cli-harness.js';
-import type { FakeOwner, FakeRepository, FakeRequest } from './support/fake-github.js';
+import type {
+  FakeDelivery,
+  FakeOwner,
+  FakeRepository,
+  FakeRequest,
+  FakeRunner,
+} from './support/fake-github.js';
 
 const validate = new Ajv({ allErrors: true }).compile(
   JSON.parse(readFileSync('reference/cli-output.schema.json', 'utf8')) as object,
@@ -14,6 +20,58 @@ const validate = new Ajv({ allErrors: true }).compile(
 
 /** A string shaped as a GitHub token, made here so that no file holds one. */
 const TOKEN = `ghp_${'a1'.repeat(20)}`;
+
+/** An address whose query is a secret of the receiver. */
+const HOOK = 'https://hook.example.com/in?key=s3cr3t';
+const SHOWN = 'https://hook.example.com/in';
+/** Beyond what a number holds exactly. */
+const BIG = '3000000000000000001';
+
+const runner = (id: number, name: string, over: Partial<FakeRunner> = {}): FakeRunner => ({
+  id,
+  name,
+  os: 'linux',
+  status: 'online',
+  busy: false,
+  labels: [{ name: 'self-hosted' }, { name: 'gpu' }],
+  runner_group_id: 1,
+  version: '2.320.0',
+  ...over,
+});
+
+const delivery = (id: number | string, over: Partial<FakeDelivery> = {}): FakeDelivery => ({
+  id,
+  event: 'issues',
+  action: 'opened',
+  status: 'Invalid HTTP Response: 500',
+  status_code: 500,
+  delivered_at: '2026-12-01T10:00:00Z',
+  redelivery: false,
+  request: { headers: { 'X-Secret': 'header-marker' }, payload: { note: 'payload-marker' } },
+  response: { headers: { 'X-Reply': 'header-marker' }, payload: 'payload-marker' },
+  ...over,
+});
+
+const runners = (): FakeRunner[] => [
+  runner(51, 'build-1'),
+  runner(52, 'build-2', { busy: true }),
+  runner(53, 'twin'),
+  runner(54, 'twin'),
+];
+
+const hooks = (): NonNullable<FakeRepository['hooks']> => [
+  {
+    id: 61,
+    active: true,
+    events: ['issues'],
+    updated_at: '2026-08-01T00:00:00Z',
+    config: { url: HOOK },
+    deliveries: [
+      delivery(101, { delivered_at: '2026-11-01T10:00:00Z' }),
+      delivery(BIG, { action: null, event: 'push', status: 'OK', status_code: 200 }),
+    ],
+  },
+];
 
 const repository = (over: Partial<FakeRepository> = {}): FakeRepository => ({
   settings: {},
@@ -49,6 +107,8 @@ const repository = (over: Partial<FakeRepository> = {}): FakeRepository => ({
       conclusion: 'success',
     },
   ],
+  runners: runners(),
+  hooks: hooks(),
   ...over,
 });
 
@@ -59,6 +119,8 @@ const organization = (over: Partial<FakeOwner> = {}): FakeOwner => ({
   repos: { api: repository(), legacy: repository(), frozen: repository() },
   properties: {},
   rulesets: [],
+  runners: runners(),
+  hooks: hooks(),
   teams: {},
   roles: [],
   admins: ['admin'],
@@ -115,6 +177,27 @@ const run = (action: string, id: string, ...more: string[]): string[] => [
   ...more,
 ];
 const base = '/repos/acme/api/actions';
+const removal = (name: string, ...more: string[]): string[] => [
+  'ops',
+  'runners',
+  'remove',
+  '--repo',
+  'api',
+  '--runner',
+  name,
+  ...more,
+];
+const redelivery = (id: string, url = HOOK): string[] => [
+  'ops',
+  'webhooks',
+  'redeliver',
+  '--repo',
+  'api',
+  '--url',
+  url,
+  '--delivery',
+  id,
+];
 
 const ACTIONS: Action[] = [
   {
@@ -176,6 +259,24 @@ const ACTIONS: Action[] = [
     repository: true,
   },
   {
+    command: removal('build-1', '--allow-destructive'),
+    incomplete: ['ops', 'runners', 'remove', '--repo', 'api'],
+    superfluous: ['--failed'],
+    write: { method: 'DELETE', path: `${base}/runners/51` },
+    outcome: 'removed',
+    absent: removal('none', '--allow-destructive'),
+    repository: true,
+  },
+  {
+    command: redelivery('101'),
+    incomplete: ['ops', 'webhooks', 'redeliver', '--repo', 'api', '--url', HOOK],
+    superfluous: ['--allow-destructive'],
+    write: { method: 'POST', path: '/repos/acme/api/hooks/61/deliveries/101/attempts' },
+    outcome: 'redelivered',
+    absent: redelivery('999'),
+    repository: true,
+  },
+  {
     command: ['ops', 'members', 'withdraw', '--user', 'Eva'],
     incomplete: ['ops', 'members', 'withdraw'],
     superfluous: ['--role', 'admin'],
@@ -189,7 +290,7 @@ const ACTIONS: Action[] = [
 
 interface Entry {
   exitCode: number;
-  result?: { outcome: string };
+  result?: { outcome: string; [name: string]: unknown };
   error?: { code: string; message: string };
 }
 
@@ -450,6 +551,246 @@ for (const [args, command] of [
     assert.equal(found.status, 2, found.stdout + found.stderr);
     assert.equal(document(found).command, command);
     assert.equal(document(found).error?.code, 'usage.unknown-command');
+    assert.deepEqual(found.requests, []);
+  });
+}
+
+for (const where of [[], ['--repo', 'api']]) {
+  const place = where.length === 0 ? 'acme' : 'acme/api';
+  const path = where.length === 0 ? '/orgs/acme' : '/repos/acme/api';
+
+  test(`ops runners list of ${place} prints a table and writes nothing`, async () => {
+    const found = await one().run(['ops', 'runners', 'list', ...where]);
+
+    assert.equal(found.status, 0, found.stdout + found.stderr);
+    assert.match(found.stdout, new RegExp(`Runners of ${place}:`, 'u'));
+    assert.match(found.stdout, /NAME +OS +STATUS +BUSY +GROUP +VERSION +LABELS/u);
+    assert.match(found.stdout, /build-2 +linux +online +yes +1 +2\.320\.0 +self-hosted, gpu/u);
+    assert.doesNotMatch(found.stdout + found.stderr, /Do it\?/u);
+    assert.ok(found.requests.some((request) => request.path === `${path}/actions/runners`));
+    assert.deepEqual(found.writes, []);
+  });
+
+  test(`ops runners list of ${place} reports the runners as JSON`, async () => {
+    const found = await one().run(['ops', 'runners', 'list', ...where, ...json]);
+    const result = entry(found).result as unknown as { runners: unknown[]; outcome: string };
+
+    assert.equal(found.status, 0, found.stdout + found.stderr);
+    assert.equal(result.outcome, 'listed');
+    assert.deepEqual(result.runners[0], {
+      name: 'build-1',
+      os: 'linux',
+      labels: ['self-hosted', 'gpu'],
+      status: 'online',
+      busy: false,
+      groupId: 1,
+      version: '2.320.0',
+    });
+  });
+
+  test(`ops webhooks deliveries of ${place} lists them newest first`, async () => {
+    const args = ['ops', 'webhooks', 'deliveries', '--url', HOOK, ...where];
+    const found = await one().run([...args, ...json]);
+    const result = entry(found).result as unknown as { url: string; deliveries: unknown[] };
+
+    assert.equal(found.status, 0, found.stdout + found.stderr);
+    assert.equal(result.url, SHOWN);
+    assert.deepEqual(result.deliveries, [
+      {
+        id: BIG,
+        event: 'push',
+        status: 'OK',
+        code: 200,
+        deliveredAt: '2026-12-01T10:00:00Z',
+        redelivery: false,
+      },
+      {
+        id: '101',
+        event: 'issues',
+        action: 'opened',
+        status: 'Invalid HTTP Response: 500',
+        code: 500,
+        deliveredAt: '2026-11-01T10:00:00Z',
+        redelivery: false,
+      },
+    ]);
+    assert.doesNotMatch(found.stdout + found.stderr, /s3cr3t|marker/u);
+    assert.deepEqual(
+      found.requests.filter((request) => request.path.includes('/deliveries')),
+      [{ method: 'GET', path: `${path}/hooks/61/deliveries`, query: '?per_page=30' }],
+    );
+    assert.deepEqual(found.writes, []);
+
+    const text = await one().run(args);
+    assert.match(text.stdout, new RegExp(`${BIG} +push +- +OK +200`, 'u'));
+    assert.doesNotMatch(text.stdout + text.stderr, /s3cr3t|marker/u);
+  });
+
+  test(`ops webhooks redeliver of ${place} sends an id beyond a safe integer whole`, async () => {
+    const found = await one().run(
+      ['ops', 'webhooks', 'redeliver', '--url', HOOK, '--delivery', BIG, ...where],
+      'y\n',
+    );
+
+    assert.equal(found.status, 0, found.stdout + found.stderr);
+    assert.match(found.stdout, /push, delivered 2026-12-01T10:00:00Z, which ended as OK \(200\)/u);
+    assert.doesNotMatch(found.stdout + found.stderr, /s3cr3t|marker/u);
+    assert.deepEqual(found.writes, [
+      { method: 'POST', path: `${path}/hooks/61/deliveries/${BIG}/attempts` },
+    ]);
+  });
+}
+
+test('a delivery older than the listed page is read on its own, without its content', async () => {
+  const api = repository();
+  const [hook] = api.hooks ?? [];
+  assert.ok(hook);
+  hook.deliveries = [
+    ...Array.from({ length: 30 }, (_, at) => delivery(200 + at)),
+    delivery(999, { event: 'ping' }),
+  ];
+  const found = await one(config, organization({ repos: { api } })).run([
+    ...redelivery('999'),
+    '--yes',
+    ...json,
+  ]);
+
+  assert.equal(found.status, 0, found.stdout + found.stderr);
+  assert.match(found.stderr, /ping\.opened/u);
+  assert.doesNotMatch(found.stdout + found.stderr, /s3cr3t|marker/u);
+  assert.equal(found.writes.length, 1);
+});
+
+for (const args of [
+  ['ops', 'webhooks', 'deliveries', '--repo', 'api'],
+  redelivery('101').slice(0, -2),
+]) {
+  test(`${args.slice(0, 3).join(' ')} with an address no webhook has`, async () => {
+    const more = args[2] === 'redeliver' ? ['--delivery', '101'] : [];
+    const at = args.indexOf('--url');
+    const other = at < 0 ? [...args] : args.slice(0, at);
+    const found = await one().run([
+      ...other,
+      '--url',
+      'https://hook.example.com/in?key=other',
+      ...more,
+      ...json,
+    ]);
+
+    assert.equal(found.status, 4, found.stdout + found.stderr);
+    assert.equal(entry(found).error?.code, 'github.not-found');
+    assert.doesNotMatch(found.stdout + found.stderr, /key=/u);
+    assert.deepEqual(found.writes, []);
+  });
+}
+
+test('two webhooks with one address are not guessed between', async () => {
+  const api = repository();
+  api.hooks = [...hooks(), ...hooks().map((hook) => ({ ...hook, id: 62 }))];
+  const found = await one(config, organization({ repos: { api } })).run([
+    ...redelivery('101'),
+    '--yes',
+    ...json,
+  ]);
+
+  assert.equal(found.status, 4, found.stdout + found.stderr);
+  assert.equal(entry(found).error?.code, 'run.state-conflict');
+  assert.deepEqual(found.writes, []);
+});
+
+for (const [name, why] of [
+  ['build-2', /is running a job/u],
+  ['twin', /several runners named/u],
+] as const) {
+  test(`ops runners remove refuses ${name}`, async () => {
+    const found = await one().run([...removal(name), '--allow-destructive', '--yes', ...json]);
+
+    assert.equal(found.status, 4, found.stdout + found.stderr);
+    assert.equal(entry(found).error?.code, 'run.state-conflict');
+    assert.match(entry(found).error?.message ?? '', why);
+    assert.deepEqual(found.writes, []);
+  });
+}
+
+test('ops runners remove with --yes alone is not authorized', async () => {
+  const found = await one().run([...removal('build-1'), '--yes', ...json]);
+
+  assert.equal(found.status, 4, found.stdout + found.stderr);
+  assert.equal(entry(found).error?.code, 'run.needs-permission');
+  assert.equal(entry(found).result?.outcome, 'refused');
+  assert.match(entry(found).error?.message ?? '', /Add --allow-destructive/u);
+  assert.deepEqual(found.writes, []);
+});
+
+for (const [reply, status] of [
+  ['acme\n', 0],
+  ['y\n', 1],
+] as const) {
+  test(`ops runners remove without flags takes the owner login, not ${reply.trim()}`, async () => {
+    const found = await one().run(['ops', 'runners', 'remove', '--runner', 'build-1'], undefined, {
+      answerWhenAsked: {
+        question: 'It has to be registered again to come back. Type acme to confirm:',
+        reply,
+      },
+    });
+
+    assert.equal(found.status, status, found.stdout + found.stderr);
+    assert.deepEqual(
+      found.writes,
+      status === 0 ? [{ method: 'DELETE', path: '/orgs/acme/actions/runners/51' }] : [],
+    );
+  });
+}
+
+test('ops runners remove with --allow-destructive says it too, asking y/N', async () => {
+  const found = await one().run(removal('build-1', '--allow-destructive'), 'y\n');
+
+  assert.equal(found.status, 0, found.stdout + found.stderr);
+  assert.match(found.stdout, /registered again to come back\. Do it\? \[y\/N\]/u);
+});
+
+for (const args of [
+  ['ops', 'runners', 'list'],
+  ['ops', 'runners', 'remove', '--runner', 'build-1', '--allow-destructive'],
+  ['ops', 'webhooks', 'deliveries', '--url', HOOK],
+  ['ops', 'webhooks', 'redeliver', '--url', HOOK, '--delivery', '101'],
+]) {
+  const name = args.slice(0, 3).join(' ');
+  const yes = args.includes('--runner') || args.includes('--delivery') ? ['--yes'] : [];
+
+  test(`${name} of a personal account needs --repo`, async () => {
+    const found = await one(config, organization({ kind: 'user' })).run([...args, ...yes, ...json]);
+
+    assert.equal(found.status, 2, found.stdout + found.stderr);
+    assert.equal(entry(found).error?.code, 'config.not-applicable');
+    assert.deepEqual(found.writes, []);
+  });
+
+  for (const excluded of ['legacy', 'frozen']) {
+    test(`${name} refuses the repository ${excluded}`, async () => {
+      const found = await one().run([...args, '--repo', excluded, ...yes, ...json]);
+
+      assert.equal(found.status, 4, found.stdout + found.stderr);
+      assert.equal(entry(found).error?.code, 'run.repository-excluded');
+      assert.deepEqual(found.writes, []);
+    });
+  }
+}
+
+for (const args of [
+  ['ops', 'runners'],
+  ['ops', 'runners', 'list', '--runner', 'build-1'],
+  ['ops', 'runners', 'list', '--yes'],
+  ['ops', 'webhooks', 'deliveries'],
+  ['ops', 'webhooks', 'deliveries', '--url', HOOK, '--delivery', '101'],
+  ['ops', 'webhooks', 'redeliver', '--delivery', '101'],
+  ['ops', 'webhooks', 'redeliver', '--url', HOOK, '--delivery', 'abc'],
+]) {
+  test(`${args.join(' ')} is a usage error`, async () => {
+    const found = await one().run(args);
+
+    assert.equal(found.status, 2, found.stdout + found.stderr);
+    assert.doesNotMatch(found.stdout + found.stderr, /s3cr3t/u);
     assert.deepEqual(found.requests, []);
   });
 }

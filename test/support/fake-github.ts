@@ -88,6 +88,7 @@ export interface FakeRepository {
   graphql?: Record<string, unknown>;
   workflows?: FakeWorkflow[];
   runs?: FakeRun[];
+  runners?: FakeRunner[];
 }
 
 export interface FakeWorkflow {
@@ -104,6 +105,30 @@ export interface FakeRun {
   head_branch: string;
   status: string;
   conclusion: string | null;
+}
+
+export interface FakeRunner {
+  id: number;
+  name: string;
+  os: string;
+  status: string;
+  busy: boolean;
+  labels: Array<{ name: string }>;
+  runner_group_id?: number;
+  version?: string;
+}
+
+/** A delivery with what was sent and answered. A string id is answered as a number. */
+export interface FakeDelivery {
+  id: number | string;
+  event: string;
+  action: string | null;
+  status: string;
+  status_code: number;
+  delivered_at: string;
+  redelivery: boolean;
+  request: { headers: Record<string, string>; payload: Record<string, unknown> };
+  response: { headers: Record<string, string>; payload: string };
 }
 
 export interface FakeRunnerGroup {
@@ -161,6 +186,7 @@ export interface FakeHook {
   events: string[];
   updated_at: string;
   config: { url: string; content_type?: string; insecure_ssl?: string; secret?: string };
+  deliveries?: FakeDelivery[];
 }
 
 export interface FakeInvitation {
@@ -187,6 +213,8 @@ export interface FakeConfiguration {
 export interface FakeOwner {
   /** Where GitHub sends a request for a repository that moved, by its old name. */
   redirects?: Record<string, string>;
+  /** Self-hosted runners of the organization. */
+  runners?: FakeRunner[];
   securityConfigurations?: FakeConfiguration[];
   immutableReleases?: { enforced_repositories: string; repositories?: number[] };
   patterns?: {
@@ -282,6 +310,8 @@ export interface FakeState {
 export interface Answer {
   status: number;
   data?: unknown;
+  /** The body as it is sent, for what `data` cannot say. */
+  text?: string;
 }
 
 type Handler = (match: string[], body: Record<string, unknown>, query: URLSearchParams) => Answer;
@@ -459,7 +489,14 @@ function routes(state: FakeState): Array<[string, Handler]> {
     ['dependabot', 'dependabotSecrets'],
   ] as const;
   /** The secret is masked in every answer. */
-  const shown = ({ config, ...hook }: FakeHook) => ({
+  /** The listing of deliveries, which leaves out what was sent and answered. */
+  const deliveryList = (deliveries: FakeDelivery[]): Answer => ({
+    status: 200,
+    text: JSON.stringify(
+      deliveries.map(({ request: _request, response: _response, ...summary }) => summary),
+    ).replace(/"id":"(\d+)"/g, '"id":$1'),
+  });
+  const shown = ({ config, deliveries: _deliveries, ...hook }: FakeHook) => ({
     ...hook,
     config: { ...config, ...(config.secret === undefined ? {} : { secret: '********' }) },
   });
@@ -488,6 +525,25 @@ function routes(state: FakeState): Array<[string, Handler]> {
       });
     return [
       [`GET ${base}/hooks`, (match) => holding(match, (held) => ok((held.hooks ?? []).map(shown)))],
+      [
+        `GET ${base}/hooks/(\\d+)/deliveries`,
+        (match, _body, query) =>
+          withHook(match, (_held, hook) =>
+            deliveryList((hook.deliveries ?? []).slice(0, Number(query.get('per_page') ?? 30))),
+          ),
+      ],
+      [
+        `GET ${base}/hooks/(\\d+)/deliveries/(\\d+)`,
+        (match) =>
+          withHook(match, (_held, hook) => {
+            const found = hook.deliveries?.find((entry) => String(entry.id) === match[parts + 1]);
+            return found ? ok(found) : missing;
+          }),
+      ],
+      [
+        `POST ${base}/hooks/(\\d+)/deliveries/(\\d+)/attempts`,
+        (match) => withHook(match, () => ({ status: 202, data: {} })),
+      ],
       [
         `POST ${base}/hooks`,
         (match, body) =>
@@ -535,6 +591,31 @@ function routes(state: FakeState): Array<[string, Handler]> {
       ],
     ];
   };
+
+  /** The routes of one scope's self-hosted runners. */
+  const runnerRoutes = (
+    base: string,
+    parts: number,
+    holding: (match: string[], answer: (held: { runners?: FakeRunner[] }) => Answer) => Answer,
+  ): Array<[string, Handler]> => [
+    [
+      `GET ${base}/actions/runners`,
+      (match) =>
+        holding(match, (held) =>
+          ok({ total_count: (held.runners ?? []).length, runners: held.runners ?? [] }),
+        ),
+    ],
+    [
+      `DELETE ${base}/actions/runners/(\\d+)`,
+      (match) =>
+        holding(match, (held) => {
+          const at = held.runners?.findIndex((entry) => entry.id === Number(match[parts])) ?? -1;
+          if (at < 0) return missing;
+          held.runners?.splice(at, 1);
+          return empty;
+        }),
+    ],
+  ];
 
   /** The routes of entries that can be created and removed but not updated. */
   const entryRoutes = (
@@ -2060,6 +2141,8 @@ function routes(state: FakeState): Array<[string, Handler]> {
     })),
     ...hookRoutes(repo, 2, ([o = '', r = ''], answer) => withRepo(o, r, (held) => answer(held))),
     ...hookRoutes(org, 1, ([o = ''], answer) => withOrg(o, answer)),
+    ...runnerRoutes(repo, 2, ([o = '', r = ''], answer) => withRepo(o, r, answer)),
+    ...runnerRoutes(org, 1, ([o = ''], answer) => withOrg(o, answer)),
     [
       'POST /graphql',
       (_match, body) => {
@@ -2559,21 +2642,24 @@ export function serve(state: FakeState, unserved?: Answer): typeof fetch {
 
     const { data, link } = paged(answer, url);
 
-    const response = new Response(answer.status === 204 ? null : JSON.stringify(data), {
-      status: answer.status,
-      headers: {
-        ...(answer.status === 204 ? {} : { 'content-type': 'application/json; charset=utf-8' }),
-        ...(link === undefined ? {} : { link }),
-        'x-oauth-scopes': state.scopes ?? 'repo, admin:org, read:org',
-        ...(state.rateLimit === undefined
-          ? {}
-          : {
-              'x-ratelimit-remaining': String(state.rateLimit.remaining),
-              'x-ratelimit-limit': String(state.rateLimit.limit),
-              'x-ratelimit-reset': String(state.rateLimit.reset),
-            }),
+    const response = new Response(
+      answer.status === 204 ? null : (answer.text ?? JSON.stringify(data)),
+      {
+        status: answer.status,
+        headers: {
+          ...(answer.status === 204 ? {} : { 'content-type': 'application/json; charset=utf-8' }),
+          ...(link === undefined ? {} : { link }),
+          'x-oauth-scopes': state.scopes ?? 'repo, admin:org, read:org',
+          ...(state.rateLimit === undefined
+            ? {}
+            : {
+                'x-ratelimit-remaining': String(state.rateLimit.remaining),
+                'x-ratelimit-limit': String(state.rateLimit.limit),
+                'x-ratelimit-reset': String(state.rateLimit.reset),
+              }),
+        },
       },
-    });
+    );
     return Object.defineProperty(response, 'url', { value: url.href });
   };
 }
