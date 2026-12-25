@@ -1,0 +1,27 @@
+{
+  "writes": [
+    "PUT /orgs/acme/codespaces/secrets/NPM_TOKEN {\"encrypted_value\":\"<box>\",\"key_id\":\"568250167242549743\",\"visibility\":\"selected\",\"selected_repository_ids\":[11000]}",
+    "PUT /orgs/acme/codespaces/secrets/FRESH {\"encrypted_value\":\"<box>\",\"key_id\":\"568250167242549743\",\"visibility\":\"all\"}",
+    "DELETE /orgs/acme/codespaces/secrets/OLD",
+    "PUT /repos/acme/alpha/codespaces/secrets/REGISTRY_TOKEN {\"encrypted_value\":\"<box>\",\"key_id\":\"568250167242549743\"}",
+    "DELETE /repos/acme/alpha/codespaces/secrets/GONE"
+  ],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme",
+    "GET /orgs/acme/codespaces/secrets/public-key",
+    "GET /orgs/acme/codespaces/secrets?per_page=100",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /repos/acme/alpha",
+    "GET /repos/acme/alpha",
+    "GET /repos/acme/alpha/automated-security-fixes",
+    "GET /repos/acme/alpha/code-scanning/default-setup",
+    "GET /repos/acme/alpha/codespaces/secrets/public-key",
+    "GET /repos/acme/alpha/codespaces/secrets?per_page=100",
+    "GET /repos/acme/alpha/immutable-releases",
+    "GET /repos/acme/alpha/private-vulnerability-reporting",
+    "GET /repos/acme/alpha/vulnerability-alerts",
+    "GET /user",
+    "GET /user"
+  ]
+}

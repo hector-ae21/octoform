@@ -59,6 +59,13 @@
         "additionalPermissions": false
       }
     ],
+    "DELETE /orgs/{org}/codespaces/secrets/{secret_name}": [
+      {
+        "permission": "organization_codespaces_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /orgs/{org}/dependabot/secrets/{secret_name}": [
       {
         "permission": "organization_dependabot_secrets",
@@ -179,6 +186,13 @@
     "DELETE /repos/{owner}/{repo}/branches/{branch}/protection/required_signatures": [
       {
         "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/codespaces/secrets/{secret_name}": [
+      {
+        "permission": "codespaces_secrets",
         "access": "write",
         "additionalPermissions": false
       }
@@ -467,6 +481,27 @@
     "GET /orgs/{org}/code-security/configurations/{configuration_id}/repositories": [
       {
         "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/codespaces/secrets": [
+      {
+        "permission": "organization_codespaces_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/codespaces/secrets/public-key": [
+      {
+        "permission": "organization_codespaces_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/codespaces/secrets/{secret_name}/repositories": [
+      {
+        "permission": "organization_codespaces_secrets",
         "access": "read",
         "additionalPermissions": false
       }
@@ -832,6 +867,20 @@
       {
         "permission": "administration",
         "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/codespaces/secrets": [
+      {
+        "permission": "codespaces_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/codespaces/secrets/public-key": [
+      {
+        "permission": "codespaces_secrets",
+        "access": "write",
         "additionalPermissions": false
       }
     ],
@@ -1524,6 +1573,20 @@
         "additionalPermissions": false
       }
     ],
+    "PUT /orgs/{org}/codespaces/secrets/{secret_name}": [
+      {
+        "permission": "organization_codespaces_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/codespaces/secrets/{secret_name}/repositories": [
+      {
+        "permission": "organization_codespaces_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PUT /orgs/{org}/dependabot/repository-access/default-level": [
       {
         "permission": "organization_administration",
@@ -1721,6 +1784,13 @@
     "PUT /repos/{owner}/{repo}/branches/{branch}/protection": [
       {
         "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/codespaces/secrets/{secret_name}": [
+      {
+        "permission": "codespaces_secrets",
         "access": "write",
         "additionalPermissions": false
       }

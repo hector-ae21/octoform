@@ -1194,6 +1194,56 @@ owners:
   },
 };
 
+const codespacesSecrets: Scenario = {
+  name: 'codespaces-secrets',
+  env: { OCTOFORM_SECRET_REGISTRY: 'registry-value' },
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      codespaces:
+        secrets:
+          NPM_TOKEN:
+            from_env: OCTOFORM_SECRET_REGISTRY
+            updated_since: 2020-06-01
+            visibility: selected
+            repositories: [alpha]
+          FRESH: { from_env: OCTOFORM_SECRET_REGISTRY, visibility: all }
+          OLD: { mode: absent }
+    defaults:
+      codespaces:
+        secrets:
+          REGISTRY_TOKEN: { from_env: OCTOFORM_SECRET_REGISTRY }
+          UNSET: { from_env: OCTOFORM_SECRET_UNSET }
+          GONE: { mode: absent }
+`,
+  owners: {
+    acme: organization(
+      11,
+      {
+        alpha: repository({
+          settings: { visibility: 'private' },
+          codespacesSecrets: ['GONE', 'UNDECLARED'].map((name) => ({
+            name,
+            updated_at: '2019-01-01T00:00:00Z',
+            encrypted_value: '',
+            key_id: 'old',
+          })),
+        }),
+      },
+      {
+        codespacesSecrets: ['NPM_TOKEN', 'OLD'].map((name) => ({
+          name,
+          updated_at: '2019-01-01T00:00:00Z',
+          visibility: 'all',
+          encrypted_value: '',
+          key_id: 'old',
+        })),
+      },
+    ),
+  },
+};
+
 const webhooks: Scenario = {
   name: 'webhooks',
   env: { OCTOFORM_SECRET_HOOK: 'hook-value' },
@@ -1544,4 +1594,5 @@ export const SCENARIOS: readonly Scenario[] = [
   pages,
   codeSecurity,
   organizationSecurity,
+  codespacesSecrets,
 ];

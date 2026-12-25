@@ -67,6 +67,7 @@ const STRUCTURE: RepoStructure = {
   actionsVariables: [],
   actionsSecrets: [],
   dependabotSecrets: [],
+  codespacesSecrets: [],
   webhooks: [],
   autolinks: [],
   pages: false,
@@ -247,6 +248,10 @@ const EXERCISES: Readonly<Record<string, { policy: PolicySet; key: string }>> = 
     policy: { dependabot: { secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_TOKEN' } } } },
     key: 'dependabot.secrets.TOKEN',
   },
+  'repository-codespaces-secrets': {
+    policy: { codespaces: { secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_TOKEN' } } } },
+    key: 'codespaces.secrets.TOKEN',
+  },
   'repository-webhooks': {
     policy: { webhooks: [{ url: 'https://hook.example.com/', events: ['push'] }] },
     key: 'webhooks.https://hook.example.com/',
@@ -285,6 +290,7 @@ const NOT_PLANNED_PER_REPOSITORY: ReadonlySet<string> = new Set([
   'organization-actions-secrets',
   'organization-dependabot-secrets',
   'organization-dependabot-repository-access',
+  'organization-codespaces-secrets',
   'organization-webhooks',
   'organization-security-configurations',
   'organization-immutable-releases',

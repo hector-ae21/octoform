@@ -44,6 +44,7 @@
         "organization-actions-secrets",
         "organization-actions-variables",
         "organization-app-inventory",
+        "organization-codespaces-secrets",
         "organization-custom-properties",
         "organization-dependabot-repository-access",
         "organization-dependabot-secrets",
@@ -121,6 +122,7 @@
         "repository-actions-variables",
         "repository-autolinks",
         "repository-classification",
+        "repository-codespaces-secrets",
         "repository-collaborators",
         "repository-dependabot-secrets",
         "repository-deploy-keys",
@@ -188,6 +190,30 @@
         "organization-rulesets",
         "organization-security-configurations",
         "repository-rulesets"
+      ]
+    },
+    {
+      "id": "organization-codespaces-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_codespaces_secrets",
+      "scope": "organization",
+      "name": "Codespaces secrets",
+      "access": "read",
+      "description": "Reading the names of the Codespaces secrets of an organization, their repositories and its public key.",
+      "capabilityIds": [
+        "organization-codespaces-secrets"
+      ]
+    },
+    {
+      "id": "organization-codespaces-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_codespaces_secrets",
+      "scope": "organization",
+      "name": "Codespaces secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Codespaces secrets of an organization.",
+      "capabilityIds": [
+        "organization-codespaces-secrets"
       ]
     },
     {
@@ -501,6 +527,18 @@
         "secret-scanning-settings",
         "team-repository-access",
         "vulnerability-alerts"
+      ]
+    },
+    {
+      "id": "repository-codespaces-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "codespaces_secrets",
+      "scope": "repository",
+      "name": "Codespaces secrets",
+      "access": "write",
+      "description": "Reading the names of the Codespaces secrets of one repository, which GitHub lists under write, and creating, changing and removing them.",
+      "capabilityIds": [
+        "repository-codespaces-secrets"
       ]
     },
     {
@@ -873,6 +911,17 @@
       ]
     },
     {
+      "route": "DELETE /orgs/{org}/codespaces/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-codespaces-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-codespaces-secrets-write"
+      ]
+    },
+    {
       "route": "DELETE /orgs/{org}/dependabot/secrets/{secret_name}",
       "access": "write",
       "capabilityIds": [
@@ -1060,6 +1109,17 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-administration-write"
+      ]
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/codespaces/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-codespaces-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-codespaces-secrets-write"
       ]
     },
     {
@@ -1541,6 +1601,39 @@
       "permissionProfiles": [
         "classic-admin-org",
         "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/codespaces/secrets",
+      "access": "read",
+      "capabilityIds": [
+        "organization-codespaces-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-codespaces-secrets-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/codespaces/secrets/public-key",
+      "access": "read",
+      "capabilityIds": [
+        "organization-codespaces-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-codespaces-secrets-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/codespaces/secrets/{secret_name}/repositories",
+      "access": "read",
+      "capabilityIds": [
+        "organization-codespaces-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-codespaces-secrets-read"
       ]
     },
     {
@@ -2157,6 +2250,28 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-administration-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/codespaces/secrets",
+      "access": "read",
+      "capabilityIds": [
+        "repository-codespaces-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-codespaces-secrets-write"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/codespaces/secrets/public-key",
+      "access": "read",
+      "capabilityIds": [
+        "repository-codespaces-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-codespaces-secrets-write"
       ]
     },
     {
@@ -3281,6 +3396,28 @@
       ]
     },
     {
+      "route": "PUT /orgs/{org}/codespaces/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-codespaces-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-codespaces-secrets-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/codespaces/secrets/{secret_name}/repositories",
+      "access": "write",
+      "capabilityIds": [
+        "organization-codespaces-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-codespaces-secrets-write"
+      ]
+    },
+    {
       "route": "PUT /orgs/{org}/dependabot/repository-access/default-level",
       "access": "write",
       "capabilityIds": [
@@ -3592,6 +3729,17 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/codespaces/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-codespaces-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-codespaces-secrets-write"
       ]
     },
     {

@@ -25,6 +25,9 @@ a zero major means. Security fixes are always a patch bump. See
 - `ops interactions show`, `limit` and `clear`, for the temporary limit on who
   can interact with public repositories.
 - `inspect apps`, the GitHub Apps installed in an organization.
+- Codespaces secrets of a repository and of an organization, under
+  `codespaces.secrets` and `organization.codespaces.secrets`, declared as the
+  Actions secrets are.
 
 ## [0.7.0] - 2026-12-25
 

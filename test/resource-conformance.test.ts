@@ -202,6 +202,23 @@ const CASES: Record<string, Case> = {
     },
     publicKeys: 1,
   },
+  codespaces: {
+    deletes: { risks: { 'codespaces.secrets.GONE': 'destructive' } },
+    policy: {
+      codespaces: {
+        secrets: {
+          FRESH: { from_env: 'OCTOFORM_SECRET_CONFORMANCE' },
+          GONE: { mode: 'absent' },
+        },
+      },
+    },
+    repository: { codespacesSecrets: STORED_SECRETS },
+    listings: {
+      'GET /repos/{owner}/{repo}/codespaces/secrets': STORED_SECRETS,
+      'GET /repos/{owner}/{repo}/codespaces/secrets/public-key': SECRET_KEY,
+    },
+    publicKeys: 1,
+  },
   webhooks: {
     deletes: {
       policy: { webhooks: [{ url: 'https://gone.example.com/', mode: 'absent' }] },
@@ -719,6 +736,24 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
       'GET /orgs/{org}/dependabot/secrets': [],
       'GET /orgs/{org}/dependabot/secrets/public-key': SECRET_KEY,
       'GET /repos/{owner}/{repo}': { id: 1 },
+    },
+  },
+  organization_codespaces: {
+    deletes: {
+      policy: { codespaces: { secrets: { GONE: { mode: 'absent' } } } },
+      listings: { 'GET /orgs/{org}/codespaces/secrets': STORED_SECRETS },
+      risks: { 'organization.codespaces.secrets.GONE': 'destructive' },
+    },
+    policy: {
+      codespaces: {
+        secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_CONFORMANCE', visibility: 'all' } },
+      },
+    },
+    publicKeys: 1,
+    owner: {},
+    listings: {
+      'GET /orgs/{org}/codespaces/secrets': [],
+      'GET /orgs/{org}/codespaces/secrets/public-key': SECRET_KEY,
     },
   },
   organization_webhooks: {

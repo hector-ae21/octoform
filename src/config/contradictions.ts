@@ -31,6 +31,9 @@ export function contradictionProblem(scope: OwnerScope, prefix: string): string 
   const { repositories, secrets } = scope.organization?.dependabot ?? {};
   const dependabot = accessProblem([], [['secrets', secrets]], repositories ?? []);
   if (dependabot) return `"${prefix}organization.dependabot" has ${dependabot}`;
+  const stored = scope.organization?.codespaces?.secrets;
+  const codespaces = accessProblem([], [['secrets', stored]], []);
+  if (codespaces) return `"${prefix}organization.codespaces" has ${codespaces}`;
   const security = organizationSecurityProblem(scope.organization?.security);
   if (security) return `"${prefix}organization.security" has ${security}`;
   const combine = (...layers: Array<PolicySet | undefined>): PolicySet =>

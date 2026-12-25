@@ -41,6 +41,12 @@ export const DEPENDABOT_SECRETS: OrganizationSecretStore = {
   prefix: 'organization.dependabot.secrets.',
 };
 
+/** The Codespaces secrets of an organization. */
+export const CODESPACES_SECRETS: OrganizationSecretStore = {
+  path: '/orgs/{org}/codespaces/secrets',
+  prefix: 'organization.codespaces.secrets.',
+};
+
 type Declared = Readonly<Record<string, Managed<OrganizationSecretDeclaration>>>;
 
 type Failed = (claim: string, error: unknown) => void;

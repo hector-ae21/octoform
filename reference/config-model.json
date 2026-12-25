@@ -126,6 +126,11 @@
       "merge": "replace"
     },
     {
+      "shape": "CodespacesPolicy",
+      "field": "secrets",
+      "merge": "merge-by-key"
+    },
+    {
       "shape": "Config",
       "field": "audit",
       "merge": "merge-by-key"
@@ -286,6 +291,11 @@
       "merge": "merge-by-key"
     },
     {
+      "shape": "OrganizationCodespacesPolicy",
+      "field": "secrets",
+      "merge": "merge-by-key"
+    },
+    {
       "shape": "OrganizationDependabotPolicy",
       "field": "repositories",
       "merge": "replace"
@@ -308,6 +318,11 @@
     {
       "shape": "OrganizationPolicy",
       "field": "actions",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationPolicy",
+      "field": "codespaces",
       "merge": "merge-by-key"
     },
     {
@@ -527,6 +542,11 @@
     },
     {
       "shape": "PolicySet",
+      "field": "codespaces",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "PolicySet",
       "field": "default_branch",
       "merge": "merge-by-key"
     },
@@ -634,6 +654,11 @@
       "shape": "RepoEntry",
       "field": "branch_protection",
       "merge": "replace"
+    },
+    {
+      "shape": "RepoEntry",
+      "field": "codespaces",
+      "merge": "merge-by-key"
     },
     {
       "shape": "RepoEntry",
