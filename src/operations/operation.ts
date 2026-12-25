@@ -57,6 +57,11 @@ export async function readTarget<Target>(
   }
 }
 
+/** The line a question adds about an archived repository. */
+export function archivedNote(archived: boolean | undefined, place: string): string {
+  return archived ? `\n${printable(place)} is archived.` : '';
+}
+
 /**
  * Say what will happen, ask unless `yes` is set, and send the write once.
  *
@@ -64,6 +69,7 @@ export async function readTarget<Target>(
  * @param check - How to find out whether a write that got no answer took effect.
  * @param destructive - For a write that is destructive: the question says what
  *   undoing it takes, and asks for the owner login unless it was authorized.
+ * @param recheck - Run after the answer, to stop when what was shown no longer holds.
  */
 export async function confirmAndSend(
   plan: string,
@@ -72,6 +78,7 @@ export async function confirmAndSend(
   options: OperationOptions,
   io: Io,
   destructive?: DestructiveQuestion,
+  recheck?: () => Promise<StoppedOperation | undefined>,
 ): Promise<{ data: unknown } | StoppedOperation> {
   io.say(plan);
   if (!options.yes) {
@@ -95,6 +102,9 @@ export async function confirmAndSend(
       };
     }
   }
+
+  const changed = await recheck?.();
+  if (changed) return changed;
 
   try {
     return await write();

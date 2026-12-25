@@ -11,6 +11,7 @@ import {
   parseArgs,
   typedCommand,
 } from './cli/arguments.js';
+import { registerSecrets } from './secrets/environment.js';
 import { onlineCommand } from './cli/command.js';
 import { inspectConfiguration, migrate, validate } from './cli/offline.js';
 import { runOnline } from './cli/online.js';
@@ -53,7 +54,9 @@ function packageVersion(): () => string {
 export async function main(argv: string[]): Promise<number> {
   tolerateClosedPipes();
   const version = packageVersion();
-  const run = new Run(asksForJson(argv), typedCommand(argv), version);
+  const typed = typedCommand(argv);
+  if (typed.split(' ')[0] === 'ops') registerSecrets();
+  const run = new Run(asksForJson(argv), typed, version);
   let status: number;
   try {
     status = await dispatch(argv, run, version);

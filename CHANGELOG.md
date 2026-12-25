@@ -35,6 +35,23 @@ a zero major means. Security fixes are always a patch bump. See
   `interactions.pull_request_cap` and `organization.interactions.pull_request_cap`,
   with the bypass list of a repository.
 
+### Changed
+
+- **Breaking:** `members invite`, `members remove` and `members convert` act on
+  one account. With several declared owners, name it with `--owner`.
+- **Breaking:** `members remove` and `members convert` are destructive. Beside
+  `--yes` they need `--allow-destructive`, and without it they ask for the
+  organization login to be typed. `removeMember` and `convertMember` need
+  `allowDestructive` beside `yes`.
+
+### Fixed
+
+- An unknown option written as `--name=value` is reported without its value.
+- Bidirectional controls and invisible characters are escaped in printed text,
+  and the JSON document escapes the control characters it left as they were.
+- A GitHub token holding underscores, dots or hyphens is recognized as a
+  credential in a configuration.
+
 ## [0.7.0] - 2026-12-25
 
 Secrets, webhooks, autolinks, deploy keys, GitHub Pages and the remaining

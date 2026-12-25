@@ -1,5 +1,6 @@
 /** Which command that asks GitHub the arguments name. */
 
+import { urlProblem } from '../config/shape.js';
 import { external } from '../report/format.js';
 import type { CliArguments, OnlineCommand, UsageRefusal } from '../types/index.js';
 
@@ -119,6 +120,10 @@ function operationCommand(args: CliArguments): OnlineCommand | UsageRefusal {
         return choose(action, 'ops webhooks', 'deliveries | redeliver');
       }
       if (!url) return needs('--url <address>');
+      {
+        const problem = urlProblem(url);
+        if (problem) return refused(`--url must be ${problem}.`, 'usage.invalid-value');
+      }
       if (action === 'deliveries') return { name: area, action, url };
       return delivery ? { name: area, action, url, delivery } : needs('--delivery <id>');
     case 'interactions':

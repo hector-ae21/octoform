@@ -2,9 +2,10 @@
 
 import type { Octokit } from '@octokit/rest';
 import { EXIT_SUCCESS } from '../cli-exit-codes.js';
+import { sameName } from '../core/names.js';
 import { printable } from '../report/format.js';
 import { TEXT_IO } from '../report/io.js';
-import { confirmAndSend, ended, readTarget, stopped } from './operation.js';
+import { archivedNote, confirmAndSend, ended, readTarget, stopped } from './operation.js';
 import { openRepository } from './repository.js';
 import type {
   Io,
@@ -26,6 +27,9 @@ interface WorkflowRun {
   head_branch: string | null;
   status: string | null;
   conclusion: string | null;
+  event?: string;
+  /** `null` when the repository the run came from was deleted. */
+  head_repository?: { full_name?: string } | null;
 }
 
 /** A run that was found, and how to name it in text. */
@@ -37,6 +41,13 @@ interface OpenRun {
 
 /** The conclusions that leave no job to run again as a failed one. */
 const NOTHING_FAILED: ReadonlySet<string> = new Set(['success', 'skipped', 'neutral']);
+
+/** Where the code of a run comes from, when that is not the repository itself. */
+function originOf({ head_repository: head }: WorkflowRun, repository: string): string {
+  if (head === null) return ', from a repository that was deleted';
+  const name = head?.full_name;
+  return name === undefined || sameName(name, repository) ? '' : `, from "${printable(name)}"`;
+}
 
 async function openRun(
   octokit: Octokit,
@@ -62,8 +73,10 @@ async function openRun(
         `${quote(owner)}/${quote(repository.name)} has no workflow run ${id}, or the token cannot see it.`,
     );
   }
-  const branch = run.head_branch ? ` on ${printable(run.head_branch)}` : '';
-  const label = `run ${id} (${printable(run.name ?? 'workflow')} #${run.run_number}${branch}) of ${printable(owner)}/${printable(repository.name)}`;
+  const branch = run.head_branch ? ` on "${printable(run.head_branch)}"` : '';
+  const event = run.event ? `, event "${printable(run.event)}"` : '';
+  const origin = originOf(run, `${owner}/${repository.name}`);
+  const label = `run ${id} ("${printable(run.name ?? 'workflow')}" #${run.run_number}${branch}${event}${origin}) of ${printable(owner)}/${printable(repository.name)}`;
   return { repository, run, label };
 }
 
@@ -110,7 +123,7 @@ export async function runCancel(
   }
 
   const sent = await confirmAndSend(
-    `Cancel ${found.label}, which is ${printable(status ?? 'not finished')}.`,
+    `Cancel ${found.label}, which is ${printable(status ?? 'not finished')}.${archivedNote(found.repository.archived, `${scope.owner}/${name}`)}`,
     lookAt(scope.owner, name),
     () =>
       octokit.request('POST /repos/{owner}/{repo}/actions/runs/{run_id}/cancel', {
@@ -175,7 +188,7 @@ export async function runRerun(
 
   const what = options.failed ? 'the failed jobs of ' : '';
   const sent = await confirmAndSend(
-    `Run ${what}${found.label} again. It ended as ${printable(conclusion ?? 'completed')}.`,
+    `Run ${what}${found.label} again. It ended as ${printable(conclusion ?? 'completed')}.${archivedNote(found.repository.archived, `${scope.owner}/${name}`)}`,
     lookAt(scope.owner, name),
     () =>
       octokit.request(

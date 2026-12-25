@@ -6,7 +6,7 @@ import { printable } from '../report/format.js';
 import { TEXT_IO } from '../report/io.js';
 import { reportRunners } from '../report/operations.js';
 import { paginateAll } from '../transports/rest.js';
-import { confirmAndSend, ended, stopped } from './operation.js';
+import { archivedNote, confirmAndSend, ended, stopped } from './operation.js';
 import { openCollection } from './repository.js';
 import type {
   CollectionOptions,
@@ -154,7 +154,7 @@ export async function runRunnerRemoval(
 
   const route: string = `DELETE ${at.path}/actions/runners/{runner_id}`;
   const sent = await confirmAndSend(
-    `Remove runner "${printable(requested)}" (${printable(found.os)}, ${printable(found.status)}) of ${printable(at.place)}.`,
+    `Remove runner "${printable(requested)}" (${printable(found.os)}, ${printable(found.status)}) of ${printable(at.place)}.${archivedNote(at.archived, at.place)}`,
     'list the runners before trying again',
     () =>
       octokit.request(route, {

@@ -19,3 +19,8 @@ export function readSecret(name: string): SecretValue | undefined {
   register(text);
   return new SecretValue(text);
 }
+
+/** Remember every secret the environment holds, whether or not the run reads it. */
+export function registerSecrets(): void {
+  for (const name of Object.keys(process.env)) readSecret(name);
+}

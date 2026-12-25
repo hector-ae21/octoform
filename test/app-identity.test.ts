@@ -126,7 +126,14 @@ owners:
 
   test('removes a member', async () => {
     const target = installed(wikiOff, { acme: staffed() });
-    const run = await target.run(['members', 'remove', '--user', 'eva', '--yes']);
+    const run = await target.run([
+      'members',
+      'remove',
+      '--user',
+      'eva',
+      '--yes',
+      '--allow-destructive',
+    ]);
 
     assert.equal(run.status, 0, output(run));
     assert.deepEqual(changes(run), ['DELETE /orgs/acme/memberships/eva']);
@@ -136,7 +143,14 @@ owners:
     const target = installed(wikiOff, { acme: staffed() });
 
     for (const action of ['remove', 'convert']) {
-      const run = await target.run(['members', action, '--user', 'ana', '--yes']);
+      const run = await target.run([
+        'members',
+        action,
+        '--user',
+        'ana',
+        '--yes',
+        '--allow-destructive',
+      ]);
 
       assert.equal(run.status, 4, output(run));
       assert.match(run.stderr, /does not remove or convert owners/);

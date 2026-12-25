@@ -4,8 +4,8 @@ import type { Octokit } from '@octokit/rest';
 import { EXIT_SUCCESS } from '../cli-exit-codes.js';
 import { printable } from '../report/format.js';
 import { TEXT_IO } from '../report/io.js';
-import { confirmAndSend, ended, stopped } from './operation.js';
-import { openCollection } from './repository.js';
+import { archivedNote, confirmAndSend, ended, stopped } from './operation.js';
+import { openCollection, replacedRepository } from './repository.js';
 import type {
   CollectionOptions,
   InteractionLimit,
@@ -27,14 +27,23 @@ interface OpenLimit {
   inForce: InteractionLimit | null;
 }
 
-/** The limit in force, or `null` when GitHub answers with none. */
+/**
+ * The limit in force, or `null` when GitHub answers with none.
+ *
+ * @throws When an answer that should hold the limit arrives empty.
+ */
 async function readLimit(
   octokit: Octokit,
   at: OperationCollection,
 ): Promise<InteractionLimit | null> {
   const route: string = `GET ${at.path}/interaction-limits`;
-  const { data } = await octokit.request(route, at.params);
-  const { limit, origin, expires_at } = (data || {}) as {
+  const { data, status } = (await octokit.request(route, at.params)) as {
+    data: unknown;
+    status: number;
+  };
+  const answered = typeof data === 'object' && data !== null && !(data instanceof ArrayBuffer);
+  if (status !== 204 && !answered) throw new Error(`${route} answered without its content`);
+  const { limit, origin, expires_at } = (answered ? data : {}) as {
     limit?: string;
     origin?: string;
     expires_at?: string;
@@ -170,15 +179,22 @@ export async function runInteractionLimit(
     ...(inForce?.limit === limit
       ? ['The limit is the same, and sending it starts its time again.']
       : []),
-    ...(at.repository === undefined ? ['It replaces the limits of its repositories.'] : []),
+    ...(at.repository === undefined
+      ? [
+          'It replaces the limits of its repositories.',
+          'It reaches every public repository of the organization, those the configuration excludes included.',
+        ]
+      : []),
   ];
   const route: string = `PUT ${at.path}/interaction-limits`;
   const sent = await confirmAndSend(
-    lines.join('\n'),
+    `${lines.join('\n')}${archivedNote(at.archived, at.place)}`,
     'look at the limit with ops interactions show before sending it again',
     () => octokit.request(route, { ...at.params, limit, expiry: duration }),
     options,
     io,
+    undefined,
+    () => replacedRepository(octokit, at),
   );
   if ('error' in sent) return ended(sent.status, result(sent.outcome, seen), sent.error);
   const expires = (sent.data as { expires_at?: string } | undefined)?.expires_at;
@@ -217,11 +233,13 @@ export async function runInteractionClear(
 
   const route: string = `DELETE ${at.path}/interaction-limits`;
   const sent = await confirmAndSend(
-    `Remove the limit on interactions on ${printable(at.place)}. In force now: ${described(inForce)}.`,
+    `Remove the limit on interactions on ${printable(at.place)}. In force now: ${described(inForce)}.${archivedNote(at.archived, at.place)}`,
     'run the command again, which reads the limit first',
     () => octokit.request(route, at.params),
     options,
     io,
+    undefined,
+    () => replacedRepository(octokit, at),
   );
   if ('error' in sent) return ended(sent.status, result(sent.outcome, seen), sent.error);
   io.say('Cleared.');

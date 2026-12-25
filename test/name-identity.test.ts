@@ -278,6 +278,7 @@ test('members remove asks for the login as GitHub spells it', async () => {
   const { octokit, writes } = membersOctokit({ member: ['ana'] });
   const status = await removeMember(octokit, { owner: 'acme' }, 'ANA', {
     yes: true,
+    allowDestructive: true,
     actor: 'boss',
   });
   assert.equal(status, 0);

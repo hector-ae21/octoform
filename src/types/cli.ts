@@ -110,7 +110,7 @@ export type OnlineCommand =
 /** Why the arguments name no command that can run. */
 export interface UsageRefusal {
   refusal: string;
-  code: 'usage.unknown-command' | 'usage.missing-value';
+  code: 'usage.unknown-command' | 'usage.missing-value' | 'usage.invalid-value';
 }
 
 /** The owners and, when narrowed, the single repository name a run should touch. */

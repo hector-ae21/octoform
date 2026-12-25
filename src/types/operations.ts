@@ -57,6 +57,10 @@ export interface InteractionOptions extends OperationOptions, CollectionOptions 
 export interface OperationCollection {
   /** The repository as GitHub spells it, unless this is the organization. */
   repository?: string;
+  /** The id of that repository. */
+  id?: number;
+  /** Whether that repository is archived. */
+  archived?: boolean;
   /** The visibility of that repository, when GitHub says it. */
   visibility?: string;
   /** The route every request on the collection starts with. */
@@ -84,7 +88,9 @@ export interface StoppedOperation {
 
 /** A repository that may be operated on, as GitHub spells it. */
 export interface OperationRepository {
+  id: number;
   name: string;
+  archived: boolean;
   defaultBranch: string;
   visibility?: string;
 }

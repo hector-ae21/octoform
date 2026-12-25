@@ -92,7 +92,7 @@ export async function runOnline(
     command.name === 'runners' ||
     command.name === 'webhooks' ||
     command.name === 'interactions' ||
-    isWithdrawal(command);
+    command.name === 'members';
   if (oneTarget) requireOneOwner(config, args);
   if (args.command === 'plan' && args.out !== undefined) checkPlanTarget(args.out);
   const octokit = run.client();
@@ -340,15 +340,12 @@ async function runMembers(
     }
     const options = {
       yes: args.yes,
+      allowDestructive: args.allowDestructive,
       ...(actor === undefined ? {} : { actor }),
       ...(args.role === undefined ? {} : { role: args.role }),
     };
     return await command(octokit, scope, login, options, run.io);
   });
-}
-
-function isWithdrawal(command: OnlineCommand): boolean {
-  return command.name === 'members' && command.action === 'withdraw';
 }
 
 async function runWorkflow(

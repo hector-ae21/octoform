@@ -1297,7 +1297,15 @@ function routes(state: FakeState): Array<[string, Handler]> {
         const moved = named(owner(o)?.redirects, r);
         return moved === undefined
           ? withRepo(o, r, (held) => ok(repository(o, r, held)))
-          : ok({ id: 1, name: moved.slice(moved.indexOf('/') + 1), full_name: moved });
+          : ok({
+              id: 1,
+              name: moved.slice(moved.indexOf('/') + 1),
+              owner: { login: moved.slice(0, moved.indexOf('/')) },
+              full_name: moved,
+              visibility: 'public',
+              default_branch: 'main',
+              topics: [],
+            });
       },
     ],
     [

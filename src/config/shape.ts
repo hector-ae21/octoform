@@ -540,7 +540,7 @@ const secrets: Field = {
 };
 
 /** Why a written value cannot be the URL of a webhook. The URL is never repeated. */
-function urlProblem(written: unknown): string | undefined {
+export function urlProblem(written: unknown): string | undefined {
   if (typeof written !== 'string' || !/^https?:\/\//i.test(written)) {
     return 'an absolute http or https URL';
   }
