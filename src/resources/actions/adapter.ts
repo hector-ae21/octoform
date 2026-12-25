@@ -14,6 +14,7 @@ import { planActions } from './plan.js';
 import { readVariables } from '../variables.js';
 import { readEndpoint } from './read.js';
 import { readSecrets } from '../secrets.js';
+import { adoptActions } from './adopt.js';
 import type { ActionsPayload } from './apply.js';
 import type { ActionsEndpoint, ActionsPart } from './endpoints.js';
 import type {
@@ -36,6 +37,7 @@ const declaresEntries = (entries: Readonly<Record<string, unknown>> | undefined)
  */
 export const actions: ResourceAdapter<'repository', ActionsPolicy, Observed, ActionsPayload> = {
   id: 'actions',
+  adopt: adoptActions,
   scope: 'repository',
   keys: ['actions.'],
   after: [],

@@ -23,6 +23,28 @@
       "mutationClassicScopes": []
     },
     {
+      "path": "init",
+      "mode": "read-only",
+      "options": [
+        "owner",
+        "repo",
+        "out",
+        "include",
+        "format",
+        "help"
+      ],
+      "required": [
+        "--owner"
+      ],
+      "requires": {},
+      "forms": {},
+      "choices": {},
+      "classicScopes": [
+        "repo"
+      ],
+      "mutationClassicScopes": []
+    },
+    {
       "path": "plan",
       "mode": "read-only",
       "options": [
@@ -1455,6 +1477,17 @@
         "--out"
       ],
       "takesValue": true
+    },
+    {
+      "id": "include",
+      "names": [
+        "--include"
+      ],
+      "takesValue": true,
+      "values": [
+        "labels",
+        "milestones"
+      ]
     },
     {
       "id": "plan",

@@ -6,6 +6,7 @@ import { drafted } from '../drafts.js';
 import { attempt } from '../outcomes.js';
 import { planRoles, refusedForActor } from './plan.js';
 import { readOrganizationRoles } from './read.js';
+import { adoptRoles } from './adopt.js';
 import type {
   ExistingRole,
   ExistingTeam,
@@ -77,6 +78,7 @@ async function readActorReach(
 
 export const roles: ResourceAdapter<'organization', Declared, Observed, Payload> = {
   id: 'roles',
+  adopt: adoptRoles,
   scope: 'organization',
   keys: ['organization.roles.'],
   after: ['teams'],

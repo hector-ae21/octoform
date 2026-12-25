@@ -9,6 +9,9 @@
           "$ref": "#/definitions/PlanDocument"
         },
         {
+          "$ref": "#/definitions/InitDocument"
+        },
+        {
           "$ref": "#/definitions/ApplyDocument"
         },
         {
@@ -438,6 +441,137 @@
       ],
       "additionalProperties": false,
       "description": "A repository left alone without being examined, and why."
+    },
+    "InitDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "const": "init"
+        },
+        "result": {
+          "$ref": "#/definitions/InitResult"
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "InitResult": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The repositories the file governs, by name."
+        },
+        "organization": {
+          "type": "boolean",
+          "description": "Whether the file declares anything of the organization."
+        },
+        "archived": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The archived repositories, which are left out."
+        },
+        "unread": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/InitUnread"
+          }
+        },
+        "omitted": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/InitOmission"
+          }
+        }
+      },
+      "required": [
+        "owner",
+        "path",
+        "repositories",
+        "organization",
+        "archived",
+        "unread",
+        "omitted"
+      ],
+      "additionalProperties": false,
+      "description": "What `init` wrote."
+    },
+    "InitUnread": {
+      "type": "object",
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "repository",
+        "message"
+      ],
+      "additionalProperties": false,
+      "description": "A repository that could not be read, and is not in the file."
+    },
+    "InitOmission": {
+      "type": "object",
+      "properties": {
+        "family": {
+          "type": "string",
+          "description": "The policy key, or the part of it, that was left out."
+        },
+        "reason": {
+          "type": "string"
+        },
+        "repository": {
+          "type": "string",
+          "description": "Absent for what belongs to the owner itself."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "family",
+        "reason"
+      ],
+      "description": "An  {@link  Omission }  with the repository it belongs to."
     },
     "ApplyDocument": {
       "type": "object",
@@ -2585,6 +2719,10 @@
       "properties": {
         "resolved": {
           "$ref": "#/definitions/OwnerScope"
+        },
+        "repository": {
+          "$ref": "#/definitions/InspectedRepositoryPolicy",
+          "description": "With `--repo`, what applies to that repository."
         }
       },
       "required": [
@@ -6556,6 +6694,73 @@
       "additionalProperties": false,
       "description": "Repositories dropped from every command, by name."
     },
+    "InspectedRepositoryPolicy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "description": "Absent when the repository has none, or when it cannot be known offline."
+        },
+        "typeUnknown": {
+          "type": "boolean",
+          "const": true,
+          "description": "The owner declares types and nothing says which one the repository has."
+        },
+        "managed": {
+          "type": "boolean",
+          "description": "False for an excluded repository and under `manage: false`."
+        },
+        "policy": {
+          "$ref": "#/definitions/PolicySet",
+          "description": "The policy of the repository, without a type layer when the type is unknown."
+        },
+        "origins": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/ValueOrigin"
+            }
+          },
+          "description": "For the dotted path of each leaf value of `policy`, the layers that wrote it."
+        }
+      },
+      "required": [
+        "name",
+        "managed",
+        "policy",
+        "origins"
+      ],
+      "additionalProperties": false,
+      "description": "What the configuration applies to one repository, and where it was written."
+    },
+    "ValueOrigin": {
+      "type": "object",
+      "properties": {
+        "layer": {
+          "type": "string",
+          "description": "As the file names it, such as `types.library` or `owners.acme.defaults`."
+        },
+        "file": {
+          "type": "string",
+          "description": "Relative to the directory of the root configuration when inside it, and absolute otherwise, with forward slashes."
+        },
+        "canceled": {
+          "type": "boolean",
+          "const": true,
+          "description": "The layer wrote `null`, which stops the value from being managed."
+        }
+      },
+      "required": [
+        "layer",
+        "file"
+      ],
+      "additionalProperties": false,
+      "description": "One layer that wrote a value of a policy."
+    },
     "InspectCapabilitiesDocument": {
       "type": "object",
       "properties": {
@@ -7095,7 +7300,8 @@
         "octoformVersion",
         "schemaVersion"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "The document of `config migrate`."
     },
     "MigrateOutput": {
       "type": "object",
