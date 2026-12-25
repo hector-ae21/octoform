@@ -1,14 +1,15 @@
 /** Reading the deliveries of one webhook, and sending one again. */
 
 import type { Octokit } from '@octokit/rest';
-import { EXIT_SUCCESS } from '../cli-exit-codes.js';
+import { EXIT_SUCCESS, EXIT_USAGE_ERROR } from '../cli-exit-codes.js';
+import { urlProblem } from '../config/shape.js';
 import { printable } from '../report/format.js';
-import { TEXT_IO } from '../report/io.js';
+import { TEXT_IO, complain } from '../report/io.js';
 import { reportDeliveries } from '../report/operations.js';
 import { hookAddress } from '../resources/webhooks/model.js';
 import type { RawHook } from '../resources/webhooks/model.js';
 import { paginateAll } from '../transports/rest.js';
-import { confirmAndSend, ended, readTarget, stopped } from './operation.js';
+import { archivedNote, confirmAndSend, ended, readTarget, stopped } from './operation.js';
 import { openCollection } from './repository.js';
 import type {
   CollectionOptions,
@@ -50,6 +51,15 @@ function shownAddress(url: string): string {
   } catch {
     return url.replace(/[?#].*$/su, '');
   }
+}
+
+/** The refusal of an address no webhook can have. It is never repeated. */
+function refusedAddress(url: string): OwnerRun<never>['error'] {
+  const problem = urlProblem(url);
+  if (problem === undefined) return undefined;
+  const message = `--url must be ${problem}.`;
+  complain(message);
+  return { code: 'usage.invalid-value', message };
 }
 
 async function openHook(
@@ -180,6 +190,10 @@ export async function runDeliveries(
     outcome,
     ...(deliveries === undefined ? {} : { deliveries }),
   });
+  const refused = refusedAddress(url);
+  if (refused) {
+    return ended(EXIT_USAGE_ERROR, { ...result('refused'), url: '' }, refused);
+  }
   const hook = await openHook(octokit, scope, url, options.repo);
   if ('error' in hook) return ended(hook.status, result(hook.outcome), hook.error);
   const deliveries = (await readDeliveries(octokit, hook)).map(summarize);
@@ -217,6 +231,10 @@ export async function runRedeliver(
     action: 'redeliver',
     outcome,
   });
+  const refused = refusedAddress(url);
+  if (refused) {
+    return ended(EXIT_USAGE_ERROR, { ...result('refused'), url: '' }, refused);
+  }
   const hook = await openHook(octokit, scope, url, options.repo);
   if ('error' in hook) return ended(hook.status, result(hook.outcome), hook.error);
   const { at } = hook;
@@ -235,7 +253,7 @@ export async function runRedeliver(
   const event = found.action ? `${found.event}.${found.action}` : found.event;
   const route: string = `POST ${at.path}/hooks/{hook_id}/deliveries/{delivery_id}/attempts`;
   const sent = await confirmAndSend(
-    `Redeliver ${printable(id)} to ${printable(shownAddress(url))} of ${printable(at.place)}: ${printable(event)}, delivered ${printable(found.deliveredAt)}, which ended as ${printable(found.status)} (${found.code}).`,
+    `Redeliver ${printable(id)} to ${printable(shownAddress(url))} of ${printable(at.place)}: ${printable(event)}, delivered ${printable(found.deliveredAt)}, which ended as ${printable(found.status)} (${found.code}).${archivedNote(at.archived, at.place)}`,
     'list the deliveries of the webhook before sending it again',
     () =>
       octokit.request(route, {

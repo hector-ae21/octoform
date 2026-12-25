@@ -62,6 +62,17 @@ export async function fetchCap(
   return Object.values(FIELDS).every((field) => held[field] !== undefined) ? held : undefined;
 }
 
+/**
+ * Whether writing the value lets more pull requests be open. Without what is
+ * stored, a value counts when it could.
+ */
+function loosens(name: string, wanted: unknown, held: ExistingPullRequestCap | undefined): boolean {
+  if (name === 'max_open') {
+    return held !== undefined && (wanted as number) > held.max_open_pull_requests;
+  }
+  return wanted === false;
+}
+
 export function planPullRequestCap(
   prefix: string,
   declared: PullRequestCapPolicy,
@@ -72,7 +83,8 @@ export function planPullRequestCap(
     const wanted = declared[name as keyof PullRequestCapPolicy];
     if (!isManaged(wanted)) continue;
     const key = `${prefix}${name}`;
-    const risk = name === 'enabled' && wanted === false ? 'sensitive' : 'normal';
+    const known = held === UNREADABLE || held === false ? undefined : held;
+    const risk = loosens(name, wanted, known) ? 'sensitive' : 'normal';
     if (held === UNREADABLE || held === false) {
       draft(key, held === false ? null : UNREADABLE, wanted, {
         risk,

@@ -563,7 +563,13 @@ test('ops members is members under another name', async () => {
     ['remove', 'luis', '/orgs/acme/memberships/luis'],
     ['convert', 'luis', '/orgs/acme/outside_collaborators/luis'],
   ] as const) {
-    const args = [action, '--user', person, '--yes'];
+    const args = [
+      action,
+      '--user',
+      person,
+      '--yes',
+      ...(action === 'invite' ? [] : ['--allow-destructive']),
+    ];
     const found = await one().run(['ops', 'members', ...args]);
     const plain = await one().run(['members', ...args]);
 

@@ -18,6 +18,13 @@ export function formatChange(change: Change): string {
 }
 
 /**
+ * Bidirectional controls, line and paragraph separators and characters that
+ * take no space. The joiners are left alone, since emoji and some languages
+ * need them.
+ */
+const INVISIBLE = /^[\u061c\u200b\u200e\u200f\u2028-\u202e\u2060\u2066-\u2069\ufeff]$/u;
+
+/**
  * Render a value that came from GitHub, or from a configuration file, safely
  * for a terminal.
  *
@@ -34,7 +41,9 @@ export function printable(value: string): string {
   for (const character of value) {
     const code = character.codePointAt(0) ?? 0;
     const control = code < 0x20 || code === 0x7f || (code >= 0x80 && code <= 0x9f);
-    rendered += control ? `\\x${code.toString(16).padStart(2, '0')}` : character;
+    if (control) rendered += `\\x${code.toString(16).padStart(2, '0')}`;
+    else if (INVISIBLE.test(character)) rendered += `\\u${code.toString(16).padStart(4, '0')}`;
+    else rendered += character;
   }
   return rendered;
 }

@@ -15,11 +15,11 @@
  * heuristic would.
  */
 const CREDENTIAL_PATTERNS: readonly RegExp[] = [
-  /\bghp_[A-Za-z0-9]{36,}\b/,
-  /\bgho_[A-Za-z0-9]{36,}\b/,
-  /\bghu_[A-Za-z0-9]{36,}\b/,
-  /\bghs_[A-Za-z0-9]{36,}\b/,
-  /\bghr_[A-Za-z0-9]{36,}\b/,
+  /\bghp_[A-Za-z0-9_.-]{36,}/,
+  /\bgho_[A-Za-z0-9_.-]{36,}/,
+  /\bghu_[A-Za-z0-9_.-]{36,}/,
+  /\bghs_[A-Za-z0-9_.-]{36,}/,
+  /\bghr_[A-Za-z0-9_.-]{36,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}\b/,
 ];
 

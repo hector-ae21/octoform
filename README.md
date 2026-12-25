@@ -204,7 +204,10 @@ command does not use is a usage error.
 The three `members` commands refuse two things whatever else is true: removing
 or converting the only remaining owner, which would leave an organization
 nobody can administer, and doing either to the account the run is
-authenticated as, which could not put itself back.
+authenticated as, which could not put itself back. They act on one account, so
+a configuration that declares several owners needs `--owner`. `members remove`
+and `members convert` are destructive: they ask for the organization login to be
+typed, and beside `--yes` they need `--allow-destructive`.
 
 `octoform plan --out plan.json` saves the reviewed plan, and
 `octoform apply --plan plan.json` performs exactly that plan or refuses,

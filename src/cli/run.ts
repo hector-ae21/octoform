@@ -133,11 +133,18 @@ export class Run {
   }
 }
 
-/** The document as printed, with the secrets removed from each of its strings. */
+/**
+ * The document as printed, with the secrets removed from each of its strings.
+ * The controls JSON leaves as they are, and the separators of lines and
+ * paragraphs, are written as `\\u` escapes, which parse to the same value.
+ */
 function serialized(document: CliOutput): string {
   return JSON.stringify(
     document,
     (_key, value: unknown) => (typeof value === 'string' ? redact(value) : value),
     2,
+  ).replace(
+    /[\u007f-\u009f\u2028\u2029]/gu,
+    (found) => `\\u${found.charCodeAt(0).toString(16).padStart(4, '0')}`,
   );
 }

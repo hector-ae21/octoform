@@ -378,6 +378,7 @@
         "read.failed",
         "read.incomplete",
         "pull-request-cap.disabled",
+        "copilot.runner-replaced",
         "removal.contents",
         "rename.configuration",
         "rename.preserved",

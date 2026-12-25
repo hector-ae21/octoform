@@ -46,7 +46,7 @@ export function requireOneOwner(config: ResolvedConfig, args: CliArguments): voi
   if (args.repo !== undefined && parseRepoSelector(args.repo).owner !== undefined) return;
   if (selectOwners(config, args.owners).length === 1) return;
   throw new ConfigError(
-    `ops ${args.subcommand} ${args.action} acts on one account: name it with --owner <login>.`,
+    `${[args.command, args.subcommand, args.action].filter(Boolean).join(' ')} acts on one account: name it with --owner <login>.`,
     args.owners.length === 0 ? 'usage.missing-value' : 'usage.invalid-value',
   );
 }

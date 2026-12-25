@@ -113,7 +113,8 @@ export function parseArgs(argv: string[]): CliArguments {
       else if (arg === '--url') args.url = value;
       else args.type = value;
     } else if (arg.startsWith('-')) {
-      throw new ConfigError(`Unknown option: ${external(arg)}`, 'usage.unknown-option');
+      const option = arg.replace(/=.*/su, '');
+      throw new ConfigError(`Unknown option: ${external(option)}`, 'usage.unknown-option');
     } else if (!args.command) {
       args.command = arg;
     } else if (!args.subcommand) {

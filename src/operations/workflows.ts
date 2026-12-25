@@ -5,7 +5,7 @@ import { findCredentialShapedValue } from '../config/credential-scan.js';
 import { EXIT_SUCCESS, EXIT_USAGE_ERROR } from '../cli-exit-codes.js';
 import { printable } from '../report/format.js';
 import { TEXT_IO, complain } from '../report/io.js';
-import { confirmAndSend, ended, readTarget, stopped } from './operation.js';
+import { archivedNote, confirmAndSend, ended, readTarget, stopped } from './operation.js';
 import { openRepository } from './repository.js';
 import type {
   DispatchOptions,
@@ -132,7 +132,7 @@ export async function runDispatch(
     .map(([key, value]) => `${printable(key)}=${printable(value)}`)
     .join(', ');
   const sent = await confirmAndSend(
-    `Dispatch ${found.label} on ${printable(ref)}.${listed ? `\nInputs: ${listed}` : ''}`,
+    `Dispatch ${found.label} on ${printable(ref)}.${listed ? `\nInputs: ${listed}` : ''}${archivedNote(found.repository.archived, `${scope.owner}/${name}`)}`,
     `check the runs of the workflow in the Actions tab of ${scope.owner}/${name} before dispatching it again`,
     () =>
       octokit.request('POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches', {
@@ -239,10 +239,12 @@ async function switchWorkflow(
     return ended(EXIT_SUCCESS, result('unchanged', name));
   }
 
-  const sent = await confirmAndSend(
+  const question =
     action === 'enable'
       ? `Enable ${found.label}, which is ${printable(state)}.`
-      : `Disable ${found.label}. Nothing starts it until it is enabled again.`,
+      : `Disable ${found.label}. Nothing starts it until it is enabled again.`;
+  const sent = await confirmAndSend(
+    `${question}${archivedNote(found.repository.archived, `${scope.owner}/${name}`)}`,
     'run the command again, which reads the state first',
     () =>
       octokit.request(`PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/${action}`, {
