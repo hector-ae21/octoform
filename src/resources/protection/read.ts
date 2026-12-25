@@ -65,11 +65,13 @@ export async function listRulesets(
   owner: string,
   repo: string,
   onError?: OnReadError,
+  options: { inherited?: boolean } = {},
 ): Promise<ExistingRuleset[] | undefined> {
   try {
     const summaries = (await paginateAll(octokit, 'GET /repos/{owner}/{repo}/rulesets', {
       owner,
       repo,
+      ...(options.inherited === false ? { includes_parents: false } : {}),
     })) as Array<{ id: number; name: string }>;
 
     const full = await Promise.all(

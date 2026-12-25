@@ -2,13 +2,17 @@
 
 import { UNREADABLE } from '../../config/sentinels.js';
 import { matchByName } from '../../core/collections.js';
+import { omitting, stated } from '../adoption.js';
 import { attempt } from '../outcomes.js';
 import { describeMilestone, milestoneBody, readMilestone, sameMilestone } from './model.js';
 import { blockedBy, warnedBy } from '../diagnostics.js';
+import type { Octokit } from '@octokit/rest';
 import type {
   ChangeProposal,
   ExistingMilestone,
   MilestonePolicy,
+  Omission,
+  OnReadError,
   ResourceAdapter,
 } from '../../types/index.js';
 
@@ -22,6 +26,31 @@ interface Payload {
   number?: number;
 }
 
+async function readMilestones(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  onError: OnReadError,
+): Promise<Record<string, ExistingMilestone> | typeof UNREADABLE> {
+  try {
+    const pages = await octokit.paginate('GET /repos/{owner}/{repo}/milestones', {
+      owner,
+      repo,
+      state: 'all',
+      per_page: 100,
+    });
+    const found: Record<string, ExistingMilestone> = {};
+    for (const entry of pages as Array<Parameters<typeof readMilestone>[0]>) {
+      const read = readMilestone(entry);
+      if (read) found[read.title] = read;
+    }
+    return found;
+  } catch (error) {
+    onError(error);
+    return UNREADABLE;
+  }
+}
+
 /**
  * Milestones the policy names, matched by title.
  *
@@ -33,6 +62,22 @@ interface Payload {
  */
 export const milestones: ResourceAdapter<'repository', MilestonePolicy[], Observed, Payload> = {
   id: 'milestones',
+  async adopt({ octokit, owner, repo, include }) {
+    if (!include.has('milestones')) return {};
+    const omitted: Omission[] = [];
+    const held = await readMilestones(octokit, owner, repo.name, omitting(omitted, 'milestones'));
+    if (held === UNREADABLE) return { omitted };
+    const found = Object.values(held)
+      .sort((a, b) => a.title.localeCompare(b.title))
+      .map(({ title, state, due, description }) => ({
+        title,
+        ...stated({ state, due, description }),
+      }));
+    return {
+      ...(found.length > 0 ? { policy: { milestones: found as MilestonePolicy[] } } : {}),
+      omitted,
+    };
+  },
   scope: 'repository',
   keys: ['milestones.'],
   after: [],
@@ -43,23 +88,10 @@ export const milestones: ResourceAdapter<'repository', MilestonePolicy[], Observ
   observe: {
     parts: ['milestones'],
     async read({ octokit, owner, repo, failed }) {
-      try {
-        const pages = await octokit.paginate('GET /repos/{owner}/{repo}/milestones', {
-          owner,
-          repo: repo.name,
-          state: 'all',
-          per_page: 100,
-        });
-        const found: Record<string, ExistingMilestone> = {};
-        for (const entry of pages as Array<Parameters<typeof readMilestone>[0]>) {
-          const milestone = readMilestone(entry);
-          if (milestone) found[milestone.title] = milestone;
-        }
-        return { milestones: found };
-      } catch (error) {
-        failed?.('milestones.', error);
-        return { milestones: UNREADABLE };
-      }
+      const found = await readMilestones(octokit, owner, repo.name, (error) =>
+        failed?.('milestones.', error),
+      );
+      return { milestones: found };
     },
   },
 

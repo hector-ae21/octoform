@@ -9,6 +9,7 @@ import { drafted } from '../drafts.js';
 import { attempt } from '../outcomes.js';
 import { planTeams } from './plan.js';
 import { readOwners, readTeamMembers, readTeams } from './read.js';
+import { adoptTeams } from './adopt.js';
 import type {
   ExistingRole,
   ExistingTeam,
@@ -35,6 +36,7 @@ interface Payload {
 
 export const teams: ResourceAdapter<'organization', Declared, Observed, Payload> = {
   id: 'teams',
+  adopt: adoptTeams,
   scope: 'organization',
   keys: ['organization.teams.', 'organization.membership.'],
   after: [],

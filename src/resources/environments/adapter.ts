@@ -4,6 +4,7 @@ import { UNREADABLE } from '../../config/sentinels.js';
 import { applyEnvironments } from './apply.js';
 import { planEnvironments } from './plan.js';
 import { listEnvironments, readDetails, readReferences } from './read.js';
+import { adoptEnvironments } from './adopt.js';
 import type { EnvironmentPayload } from './apply.js';
 import type {
   EnvironmentPolicy,
@@ -24,6 +25,7 @@ export const environments: ResourceAdapter<
   EnvironmentPayload
 > = {
   id: 'environments',
+  adopt: adoptEnvironments,
   scope: 'repository',
   keys: ['environments.'],
   after: [],

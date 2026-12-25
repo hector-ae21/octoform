@@ -74,6 +74,7 @@ export {
   showInteractionLimit,
 } from './operations/interactions.js';
 export { validateConfig, migrateConfig } from './commands/config.js';
+export { initConfig, GeneratedPlanError } from './commands/init.js';
 export { selectOwners } from './config/selectors.js';
 export { migrateToMultiOwner } from './config/migrate.js';
 export {
@@ -408,4 +409,11 @@ export type {
   Toggle,
   TokenProvider,
   WorkflowRequirement,
+  InitDocument,
+  InitFamily,
+  InitOmission,
+  InitOptions,
+  InitResult,
+  InitUnread,
+  Omission,
 } from './types/index.js';

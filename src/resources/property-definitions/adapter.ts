@@ -5,6 +5,7 @@ import { drafted } from '../drafts.js';
 import { attempt } from '../outcomes.js';
 import { planDefinitions } from './plan.js';
 import { deletePropertySchema, putPropertySchema, readPropertyDefinitions } from './schema.js';
+import { adoptPropertyDefinitions } from './adopt.js';
 import type { ExistingProperty, OrganizationPolicy, ResourceAdapter } from '../../types/index.js';
 
 type Declared = NonNullable<OrganizationPolicy['properties']>;
@@ -21,6 +22,7 @@ interface Payload {
 
 export const propertyDefinitions: ResourceAdapter<'organization', Declared, Observed, Payload> = {
   id: 'property_definitions',
+  adopt: adoptPropertyDefinitions,
   scope: 'organization',
   keys: ['organization.properties.'],
   after: [],

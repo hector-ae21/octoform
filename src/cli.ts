@@ -15,6 +15,7 @@ import { registerSecrets } from './secrets/environment.js';
 import { register } from './secrets/redaction.js';
 import { onlineCommand } from './cli/command.js';
 import { inspectConfiguration, migrate, validate } from './cli/offline.js';
+import { runInit } from './cli/init.js';
 import { runOnline } from './cli/online.js';
 import { Run } from './cli/run.js';
 import { applyPlan } from './commands/apply-plan.js';
@@ -117,6 +118,7 @@ async function dispatch(argv: string[], run: Run, version: () => string): Promis
   if (args.command === 'inspect' && args.subcommand === 'config') {
     return inspectConfiguration(run, args);
   }
+  if (args.command === 'init') return await runInit(run, args);
   const command = onlineCommand(args);
   if ('refusal' in command) return usage(command.refusal, command.code);
   if (command.name === 'apply' && args.planFile) {
