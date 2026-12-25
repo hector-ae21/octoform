@@ -15,12 +15,9 @@
 
 import type { Octokit } from '@octokit/rest';
 import { DEFAULT_INVITATION_ROLE, INVITATION_ROLES } from '../cli-contract.js';
-import { abortMessage, confirm } from '../cli-prompt.js';
 import {
   EXIT_AUTH_ERROR,
   EXIT_BLOCKED,
-  EXIT_CHANGES_PENDING,
-  EXIT_FAILED,
   EXIT_SUCCESS,
   EXIT_USAGE_ERROR,
 } from '../cli-exit-codes.js';
@@ -206,33 +203,21 @@ export async function runInvite(
     });
   }
 
-  io.say(
+  const sent = await confirmAndSend(
     `Invite ${printable(login)} to ${printable(scope.owner)} as ${printable(role)}. They will be emailed about it.`,
+    'look at the members with inspect members before trying again',
+    () =>
+      octokit.request('POST /orgs/{org}/invitations', {
+        org: scope.owner,
+        invitee_id: inviteeId,
+        role: role as (typeof INVITATION_ROLES)[number],
+      }),
+    options,
+    io,
   );
-  if (!options.yes) {
-    const answer = await confirm('Send the invitation?', io.asks);
-    if (answer !== 'yes') {
-      const message = abortMessage(answer, 'Aborted. Nothing was sent.');
-      io.say(message);
-      return ended(EXIT_CHANGES_PENDING, 'invite', login, 'declined', {
-        code: 'run.declined',
-        message,
-      });
-    }
-  }
-
-  try {
-    const route: string = 'POST /orgs/{org}/invitations';
-    await octokit.request(route, { org: scope.owner, invitee_id: inviteeId, role });
-    io.say('Invitation sent.');
-    return ended(EXIT_SUCCESS, 'invite', login, 'invited');
-  } catch (error) {
-    complain(`FAILED — ${printable((error as Error).message)}`);
-    return ended(EXIT_FAILED, 'invite', login, 'failed', {
-      code: errorCode(error),
-      message: (error as Error).message,
-    });
-  }
+  if ('error' in sent) return ended(sent.status, 'invite', login, sent.outcome, sent.error);
+  io.say('Invitation sent.');
+  return ended(EXIT_SUCCESS, 'invite', login, 'invited');
 }
 
 /**

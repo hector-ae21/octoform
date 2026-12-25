@@ -142,9 +142,21 @@ const PLANNED_ELSEWHERE: ReadonlySet<string> = new Set([
   'security.secret_scanning_bypass_reviewers',
 ]);
 
+/** A text without the newlines it ends with, such as a YAML block leaves. */
+const withoutTrailingNewlines = (written: string): string => written.replace(/[\r\n]+$/, '');
+
 /** Topics as GitHub stores them: in lowercase, each one once. */
 function storedTopics(topics: readonly string[]): string[] {
   return [...new Set(topics.map((topic) => topic.toLowerCase()))];
+}
+
+/** A declared value in the form GitHub stores it. */
+function storedForm(key: string, written: unknown): unknown {
+  if (key === 'repo.topics') return storedTopics(written as string[]);
+  if (key === 'repo.description' && typeof written === 'string') {
+    return withoutTrailingNewlines(written);
+  }
+  return written;
 }
 
 export function planScalars(
@@ -161,8 +173,8 @@ export function planScalars(
       if (!isManaged(written)) continue;
 
       const key = `${group}.${name}`;
-      const wanted = key === 'repo.topics' ? storedTopics(written as string[]) : written;
       if (PLANNED_ELSEWHERE.has(key)) continue;
+      const wanted = storedForm(key, written);
       const current = repo.settings[key];
 
       if (current === undefined) {
@@ -184,6 +196,19 @@ export function planScalars(
         continue;
       }
       if (same(current, wanted)) continue;
+
+      if (key === 'repo.description' && typeof wanted === 'string' && /\p{Cc}/u.test(wanted)) {
+        changes.push({
+          key,
+          from: current,
+          to: wanted,
+          ...blockedBy(
+            'declaration.invalid',
+            'a "description" with a newline or another control character, which GitHub refuses',
+          ),
+        });
+        continue;
+      }
 
       const enforcement = repo.enforced?.[key];
       if (enforcement !== undefined) {

@@ -1,6 +1,7 @@
 import type { Octokit } from '@octokit/rest';
 import {
   detectOwnerKind,
+  listRepos,
   putPropertySchema,
   readPropertyDefinitions,
   readPropertyValues,
@@ -10,9 +11,12 @@ import {
   definitionBody,
   describeDefinition,
   sameDefinition,
+  typeProblem,
 } from '../resources/property-definitions/model.js';
 import { MAX_REPOSITORIES_PER_BATCH } from '../resources/properties/batch.js';
-import { entryNamed } from '../core/names.js';
+import { entryNamed, sameName } from '../core/names.js';
+import { leftAlone } from '../core/plan.js';
+import { noteLeftAlone } from '../cli-notes.js';
 import {
   EXIT_BLOCKED,
   EXIT_CHANGES_PENDING,
@@ -29,6 +33,7 @@ import type {
   ErrorCode,
   ExistingProperty,
   Io,
+  LeftAloneRepository,
   OwnerRun,
   OwnerScope,
   PropertiesOutput,
@@ -51,6 +56,9 @@ export type { PropertiesSyncOptions } from '../types/index.js';
  *
  * Everything is read and shown first, and nothing is written until the answer
  * is yes, unless `yes` is set. A schema that already matches is not written.
+ *
+ * A declared repository that does not exist, or that the configuration leaves
+ * alone, is not written to, and one note says which and why.
  *
  * Organizations only, and not because of an oversight: custom properties are
  * an organization-level feature and a personal account has no such API. There,
@@ -126,7 +134,11 @@ export async function syncProperties(
     value_type: 'single_select',
     allowed_values: allowedValues,
   };
-  const held = definitions[property];
+  const held = entryNamed(definitions, property)?.[1];
+  const retyped = typeProblem(declaredSchema, held);
+  if (retyped !== undefined) {
+    return refuse('run.state-conflict', `  schema: FAILED — ${retyped}.`, EXIT_BLOCKED);
+  }
   const schema =
     held && sameDefinition(held, declaredSchema) ? undefined : definitionBody(declaredSchema, held);
 
@@ -136,26 +148,43 @@ export async function syncProperties(
   }
 
   const byType = new Map<string, string[]>();
+  const eligible: Array<{ name: string; type: string }> = [];
+  const skipped: LeftAloneRepository[] = [];
   if (declared.size > 0) {
+    const listed = await listRepos(octokit, scope.owner, kind);
+    for (const [name, type] of declared) {
+      const found = listed.find((repo) => sameName(repo.name, name));
+      const reason = found ? leftAlone(scope, found) : 'missing';
+      if (found && !reason) eligible.push({ name: found.name, type });
+      else skipped.push({ repo: found?.name ?? name, reason: reason ?? 'missing' });
+    }
+  }
+  const warning = noteLeftAlone(skipped);
+  const noted = (run: OwnerRun<PropertiesOutput>): OwnerRun<PropertiesOutput> =>
+    warning ? { ...run, warning } : run;
+
+  if (eligible.length > 0) {
     const current = await readPropertyValues(octokit, scope.owner, property);
     if (current === undefined) {
-      return refuse(
-        'github.error',
-        '  values: FAILED — could not read the recorded values, so which ones differ is unknown.',
-        EXIT_BLOCKED,
+      return noted(
+        refuse(
+          'github.error',
+          '  values: FAILED — could not read the recorded values, so which ones differ is unknown.',
+          EXIT_BLOCKED,
+        ),
       );
     }
     const recorded = Object.fromEntries(current);
-    for (const [repo, type] of declared) {
-      const value = entryNamed(recorded, repo);
+    for (const { name, type } of eligible) {
+      const value = entryNamed(recorded, name);
       if (value?.[1] === type) continue;
       const list = byType.get(type) ?? [];
-      list.push(value?.[0] ?? repo);
+      list.push(value?.[0] ?? name);
       byType.set(type, list);
     }
   }
 
-  preview(schema, held, declared.size, byType, io.say);
+  preview(schema, held, { declared: declared.size, eligible: eligible.length }, byType, io.say);
   const count = [...byType.values()].reduce((sum, repos) => sum + repos.length, 0);
   const result: PropertiesOutput = {
     property,
@@ -168,7 +197,7 @@ export async function syncProperties(
     ),
     outcomes: [],
   };
-  if (schema === undefined && count === 0) return { status: EXIT_SUCCESS, result };
+  if (schema === undefined && count === 0) return noted({ status: EXIT_SUCCESS, result });
 
   if (!options.yes) {
     const what = [
@@ -182,11 +211,11 @@ export async function syncProperties(
     if (answer !== 'yes') {
       const message = abortMessage(answer);
       io.say(message);
-      return {
+      return noted({
         status: EXIT_CHANGES_PENDING,
         result: { ...result, declined: true },
         error: { code: 'run.declined', message },
-      };
+      });
     }
   }
 
@@ -200,10 +229,14 @@ export async function syncProperties(
       const reason = (error as Error).message;
       complain(`  schema: FAILED — ${printable(reason)}`);
       outcomes.push({ target: 'schema', outcome: 'failed', error: reason });
-      return { status: EXIT_FAILED, result, error: { code: errorCode(error), message: reason } };
+      return noted({
+        status: EXIT_FAILED,
+        result,
+        error: { code: errorCode(error), message: reason },
+      });
     }
   }
-  if (count === 0) return { status: EXIT_SUCCESS, result };
+  if (count === 0) return noted({ status: EXIT_SUCCESS, result });
 
   io.say('');
   let failures = 0;
@@ -237,9 +270,11 @@ export async function syncProperties(
   io.say('');
   const message = failures === 0 ? 'Property values recorded.' : `${failures} failed — see above.`;
   io.say(message);
-  return failures === 0
-    ? { status: EXIT_SUCCESS, result }
-    : { status: EXIT_FAILED, result, error: { code: code ?? 'github.error', message } };
+  return noted(
+    failures === 0
+      ? { status: EXIT_SUCCESS, result }
+      : { status: EXIT_FAILED, result, error: { code: code ?? 'github.error', message } },
+  );
 }
 
 /** Say on stderr why nothing can be done. */
@@ -256,7 +291,7 @@ function refuse(
 function preview(
   schema: Record<string, unknown> | undefined,
   held: ExistingProperty | undefined,
-  declaredCount: number,
+  repos: { declared: number; eligible: number },
   byType: ReadonlyMap<string, readonly string[]>,
   say: Io['say'],
 ): void {
@@ -271,8 +306,10 @@ function preview(
     );
   }
 
-  if (declaredCount === 0) {
+  if (repos.declared === 0) {
     say('\nNo repos.<name>.type declared, so no values to record.');
+  } else if (repos.eligible === 0) {
+    say('\nNo values to record.');
   } else if (byType.size === 0) {
     say(
       `\nEvery declared type is already recorded.${schema === undefined ? ' Nothing to do.' : ''}`,

@@ -10,6 +10,8 @@ export interface AccessPayload {
   level: string;
   /** The pending invitation the change is made to. */
   invitation?: number;
+  /** An expired invitation to delete before granting. */
+  expired?: number;
 }
 
 type Context = ResourceScopes['repository']['write'];
@@ -21,7 +23,7 @@ export async function sendCollaborator(
 ): Promise<void> {
   const payload = change.payload;
   if (!payload?.login) throw new Error('no collaborator to change');
-  const { login, level, invitation } = payload;
+  const { login, level, invitation, expired } = payload;
 
   if (level === REVOKED) {
     /**
@@ -58,6 +60,18 @@ export async function sendCollaborator(
       permissions: invitationLevel(level),
     });
     return;
+  }
+
+  if (expired !== undefined) {
+    try {
+      await octokit.request('DELETE /repos/{owner}/{repo}/invitations/{invitation_id}', {
+        owner,
+        repo: repo,
+        invitation_id: expired,
+      });
+    } catch (error) {
+      if ((error as { status?: number }).status !== 404) throw error;
+    }
   }
 
   await octokit.request('PUT /repos/{owner}/{repo}/collaborators/{username}', {

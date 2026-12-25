@@ -8,6 +8,7 @@ import {
   readLevel,
   sameLevel,
 } from '../src/resources/access/levels.js';
+import { fixture } from './support/cli-harness.js';
 
 test('the two names GitHub has for the same level collapse to one', () => {
   assert.equal(canonicalLevel('pull'), 'read');
@@ -49,4 +50,71 @@ test('holding nothing matches only an explicit revocation', () => {
   assert.equal(sameLevel(undefined, 'read'), false);
   assert.equal(sameLevel('write', 'push'), true, 'however it was spelled');
   assert.equal(sameLevel('write', 'none'), false);
+});
+
+function invited(permission: string, extra: Record<string, number> = {}) {
+  const held = fixture(
+    `owner: acme\nrepos:\n  alpha:\n    access:\n      users:\n        alice: ${permission}\n`,
+    {
+      acme: {
+        id: 1,
+        kind: 'org',
+        settings: {},
+        properties: {},
+        rulesets: [],
+        roles: [],
+        teams: {},
+        outsiders: ['alice'],
+        repos: {
+          alpha: {
+            settings: {},
+            properties: {},
+            rulesets: [],
+            teams: {},
+            collaborators: {},
+            invitations: [{ id: 5, login: 'alice', permissions: 'write', expired: true }],
+          },
+        },
+      },
+    },
+  );
+  held.edit((state) => Object.assign(state.failures, extra));
+  return held;
+}
+
+const INVITATION = '/repos/acme/alpha/invitations/5';
+const COLLABORATOR = '/repos/acme/alpha/collaborators/alice';
+const sent = (run: { writes: Array<{ method: string; path: string }> }): string[] =>
+  run.writes.map((request) => `${request.method} ${request.path}`);
+
+test('an expired invitation is replaced, and the next plan has nothing to do', async () => {
+  const held = invited('write');
+  const run = await held.run(['apply', '--yes']);
+
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.match(run.stdout, /expired invitation/u);
+  assert.deepEqual(sent(run), [`DELETE ${INVITATION}`, `PUT ${COLLABORATOR}`]);
+  const again = await held.run(['apply', '--yes']);
+  assert.deepEqual(again.writes, []);
+});
+
+test('an expired invitation already gone does not stop the new one', async () => {
+  const run = await invited('read', { [`DELETE ${INVITATION}`]: 404 }).run(['apply', '--yes']);
+
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.deepEqual(sent(run), [`DELETE ${INVITATION}`, `PUT ${COLLABORATOR}`]);
+});
+
+test('an expired invitation that cannot be deleted fails the grant', async () => {
+  const run = await invited('write', { [`DELETE ${INVITATION}`]: 500 }).run(['apply', '--yes']);
+
+  assert.notEqual(run.status, 0);
+  assert.deepEqual(sent(run), [`DELETE ${INVITATION}`]);
+});
+
+test('there is nothing to revoke from an expired invitation', async () => {
+  const run = await invited('none').run(['apply', '--yes']);
+
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.deepEqual(run.writes, []);
 });
