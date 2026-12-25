@@ -8,10 +8,10 @@ import {
   authenticatedLogin,
   detectLimits,
   getRepoDetail,
-  readOrganizationRoles,
   readPropertyValues,
   readRepoFile,
 } from '../src/github/client.js';
+import { readOrganizationRoles } from '../src/resources/roles/read.js';
 import { applyRepoChanges } from '../src/github/apply.js';
 import type { Change, PolicySet } from '../src/types/index.js';
 

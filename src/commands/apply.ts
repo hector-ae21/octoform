@@ -1,7 +1,7 @@
 import type { Octokit } from '@octokit/rest';
 import { EXIT_BLOCKED, EXIT_CHANGES_PENDING, EXIT_SUCCESS } from '../cli-exit-codes.js';
 import { plan } from './plan.js';
-import { spentLimit } from '../transports/resilience.js';
+import { stoppedRequests } from '../transports/resilience.js';
 import { reportSkipped, reportUnexamined } from '../report/plan.js';
 import { reportOutcomes } from '../report/outcomes.js';
 import { TEXT_IO } from '../report/io.js';
@@ -67,9 +67,9 @@ export async function applyOwner(
     { repo: options.repo, type: options.type, concurrency: options.concurrency },
     { quiet: true },
   );
-  /** With the limit spent nothing can be written, so nothing is offered. */
-  const limit = spentLimit(octokit);
-  if (limit) throw limit;
+  /** With nothing more being sent nothing can be written, so nothing is offered. */
+  const stopped = stoppedRequests(octokit);
+  if (stopped) throw stopped;
 
   const { ready: changes, unavailable } = checkAvailability(planned);
   const blocked = [...refusedByPlan, ...unavailable];

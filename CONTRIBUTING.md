@@ -158,6 +158,12 @@ reference/    generated and reviewed machine-readable project artifacts
 Tests live in `test/`, not next to the source files. `src/` is what gets
 published; test files have no business shipping inside it.
 
+`test/contract.test.ts` compares the generated references and the codes with what
+`test/fixtures/contract/1.0/` records, and fails on a change that would break
+someone who depends on them. After a compatible addition, record it again with
+`UPDATE_CONTRACT=1 npm run test:unit`; a breaking change that is meant goes in
+`accepted.json` there, with its path and the reason.
+
 ## Source documentation policy
 
 Authored comments in `src/`, `bin/`, and `scripts/` must be valid TSDoc blocks

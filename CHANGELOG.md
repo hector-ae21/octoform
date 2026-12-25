@@ -13,10 +13,43 @@ first. Security fixes are always a patch bump. See
 
 - [What stays the same in `1.x`](docs/compatibility.md): the contracts that a minor
   or patch version keeps, what can be added, and how something is retired.
+- `cli.json`, attached to each release, lists the values that an option accepts
+  when the set is closed, and the one taken by default.
 
 ### Changed
 
 - `0.x` gets security fixes for one year after `1.0.0`, as patches of `0.9`.
+- The note about the single `owner` form says that it keeps working, and that
+  `octoform config migrate` converts it for a configuration that manages
+  several accounts.
+
+### Fixed
+
+- A token that GitHub stops accepting during a run (`401`) stops the run, as a
+  spent rate limit does: nothing more is read or written, what is left is
+  reported as not attempted, and the error code is `auth.rejected`. The exit
+  status is 5 when something had been sent to be written. A token refused from
+  the start still ends with status 3.
+- `edit` refuses a configuration file that its user cannot write, with
+  `config.not-written`, before it asks anything. It used to replace the file on
+  Linux and macOS.
+
+### Removed
+
+- **Breaking:** the deprecated exports of the library, and the types only they
+  used: `Applicability`, `MergeSemantics`, `PlanLimits`, `RepoSelector` and
+  `SemanticsEntry`.
+
+  | Removed | Use instead |
+  | --- | --- |
+  | `APPLICABILITY` | `notApplicable`, which answers for one owner |
+  | `PRECEDENCE`, `collectionSemantics`, `configModel` | `config-model.json`, attached to each release |
+  | `findCredentialShapedValue` | `loadConfig`, which refuses a configuration that holds a credential |
+  | `parseRepoSelector`, `narrowToQualifiedRepo` | `selectOwners` and `PlanSelector` |
+  | `detectLimits` | `inspectCapabilities` |
+  | `readOrganizationRulesets`, `readPropertyDefinitions`, `readOrganizationRoles`, `resolveOwnerNames`, `readTeamMembers` | `plan`, which reads what its policy declares |
+  | `setPropertyValues` | `applyPropertyValues` with the changes of a plan |
+  | `putPropertySchema`, `deletePropertySchema` | `applyOrganizationChanges` with the changes of a plan |
 
 ## [0.9.0] - 2026-12-25
 

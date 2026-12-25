@@ -22,6 +22,7 @@ const ROOT = fileURLToPath(new URL('../../test/fixtures/upgrades/', import.meta.
 const UPDATE = process.env.UPDATE_UPGRADES === '1' && !process.env.CI;
 const CHANGELOG = readFileSync('CHANGELOG.md', 'utf8').replace(/\s+/g, ' ');
 const RECORDED = ['differences.json', 'plan.json', 'policy.json', 'saved-plan.json'];
+const PACKAGE = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
 
 /** One thing an earlier version planned otherwise. */
 interface Difference {
@@ -65,7 +66,7 @@ function section(version: string): string {
 const versions = readdirSync(ROOT).sort();
 
 test('every minor version from 0.3 has an upgrade fixture', () => {
-  assert.deepEqual(versions, ['0.3', '0.4', '0.5', '0.6', '0.7', '0.8']);
+  assert.deepEqual(versions, ['0.3', '0.4', '0.5', '0.6', '0.7', '0.8', '0.9']);
 });
 
 describe('configurations of earlier versions', { concurrency: true }, () => {
@@ -144,19 +145,21 @@ describe('configurations of earlier versions', { concurrency: true }, () => {
 
 describe('saved plans of earlier versions', { concurrency: true }, () => {
   /** Version 0.3 could not save a plan. */
-  for (const version of ['0.4', '0.5', '0.6', '0.7']) {
-    test(`a plan saved by ${version} is refused as another version's`, async () => {
-      const source = join(ROOT, version);
+  for (const version of ['0.4', '0.5', '0.6', '0.7', '0.8', '0.9']) {
+    const source = join(ROOT, version);
+    const saved = readFileSync(join(source, 'saved-plan.json'), 'utf8');
+    /** Only the very version that saved a plan takes it as its own. */
+    const own = (JSON.parse(saved) as { octoformVersion: string }).octoformVersion;
+    const itsOwn = own === PACKAGE.version;
+    const expected = itsOwn ? 'is not refused for its version' : "is refused as another version's";
+
+    test(`a plan saved by ${own} ${expected}`, async () => {
       const world = upgradeWorld();
       const target = fixture(
         'version: 1\nowners:\n  acme:\n    defaults: { features: { wiki: false } }\n',
         world.owners,
       );
-      writeFileSync(
-        join(target.dir, 'saved-plan.json'),
-        readFileSync(join(source, 'saved-plan.json'), 'utf8'),
-        'utf8',
-      );
+      writeFileSync(join(target.dir, 'saved-plan.json'), saved, 'utf8');
 
       const run = await target.run([
         'apply',
@@ -169,9 +172,14 @@ describe('saved plans of earlier versions', { concurrency: true }, () => {
 
       assert.equal(run.status, 2, run.stderr);
       const { error } = JSON.parse(run.stdout) as { error?: { code: string; message: string } };
-      assert.equal(error?.code, 'plan.octoform-version-mismatch', run.stdout);
-      assert.ok(error.message.includes(`octoform ${version}.`), error.message);
       assert.deepEqual(run.writes, []);
+      /** This configuration is not the one of the plan, which is refused for that or its age. */
+      if (itsOwn) {
+        assert.notEqual(error?.code, 'plan.octoform-version-mismatch', run.stdout);
+        return;
+      }
+      assert.equal(error?.code, 'plan.octoform-version-mismatch', run.stdout);
+      assert.ok(error.message.includes(`octoform ${own},`), error.message);
     });
   }
 });

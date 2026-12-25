@@ -80,8 +80,6 @@ export async function readOwners(octokit: Octokit, org: string): Promise<string[
  * team invitation "refers to the Organization Invitation role", not the team
  * one, so the team role is asked for per pending person instead of guessed —
  * which in the steady state is nobody.
- *
- * @deprecated Use {@link plan}, which reads what its policy declares.
  */
 export async function readTeamMembers(
   octokit: Octokit,

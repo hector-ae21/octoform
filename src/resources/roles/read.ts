@@ -22,8 +22,6 @@ function isHeld({ assignment }: { assignment?: string }): boolean {
  *
  * @param wanted - Role names the policy declares; others are listed but not
  *   asked about, since nothing is going to be compared against them.
- *
- * @deprecated Use {@link plan}, which reads what its policy declares.
  */
 export async function readOrganizationRoles(
   octokit: Octokit,

@@ -16,7 +16,7 @@ Excluded (1): sandbox
   beta   no description
 
 --- stderr
-Note: this configuration uses the single "owner" form. It keeps working in 0.x; 'octoform config migrate' converts it.
+Note: this configuration uses the single "owner" form. It keeps working; 'octoform config migrate' converts it for a configuration that manages several accounts.
 --- requests
 {
   "writes": [],

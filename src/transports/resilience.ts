@@ -7,12 +7,14 @@
  * effect, so it is never sent twice.
  *
  * Once GitHub says the primary limit is spent until later than a run waits,
- * nothing more is sent before it resets: every request is refused here.
+ * nothing more is sent before it resets: every request is refused here. The
+ * same happens for good once GitHub answers 401 to a token it had accepted.
  */
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Octokit } from '@octokit/rest';
-import { RateLimitError, errorStatus } from './errors.js';
+import { RateLimitError, TokenRefusedError, errorStatus } from './errors.js';
+import type { StoppedError } from './errors.js';
 import type { ResilienceOptions } from '../types/index.js';
 import { redact } from '../secrets/redaction.js';
 
@@ -38,18 +40,24 @@ const UNSTATED_WAIT_MS = 60_000;
 /** A limit ending this close to one already being waited for is the same limit. */
 const SAME_LIMIT_MS = 1_000;
 
-/** Per client, the refusal its requests get while its primary limit is spent. */
-const spentLimits = new WeakMap<Octokit, () => RateLimitError | undefined>();
+/** Per client, the refusal its requests get while nothing is being sent. */
+const stopped = new WeakMap<Octokit, () => StoppedError | undefined>();
 
 /** The work {@link withinLimit} is watching. */
-const watched = new AsyncLocalStorage<{ refusal?: RateLimitError }>();
+const watched = new AsyncLocalStorage<{ refusal?: StoppedError }>();
 
 /**
  * The refusal every request of a client gets without being sent, or nothing
- * when its primary limit is not known to be spent.
+ * while its requests are still sent.
  */
-export function spentLimit(octokit: Octokit): RateLimitError | undefined {
-  return spentLimits.get(octokit)?.();
+export function stoppedRequests(octokit: Octokit): StoppedError | undefined {
+  return stopped.get(octokit)?.();
+}
+
+/** {@link stoppedRequests}, only when it is the token that GitHub no longer accepts. */
+export function refusedToken(octokit: Octokit): TokenRefusedError | undefined {
+  const refusal = stoppedRequests(octokit);
+  return refusal instanceof TokenRefusedError ? refusal : undefined;
 }
 
 /**
@@ -58,17 +66,20 @@ export function spentLimit(octokit: Octokit): RateLimitError | undefined {
  */
 export function metSpentLimit(failure: unknown): void {
   const seen = watched.getStore();
-  if (seen && failure instanceof RateLimitError) seen.refusal = failure;
+  if (seen && (failure instanceof RateLimitError || failure instanceof TokenRefusedError)) {
+    seen.refusal = failure;
+  }
 }
 
 /**
  * Run some reading, and reject when any request made for it met a spent primary
- * limit, even if whoever sent it took the failure for an unreadable value.
+ * limit or a token no longer accepted, even if whoever sent it took the failure
+ * for an unreadable value.
  *
- * @throws RateLimitError when a request of the work met a spent limit.
+ * @throws StoppedError when a request of the work met one.
  */
 export async function withinLimit<T>(work: () => Promise<T>): Promise<T> {
-  const seen: { refusal?: RateLimitError } = {};
+  const seen: { refusal?: StoppedError } = {};
   try {
     return await watched.run(seen, work);
   } finally {
@@ -93,14 +104,18 @@ export function applyResilience(
   const settings: ResilienceOptions = { ...DEFAULTS, ...overrides };
   let notBefore = 0;
   let spent: { status: number; until: number } | undefined;
+  /** What has happened with the token of this client. */
+  const token = { accepted: false, refused: false, wrote: false };
 
-  const refusalWhileSpent = (): RateLimitError | undefined =>
-    spent && settings.now() < spent.until
+  const refusalWhileStopped = (): StoppedError | undefined => {
+    if (token.refused) return new TokenRefusedError(false, token.wrote);
+    return spent && settings.now() < spent.until
       ? new RateLimitError(spent.status, spent.until)
       : undefined;
-  spentLimits.set(octokit, refusalWhileSpent);
+  };
+  stopped.set(octokit, refusalWhileStopped);
 
-  const note = (refusal: RateLimitError): RateLimitError => {
+  const note = (refusal: StoppedError): StoppedError => {
     const seen = watched.getStore();
     if (seen) seen.refusal = refusal;
     return refusal;
@@ -133,12 +148,14 @@ export function applyResilience(
 
     for (;;) {
       await waitForTurn();
-      const refused = refusalWhileSpent();
+      const refused = refusalWhileStopped();
       if (refused) throw note(refused);
+      token.wrote ||= !read;
       let status: number;
       let headers: ResponseHeaders;
       try {
         const response = await request(options);
+        token.accepted = true;
         if (
           read &&
           options.method !== 'HEAD' &&
@@ -153,6 +170,10 @@ export function applyResilience(
         status = 429;
         headers = response.headers;
       } catch (error) {
+        if (token.accepted && errorStatus(error) === 401) {
+          token.refused = true;
+          throw note(new TokenRefusedError(true, token.wrote));
+        }
         if (!isRateLimit(error)) {
           const delay =
             read && failures < settings.failureRetries

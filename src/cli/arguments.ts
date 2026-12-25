@@ -1,18 +1,15 @@
 /** What the command line says, read against the CLI contract. */
 
 import { external } from '../report/format.js';
-import { CLI_CONTRACT } from '../cli-contract.js';
+import {
+  CLI_CONTRACT,
+  INTERACTION_DURATIONS,
+  INTERACTION_GROUPS,
+  OUTPUT_FORMATS,
+  TEAM_PRIVACIES,
+} from '../cli-contract.js';
 import { ConfigError } from '../config/resolve.js';
 import type { CliArguments, CliCommandContract } from '../types/index.js';
-
-const INTERACTION_GROUPS = ['existing_users', 'contributors_only', 'collaborators_only'] as const;
-const INTERACTION_DURATIONS = [
-  'one_day',
-  'three_days',
-  'one_week',
-  'one_month',
-  'six_months',
-] as const;
 
 const SHORT: Readonly<Record<string, string>> = { '-y': 'yes', '-h': 'help', '-v': 'version' };
 
@@ -105,7 +102,7 @@ export function parseArgs(argv: string[]): CliArguments {
     } else if (arg === '--ruleset') {
       args.ruleset = valueOf(arg, argv[++i]);
     } else if (arg === '--privacy') {
-      args.privacy = choice(arg, valueOf(arg, argv[++i]), ['secret', 'closed'] as const);
+      args.privacy = choice(arg, valueOf(arg, argv[++i]), TEAM_PRIVACIES);
     } else if (arg === '--description') {
       args.description = textOf(arg, argv[++i]);
     } else if (arg === '--parent') {
@@ -138,13 +135,14 @@ export function parseArgs(argv: string[]): CliArguments {
       );
     } else if (arg === '--format') {
       const value = argv[++i];
-      if (value !== 'text' && value !== 'json') {
+      const format = OUTPUT_FORMATS.find((entry) => entry === value);
+      if (format === undefined) {
         throw new ConfigError(
           `--format must be "text" or "json", got ${JSON.stringify(value)}`,
           value === undefined ? 'usage.missing-value' : 'usage.invalid-value',
         );
       }
-      args.format = value;
+      args.format = format;
     } else if (
       arg === '--config' ||
       arg === '--repo' ||

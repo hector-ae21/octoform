@@ -11,8 +11,6 @@ import type { ExistingProperty, OnReadError } from '../../types/index.js';
  * map would say "this property does not exist yet" about properties that do,
  * and creating one over the other is how a definition loses the fields nobody
  * declared.
- *
- * @deprecated Use {@link plan}, which reads what its policy declares.
  */
 export async function readPropertyDefinitions(
   octokit: Octokit,
@@ -42,8 +40,6 @@ export async function readPropertyDefinitions(
  * The body is built by the caller from the definition that already stands.
  * GitHub does not document what an omitted field becomes, so everything is
  * sent back.
- *
- * @deprecated Use {@link applyOrganizationChanges} with the changes of a plan.
  */
 export async function putPropertySchema(
   octokit: Octokit,
@@ -62,8 +58,6 @@ export async function putPropertySchema(
 
 /**
  * Remove a definition, and with it the value every repository had for it.
- *
- * @deprecated Use {@link applyOrganizationChanges} with the changes of a plan.
  */
 export async function deletePropertySchema(
   octokit: Octokit,

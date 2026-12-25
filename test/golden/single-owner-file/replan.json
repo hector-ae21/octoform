@@ -8,7 +8,7 @@
     "warnings": [
       {
         "code": "config.legacy-owner",
-        "message": "this configuration uses the single \"owner\" form. It keeps working in 0.x; 'octoform config migrate' converts it."
+        "message": "this configuration uses the single \"owner\" form. It keeps working; 'octoform config migrate' converts it for a configuration that manages several accounts."
       }
     ],
     "owners": [
@@ -24,5 +24,5 @@
       }
     ]
   },
-  "stderr": "Note: this configuration uses the single \"owner\" form. It keeps working in 0.x; 'octoform config migrate' converts it.\n"
+  "stderr": "Note: this configuration uses the single \"owner\" form. It keeps working; 'octoform config migrate' converts it for a configuration that manages several accounts.\n"
 }
