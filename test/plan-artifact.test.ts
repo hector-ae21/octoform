@@ -30,6 +30,7 @@ import {
   readPlanArtifact,
   verifyPlanArtifact,
 } from '../src/config/plan-artifact.js';
+import { structuralDigest } from '../src/config/digest.js';
 import { ConfigError, loadConfigWithSources } from '../src/config/resolve.js';
 import { UNREADABLE } from '../src/config/sentinels.js';
 import { planRepo } from '../src/core/plan.js';
@@ -381,4 +382,19 @@ test('plan --out --expires-in 5 saves a plan that expires five minutes after the
   assert.equal(late.status, 2, late.stdout + late.stderr);
   assert.equal((JSON.parse(late.stdout) as { error: { code: string } }).error.code, 'plan.expired');
   assert.deepEqual(late.writes, []);
+});
+
+test('the digest of a configuration ignores key order and nothing else', () => {
+  assert.equal(structuralDigest({ a: 1, b: [2, 3] }), structuralDigest({ b: [2, 3], a: 1 }));
+  for (const [first, second] of [
+    [[1, 2], [12]],
+    [{ a: 1, b: 2 }, { a: '1,"b":2' }],
+    [
+      [1, 2],
+      [2, 1],
+    ],
+    [null, 'null'],
+  ]) {
+    assert.notEqual(structuralDigest(first), structuralDigest(second), JSON.stringify(first));
+  }
 });

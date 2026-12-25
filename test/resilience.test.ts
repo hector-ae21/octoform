@@ -451,3 +451,47 @@ test('a read whose answer lost its body is sent again, and a write is not', asyn
   assert.equal(reading.sent.length, 2);
   assert.equal(writing.sent.length, 1);
 });
+
+const EXHAUSTED = {
+  'x-ratelimit-remaining': '0',
+  'x-ratelimit-reset': String(START / 1000 + 3600),
+};
+
+for (const status of [422, 502]) {
+  test(`a write answered ${status} is sent once even when it spent the last of the budget`, async () => {
+    const { octokit, sent } = client([{ status, headers: EXHAUSTED }]);
+    await assert.rejects(write(octokit), { status });
+    assert.equal(sent.length, 1);
+  });
+}
+
+test('a GraphQL mutation refused for another reason is not sent again', async () => {
+  const { octokit, sent } = client([
+    { data: { data: null, errors: [{ type: 'FORBIDDEN', message: 'no' }] } },
+  ]);
+  await send(octokit, MUTATION);
+  assert.equal(sent.length, 1);
+});
+
+test('once the primary limit is spent nothing is sent until it resets', async () => {
+  let time = START;
+  const { octokit, sent } = client([{ status: 403, headers: EXHAUSTED }, {}], {
+    now: () => time,
+  });
+  await assert.rejects(read(octokit), /resets at 2026-01-01T01:00:00/);
+
+  time = START + 3_599_000;
+  await assert.rejects(write(octokit), /resets at 2026-01-01T01:00:00/);
+  assert.equal(sent.length, 1);
+
+  time = START + 3_600_000;
+  await write(octokit);
+  assert.equal(sent.length, 2);
+});
+
+test('a long secondary limit does not stop the requests that follow it', async () => {
+  const { octokit, sent } = client([OVER_LIMIT, {}]);
+  await assert.rejects(read(octokit), /rate limit/);
+  await write(octokit);
+  assert.equal(sent.length, 2);
+});

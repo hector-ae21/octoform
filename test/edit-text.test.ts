@@ -404,6 +404,20 @@ const refusals: Array<[string, string, string, EditOperation, RefusalReason, num
     remove('a'),
     'unsupported-layout',
   ],
+  [
+    'a comment before the entry that goes last in a flow collection',
+    repo('ensure_branches: [a, # c', '  b]'),
+    'ensure_branches',
+    remove('b'),
+    'unsupported-layout',
+  ],
+  [
+    'a comment in a flow collection that would be emptied',
+    repo('ensure_branches: [a # c', '  ]'),
+    'ensure_branches',
+    remove('a'),
+    'unsupported-layout',
+  ],
 ];
 
 for (const [name, raw, key, operation, reason, line] of refusals) {

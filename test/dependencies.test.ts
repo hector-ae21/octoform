@@ -153,3 +153,107 @@ test('a successful rename lets the ruleset through', async () => {
   );
   assert.ok(routes.some((route) => route.includes('rulesets')));
 });
+
+const idOf = (key: string): string => `owner/thing#${key}`;
+
+/** The prerequisites of one change among several planned together. */
+function waitedFor(key: string, changes: Change[], unprotecting = new Set<string>()): string[] {
+  const found = withPrerequisites(changes, undefined, unprotecting).find(
+    (change) => change.key === key,
+  );
+  return found?.prerequisites ?? [];
+}
+
+const publication = planned({ key: 'repo.visibility', from: 'private', to: 'public' });
+
+test('making a repository public waits for every change to what protects it', () => {
+  const protections = [
+    'rulesets.main',
+    'branch_protection.main',
+    'access.users.ana',
+    'environments.production',
+  ];
+  const changes = [
+    publication,
+    ...protections.map((key) => planned({ key })),
+    planned({ key: 'features.wiki' }),
+  ];
+  assert.deepEqual(waitedFor('repo.visibility', changes), protections.map(idOf));
+});
+
+test('publishing waits neither for a blocked protection nor for what protects nothing', () => {
+  const changes = [
+    publication,
+    planned({ key: 'rulesets.main', blocked: 'only on a public repository' }),
+    planned({ key: 'environments.production.secrets.TOKEN' }),
+  ];
+  const unprotecting = new Set([idOf('environments.production.secrets.TOKEN')]);
+  assert.deepEqual(waitedFor('repo.visibility', changes, unprotecting), []);
+});
+
+test('making a repository private waits for nothing', () => {
+  const changes = [
+    planned({ key: 'repo.visibility', from: 'public', to: 'private' }),
+    planned({ key: 'rulesets.main' }),
+  ];
+  assert.deepEqual(waitedFor('repo.visibility', changes), []);
+});
+
+for (const [key, to] of [
+  ['security.secret_scanning', true],
+  ['security.secret_scanning_push_protection', true],
+  ['security.private_vulnerability_reporting', true],
+  ['security.code_scanning_default_setup', true],
+  ['security.secret_scanning_ai_detection', true],
+  ['security.code_scanning.query_suite', 'extended'],
+  ['security.secret_scanning_bypass_reviewers', 'team security'],
+  ['pages', 'a site'],
+  ['pages.domain', 'example.com'],
+  ['actions.fork_pull_requests.approval', 'first_time_contributors'],
+] as const) {
+  test(`${key} waits for the repository to be made public`, () => {
+    const changes = [publication, planned({ key, to })];
+    assert.deepEqual(waitedFor(key, changes), [idOf('repo.visibility')]);
+  });
+}
+
+test('what a private repository takes does not wait for the publication', () => {
+  for (const change of [
+    planned({ key: 'security.secret_scanning', to: false }),
+    planned({ key: 'pages', to: null }),
+    planned({ key: 'actions.selected_actions.verified_allowed', to: true }),
+    planned({ key: 'features.wiki', to: true }),
+  ]) {
+    assert.deepEqual(waitedFor(change.key, [publication, change]), [], change.key);
+  }
+});
+
+test('the selection of actions waits with its patterns for the publication', () => {
+  const changes = [
+    publication,
+    planned({ key: 'actions.selected_actions.patterns', to: 'owner/*' }),
+    planned({ key: 'actions.selected_actions.verified_allowed', to: true }),
+  ];
+  assert.deepEqual(waitedFor('actions.selected_actions.verified_allowed', changes), [
+    idOf('repo.visibility'),
+  ]);
+});
+
+test('nothing waits for a publication that is blocked', () => {
+  const changes = [
+    planned({ key: 'repo.visibility', to: 'public', blocked: 'not allowed' }),
+    planned({ key: 'security.secret_scanning', to: true }),
+  ];
+  assert.deepEqual(waitedFor('security.secret_scanning', changes), []);
+});
+
+test('a publication and what waits for it say why they were not attempted', () => {
+  const failed = new Set([idOf('rulesets.main')]);
+  const published = { ...publication, prerequisites: [idOf('rulesets.main')] };
+  assert.match(String(blockedByPrerequisite(published, failed)), /public without a protection/u);
+  const site = planned({ key: 'pages', prerequisites: [idOf('repo.visibility')] });
+  assert.match(
+    String(blockedByPrerequisite(site, new Set([idOf('repo.visibility')]))),
+    /this one was not made public/u,
+  );
+});

@@ -64,6 +64,20 @@ describe('seed files', () => {
     assert.throws(() => loadConfig(seeding(dir, 'seeds/key')), /resolves outside/);
   });
 
+  for (const [block, declared] of [
+    ['a repository', 'owner: acme\nrepos:\n  x: { files: [FILE] }'],
+    ['a type', 'owner: acme\ntypes:\n  site: { files: [FILE] }'],
+    ['a named policy', 'owner: acme\npolicies:\n  base: { files: [FILE] }'],
+    ['one of several owners', 'version: 1\nowners:\n  acme: { defaults: { files: [FILE] } }'],
+  ] as const) {
+    test(`the source of a file declared for ${block} is confined too`, () => {
+      const file = '{ path: NOTICE, from: ../outside }';
+      const path = write(fresh(), 'octoform.yml', `${declared.replace('FILE', file)}\n`);
+
+      assert.throws(() => loadConfig(path), /resolves outside/);
+    });
+  }
+
   test('a source inside .git is refused, also through a link', (t) => {
     const dir = fresh();
     write(dir, '.git/config', 'token');
