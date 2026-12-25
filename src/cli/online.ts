@@ -83,8 +83,8 @@ export async function runOnline(
   command: OnlineCommand,
   version: () => string,
 ): Promise<number> {
-  const { config, sourceDigests, singleOwnerForm } = loadConfigWithSources(args.config);
-  run.configurationLoaded(singleOwnerForm);
+  const { config, sourceDigests, singleOwnerForm, warnings } = loadConfigWithSources(args.config);
+  run.configurationLoaded(singleOwnerForm, warnings);
   refuseUnknownType(config, args);
   const oneTarget =
     command.name === 'workflow' ||

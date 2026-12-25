@@ -70,7 +70,7 @@ export interface ApplyPlanOptions {
   /** Told the request budget left once the token has passed the check. */
   entered: (budget: RateLimitStatus) => void;
   /** Told whether the configuration behind a valid plan has the single-owner form. */
-  loaded: (singleOwnerForm: boolean) => void;
+  loaded: (singleOwnerForm: boolean, warnings: readonly Problem[]) => void;
 }
 
 /** How a saved plan's run ended: by owner, or for the file as a whole. */
@@ -130,7 +130,8 @@ export async function applyPlan(
     complain(asShown(message));
     return refusedFile({ code: `plan.${verification.reason}`, message: asWritten(message) });
   }
-  options.loaded(loadConfigWithSources(artifact.configPath).singleOwnerForm);
+  const { singleOwnerForm, warnings } = loadConfigWithSources(artifact.configPath);
+  options.loaded(singleOwnerForm, warnings);
 
   const unavailable: Change[] = [];
   const attempted = artifact.owners.map((owner): PlanArtifactOwner => {

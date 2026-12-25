@@ -13,11 +13,11 @@ import type { Run } from './run.js';
 
 /** `config validate`. */
 export function validate(run: Run, args: CliArguments): number {
-  const { config, singleOwnerForm } = loadConfigWithSources(args.config);
+  const { config, singleOwnerForm, warnings } = loadConfigWithSources(args.config);
   const result = validation(config);
   run.result = result;
   if (!run.machine) renderValidation(args.config, result, run.io.say);
-  run.configurationLoaded(singleOwnerForm);
+  run.configurationLoaded(singleOwnerForm, warnings);
   return EXIT_SUCCESS;
 }
 
@@ -40,8 +40,8 @@ export function migrate(run: Run, args: CliArguments): number {
  * offline, from the same load `config validate` makes.
  */
 export function inspectConfiguration(run: Run, args: CliArguments): number {
-  const { config, singleOwnerForm } = loadConfigWithSources(args.config);
-  run.configurationLoaded(singleOwnerForm);
+  const { config, singleOwnerForm, warnings } = loadConfigWithSources(args.config);
+  run.configurationLoaded(singleOwnerForm, warnings);
   const scopes = selectOwners(config, args.owners);
   if (scopes.length === 0) {
     const message = 'No owner matches the current selection. Nothing was done.';
