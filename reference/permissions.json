@@ -41,6 +41,7 @@
       "capabilityIds": [
         "interaction-limit-operations",
         "organization-actions",
+        "organization-actions-policies",
         "organization-actions-secrets",
         "organization-actions-variables",
         "organization-app-inventory",
@@ -121,6 +122,7 @@
         "repository-actions",
         "repository-actions-cache-storage",
         "repository-actions-oidc",
+        "repository-actions-policies",
         "repository-actions-secrets",
         "repository-actions-variables",
         "repository-autolinks",
@@ -187,6 +189,7 @@
       "capabilityIds": [
         "interaction-limit-operations",
         "organization-actions",
+        "organization-actions-policies",
         "organization-dependabot-repository-access",
         "organization-immutable-releases",
         "organization-member-policies",
@@ -313,10 +316,12 @@
       "description": "Reading the organization's teams.",
       "capabilityIds": [
         "deployment-environment-team-reviewers",
+        "organization-actions-policies",
         "organization-member-inventory",
         "organization-membership-commands",
         "organization-role-assignment",
         "organization-teams",
+        "repository-actions-policies",
         "ruleset-bypass-actors",
         "secret-scanning-settings",
         "team-membership",
@@ -517,6 +522,7 @@
         "private-vulnerability-reporting",
         "repository-actions",
         "repository-actions-cache-storage",
+        "repository-actions-policies",
         "repository-autolinks",
         "repository-collaborators",
         "repository-copilot-code-review",
@@ -1347,6 +1353,8 @@
       "access": "read",
       "capabilityIds": [
         "deployment-environments",
+        "organization-actions-policies",
+        "repository-actions-policies",
         "ruleset-bypass-actors"
       ],
       "permissionProfiles": [
@@ -1499,6 +1507,28 @@
       "permissionProfiles": [
         "classic-admin-org",
         "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/policies",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions-policies"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/policies/{policy_id}",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions-policies"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
       ]
     },
     {
@@ -1996,6 +2026,8 @@
       "access": "read",
       "capabilityIds": [
         "deployment-environment-team-reviewers",
+        "organization-actions-policies",
+        "repository-actions-policies",
         "ruleset-bypass-actors",
         "secret-scanning-settings"
       ],
@@ -2178,6 +2210,28 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-administration-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/actions/policies",
+      "access": "read",
+      "capabilityIds": [
+        "repository-actions-policies"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/actions/policies/{policy_id}",
+      "access": "read",
+      "capabilityIds": [
+        "repository-actions-policies"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
       ]
     },
     {
@@ -2712,8 +2766,10 @@
       "access": "read",
       "capabilityIds": [
         "deployment-environments",
+        "organization-actions-policies",
         "organization-membership-commands",
         "owner-kind",
+        "repository-actions-policies",
         "ruleset-bypass-actors"
       ],
       "permissionProfiles": [
@@ -3026,6 +3082,17 @@
       ]
     },
     {
+      "route": "POST /orgs/{org}/actions/policies",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions-policies"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
       "route": "POST /orgs/{org}/actions/runner-groups",
       "access": "write",
       "capabilityIds": [
@@ -3123,6 +3190,17 @@
       "permissionProfiles": [
         "classic-admin-org",
         "organization-members-write"
+      ]
+    },
+    {
+      "route": "POST /repos/{owner}/{repo}/actions/policies",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions-policies"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
       ]
     },
     {
@@ -3456,6 +3534,17 @@
       "access": "write",
       "capabilityIds": [
         "organization-actions"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/actions/policies/{policy_id}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions-policies"
       ],
       "permissionProfiles": [
         "classic-admin-org",
@@ -3803,6 +3892,17 @@
       "access": "write",
       "capabilityIds": [
         "repository-actions"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/actions/policies/{policy_id}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions-policies"
       ],
       "permissionProfiles": [
         "classic-repo",

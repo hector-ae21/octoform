@@ -524,6 +524,90 @@ export interface OrganizationRulesetPolicy extends RulesetPolicy {
   repositories: RulesetRepositories;
 }
 
+/** Whether an Actions policy is enforced, only evaluated, or off. */
+export type ActionsPolicyEnforcement = 'active' | 'disabled' | 'evaluate';
+
+/** An event that can trigger a workflow, as an Actions policy names it. */
+export type ActionsPolicyEvent =
+  | 'branch_protection_rule'
+  | 'check_run'
+  | 'check_suite'
+  | 'create'
+  | 'delete'
+  | 'deployment'
+  | 'deployment_status'
+  | 'discussion'
+  | 'discussion_comment'
+  | 'fork'
+  | 'gollum'
+  | 'image_version'
+  | 'issue_comment'
+  | 'issues'
+  | 'label'
+  | 'merge_group'
+  | 'milestone'
+  | 'page_build'
+  | 'project'
+  | 'project_card'
+  | 'project_column'
+  | 'public'
+  | 'pull_request'
+  | 'pull_request_review'
+  | 'pull_request_review_comment'
+  | 'pull_request_target'
+  | 'push'
+  | 'registry_package'
+  | 'release'
+  | 'repository_dispatch'
+  | 'schedule'
+  | 'status'
+  | 'watch'
+  | 'workflow_call'
+  | 'workflow_dispatch'
+  | 'workflow_run';
+
+/** Who may trigger the workflows an Actions policy covers. */
+export interface ActionsPolicyActors {
+  /** Logins. One ending in `[bot]` is sent as a bot. */
+  users?: string[];
+  /** Team slugs, which only an organization has. */
+  teams?: string[];
+  /** App slugs. */
+  apps?: string[];
+  /**
+   * Repository role ids.
+   */
+  roles?: PositiveInteger[];
+}
+
+/**
+ * A workflow execution protection policy of GitHub Actions.
+ *
+ * A key that is left out keeps what the stored policy has. A policy that is not
+ * declared is left alone, and none is ever deleted.
+ */
+export interface ActionsProtectionPolicy {
+  /** Policies are matched by name. */
+  name: string;
+  /** A new policy is `active` unless it says otherwise. */
+  enforcement?: ActionsPolicyEnforcement;
+  /** Workflow path patterns the policy covers. `~ALL` stands alone. */
+  workflows?: string[];
+  /** Workflow path patterns the policy does not cover. */
+  exclude_workflows?: string[];
+  /** The events that may trigger a covered workflow. An empty list allows none. */
+  allowed_events?: ActionsPolicyEvent[];
+  /** Who may trigger a covered workflow. An empty mapping allows nobody. */
+  allowed_actors?: ActionsPolicyActors;
+  /** Whether a covered workflow needs a lockfile. `false` removes the rule. */
+  require_lockfile?: boolean;
+}
+
+/** An Actions policy an organization applies to repositories it selects. */
+export interface OrganizationActionsProtectionPolicy extends ActionsProtectionPolicy {
+  repositories: RulesetRepositories;
+}
+
 /**
  * Who a branch-protection restriction names.
  *
@@ -1053,6 +1137,8 @@ export interface PolicySet {
   ensure_branches?: string[];
   branch_protection?: BranchProtectionPolicy[];
   rulesets?: RulesetPolicy[];
+  /** Workflow execution protection policies of the repository. */
+  actions_policies?: ActionsProtectionPolicy[];
   access?: AccessPolicy;
   labels?: LabelPolicy[];
   milestones?: MilestonePolicy[];
@@ -1348,6 +1434,8 @@ export interface OrganizationPolicy {
    * a rule is actually a rule rather than a default.
    */
   rulesets?: OrganizationRulesetPolicy[];
+  /** Workflow execution protection policies aimed at selected repositories. */
+  actions_policies?: OrganizationActionsProtectionPolicy[];
   /**
    * Teams, by the slug GitHub addresses each one by.
    *

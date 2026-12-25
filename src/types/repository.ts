@@ -3,6 +3,7 @@
 import type { UNREADABLE } from '../config/sentinels.js';
 import type {
   ActionsAccessLevel,
+  ActionsPolicyEnforcement,
   AllowedActions,
   BranchProtectionSettings,
   CopilotSeverityFilter,
@@ -45,6 +46,32 @@ export interface RepoState {
 
 /** An observed scalar setting or explicit unreadable sentinel. */
 export type SettingValue = boolean | string | string[] | null | typeof UNREADABLE;
+
+/** A rule of an Actions policy as GitHub stores it. */
+export interface StoredActionsRule {
+  type: string;
+  parameters?: Record<string, unknown>;
+}
+
+/** An actor of an Actions policy as GitHub stores it. */
+export interface StoredActionsActor {
+  id: number;
+  type: string;
+}
+
+/** An Actions policy as it exists on GitHub, with every rule it holds. */
+export interface ExistingActionsPolicy {
+  id: number;
+  name: string;
+  enforcement: ActionsPolicyEnforcement;
+  workflows: { include: string[]; exclude: string[] };
+  /** Which repositories an organization policy reaches by name or property. */
+  repositories?: RulesetRepositories;
+  /** Which repositories an organization policy reaches by id. */
+  repositoryIds?: number[];
+  /** All rules, those octoform does not model included, to be sent back. */
+  rules: StoredActionsRule[];
+}
 
 /**
  * A ruleset as it exists on GitHub right now, reduced to the parts octoform
@@ -479,6 +506,10 @@ export interface OrganizationState {
   properties?: Record<string, ExistingProperty>;
   /** Rulesets the organization applies to its repositories. */
   rulesets?: ExistingRuleset[];
+  /** Actions policies of the organization that a policy declares. */
+  workflowPolicies?: ExistingActionsPolicy[];
+  /** What the declared actors of Actions policies resolved to. */
+  workflowPolicyActors?: Resolution;
   /**
    * Teams, by slug.
    *
@@ -728,6 +759,10 @@ export interface RepoStructure {
   /** What the declared names of reviewers and protection apps resolved to. */
   environmentReferences?: EnvironmentReferences;
   rulesets?: ExistingRuleset[];
+  /** Actions policies of the repository that a policy declares. */
+  workflowPolicies?: ExistingActionsPolicy[];
+  /** What the declared actors of Actions policies resolved to. */
+  workflowPolicyActors?: Resolution;
   /**
    * Classic protection by branch, for the branches a policy names. `null` is a
    * branch that exists with no protection on it, which is a different answer

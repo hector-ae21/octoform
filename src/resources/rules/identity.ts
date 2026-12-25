@@ -247,15 +247,23 @@ export function bypassProblems(
       continue;
     }
 
-    const id = actorId(actor, resolution);
-    if (id === UNREADABLE) {
-      add('read.incomplete', `could not look up the ${actor.resolvable?.kind} "${name}"`);
-    } else if (id === null && actor.resolvable) {
-      add('reference.not-found', `no ${actor.resolvable.kind} called "${name}"`);
-    }
+    const problem = actor.resolvable && lookupProblem(actor.resolvable, resolution);
+    if (problem) problems.push(problem);
   }
 
   return problems;
+}
+
+/** Why a name has no id to send, or `undefined` when it has one. */
+export function lookupProblem(resolvable: Resolvable, resolution: Resolution): Blocked | undefined {
+  const { kind, name } = resolvable;
+  const id = resolution.get(identityKey(resolvable));
+  if (id === UNREADABLE) {
+    return blockedBy('read.incomplete', `could not look up the ${kind} "${name}"`);
+  }
+  return typeof id === 'number'
+    ? undefined
+    : blockedBy('reference.not-found', `no ${kind} called "${name}"`);
 }
 
 /**

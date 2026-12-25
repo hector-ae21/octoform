@@ -415,6 +415,20 @@
         "additionalPermissions": false
       }
     ],
+    "GET /orgs/{org}/actions/policies": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/policies/{policy_id}": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "GET /orgs/{org}/actions/runner-groups": [
       {
         "permission": "organization_self_hosted_runners",
@@ -804,6 +818,20 @@
       {
         "permission": "administration",
         "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/policies": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/policies/{policy_id}": [
+      {
+        "permission": "administration",
+        "access": "write",
         "additionalPermissions": false
       }
     ],
@@ -1308,6 +1336,13 @@
         "additionalPermissions": false
       }
     ],
+    "POST /orgs/{org}/actions/policies": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "POST /orgs/{org}/actions/runner-groups": [
       {
         "permission": "organization_self_hosted_runners",
@@ -1367,6 +1402,13 @@
     "POST /orgs/{org}/teams": [
       {
         "permission": "members",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/actions/policies": [
+      {
+        "permission": "administration",
         "access": "write",
         "additionalPermissions": false
       }
@@ -1594,6 +1636,13 @@
         "additionalPermissions": false
       }
     ],
+    "PUT /orgs/{org}/actions/policies/{policy_id}": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PUT /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories": [
       {
         "permission": "organization_self_hosted_runners",
@@ -1803,6 +1852,13 @@
       }
     ],
     "PUT /repos/{owner}/{repo}/actions/permissions/workflow": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/actions/policies/{policy_id}": [
       {
         "permission": "administration",
         "access": "write",

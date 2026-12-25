@@ -56,7 +56,7 @@ interface RawPropertyMatch {
  * repository it governs — so the absence is meaningful rather than empty, and
  * an empty object here would read as "reaches nothing".
  */
-function readRepositories(
+export function readRepositories(
   conditions:
     | {
         repository_name?: { include?: string[]; exclude?: string[]; protected?: boolean };

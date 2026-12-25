@@ -1,0 +1,19 @@
+exit 4
+--- stdout
+2 change(s) to apply:
+Risk: 0 normal, 2 sensitive, 0 destructive.
+
+  (acme: the organization itself)
+    [sensitive] organization.actions_policies.everywhere: (unset) -> active; workflows ~ALL except .github/workflows/legacy.yml; events: push, pull_request; actors: team:reviewers, RepositoryRole 5; lockfile required; repositories ~ALL
+
+  alpha
+    [sensitive] actions_policies.kept: active; workflows ~ALL; lockfile required; unmanaged rules kept: something_new -> active; workflows ~ALL; unmanaged rules kept: something_new
+
+(1 more are blocked and will not be attempted — see 'octoform plan')
+
+
+  acme  organization.actions_policies.everywhere: done
+  alpha  actions_policies.kept: done
+
+All changes applied.
+--- stderr
