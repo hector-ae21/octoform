@@ -142,6 +142,9 @@ const PLANNED_ELSEWHERE: ReadonlySet<string> = new Set([
   'security.secret_scanning_bypass_reviewers',
 ]);
 
+/** A text without the newlines it ends with, such as a YAML block leaves. */
+const withoutTrailingNewlines = (written: string): string => written.replace(/[\r\n]+$/, '');
+
 export function planScalars(
   repo: RepoDetail,
   policy: PolicySet,
@@ -152,11 +155,15 @@ export function planScalars(
     const declared = policy[group] as Record<string, unknown> | undefined;
     if (!declared) continue;
 
-    for (const [name, wanted] of Object.entries(declared)) {
-      if (!isManaged(wanted)) continue;
+    for (const [name, written] of Object.entries(declared)) {
+      if (!isManaged(written)) continue;
 
       const key = `${group}.${name}`;
       if (PLANNED_ELSEWHERE.has(key)) continue;
+      const wanted =
+        key === 'repo.description' && typeof written === 'string'
+          ? withoutTrailingNewlines(written)
+          : written;
       const current = repo.settings[key];
 
       if (current === undefined) {
@@ -178,6 +185,19 @@ export function planScalars(
         continue;
       }
       if (same(current, wanted)) continue;
+
+      if (key === 'repo.description' && typeof wanted === 'string' && /\p{Cc}/u.test(wanted)) {
+        changes.push({
+          key,
+          from: current,
+          to: wanted,
+          ...blockedBy(
+            'declaration.invalid',
+            'a "description" with a newline or another control character, which GitHub refuses',
+          ),
+        });
+        continue;
+      }
 
       const enforcement = repo.enforced?.[key];
       if (enforcement !== undefined) {

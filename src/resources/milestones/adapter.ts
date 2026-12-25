@@ -3,7 +3,13 @@
 import { UNREADABLE } from '../../config/sentinels.js';
 import { matchByName } from '../../core/collections.js';
 import { attempt } from '../outcomes.js';
-import { describeMilestone, milestoneBody, readMilestone, sameMilestone } from './model.js';
+import {
+  describeMilestone,
+  milestoneBody,
+  readMilestone,
+  sameMilestone,
+  writableDue,
+} from './model.js';
 import { blockedBy, warnedBy } from '../diagnostics.js';
 import type {
   ChangeProposal,
@@ -103,6 +109,25 @@ export const milestones: ResourceAdapter<'repository', MilestonePolicy[], Observ
         continue;
       }
 
+      const unchanged =
+        found !== undefined &&
+        found.renamedFrom === undefined &&
+        sameMilestone(found.entry, wanted);
+      if (unchanged) continue;
+
+      if (typeof wanted.due === 'string' && !writableDue(wanted.due)) {
+        changes.push({
+          key,
+          from: found ? describeMilestone(found.entry) : null,
+          to: describeMilestone(wanted),
+          ...blockedBy(
+            'declaration.invalid',
+            '"due" is not a date as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ',
+          ),
+        });
+        continue;
+      }
+
       if (!found) {
         changes.push({
           key,
@@ -112,8 +137,6 @@ export const milestones: ResourceAdapter<'repository', MilestonePolicy[], Observ
         });
         continue;
       }
-
-      if (found.renamedFrom === undefined && sameMilestone(found.entry, wanted)) continue;
 
       changes.push({
         key,
