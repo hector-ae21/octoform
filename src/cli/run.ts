@@ -6,6 +6,7 @@
 import { noteSingleOwnerForm } from '../cli-notes.js';
 import { EXIT_FAILED } from '../cli-exit-codes.js';
 import { TEXT_IO, complain } from '../report/io.js';
+import { printable } from '../report/format.js';
 import { redact } from '../secrets/redaction.js';
 import { createClient, rateLimitWarning } from '../transports/rest.js';
 import type {
@@ -75,8 +76,12 @@ export class Run {
     this.warn({ code: 'github.rate-limit', message: `${note}.` });
   }
 
-  /** Note the configuration form in use. */
-  configurationLoaded(singleOwnerForm: boolean): void {
+  /** Note what loading the configuration warned about, and the form in use. */
+  configurationLoaded(singleOwnerForm: boolean, warnings: readonly Problem[]): void {
+    for (const warning of warnings) {
+      complain(`Note: ${printable(warning.message)}`);
+      this.warn(warning);
+    }
     this.warn(noteSingleOwnerForm(singleOwnerForm));
   }
 

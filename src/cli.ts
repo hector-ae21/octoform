@@ -130,7 +130,7 @@ async function dispatch(argv: string[], run: Run, version: () => string): Promis
       connect: () => run.client(),
       scopes: classicScopesOf('apply'),
       entered: (budget) => run.noteRateLimit(budget),
-      loaded: (singleOwnerForm) => run.configurationLoaded(singleOwnerForm),
+      loaded: (singleOwnerForm, warnings) => run.configurationLoaded(singleOwnerForm, warnings),
     });
     run.owners = done.owners;
     if (done.error) run.fail(done.error.code, done.error.message);
