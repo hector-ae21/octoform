@@ -103,6 +103,8 @@ function sampleObject(shape: ObjectShape, tag: string, references: boolean): Map
       .map(([key, field]) => [key, sample(field.shape, tag, key, references)]),
   );
   if (shape.name === 'CodeScanningRunnerPolicy') return { type: 'labeled', label: tag };
+  /** Only a labeled runner takes labels and a group. */
+  if (shape.name === 'CopilotRunnerPolicy') return { ...sampled, type: 'labeled' };
   if (shape.name === 'BypassReviewerPolicy') return { team: tag, mode: 'always' };
   if (shape.name === 'SecurityPolicy') {
     /** One product excludes the other, and reviewers need their bypass on. */
@@ -262,9 +264,14 @@ function layers(entry: SemanticsEntry, field: Field): [unknown, unknown, unknown
       }
       assert.equal(shape.kind, 'object', `${entry.shape}.${entry.field}`);
       const children = Object.entries(shape.kind === 'object' ? shape.of().fields : {}).filter(
-        /** `build` and `source` hold together, so neither is combined alone. */
+        /**
+         * `build` and `source` hold together, so neither is combined alone, and a
+         * runner's `type` decides whether it takes labels and a group.
+         */
         ([key]) =>
-          key !== 'policies' && !(entry.field === 'pages' && ['build', 'source'].includes(key)),
+          key !== 'policies' &&
+          !(entry.field === 'pages' && ['build', 'source'].includes(key)) &&
+          !(entry.field === 'runner' && key === 'type'),
       );
       const [first, second] = children.map(([key, child], index) => ({
         [key]: sample(child.shape, index === 0 ? 'base' : 'over', key),

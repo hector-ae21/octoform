@@ -7,6 +7,7 @@ import { entryNamed, nameKey } from '../core/names.js';
 import { mergeByShape } from './merge.js';
 import { POLICY_SET } from './shape.js';
 import type {
+  CopilotRunnerPolicy,
   OrganizationActionsPolicy,
   OrganizationSecurityPolicy,
   OwnerScope,
@@ -34,6 +35,8 @@ export function contradictionProblem(scope: OwnerScope, prefix: string): string 
   const stored = scope.organization?.codespaces?.secrets;
   const codespaces = accessProblem([], [['secrets', stored]], []);
   if (codespaces) return `"${prefix}organization.codespaces" has ${codespaces}`;
+  const runner = copilotRunnerProblem(scope.organization?.copilot?.code_review?.runner);
+  if (runner) return `"${prefix}organization.copilot.code_review.runner" has ${runner}`;
   const security = organizationSecurityProblem(scope.organization?.security);
   if (security) return `"${prefix}organization.security" has ${security}`;
   const combine = (...layers: Array<PolicySet | undefined>): PolicySet =>
@@ -56,6 +59,17 @@ export function contradictionProblem(scope: OwnerScope, prefix: string): string 
     if (problems.every((problem) => problem !== undefined)) {
       return described(`repos.${name}`, problems[0] as string);
     }
+  }
+  return undefined;
+}
+
+function copilotRunnerProblem(runner: CopilotRunnerPolicy | undefined): string | undefined {
+  const { type, labels, group } = runner ?? {};
+  if (type === 'labeled' && !labels?.length && !group) {
+    return '"type: labeled" without "labels" or "group". Declare one of them.';
+  }
+  if (type === 'standard' && ((labels !== undefined && labels !== null) || Boolean(group))) {
+    return '"type: standard" with "labels" or "group", which only a labeled runner takes.';
   }
   return undefined;
 }

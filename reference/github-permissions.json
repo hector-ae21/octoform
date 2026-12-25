@@ -898,6 +898,13 @@
         "additionalPermissions": false
       }
     ],
+    "GET /repos/{owner}/{repo}/copilot/code-review/settings": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /repos/{owner}/{repo}/dependabot/secrets": [
       {
         "permission": "dependabot_secrets",
@@ -1180,6 +1187,13 @@
       }
     ],
     "PATCH /repos/{owner}/{repo}/code-scanning/default-setup": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /repos/{owner}/{repo}/copilot/code-review/settings": [
       {
         "permission": "administration",
         "access": "write",
@@ -1894,9 +1908,13 @@
     "GET /apps/{app_slug}",
     "GET /installation/repositories",
     "GET /orgs/{org}",
+    "GET /orgs/{org}/copilot/code-review/runner",
+    "GET /orgs/{org}/copilot/code-review/settings",
     "GET /repos/{owner}/{repo}/rulesets",
     "GET /repos/{owner}/{repo}/rulesets/{ruleset_id}",
     "GET /user",
-    "GET /users/{username}"
+    "GET /users/{username}",
+    "PATCH /orgs/{org}/copilot/code-review/settings",
+    "PUT /orgs/{org}/copilot/code-review/runner"
   ]
 }

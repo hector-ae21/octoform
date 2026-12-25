@@ -68,6 +68,14 @@ const STRUCTURE: RepoStructure = {
   actionsSecrets: [],
   dependabotSecrets: [],
   codespacesSecrets: [],
+  copilotCodeReview: {
+    review_effort: { configured: null, effective: 'low' },
+    available_review_efforts: ['low'],
+    severity_filter: 'no_filter',
+    custom_instructions_enabled: true,
+    mcp_enabled: false,
+    cross_repo_context_enabled: false,
+  },
   webhooks: [],
   autolinks: [],
   pages: false,
@@ -252,6 +260,10 @@ const EXERCISES: Readonly<Record<string, { policy: PolicySet; key: string }>> = 
     policy: { codespaces: { secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_TOKEN' } } } },
     key: 'codespaces.secrets.TOKEN',
   },
+  'repository-copilot-code-review': {
+    policy: { copilot: { code_review: { mcp: true } } },
+    key: 'copilot.code_review.mcp',
+  },
   'repository-webhooks': {
     policy: { webhooks: [{ url: 'https://hook.example.com/', events: ['push'] }] },
     key: 'webhooks.https://hook.example.com/',
@@ -291,6 +303,7 @@ const NOT_PLANNED_PER_REPOSITORY: ReadonlySet<string> = new Set([
   'organization-dependabot-secrets',
   'organization-dependabot-repository-access',
   'organization-codespaces-secrets',
+  'organization-copilot-code-review',
   'organization-webhooks',
   'organization-security-configurations',
   'organization-immutable-releases',

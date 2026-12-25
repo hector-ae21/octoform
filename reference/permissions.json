@@ -45,6 +45,7 @@
         "organization-actions-variables",
         "organization-app-inventory",
         "organization-codespaces-secrets",
+        "organization-copilot-code-review",
         "organization-custom-properties",
         "organization-dependabot-repository-access",
         "organization-dependabot-secrets",
@@ -85,6 +86,7 @@
       "description": "Classic scope for reading the organization's members, outside collaborators and invitations.",
       "capabilityIds": [
         "deployment-environment-team-reviewers",
+        "organization-copilot-code-review",
         "organization-member-inventory",
         "secret-scanning-settings"
       ]
@@ -124,6 +126,7 @@
         "repository-classification",
         "repository-codespaces-secrets",
         "repository-collaborators",
+        "repository-copilot-code-review",
         "repository-dependabot-secrets",
         "repository-deploy-keys",
         "repository-discussions",
@@ -480,6 +483,7 @@
         "repository-actions",
         "repository-autolinks",
         "repository-collaborators",
+        "repository-copilot-code-review",
         "repository-deploy-keys",
         "repository-graphql-settings",
         "repository-rulesets",
@@ -512,6 +516,7 @@
         "repository-actions-cache-storage",
         "repository-autolinks",
         "repository-collaborators",
+        "repository-copilot-code-review",
         "repository-deploy-keys",
         "repository-discussions",
         "repository-features",
@@ -1637,6 +1642,28 @@
       ]
     },
     {
+      "route": "GET /orgs/{org}/copilot/code-review/runner",
+      "access": "read",
+      "capabilityIds": [
+        "organization-copilot-code-review"
+      ],
+      "permissionProfiles": [
+        "classic-read-org"
+      ],
+      "unlistedReason": "GitHub's permission data does not list this route, which takes neither a GitHub App nor a fine-grained token, so no fine-grained permission is stated."
+    },
+    {
+      "route": "GET /orgs/{org}/copilot/code-review/settings",
+      "access": "read",
+      "capabilityIds": [
+        "organization-copilot-code-review"
+      ],
+      "permissionProfiles": [
+        "classic-read-org"
+      ],
+      "unlistedReason": "GitHub's permission data does not list this route, which takes neither a GitHub App nor a fine-grained token, so no fine-grained permission is stated."
+    },
+    {
       "route": "GET /orgs/{org}/dependabot/repository-access",
       "access": "read",
       "capabilityIds": [
@@ -2300,6 +2327,16 @@
       ]
     },
     {
+      "route": "GET /repos/{owner}/{repo}/copilot/code-review/settings",
+      "access": "read",
+      "capabilityIds": [
+        "repository-copilot-code-review"
+      ],
+      "permissionProfiles": [
+        "repository-administration-read"
+      ]
+    },
+    {
       "route": "GET /repos/{owner}/{repo}/dependabot/secrets",
       "access": "read",
       "capabilityIds": [
@@ -2698,6 +2735,17 @@
       ]
     },
     {
+      "route": "PATCH /orgs/{org}/copilot/code-review/settings",
+      "access": "write",
+      "capabilityIds": [
+        "organization-copilot-code-review"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org"
+      ],
+      "unlistedReason": "GitHub's permission data does not list this route, which takes neither a GitHub App nor a fine-grained token, so no fine-grained permission is stated."
+    },
+    {
       "route": "PATCH /orgs/{org}/dependabot/repository-access",
       "access": "write",
       "capabilityIds": [
@@ -2800,6 +2848,16 @@
       ],
       "permissionProfiles": [
         "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "PATCH /repos/{owner}/{repo}/copilot/code-review/settings",
+      "access": "write",
+      "capabilityIds": [
+        "repository-copilot-code-review"
+      ],
+      "permissionProfiles": [
         "repository-administration-write"
       ]
     },
@@ -3416,6 +3474,17 @@
         "classic-admin-org",
         "organization-codespaces-secrets-write"
       ]
+    },
+    {
+      "route": "PUT /orgs/{org}/copilot/code-review/runner",
+      "access": "write",
+      "capabilityIds": [
+        "organization-copilot-code-review"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org"
+      ],
+      "unlistedReason": "GitHub's permission data does not list this route, which takes neither a GitHub App nor a fine-grained token, so no fine-grained permission is stated."
     },
     {
       "route": "PUT /orgs/{org}/dependabot/repository-access/default-level",

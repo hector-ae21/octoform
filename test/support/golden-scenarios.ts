@@ -1244,6 +1244,64 @@ owners:
   },
 };
 
+const copilotCodeReview: Scenario = {
+  name: 'copilot-code-review',
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      copilot:
+        code_review:
+          default_effort: high
+          runner:
+            { type: labeled, labels: [gpu], group: review, allow_repository_customization: false }
+    defaults:
+      copilot:
+        code_review:
+          effort: max
+          severity_filter: low
+          custom_instructions: false
+          mcp: true
+          cross_repo_context: true
+`,
+  owners: {
+    acme: organization(
+      11,
+      {
+        alpha: repository({
+          copilotCodeReview: {
+            review_effort: { configured: null, effective: 'low' },
+            available_review_efforts: ['low', 'high'],
+            severity_filter: 'no_filter',
+            custom_instructions_enabled: true,
+            mcp_enabled: false,
+            cross_repo_context_enabled: true,
+          },
+        }),
+        beta: repository(),
+      },
+      {
+        copilotEffort: {
+          default_review_effort: {
+            configured: 'low',
+            effective: 'low',
+            editable: false,
+            managed_by: 'enterprise',
+          },
+          available_review_efforts: ['low', 'high'],
+        },
+        copilotRunner: {
+          runner_type: 'standard',
+          runner_labels: [],
+          runner_group_name: null,
+          allow_repository_customization: true,
+          configured_by: 'coding_agent',
+        },
+      },
+    ),
+  },
+};
+
 const webhooks: Scenario = {
   name: 'webhooks',
   env: { OCTOFORM_SECRET_HOOK: 'hook-value' },
@@ -1595,4 +1653,5 @@ export const SCENARIOS: readonly Scenario[] = [
   codeSecurity,
   organizationSecurity,
   codespacesSecrets,
+  copilotCodeReview,
 ];

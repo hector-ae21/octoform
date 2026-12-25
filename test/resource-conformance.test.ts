@@ -219,6 +219,31 @@ const CASES: Record<string, Case> = {
     },
     publicKeys: 1,
   },
+  copilot: {
+    deletes: false,
+    requests: 1,
+    policy: { copilot: { code_review: { effort: 'high', mcp: true } } },
+    repository: {
+      copilotCodeReview: {
+        review_effort: { configured: null, effective: 'low' },
+        available_review_efforts: ['low', 'high'],
+        severity_filter: 'no_filter',
+        custom_instructions_enabled: true,
+        cross_repo_context_enabled: false,
+        mcp_enabled: false,
+      },
+    },
+    listings: {
+      'GET /repos/{owner}/{repo}/copilot/code-review/settings': {
+        review_effort: { configured: null, effective: 'low' },
+        available_review_efforts: ['low', 'high'],
+        severity_filter: 'no_filter',
+        custom_instructions_enabled: true,
+        mcp_enabled: false,
+        cross_repo_context_enabled: false,
+      },
+    },
+  },
   webhooks: {
     deletes: {
       policy: { webhooks: [{ url: 'https://gone.example.com/', mode: 'absent' }] },
@@ -754,6 +779,51 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
     listings: {
       'GET /orgs/{org}/codespaces/secrets': [],
       'GET /orgs/{org}/codespaces/secrets/public-key': SECRET_KEY,
+    },
+  },
+  organization_copilot: {
+    deletes: false,
+    policy: {
+      copilot: {
+        code_review: { default_effort: 'high', runner: { type: 'labeled', labels: ['gpu'] } },
+      },
+    },
+    requests: 2,
+    owner: {
+      copilotEffort: {
+        default_review_effort: {
+          configured: null,
+          effective: 'low',
+          editable: true,
+          managed_by: 'organization',
+        },
+        available_review_efforts: ['low', 'high'],
+      },
+      copilotRunner: {
+        runner_type: 'standard',
+        runner_labels: [],
+        runner_group_name: null,
+        allow_repository_customization: true,
+        configured_by: 'code_review',
+      },
+    },
+    listings: {
+      'GET /orgs/{org}/copilot/code-review/settings': {
+        default_review_effort: {
+          configured: null,
+          effective: 'low',
+          editable: true,
+          managed_by: 'organization',
+        },
+        available_review_efforts: ['low', 'high'],
+      },
+      'GET /orgs/{org}/copilot/code-review/runner': {
+        runner_type: 'standard',
+        runner_labels: [],
+        runner_group_name: null,
+        allow_repository_customization: true,
+        configured_by: 'code_review',
+      },
     },
   },
   organization_webhooks: {

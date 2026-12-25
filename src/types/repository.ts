@@ -5,6 +5,7 @@ import type {
   ActionsAccessLevel,
   AllowedActions,
   BranchProtectionSettings,
+  CopilotSeverityFilter,
   ForkApprovalPolicy,
   PropertyEditors,
   PropertyValue,
@@ -468,6 +469,8 @@ export interface OrganizationState {
   codespacesSecrets?: ExistingOrganizationSecret[];
   /** What the repository names of the Codespaces secrets resolved to. */
   codespacesRepositoryIds?: Record<string, NameLookup>;
+  copilotDefaultEffort?: ExistingCopilotDefaultEffort;
+  copilotRunner?: ExistingCopilotRunner;
   /** Scalar settings, keyed the way a change names them. */
   settings?: Record<string, SettingValue>;
   /** Custom property definitions, by name. */
@@ -578,6 +581,39 @@ export interface BypassReviewerLookup {
   roles: Record<string, string>;
 }
 
+/** The Copilot code review settings of a repository as GitHub answers them. */
+export interface ExistingCopilotCodeReview {
+  /** `configured` is `null` when the effort is inherited. */
+  review_effort: { configured: string | null; effective: string };
+  available_review_efforts: string[];
+  severity_filter: CopilotSeverityFilter;
+  custom_instructions_enabled: boolean;
+  mcp_enabled: boolean;
+  cross_repo_context_enabled: boolean;
+}
+
+/** The default review effort of an organization as GitHub answers it. */
+export interface ExistingCopilotDefaultEffort {
+  default_review_effort: {
+    /** `null` when the effort is inherited. */
+    configured: string | null;
+    effective: string;
+    editable: boolean;
+    managed_by: 'enterprise' | 'organization';
+  };
+  available_review_efforts: string[];
+}
+
+/** The review runner of an organization as GitHub answers it. */
+export interface ExistingCopilotRunner {
+  runner_type: 'standard' | 'labeled';
+  runner_labels: string[];
+  runner_group_name: string | null;
+  allow_repository_customization: boolean;
+  /** `coding_agent` when the values are those of the coding agent, inherited. */
+  configured_by: 'code_review' | 'coding_agent';
+}
+
 /** The Pages site of a repository as GitHub answers it. */
 export interface ExistingPages {
   build_type?: 'legacy' | 'workflow';
@@ -667,6 +703,7 @@ export interface RepoStructure {
   actionsSecrets?: ExistingSecret[];
   dependabotSecrets?: ExistingSecret[];
   codespacesSecrets?: ExistingSecret[];
+  copilotCodeReview?: ExistingCopilotCodeReview;
   webhooks?: ExistingWebhook[];
   autolinks?: Array<StoredEntry<AutolinkBody>>;
   deployKeys?: Array<StoredEntry<DeployKeyBody>>;

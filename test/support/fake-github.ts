@@ -34,6 +34,33 @@ export interface FakeTeam {
   members: Record<string, string>;
 }
 
+export interface FakeCopilotCodeReview {
+  review_effort: { configured: string | null; effective: string };
+  available_review_efforts: string[];
+  severity_filter: string;
+  custom_instructions_enabled: boolean;
+  mcp_enabled: boolean;
+  cross_repo_context_enabled: boolean;
+}
+
+export interface FakeCopilotEffort {
+  default_review_effort: {
+    configured: string | null;
+    effective: string;
+    editable: boolean;
+    managed_by: string;
+  };
+  available_review_efforts: string[];
+}
+
+export interface FakeCopilotRunner {
+  runner_type: string;
+  runner_labels: string[];
+  runner_group_name: string | null;
+  allow_repository_customization: boolean;
+  configured_by: string;
+}
+
 export interface FakeRepository {
   settings: Record<string, unknown>;
   properties: Record<string, unknown>;
@@ -43,6 +70,7 @@ export interface FakeRepository {
   secrets?: FakeSecret[];
   dependabotSecrets?: FakeSecret[];
   codespacesSecrets?: FakeSecret[];
+  copilotCodeReview?: FakeCopilotCodeReview;
   hooks?: FakeHook[];
   /** The Pages site, when there is one. */
   pages?: FakeSite;
@@ -261,6 +289,8 @@ export interface FakeOwner {
   secrets?: FakeOrganizationSecret[];
   dependabotSecrets?: FakeOrganizationSecret[];
   codespacesSecrets?: FakeOrganizationSecret[];
+  copilotEffort?: FakeCopilotEffort;
+  copilotRunner?: FakeCopilotRunner;
   hooks?: FakeHook[];
   /** A change of events or activity drops the secret of a webhook. */
   dropsHookSecrets?: boolean;
@@ -299,6 +329,8 @@ export interface FakeOwner {
 }
 
 export interface FakeState {
+  /** Answer without `x-oauth-scopes`, as GitHub does to a token without classic scopes. */
+  noScopes?: boolean;
   actor: string;
   /** No user is behind the token, as with one issued to an app installation. */
   installationToken?: boolean;
@@ -650,6 +682,69 @@ function routes(state: FakeState): Array<[string, Handler]> {
         holding(match.slice(0, parts), (held) => {
           delete held.interactionLimit;
           return empty;
+        }),
+    ],
+  ];
+
+  const copilotRepository = '/repos/([^/]+)/([^/]+)/copilot/code-review/settings';
+  const copilotOrganization = '/orgs/([^/]+)/copilot/code-review';
+  const copilotRoutes: Array<[string, Handler]> = [
+    [
+      `GET ${copilotRepository}`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) => (held.copilotCodeReview ? ok(held.copilotCodeReview) : missing)),
+    ],
+    [
+      `PATCH ${copilotRepository}`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          const stored = held.copilotCodeReview;
+          if (!stored) return missing;
+          const { review_effort: effort, ...rest } = body;
+          if (effort !== undefined) {
+            stored.review_effort.configured = effort === 'inherit' ? null : String(effort);
+          }
+          Object.assign(stored, rest);
+          return ok(stored);
+        }),
+    ],
+    [
+      `GET ${copilotOrganization}/settings`,
+      ([o = '']) => withOrg(o, (held) => (held.copilotEffort ? ok(held.copilotEffort) : missing)),
+    ],
+    [
+      `PATCH ${copilotOrganization}/settings`,
+      ([o = ''], body) =>
+        withOrg(o, (held) => {
+          const stored = held.copilotEffort?.default_review_effort;
+          if (!stored) return missing;
+          const effort = String(body.default_review_effort);
+          stored.configured = effort === 'inherit' ? null : effort;
+          return ok(held.copilotEffort);
+        }),
+    ],
+    [
+      `GET ${copilotOrganization}/runner`,
+      ([o = '']) => withOrg(o, (held) => (held.copilotRunner ? ok(held.copilotRunner) : missing)),
+    ],
+    [
+      `PUT ${copilotOrganization}/runner`,
+      ([o = ''], body) =>
+        withOrg(o, (held) => {
+          const labels = (body.runner_labels ?? []) as string[];
+          const group = (body.runner_group_name ?? null) as string | null;
+          const named = labels.length > 0 || group !== null;
+          if (named !== (body.runner_type === 'labeled')) {
+            return { status: 422, data: { message: 'Validation Failed' } };
+          }
+          held.copilotRunner = {
+            runner_type: String(body.runner_type),
+            runner_labels: labels,
+            runner_group_name: group,
+            allow_repository_customization: Boolean(body.allow_repository_customization),
+            configured_by: 'code_review',
+          };
+          return ok(held.copilotRunner);
         }),
     ],
   ];
@@ -2203,6 +2298,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
     })),
     ...hookRoutes(repo, 2, ([o = '', r = ''], answer) => withRepo(o, r, (held) => answer(held))),
     ...hookRoutes(org, 1, ([o = ''], answer) => withOrg(o, answer)),
+    ...copilotRoutes,
     ...runnerRoutes(repo, 2, ([o = '', r = ''], answer) => withRepo(o, r, answer)),
     ...runnerRoutes(org, 1, ([o = ''], answer) => withOrg(o, answer)),
     ...limitRoutes(repo, 2, 'repository', ([o = '', r = ''], answer) => withRepo(o, r, answer)),
@@ -2722,7 +2818,9 @@ export function serve(state: FakeState, unserved?: Answer): typeof fetch {
         headers: {
           ...(answer.status === 204 ? {} : { 'content-type': 'application/json; charset=utf-8' }),
           ...(link === undefined ? {} : { link }),
-          'x-oauth-scopes': state.scopes ?? 'repo, admin:org, read:org',
+          ...(state.noScopes
+            ? {}
+            : { 'x-oauth-scopes': state.scopes ?? 'repo, admin:org, read:org' }),
           ...(state.rateLimit === undefined
             ? {}
             : {

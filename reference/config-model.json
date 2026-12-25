@@ -181,6 +181,16 @@
       "merge": "merge-by-key"
     },
     {
+      "shape": "CopilotPolicy",
+      "field": "code_review",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "CopilotRunnerPolicy",
+      "field": "labels",
+      "merge": "replace"
+    },
+    {
       "shape": "DefaultBranchPolicy",
       "field": "rename_from",
       "merge": "replace"
@@ -296,6 +306,16 @@
       "merge": "merge-by-key"
     },
     {
+      "shape": "OrganizationCopilotCodeReviewPolicy",
+      "field": "runner",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationCopilotPolicy",
+      "field": "code_review",
+      "merge": "merge-by-key"
+    },
+    {
       "shape": "OrganizationDependabotPolicy",
       "field": "repositories",
       "merge": "replace"
@@ -323,6 +343,11 @@
     {
       "shape": "OrganizationPolicy",
       "field": "codespaces",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationPolicy",
+      "field": "copilot",
       "merge": "merge-by-key"
     },
     {
@@ -547,6 +572,11 @@
     },
     {
       "shape": "PolicySet",
+      "field": "copilot",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "PolicySet",
       "field": "default_branch",
       "merge": "merge-by-key"
     },
@@ -658,6 +688,11 @@
     {
       "shape": "RepoEntry",
       "field": "codespaces",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "RepoEntry",
+      "field": "copilot",
       "merge": "merge-by-key"
     },
     {
