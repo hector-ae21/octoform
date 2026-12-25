@@ -122,6 +122,7 @@
         "repository-labels",
         "repository-metadata",
         "repository-milestones",
+        "repository-pages",
         "repository-property-values",
         "repository-rulesets",
         "repository-topics",
@@ -450,6 +451,7 @@
         "repository-graphql-settings",
         "repository-guarded-changes",
         "repository-metadata",
+        "repository-pages",
         "repository-rulesets",
         "repository-topics",
         "ruleset-bypass-actors",
@@ -602,6 +604,30 @@
         "ruleset-required-workflows",
         "secret-scanning-settings",
         "team-repository-access"
+      ]
+    },
+    {
+      "id": "repository-pages-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "pages",
+      "scope": "repository",
+      "name": "Pages",
+      "access": "read",
+      "description": "Reading the Pages site of one repository.",
+      "capabilityIds": [
+        "repository-pages"
+      ]
+    },
+    {
+      "id": "repository-pages-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "pages",
+      "scope": "repository",
+      "name": "Pages",
+      "access": "write",
+      "description": "Creating, changing and removing the Pages site of one repository.",
+      "capabilityIds": [
+        "repository-pages"
       ]
     },
     {
@@ -1072,6 +1098,19 @@
         "repository-issues-write",
         "repository-pull-requests-write"
       ]
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/pages",
+      "access": "write",
+      "capabilityIds": [
+        "repository-pages"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write",
+        "repository-pages-write"
+      ],
+      "additionalPermissions": true
     },
     {
       "route": "DELETE /repos/{owner}/{repo}/private-vulnerability-reporting",
@@ -2037,6 +2076,17 @@
       ]
     },
     {
+      "route": "GET /repos/{owner}/{repo}/pages",
+      "access": "read",
+      "capabilityIds": [
+        "repository-pages"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-pages-read"
+      ]
+    },
+    {
       "route": "GET /repos/{owner}/{repo}/private-vulnerability-reporting",
       "access": "read",
       "capabilityIds": [
@@ -2596,6 +2646,19 @@
       ]
     },
     {
+      "route": "POST /repos/{owner}/{repo}/pages",
+      "access": "write",
+      "capabilityIds": [
+        "repository-pages"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write",
+        "repository-pages-write"
+      ],
+      "additionalPermissions": true
+    },
+    {
       "route": "POST /repos/{owner}/{repo}/rulesets",
       "access": "write",
       "capabilityIds": [
@@ -3088,6 +3151,19 @@
         "classic-repo",
         "repository-administration-write"
       ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/pages",
+      "access": "write",
+      "capabilityIds": [
+        "repository-pages"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write",
+        "repository-pages-write"
+      ],
+      "additionalPermissions": true
     },
     {
       "route": "PUT /repos/{owner}/{repo}/private-vulnerability-reporting",

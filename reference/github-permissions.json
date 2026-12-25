@@ -242,6 +242,18 @@
         "additionalPermissions": true
       }
     ],
+    "DELETE /repos/{owner}/{repo}/pages": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "pages",
+        "access": "write",
+        "additionalPermissions": true
+      }
+    ],
     "DELETE /repos/{owner}/{repo}/private-vulnerability-reporting": [
       {
         "permission": "administration",
@@ -817,6 +829,13 @@
         "additionalPermissions": true
       }
     ],
+    "GET /repos/{owner}/{repo}/pages": [
+      {
+        "permission": "pages",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /repos/{owner}/{repo}/private-vulnerability-reporting": [
       {
         "permission": "metadata",
@@ -1143,6 +1162,18 @@
         "additionalPermissions": true
       }
     ],
+    "POST /repos/{owner}/{repo}/pages": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "pages",
+        "access": "write",
+        "additionalPermissions": true
+      }
+    ],
     "POST /repos/{owner}/{repo}/rulesets": [
       {
         "permission": "administration",
@@ -1459,6 +1490,18 @@
         "permission": "administration",
         "access": "write",
         "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/pages": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "pages",
+        "access": "write",
+        "additionalPermissions": true
       }
     ],
     "PUT /repos/{owner}/{repo}/private-vulnerability-reporting": [

@@ -883,6 +883,26 @@ export interface DeployKeyPolicy {
   mode?: CollectionMode;
 }
 
+/** The branch and directory a site is published from. */
+export interface PagesSourcePolicy {
+  branch?: string;
+  /** `/` when left out. */
+  path?: '/' | '/docs';
+}
+
+/** The GitHub Pages site of a repository. */
+export interface PagesPolicy {
+  /** Needed to create a site. */
+  build?: 'workflow' | 'branch';
+  /** Belongs to `build: branch`, which needs it. */
+  source?: PagesSourcePolicy | null;
+  /** The custom domain, a host name. An empty string removes it. */
+  domain?: string;
+  https_enforced?: boolean;
+  /** `absent` removes the site, and takes no other key. */
+  mode?: CollectionMode;
+}
+
 /** Everything that can be declared at any level of the precedence chain. */
 export interface PolicySet {
   /**
@@ -919,6 +939,7 @@ export interface PolicySet {
   webhooks?: WebhookPolicy[];
   autolinks?: AutolinkPolicy[];
   deploy_keys?: DeployKeyPolicy[];
+  pages?: PagesPolicy;
   files?: FilePolicy[];
 }
 

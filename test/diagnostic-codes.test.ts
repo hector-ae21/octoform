@@ -229,6 +229,22 @@ const WARNED: Array<[WarningCode, () => Change[]]> = [
       ),
   ]),
   [
+    'pages.may-be-public',
+    () =>
+      repositoryPlan(
+        { pages: { build: 'workflow' } },
+        { visibility: 'private', structure: { pages: false } },
+      ),
+  ],
+  [
+    'pages.no-certificate',
+    () =>
+      repositoryPlan(
+        { pages: { https_enforced: true } },
+        { structure: { pages: { cname: 'docs.example.com' } } },
+      ),
+  ],
+  [
     'deploy-key.writes',
     () => repositoryPlan({ deploy_keys: [written(false)] }, { structure: { deployKeys: [] } }),
   ],

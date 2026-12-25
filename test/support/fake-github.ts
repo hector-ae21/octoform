@@ -43,6 +43,10 @@ export interface FakeRepository {
   secrets?: FakeSecret[];
   dependabotSecrets?: FakeSecret[];
   hooks?: FakeHook[];
+  /** The Pages site, when there is one. */
+  pages?: FakeSite;
+  /** The repository says it has a site, and reading it answers 404. */
+  pagesHidden?: boolean;
   autolinks?: FakeEntry[];
   deployKeys?: FakeEntry[];
   /** Text that makes a new autolink or deploy key refused. */
@@ -108,6 +112,15 @@ export interface FakeOrganizationSecret extends FakeSecret {
   visibility: string;
   /** Ids of the repositories that may use it. */
   repositories?: number[];
+}
+
+/** A Pages site as GitHub answers it. */
+export interface FakeSite {
+  build_type: string;
+  source?: { branch: string; path: string };
+  cname: string | null;
+  https_enforced: boolean;
+  https_certificate?: { state: string };
 }
 
 /** An autolink or a deploy key. */
@@ -262,6 +275,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
     private: false,
     archived: false,
     default_branch: 'main',
+    has_pages: repo.pages !== undefined || repo.pagesHidden === true,
     description: null,
     homepage: null,
     topics: [],
@@ -1601,6 +1615,50 @@ function routes(state: FakeState): Array<[string, Handler]> {
             ...(access.repositories ?? []).filter((id) => !removed.includes(id)),
             ...(body.repository_ids_to_add as number[]),
           ];
+          return empty;
+        }),
+    ],
+    [
+      `GET ${repo}/pages`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) => (held.pages && !held.pagesHidden ? ok(held.pages) : missing)),
+    ],
+    [
+      `POST ${repo}/pages`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          if (held.pages) return { status: 409, data: { message: 'Pages is already enabled' } };
+          held.pages = {
+            ...(body as unknown as Pick<FakeSite, 'build_type' | 'source'>),
+            cname: null,
+            https_enforced: false,
+          };
+          return { status: 201, data: held.pages };
+        }),
+    ],
+    [
+      `PUT ${repo}/pages`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          const site = held.pages;
+          if (!site) return missing;
+          if (body.https_enforced === true && site.cname) {
+            const state = site.https_certificate?.state;
+            if (state !== 'approved') {
+              return { status: 404, data: { message: 'The certificate does not exist yet' } };
+            }
+          }
+          if (body.cname !== undefined && body.cname !== site.cname) delete site.https_certificate;
+          Object.assign(site, body);
+          return empty;
+        }),
+    ],
+    [
+      `DELETE ${repo}/pages`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) => {
+          if (!held.pages) return missing;
+          delete held.pages;
           return empty;
         }),
     ],
