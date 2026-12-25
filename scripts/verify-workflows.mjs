@@ -77,6 +77,9 @@ for (const workflowName of workflowNames) {
   if (workflowName === 'api-contract-drift.yml') {
     verifyContractDriftWorkflow(workflow, label, source, violations);
   }
+  if (workflowName === 'release.yml') {
+    verifyReleaseWorkflow(workflow, label, violations);
+  }
 }
 
 if (violations.length > 0) {
@@ -101,6 +104,53 @@ function verifyRunScript(script, shell, label, violations) {
   if (commands.includes('--generate-notes')) {
     violations.push(`${label}: must not generate release notes; publish the CHANGELOG section`);
   }
+}
+
+function verifyReleaseWorkflow(workflow, label, violations) {
+  const jobs = Object.entries(workflow.jobs).filter(([, job]) => isObject(job));
+  const publishers = jobs.filter(([, job]) => job.permissions?.['id-token'] === 'write');
+  if (publishers.length !== 1) {
+    violations.push(`${label}: exactly one job must have id-token: write`);
+  }
+
+  for (const [jobName, job] of jobs) {
+    const commands = npmCommands(job);
+    const publishes = job.permissions?.['id-token'] === 'write';
+    const writes = publishes || job.permissions?.contents === 'write';
+    for (const { line, command } of commands) {
+      const installs = ['ci', 'install', 'i', 'add', 'run', 'run-script'].includes(command);
+      if (publishes && installs && !isPinnedNpmUpgrade(line)) {
+        violations.push(`${label}:${jobName}: a job with id-token: write must not run: ${line}`);
+      } else if (writes && !publishes && installs) {
+        violations.push(`${label}:${jobName}: a job with contents: write must not run: ${line}`);
+      }
+      if (publishes && command === 'publish' && !/\s--ignore-scripts(?=\s|$)/.test(line)) {
+        violations.push(`${label}:${jobName}: npm publish must use --ignore-scripts`);
+      }
+    }
+  }
+}
+
+function npmCommands(job) {
+  if (!Array.isArray(job.steps)) return [];
+  return job.steps
+    .filter((step) => typeof step?.run === 'string')
+    .flatMap((step) =>
+      step.run
+        .replace(/^\s*#.*$/gm, '')
+        .replace(/\\\r?\n/g, ' ')
+        .split(/\r?\n|;|&&|\|\||\||\$\(/),
+    )
+    .flatMap((part) => {
+      const line = part.trim();
+      const command = /(?:^|\s)npm(?:\s+-\S+)*\s+([a-z-]+)/.exec(line)?.[1];
+      return command ? [{ line, command }] : [];
+    });
+}
+
+/** The npm CLI itself, at an exact version, is what trusted publishing needs. */
+function isPinnedNpmUpgrade(line) {
+  return /^npm install --global --ignore-scripts npm@\d+\.\d+\.\d+$/.test(line);
 }
 
 function verifyContractDriftWorkflow(workflow, label, source, violations) {
