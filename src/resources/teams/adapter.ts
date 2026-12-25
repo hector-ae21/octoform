@@ -33,6 +33,33 @@ interface Payload {
   role?: string;
 }
 
+/** Whether GitHub refused a team because another one holds its name. */
+function isNameTaken(error: unknown): boolean {
+  const { status, response } = error as {
+    status?: number;
+    response?: { data?: { errors?: Array<{ resource?: string; message?: string }> } };
+  };
+  if (status !== 422) return false;
+  return (response?.data?.errors ?? []).some(
+    (entry) => entry.resource === 'Team' && /name must be unique/iu.test(entry.message ?? ''),
+  );
+}
+
+/**
+ * The failure of a team creation, explained when the name is taken. The team was
+ * planned as new, so the one holding the name was not in the listing.
+ */
+function explainedCreation(error: unknown): unknown {
+  if (!isNameTaken(error)) return error;
+  const said = (error as Error).message;
+  return Object.assign(
+    new Error(
+      `a team with that name exists and this token cannot see it, perhaps because it is secret; use a token of an organization owner (GitHub: ${said})`,
+    ),
+    { status: 422 },
+  );
+}
+
 export const teams: ResourceAdapter<'organization', Declared, Observed, Payload> = {
   id: 'teams',
   scope: 'organization',
@@ -137,7 +164,11 @@ export const teams: ResourceAdapter<'organization', Declared, Observed, Payload>
           }
           if (change.operation === 'create') {
             const create: string = 'POST /orgs/{org}/teams';
-            await octokit.request(create, { org: owner, ...(payload.body ?? {}) });
+            try {
+              await octokit.request(create, { org: owner, ...(payload.body ?? {}) });
+            } catch (error) {
+              throw explainedCreation(error);
+            }
             return;
           }
           const update: string = 'PATCH /orgs/{org}/teams/{team_slug}';

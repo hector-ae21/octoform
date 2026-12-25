@@ -316,6 +316,15 @@ describe('edit team', () => {
     assert.equal(read(held), CONFIG);
   });
 
+  test('writes nothing when GitHub would file the new team under another slug', async () => {
+    await refused(
+      one(),
+      team('create', '--team', 'docs', '--name', 'Docs Team'),
+      4,
+      /declare it under "docs-team"/u,
+    );
+  });
+
   test('declares only the membership of a team GitHub already has', async () => {
     const held = one('owner: acme\n');
     const run = await applied(held, team('add', '--team', 'core', '--user', 'alice'));
