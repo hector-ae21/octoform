@@ -82,7 +82,11 @@ Node.js 22 or newer is required. Node.js 22, 24, and 26 are tested.
 
 ## Safe quick start
 
-Create `octoform.yml` with one deliberately narrow setting:
+If the account already has settings, `octoform init --owner your-account` writes
+them down. It only reads GitHub, with the token described below, and the plan of
+the file it writes is empty.
+
+Or create `octoform.yml` with one deliberately narrow setting:
 
 ```yaml
 owner: your-account
@@ -108,7 +112,7 @@ Which token a command accepts depends on whether it writes:
 | Command | Personal access token | Installation token (GitHub App, or Actions `GITHUB_TOKEN`) |
 | --- | --- | --- |
 | `config validate`, `config migrate`, `inspect config` | none needed | none needed |
-| `plan`, `audit`, `classify`, `inspect capabilities`, `inspect members`, `inspect apps` | accepted | accepted |
+| `init`, `plan`, `audit`, `classify`, `inspect capabilities`, `inspect members`, `inspect apps` | accepted | accepted |
 | `plan --out`, `apply`, `apply --plan`, `edit` | accepted | accepted |
 | `classify --apply`, `properties sync` | accepted | accepted |
 | `members invite`, `members remove`, `members convert` | accepted | accepted, except removing or converting an owner |
@@ -183,6 +187,7 @@ examples, use the versioned
 
 | Command | Contract |
 | --- | --- |
+| `octoform init` | Read-only on GitHub. A new configuration that declares what an account already has |
 | `octoform audit` | Read-only inventory and configurable findings |
 | `octoform plan` | Read-only desired-state comparison with blocked-operation reasons |
 | `octoform apply` | Confirmed mutation based on a freshly produced plan |
@@ -197,7 +202,7 @@ examples, use the versioned
 | `octoform properties sync` | Confirmed synchronization of the organization custom-property schema and declared values |
 | `octoform config validate` | Offline load and resolution report. Never contacts GitHub |
 | `octoform config migrate` | Offline conversion from a single-owner file to the multi-owner shape |
-| `octoform inspect config` | Offline. The fully resolved configuration for the selected owners |
+| `octoform inspect config` | Offline. The fully resolved configuration for the selected owners, or with `--repo` the layer and file of each value of a repository |
 | `octoform inspect capabilities` | Each selected owner's kind, identity, and what it supports |
 | `octoform inspect members` | Read-only. Who is in the organization, and which people the configuration names are not |
 | `octoform members invite` | Confirmed invitation of one person, who is emailed about it |
@@ -211,7 +216,7 @@ examples, use the versioned
 | `octoform ops interactions` | `show`, `limit` or `clear` the temporary limit on who can interact |
 | `octoform ops members` | The `members` commands, and `withdraw` for a pending invitation |
 
-All commands accept `--config <path>`. A run against several owners can be
+All commands accept `--config <path>`, except `init`, which writes one. A run against several owners can be
 narrowed with repeatable `--owner <login>`, and `--repo <name>` accepts a
 qualified `owner/name` to resolve a name declared under more than one selected
 owner. Planning and apply can also be narrowed with `--type <type>`, bounded

@@ -13,6 +13,7 @@ import { refuseOverlappingProtection } from './overlap.js';
 import { resolveIdentities } from '../rules/resolve.js';
 import { listRulesets, readBranchProtection } from './read.js';
 import { planRulesets } from './ruleset-plan.js';
+import { adoptProtection } from './adopt.js';
 import type { BranchPayload, RulesetPayload } from './apply.js';
 import type {
   BranchProtectionPolicy,
@@ -42,6 +43,7 @@ type Payload = BranchPayload | RulesetPayload;
 
 export const protection: ResourceAdapter<'repository', Declared, Observed, Payload> = {
   id: 'protection',
+  adopt: adoptProtection,
   scope: 'repository',
   keys: ['branch_protection.', 'rulesets.'],
   after: [],

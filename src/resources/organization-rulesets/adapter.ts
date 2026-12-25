@@ -9,6 +9,7 @@ import { rulesetBody } from '../rules/rulesets.js';
 import { repositoryConditions } from './model.js';
 import { planOrganizationRulesets } from './plan.js';
 import { readOrganizationRulesets } from './read.js';
+import { adoptOrganizationRulesets } from './adopt.js';
 import type { RuleContext } from '../rules/rulesets.js';
 import type {
   ExistingRuleset,
@@ -38,6 +39,7 @@ export const organizationRulesets: ResourceAdapter<
   Payload
 > = {
   id: 'organization_rulesets',
+  adopt: adoptOrganizationRulesets,
   scope: 'organization',
   keys: ['organization.rulesets.'],
   /** A ruleset can select repositories by a property the same run defines. */

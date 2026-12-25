@@ -10,6 +10,7 @@ import { describeError } from '../outcomes.js';
 import { ORGANIZATION_FIELDS, declaredOrganization } from './fields.js';
 import { getOrganizationDetail, organizationSettingsOf } from './read.js';
 import { blockedBy } from '../diagnostics.js';
+import { adoptOrganizationSettings } from './adopt.js';
 import type { OrganizationPolicy, ResourceAdapter, SettingValue } from '../../types/index.js';
 
 interface Observed {
@@ -47,6 +48,7 @@ export const organizationSettings: ResourceAdapter<
   unknown
 > = {
   id: 'organization_settings',
+  adopt: adoptOrganizationSettings,
   scope: 'organization',
   keys: ['organization.profile.', 'organization.members.'],
   after: [],

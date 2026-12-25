@@ -1770,7 +1770,7 @@
     "name": "CliOutput",
     "kind": "type",
     "signature": {
-      "type": "ApplyDocument | AuditDocument | ClassifyDocument | DeliveryListDocument | EditDocument | FailureDocument | InspectAppsDocument | InspectCapabilitiesDocument | InspectConfigDocument | InspectMembersDocument | InteractionsDocument | MembersDocument | MigrateDocument | PlanDocument | PropertiesDocument | RedeliveryDocument | RunDocument | RunnerListDocument | RunnerRemovalDocument | ValidateDocument | WorkflowDocument"
+      "type": "ApplyDocument | AuditDocument | ClassifyDocument | DeliveryListDocument | EditDocument | FailureDocument | InitDocument | InspectAppsDocument | InspectCapabilitiesDocument | InspectConfigDocument | InspectMembersDocument | InteractionsDocument | MembersDocument | MigrateDocument | PlanDocument | PropertiesDocument | RedeliveryDocument | RunDocument | RunnerListDocument | RunnerRemovalDocument | ValidateDocument | WorkflowDocument"
     }
   },
   {
@@ -4798,6 +4798,22 @@
     }
   },
   {
+    "name": "GeneratedPlanError",
+    "kind": "class",
+    "signature": {
+      "extends": [
+        "Error"
+      ],
+      "members": [
+        {
+          "name": "code",
+          "optional": false,
+          "type": "\"config.not-written\""
+        }
+      ]
+    }
+  },
+  {
     "name": "getOrganizationDetail",
     "kind": "function",
     "signature": {
@@ -4890,6 +4906,197 @@
           "name": "repositories",
           "optional": true,
           "type": "string[]"
+        }
+      ]
+    }
+  },
+  {
+    "name": "initConfig",
+    "kind": "function",
+    "signature": {
+      "calls": [
+        {
+          "parameters": [
+            {
+              "name": "octokit",
+              "type": "Octokit & RestEndpointMethods & Api & {  }",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "InitOptions",
+              "optional": false
+            }
+          ],
+          "returns": "Promise<InitResult>"
+        }
+      ]
+    }
+  },
+  {
+    "name": "InitDocument",
+    "kind": "interface",
+    "signature": {
+      "extends": [
+        "DocumentHeader"
+      ],
+      "members": [
+        {
+          "name": "command",
+          "optional": false,
+          "type": "\"init\""
+        },
+        {
+          "name": "error",
+          "optional": true,
+          "type": "Problem"
+        },
+        {
+          "name": "exitCode",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "octoformVersion",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "result",
+          "optional": true,
+          "type": "InitResult"
+        },
+        {
+          "name": "schemaVersion",
+          "optional": false,
+          "type": "2"
+        },
+        {
+          "name": "warnings",
+          "optional": true,
+          "type": "Problem[]"
+        }
+      ]
+    }
+  },
+  {
+    "name": "InitFamily",
+    "kind": "type",
+    "signature": {
+      "type": "\"labels\" | \"milestones\""
+    }
+  },
+  {
+    "name": "InitOmission",
+    "kind": "interface",
+    "signature": {
+      "extends": [
+        "Omission"
+      ],
+      "members": [
+        {
+          "name": "family",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "repository",
+          "optional": true,
+          "type": "string"
+        }
+      ]
+    }
+  },
+  {
+    "name": "InitOptions",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "include",
+          "optional": true,
+          "type": "readonly InitFamily[]"
+        },
+        {
+          "name": "owner",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "path",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "repos",
+          "optional": true,
+          "type": "readonly string[]"
+        }
+      ]
+    }
+  },
+  {
+    "name": "InitResult",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "archived",
+          "optional": false,
+          "type": "string[]"
+        },
+        {
+          "name": "omitted",
+          "optional": false,
+          "type": "InitOmission[]"
+        },
+        {
+          "name": "organization",
+          "optional": false,
+          "type": "boolean"
+        },
+        {
+          "name": "owner",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "path",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "repositories",
+          "optional": false,
+          "type": "string[]"
+        },
+        {
+          "name": "unread",
+          "optional": false,
+          "type": "InitUnread[]"
+        }
+      ]
+    }
+  },
+  {
+    "name": "InitUnread",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "message",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "repository",
+          "optional": false,
+          "type": "string"
         }
       ]
     }
@@ -6405,6 +6612,24 @@
           "name": "use_default",
           "optional": true,
           "type": "Toggle"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Omission",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "family",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "optional": false,
+          "type": "string"
         }
       ]
     }

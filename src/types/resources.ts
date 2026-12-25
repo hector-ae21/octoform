@@ -3,6 +3,7 @@
 import type { Octokit } from '@octokit/rest';
 import type { UNREADABLE } from '../config/sentinels.js';
 import type { AppliedChange } from './apply.js';
+import type { AdoptedPolicies, Adoption, AdoptionContexts } from './init.js';
 import type { OrganizationPolicy, PolicySet, CodeScanningLanguage } from './config.js';
 import type { BlockedCode, BlockedState, OnReadError, Warned, WarnedState } from './diagnostics.js';
 import type { PlanOptions } from './plan.js';
@@ -212,6 +213,12 @@ export interface ResourceAdapter<
   /** The part of a policy the family reads, or nothing when the policy is silent. */
   declared(policy: ResourceScopes[S]['policy']): Declared | undefined;
   observe: ResourceObservation<S, Declared, Observed>;
+  /**
+   * The inverse of the family's reading: what has to be declared for its plan
+   * to be empty. It only reads, and reports what it cannot read or express as
+   * omitted. It never declares a removal or an authoritative list.
+   */
+  adopt?(context: AdoptionContexts[S]): Promise<Adoption<AdoptedPolicies[S]>>;
   /** Pure: no request and no clock. */
   plan(input: ResourcePlanInput<S, Declared, Observed>): Array<ChangeProposal<Payload>>;
   /** Send the changes, answering with one outcome for each. */
@@ -246,6 +253,7 @@ export interface RegisteredAdapter<S extends ResourceScope> {
   requires: readonly DependencyRule[];
   /** Nothing when the policy is silent. */
   prepare(policy: ResourceScopes[S]['policy']): PreparedResource<S> | undefined;
+  adopt?(context: AdoptionContexts[S]): Promise<Adoption<AdoptedPolicies[S]>>;
   apply(context: ResourceScopes[S]['write'], changes: readonly Change[]): Promise<ChangeOutcome[]>;
   sequence?(changes: readonly Change[]): Change[];
   applyAcrossRepositories?(

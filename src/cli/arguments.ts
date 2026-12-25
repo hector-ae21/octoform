@@ -3,6 +3,7 @@
 import { external } from '../report/format.js';
 import {
   CLI_CONTRACT,
+  INIT_FAMILIES,
   INTERACTION_DURATIONS,
   INTERACTION_GROUPS,
   OUTPUT_FORMATS,
@@ -146,6 +147,8 @@ export function parseArgs(argv: string[]): CliArguments {
       args.duration = choice(arg, valueOf(arg, next()), INTERACTION_DURATIONS);
     } else if (arg === '--input') {
       (args.inputs ??= []).push(input(valueOf(arg, next()), args.inputs));
+    } else if (arg === '--include') {
+      (args.include ??= []).push(choice(arg, valueOf(arg, next()), INIT_FAMILIES));
     } else if (arg === '--owner') {
       args.owners.push(valueOf(arg, next()));
     } else if (arg === '--concurrency') {
@@ -177,8 +180,10 @@ export function parseArgs(argv: string[]): CliArguments {
     ) {
       const value = valueOf(arg, next());
       if (arg === '--config') args.config = value;
-      else if (arg === '--repo') args.repo = value;
-      else if (arg === '--out') args.out = value;
+      else if (arg === '--repo') {
+        args.repo = value;
+        (args.repos ??= []).push(value);
+      } else if (arg === '--out') args.out = value;
       else if (arg === '--plan') args.planFile = value;
       else if (arg === '--user') args.user = value;
       else if (arg === '--role') args.role = value;
