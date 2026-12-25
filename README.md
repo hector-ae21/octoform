@@ -82,7 +82,11 @@ Node.js 22 or newer is required. Node.js 22, 24, and 26 are tested.
 
 ## Safe quick start
 
-Create `octoform.yml` with one deliberately narrow setting:
+If the account already has settings, `octoform init --owner your-account` writes
+them down. It only reads GitHub, with the token described below, and the plan of
+the file it writes is empty.
+
+Or create `octoform.yml` with one deliberately narrow setting:
 
 ```yaml
 owner: your-account
@@ -108,7 +112,7 @@ Which token a command accepts depends on whether it writes:
 | Command | Personal access token | Installation token (GitHub App, or Actions `GITHUB_TOKEN`) |
 | --- | --- | --- |
 | `config validate`, `config migrate`, `inspect config` | none needed | none needed |
-| `plan`, `audit`, `classify`, `inspect capabilities`, `inspect members`, `inspect apps` | accepted | accepted |
+| `init`, `plan`, `audit`, `classify`, `inspect capabilities`, `inspect members`, `inspect apps` | accepted | accepted |
 | `plan --out`, `apply`, `apply --plan`, `edit` | accepted | accepted |
 | `classify --apply`, `properties sync` | accepted | accepted |
 | `members invite`, `members remove`, `members convert` | accepted | accepted, except removing or converting an owner |
