@@ -193,6 +193,21 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
   for (const [name, secret] of Object.entries(actions?.secrets ?? {})) {
     refuse(secret?.repositories, `${at}.secrets.${name}.repositories`);
   }
+  const security = scope.organization?.security;
+  refuse(
+    security?.configurations?.map((configuration) => configuration.name),
+    'organization.security.configurations',
+  );
+  for (const [index, configuration] of (security?.configurations ?? []).entries()) {
+    refuse(
+      configuration.repositories,
+      `organization.security.configurations[${index}].repositories`,
+    );
+  }
+  refuse(
+    security?.immutable_releases?.repositories,
+    'organization.security.immutable_releases.repositories',
+  );
   const dependabot = scope.organization?.dependabot;
   refuse(dependabot?.repositories ?? undefined, 'organization.dependabot.repositories');
   for (const [name, secret] of Object.entries(dependabot?.secrets ?? {})) {

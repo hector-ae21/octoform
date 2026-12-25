@@ -145,7 +145,26 @@ export interface FakeInvitation {
   failed_reason?: string;
 }
 
+/** A security configuration and what it is attached to. */
+export interface FakeConfiguration {
+  id: number;
+  name: string;
+  target_type: 'global' | 'organization' | 'enterprise';
+  /** Its description, enforcement and settings. */
+  held: Record<string, unknown>;
+  default_for?: 'all' | 'public' | 'private_and_internal';
+  /** The status of each attached repository, by name. */
+  attached?: Record<string, string>;
+}
+
 export interface FakeOwner {
+  securityConfigurations?: FakeConfiguration[];
+  immutableReleases?: { enforced_repositories: string; repositories?: number[] };
+  patterns?: {
+    pattern_config_version: string | null;
+    provider_pattern_overrides: Array<Record<string, unknown>>;
+    custom_pattern_overrides: Array<Record<string, unknown>>;
+  };
   outsideCollaborators?: string[];
   /** Invitations to the organization nobody has answered. */
   invitations?: FakeInvitation[];
@@ -658,6 +677,191 @@ function routes(state: FakeState): Array<[string, Handler]> {
 
   const repo = '/repos/([^/]+)/([^/]+)';
   const org = '/orgs/([^/]+)';
+
+  /** GitHub does not answer with these two, though it takes them. */
+  const unanswered = ['code_security', 'secret_protection'];
+  const configurations = (held: FakeOwner): FakeConfiguration[] =>
+    (held.securityConfigurations ??= []);
+  const configured = (
+    o: string,
+    id: string,
+    answer: (held: FakeOwner, found: FakeConfiguration) => Answer,
+  ): Answer =>
+    withOrg(o, (held) => {
+      const found = configurations(held).find((entry) => entry.id === Number(id));
+      return found ? answer(held, found) : missing;
+    });
+  const namesById = (held: FakeOwner, login: string, ids: unknown): string[] =>
+    Object.keys(held.repos).filter((name) => (ids as number[]).includes(repositoryId(login, name)));
+  const forget = (held: FakeOwner, names: readonly string[]): void => {
+    for (const { attached } of configurations(held)) {
+      for (const name of names) delete attached?.[name];
+    }
+  };
+  const securityRoutes = (): Array<
+    [string, (match: string[], body: Record<string, unknown>) => Answer]
+  > => {
+    const base = `${org}/code-security/configurations`;
+    const immutable = `${org}/settings/immutable-releases`;
+    const patterns = `${org}/secret-scanning/pattern-configurations`;
+    return [
+      [
+        `GET ${base}`,
+        ([o = '']) =>
+          withOrg(o, (held) =>
+            ok(
+              configurations(held).map(({ id, name, target_type, held: stored }) => ({
+                id,
+                name,
+                target_type,
+                ...Object.fromEntries(
+                  Object.entries(stored).filter(([key]) => !unanswered.includes(key)),
+                ),
+              })),
+            ),
+          ),
+      ],
+      [
+        `POST ${base}`,
+        ([o = ''], body) =>
+          withOrg(o, (held) => {
+            const { name, ...stored } = body;
+            const id = state.nextId++;
+            configurations(held).push({
+              id,
+              name: String(name),
+              target_type: 'organization',
+              held: { enforcement: 'enforced', ...stored },
+            });
+            return { status: 201, data: { id, name } };
+          }),
+      ],
+      [
+        `GET ${base}/defaults`,
+        ([o = '']) =>
+          withOrg(o, (held) =>
+            ok(
+              configurations(held).flatMap(({ id, default_for: kind }) =>
+                kind ? [{ default_for_new_repos: kind, configuration: { id } }] : [],
+              ),
+            ),
+          ),
+      ],
+      [
+        `DELETE ${base}/detach`,
+        ([o = ''], body) =>
+          withOrg(o, (held) => {
+            forget(held, namesById(held, o, body.selected_repository_ids));
+            return empty;
+          }),
+      ],
+      [
+        `PATCH ${base}/(\\d+)`,
+        ([o = '', id = ''], body) =>
+          configured(o, id, (_held, found) => {
+            const { name, ...stored } = body;
+            if (typeof name === 'string') found.name = name;
+            Object.assign(found.held, stored);
+            return ok();
+          }),
+      ],
+      [
+        `DELETE ${base}/(\\d+)`,
+        ([o = '', id = '']) =>
+          configured(o, id, (held, found) => {
+            held.securityConfigurations = configurations(held).filter((entry) => entry !== found);
+            return empty;
+          }),
+      ],
+      [
+        `PUT ${base}/(\\d+)/defaults`,
+        ([o = '', id = ''], body) =>
+          configured(o, id, (_held, found) => {
+            const kind = String(body.default_for_new_repos);
+            if (kind === 'none') delete found.default_for;
+            else found.default_for = kind as NonNullable<FakeConfiguration['default_for']>;
+            return ok();
+          }),
+      ],
+      [
+        `GET ${base}/(\\d+)/repositories`,
+        ([o = '', id = '']) =>
+          configured(o, id, (_held, found) =>
+            ok(
+              Object.entries(found.attached ?? {}).map(([name, status]) => ({
+                status,
+                repository: { id: repositoryId(o, name), name },
+              })),
+            ),
+          ),
+      ],
+      [
+        `POST ${base}/(\\d+)/attach`,
+        ([o = '', id = ''], body) =>
+          configured(o, id, (held, found) => {
+            const names = namesById(held, o, body.selected_repository_ids);
+            forget(held, names);
+            found.attached ??= {};
+            for (const name of names) found.attached[name] = 'attaching';
+            return { status: 202, data: {} };
+          }),
+      ],
+      [
+        `GET ${immutable}`,
+        ([o = '']) =>
+          withOrg(o, (held) =>
+            ok({
+              enforced_repositories: held.immutableReleases?.enforced_repositories ?? 'none',
+            }),
+          ),
+      ],
+      [
+        `PUT ${immutable}`,
+        ([o = ''], body) =>
+          withOrg(o, (held) => {
+            (held.immutableReleases ??= { enforced_repositories: 'none' }).enforced_repositories =
+              String(body.enforced_repositories);
+            return empty;
+          }),
+      ],
+      [
+        `(GET|PUT) ${immutable}/repositories`,
+        ([method = '', o = ''], body) =>
+          withOrg(o, (held) => {
+            const policy = held.immutableReleases;
+            if (policy?.enforced_repositories !== 'selected') {
+              return { status: 409, data: { message: 'Conflict' } };
+            }
+            if (method === 'GET') return selection(held, o, policy.repositories);
+            policy.repositories = body.selected_repository_ids as number[];
+            return empty;
+          }),
+      ],
+      [`GET ${patterns}`, ([o = '']) => withOrg(o, (held) => ok(held.patterns ?? {}))],
+      [
+        `PATCH ${patterns}`,
+        ([o = ''], body) =>
+          withOrg(o, (held) => {
+            const stored = held.patterns;
+            if (!stored) return missing;
+            if ((body.pattern_config_version ?? null) !== stored.pattern_config_version) {
+              return { status: 409, data: { message: 'Version mismatch' } };
+            }
+            for (const [list, field] of [
+              [stored.provider_pattern_overrides, 'provider_pattern_settings'],
+              [stored.custom_pattern_overrides, 'custom_pattern_settings'],
+            ] as const) {
+              for (const sent of (body[field] ?? []) as Array<Record<string, unknown>>) {
+                const found = list.find((entry) => entry.token_type === sent.token_type);
+                if (found) found.setting = sent.push_protection_setting;
+              }
+            }
+            stored.pattern_config_version = `${String(stored.pattern_config_version)}+`;
+            return ok();
+          }),
+      ],
+    ];
+  };
 
   return [
     [
@@ -1628,6 +1832,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
           return empty;
         }),
     ],
+    ...securityRoutes(),
     [
       `GET ${repo}/pages`,
       ([o = '', r = '']) =>

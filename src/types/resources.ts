@@ -351,3 +351,14 @@ export interface SettingsPayload {
   codeScanning?: CodeScanningBody;
   reviewers?: BypassReviewer[];
 }
+
+/** Where a change to the security settings of an organization is written. */
+export type OrganizationSecurityPayload =
+  | { kind: 'create'; body: Record<string, unknown> }
+  | { kind: 'update'; id: number; body: Record<string, unknown> }
+  | { kind: 'default'; id?: number; name: string; for: string }
+  | { kind: 'attach'; id?: number; name: string; attach: number[]; detach: number[] }
+  | { kind: 'delete'; id: number }
+  | { kind: 'immutable'; enforced: 'all' | 'none' | 'selected' }
+  | { kind: 'immutableRepositories'; ids: number[] }
+  | { kind: 'pattern'; token: string; custom: boolean; setting: string };

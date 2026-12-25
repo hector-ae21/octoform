@@ -745,6 +745,60 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
     owner: {},
     listings: { 'GET /orgs/{org}/hooks': [] },
   },
+  organization_security: {
+    deletes: {
+      policy: { security: { configurations: [{ name: 'gone', mode: 'absent' }] } },
+      listings: {
+        'GET /orgs/{org}/code-security/configurations': [{ id: 2, name: 'gone' }],
+      },
+      risks: { 'organization.security.configurations.gone': 'destructive' },
+    },
+    policy: {
+      security: {
+        configurations: [
+          {
+            name: 'base',
+            settings: { dependency_graph: 'enabled' },
+            default_for: 'all',
+            repositories: ['api'],
+          },
+        ],
+        immutable_releases: { enforced_repositories: 'selected', repositories: ['api'] },
+        push_protection_patterns: { github_token: 'enabled' },
+      },
+    },
+    owner: {
+      repos: { api: { settings: {}, properties: {}, rulesets: [] } },
+      securityConfigurations: [
+        {
+          id: 2,
+          name: 'base',
+          target_type: 'organization',
+          held: { dependency_graph: 'disabled' },
+        },
+      ],
+      patterns: {
+        pattern_config_version: 'v1',
+        provider_pattern_overrides: [{ token_type: 'github_token', setting: 'not-set' }],
+        custom_pattern_overrides: [],
+      },
+    },
+    listings: {
+      'GET /orgs/{org}/code-security/configurations': [
+        { id: 2, name: 'base', dependency_graph: 'disabled' },
+      ],
+      'GET /orgs/{org}/code-security/configurations/defaults': [],
+      'GET /orgs/{org}/code-security/configurations/{configuration_id}/repositories': [],
+      'GET /orgs/{org}/settings/immutable-releases': { enforced_repositories: 'none' },
+      'GET /orgs/{org}/secret-scanning/pattern-configurations': {
+        pattern_config_version: 'v1',
+        provider_pattern_overrides: [{ token_type: 'github_token', setting: 'not-set' }],
+      },
+      'GET /repos/{owner}/{repo}': { id: 1 },
+    },
+    /** The pattern settings are read again for their version. */
+    publicKeys: 1,
+  },
   organization_settings: {
     deletes: false,
     policy: { profile: { name: 'Acme' }, members: { base_permission: 'read' } },

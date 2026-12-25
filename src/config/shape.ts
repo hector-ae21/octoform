@@ -1083,9 +1083,101 @@ const ORGANIZATION_ACTIONS_POLICY: ObjectShape = {
   },
 };
 
+const CONFIGURATION_VALUE = enumeration('enabled', 'disabled', 'not_set');
+
+const AUTOSUBMIT_OPTIONS: ObjectShape = {
+  name: 'DependencyAutosubmitOptions',
+  fields: { labeled_runners: toggle },
+};
+
+const ALLOW_ADVANCED_OPTIONS: ObjectShape = {
+  name: 'CodeScanningAllowOptions',
+  fields: { allow_advanced: toggle },
+};
+
+const SETUP_RUNNER_OPTIONS: ObjectShape = {
+  name: 'CodeScanningSetupOptions',
+  fields: { runner_type: enumeration('standard', 'labeled', 'not_set'), runner_label: scalar },
+};
+
+const SECURITY_CONFIGURATION_SETTINGS: ObjectShape = {
+  name: 'SecurityConfigurationSettings',
+  fields: {
+    advanced_security: enumeration('enabled', 'disabled', 'code_security', 'secret_protection'),
+    dependency_graph: CONFIGURATION_VALUE,
+    dependency_graph_autosubmit_action: CONFIGURATION_VALUE,
+    dependabot_alerts: CONFIGURATION_VALUE,
+    dependabot_reachability: CONFIGURATION_VALUE,
+    dependabot_security_updates: CONFIGURATION_VALUE,
+    dependabot_delegated_alert_dismissal: CONFIGURATION_VALUE,
+    code_security: CONFIGURATION_VALUE,
+    code_scanning_default_setup: CONFIGURATION_VALUE,
+    code_scanning_delegated_alert_dismissal: CONFIGURATION_VALUE,
+    secret_protection: CONFIGURATION_VALUE,
+    secret_scanning: CONFIGURATION_VALUE,
+    secret_scanning_push_protection: CONFIGURATION_VALUE,
+    secret_scanning_delegated_bypass: CONFIGURATION_VALUE,
+    secret_scanning_validity_checks: CONFIGURATION_VALUE,
+    secret_scanning_non_provider_patterns: CONFIGURATION_VALUE,
+    secret_scanning_generic_secrets: CONFIGURATION_VALUE,
+    secret_scanning_generic_secrets_push_protection: CONFIGURATION_VALUE,
+    secret_scanning_delegated_alert_dismissal: CONFIGURATION_VALUE,
+    secret_scanning_extended_metadata: CONFIGURATION_VALUE,
+    private_vulnerability_reporting: CONFIGURATION_VALUE,
+    dependency_graph_autosubmit_action_options: object(() => AUTOSUBMIT_OPTIONS),
+    code_scanning_options: object(() => ALLOW_ADVANCED_OPTIONS),
+    code_scanning_default_setup_options: object(() => SETUP_RUNNER_OPTIONS),
+  },
+};
+
+const SECURITY_CONFIGURATION_POLICY: ObjectShape = {
+  name: 'SecurityConfigurationPolicy',
+  fields: {
+    name: scalar,
+    rename_from: scalarList,
+    description: scalar,
+    settings: object(() => SECURITY_CONFIGURATION_SETTINGS),
+    enforcement: enumeration('enforced', 'unenforced'),
+    default_for: enumeration('all', 'none', 'public', 'private_and_internal'),
+    repositories: scalarList,
+    mode: enumeration('present', 'absent'),
+  },
+  problem: (configuration) => {
+    const { name, mode } = configuration;
+    if (typeof name !== 'string' || name === '') return 'needs a "name" written as text';
+    return mode === 'absent' && writtenBeside(configuration, 'name', 'mode')
+      ? 'is removed with "mode: absent", which takes only "name"'
+      : undefined;
+  },
+};
+
+const IMMUTABLE_RELEASES_POLICY: ObjectShape = {
+  name: 'ImmutableReleasesPolicy',
+  fields: {
+    enforced_repositories: enumeration('all', 'none', 'selected'),
+    repositories: scalarList,
+  },
+};
+
+const ORGANIZATION_SECURITY_POLICY: ObjectShape = {
+  name: 'OrganizationSecurityPolicy',
+  fields: {
+    configurations: objectList(() => SECURITY_CONFIGURATION_POLICY),
+    immutable_releases: object(() => IMMUTABLE_RELEASES_POLICY),
+    push_protection_patterns: {
+      shape: {
+        kind: 'map',
+        of: () => ({ kind: 'scalar', values: ['enabled', 'disabled', 'not-set'] }),
+      },
+      merge: 'merge-by-key',
+    },
+  },
+};
+
 const ORGANIZATION_POLICY: ObjectShape = {
   name: 'OrganizationPolicy',
   fields: {
+    security: object(() => ORGANIZATION_SECURITY_POLICY),
     actions: object(() => ORGANIZATION_ACTIONS_POLICY),
     dependabot: object(() => ORGANIZATION_DEPENDABOT_POLICY),
     webhooks: objectList(() => WEBHOOK_POLICY),

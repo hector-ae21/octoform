@@ -1,0 +1,259 @@
+{
+  "exit": 4,
+  "document": {
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
+    "command": "plan",
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 4,
+        "result": {
+          "changes": [
+            {
+              "id": "acme#organization.security.configurations.Baseline.name",
+              "owner": "acme",
+              "key": "organization.security.configurations.Baseline.name",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": "Old baseline",
+              "to": "Baseline",
+              "payload": {
+                "kind": "update",
+                "id": 1,
+                "body": {
+                  "name": "Baseline"
+                }
+              }
+            },
+            {
+              "id": "acme#organization.security.configurations.Baseline.dependency_graph",
+              "owner": "acme",
+              "key": "organization.security.configurations.Baseline.dependency_graph",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": "disabled",
+              "to": "enabled",
+              "payload": {
+                "kind": "update",
+                "id": 1,
+                "body": {
+                  "dependency_graph": "enabled"
+                }
+              }
+            },
+            {
+              "id": "acme#organization.security.configurations.Baseline.enforcement",
+              "owner": "acme",
+              "key": "organization.security.configurations.Baseline.enforcement",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": "unenforced",
+              "to": "enforced",
+              "payload": {
+                "kind": "update",
+                "id": 1,
+                "body": {
+                  "enforcement": "enforced"
+                }
+              }
+            },
+            {
+              "id": "acme#organization.security.configurations.Baseline.default_for",
+              "owner": "acme",
+              "key": "organization.security.configurations.Baseline.default_for",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": "none",
+              "to": "public",
+              "payload": {
+                "kind": "default",
+                "id": 1,
+                "name": "Baseline",
+                "for": "public"
+              }
+            },
+            {
+              "id": "acme#organization.security.configurations.Baseline.repositories",
+              "owner": "acme",
+              "key": "organization.security.configurations.Baseline.repositories",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": [],
+              "to": [
+                "alpha"
+              ],
+              "payload": {
+                "kind": "attach",
+                "id": 1,
+                "name": "Baseline",
+                "attach": [
+                  11000
+                ],
+                "detach": []
+              }
+            },
+            {
+              "id": "acme#organization.security.configurations.Created",
+              "owner": "acme",
+              "key": "organization.security.configurations.Created",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "GitHub defaults",
+              "payload": {
+                "kind": "create",
+                "body": {
+                  "name": "Created"
+                }
+              }
+            },
+            {
+              "id": "acme#organization.security.configurations.Created.default_for",
+              "owner": "acme",
+              "key": "organization.security.configurations.Created.default_for",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [
+                "acme#organization.security.configurations.Created"
+              ],
+              "from": "none",
+              "to": "private_and_internal",
+              "payload": {
+                "kind": "default",
+                "name": "Created",
+                "for": "private_and_internal"
+              }
+            },
+            {
+              "id": "acme#organization.security.configurations.Created.repositories",
+              "owner": "acme",
+              "key": "organization.security.configurations.Created.repositories",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [
+                "acme#organization.security.configurations.Created"
+              ],
+              "from": null,
+              "to": [
+                "beta"
+              ],
+              "warning": "1 repository moves from another configuration, which replaces what it had",
+              "warningCode": "security-configuration.moves",
+              "payload": {
+                "kind": "attach",
+                "name": "Created",
+                "attach": [
+                  11001
+                ],
+                "detach": []
+              }
+            },
+            {
+              "id": "acme#organization.security.configurations.Old",
+              "owner": "acme",
+              "key": "organization.security.configurations.Old",
+              "operation": "delete",
+              "risk": "destructive",
+              "prerequisites": [
+                "acme#organization.security.configurations.Baseline.repositories",
+                "acme#organization.security.configurations.Created",
+                "acme#organization.security.configurations.Created.repositories"
+              ],
+              "from": "Old",
+              "to": null,
+              "payload": {
+                "kind": "delete",
+                "id": 2
+              }
+            },
+            {
+              "id": "acme#organization.security.immutable_releases.enforced_repositories",
+              "owner": "acme",
+              "key": "organization.security.immutable_releases.enforced_repositories",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": "none",
+              "to": "selected",
+              "payload": {
+                "kind": "immutable",
+                "enforced": "selected"
+              }
+            },
+            {
+              "id": "acme#organization.security.immutable_releases.repositories",
+              "owner": "acme",
+              "key": "organization.security.immutable_releases.repositories",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [
+                "acme#organization.security.immutable_releases.enforced_repositories"
+              ],
+              "from": null,
+              "to": [
+                "alpha"
+              ],
+              "payload": {
+                "kind": "immutableRepositories",
+                "ids": [
+                  11000
+                ]
+              }
+            },
+            {
+              "id": "acme#organization.security.push_protection_patterns.github_token",
+              "owner": "acme",
+              "key": "organization.security.push_protection_patterns.github_token",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": "not-set",
+              "to": "enabled",
+              "payload": {
+                "kind": "pattern",
+                "token": "github_token",
+                "custom": false,
+                "setting": "enabled"
+              }
+            }
+          ],
+          "blocked": [
+            {
+              "id": "acme#organization.security.configurations.Baseline.code_security",
+              "owner": "acme",
+              "key": "organization.security.configurations.Baseline.code_security",
+              "operation": "update",
+              "risk": "cost",
+              "prerequisites": [],
+              "to": "enabled",
+              "blocked": "GitHub does not answer with code_security",
+              "blockedCode": "read.incomplete"
+            },
+            {
+              "id": "acme#organization.security.configurations.Baseline.secret_protection",
+              "owner": "acme",
+              "key": "organization.security.configurations.Baseline.secret_protection",
+              "operation": "update",
+              "risk": "cost",
+              "prerequisites": [],
+              "to": "enabled",
+              "blocked": "GitHub does not answer with secret_protection",
+              "blockedCode": "read.incomplete"
+            }
+          ],
+          "errors": [],
+          "scanned": 2
+        }
+      }
+    ]
+  },
+  "stderr": ""
+}

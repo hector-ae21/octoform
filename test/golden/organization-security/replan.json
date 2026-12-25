@@ -1,0 +1,45 @@
+{
+  "exit": 4,
+  "document": {
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
+    "command": "plan",
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 4,
+        "result": {
+          "changes": [],
+          "blocked": [
+            {
+              "id": "acme#organization.security.configurations.Baseline.code_security",
+              "owner": "acme",
+              "key": "organization.security.configurations.Baseline.code_security",
+              "operation": "update",
+              "risk": "cost",
+              "prerequisites": [],
+              "to": "enabled",
+              "blocked": "GitHub does not answer with code_security",
+              "blockedCode": "read.incomplete"
+            },
+            {
+              "id": "acme#organization.security.configurations.Baseline.secret_protection",
+              "owner": "acme",
+              "key": "organization.security.configurations.Baseline.secret_protection",
+              "operation": "update",
+              "risk": "cost",
+              "prerequisites": [],
+              "to": "enabled",
+              "blocked": "GitHub does not answer with secret_protection",
+              "blockedCode": "read.incomplete"
+            }
+          ],
+          "errors": [],
+          "scanned": 2
+        }
+      }
+    ]
+  },
+  "stderr": ""
+}

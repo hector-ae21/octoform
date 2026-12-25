@@ -38,6 +38,20 @@
         "additionalPermissions": false
       }
     ],
+    "DELETE /orgs/{org}/code-security/configurations/detach": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /orgs/{org}/code-security/configurations/{configuration_id}": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /orgs/{org}/dependabot/secrets/{secret_name}": [
       {
         "permission": "organization_dependabot_secrets",
@@ -394,6 +408,27 @@
         "additionalPermissions": false
       }
     ],
+    "GET /orgs/{org}/code-security/configurations": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/code-security/configurations/defaults": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/code-security/configurations/{configuration_id}/repositories": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /orgs/{org}/dependabot/repository-access": [
       {
         "permission": "organization_administration",
@@ -518,6 +553,27 @@
         "permission": "organization_administration",
         "access": "write",
         "additionalPermissions": true
+      }
+    ],
+    "GET /orgs/{org}/secret-scanning/pattern-configurations": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/settings/immutable-releases": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/settings/immutable-releases/repositories": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
       }
     ],
     "GET /orgs/{org}/teams": [
@@ -899,6 +955,13 @@
         "additionalPermissions": false
       }
     ],
+    "PATCH /orgs/{org}/code-security/configurations/{configuration_id}": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PATCH /orgs/{org}/dependabot/repository-access": [
       {
         "permission": "organization_administration",
@@ -923,6 +986,13 @@
     "PATCH /orgs/{org}/properties/values": [
       {
         "permission": "organization_custom_properties",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /orgs/{org}/secret-scanning/pattern-configurations": [
+      {
+        "permission": "organization_administration",
         "access": "write",
         "additionalPermissions": false
       }
@@ -1031,6 +1101,20 @@
     "POST /orgs/{org}/actions/variables": [
       {
         "permission": "organization_actions_variables",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /orgs/{org}/code-security/configurations": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /orgs/{org}/code-security/configurations/{configuration_id}/attach": [
+      {
+        "permission": "organization_administration",
         "access": "write",
         "additionalPermissions": false
       }
@@ -1279,6 +1363,13 @@
         "additionalPermissions": false
       }
     ],
+    "PUT /orgs/{org}/code-security/configurations/{configuration_id}/defaults": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PUT /orgs/{org}/dependabot/repository-access/default-level": [
       {
         "permission": "organization_administration",
@@ -1333,6 +1424,20 @@
         "permission": "organization_administration",
         "access": "write",
         "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/settings/immutable-releases": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/settings/immutable-releases/repositories": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": true
       }
     ],
     "PUT /orgs/{org}/teams/{team_slug}/memberships/{username}": [

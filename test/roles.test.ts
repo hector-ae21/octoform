@@ -36,6 +36,27 @@ const planned = (
     actor,
   );
 
+test('organization.roles covers the security_manager role', () => {
+  const role: ExistingRole = {
+    ...(readRole({ id: 9, name: 'security_manager', source: 'Predefined' }) as ExistingRole),
+    users: [],
+    teams: [],
+  };
+  const changes = planned(
+    { security_manager: { teams: ['security'] } },
+    { security_manager: role },
+    undefined,
+    { security: { privacy: 'closed' } },
+  );
+
+  assert.deepEqual(
+    changes
+      .filter(({ key }) => key.startsWith('organization.roles.'))
+      .map(({ key, blocked }) => [key, blocked]),
+    [['organization.roles.security_manager.teams.security', undefined]],
+  );
+});
+
 test('a role is read with the id the assignment endpoints take', () => {
   const role = readRole({ id: 8, name: 'Security manager', source: 'Predefined' });
 

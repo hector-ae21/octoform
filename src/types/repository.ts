@@ -388,6 +388,42 @@ export interface SeedFile {
   sha256: string;
 }
 
+/** A code security configuration as GitHub lists it. */
+export interface ExistingSecurityConfiguration {
+  id: number;
+  name: string;
+  target_type: 'global' | 'organization' | 'enterprise';
+  /** The description, enforcement and settings it answered with. */
+  held: Record<string, unknown>;
+}
+
+/** A repository associated with a configuration, and how far that has come. */
+export interface ExistingSecurityAttachment {
+  id: number;
+  name: string;
+  status: string;
+}
+
+/** The immutable releases policy of an organization. */
+export interface ExistingImmutableReleases {
+  enforced_repositories: 'all' | 'none' | 'selected';
+  repositories?: ExistingRepositoryRef[];
+}
+
+/** The stored setting of one secret pattern. */
+export interface ExistingPatternOverride {
+  setting?: 'enabled' | 'disabled' | 'not-set';
+  /** The version of a custom pattern. */
+  version?: string;
+}
+
+/** The push protection settings of the secret patterns, by token type. */
+export interface ExistingPushPatterns {
+  version: string | null;
+  provider: Record<string, ExistingPatternOverride>;
+  custom: Record<string, ExistingPatternOverride>;
+}
+
 /**
  * The organization itself as it stands, gathered before anything is planned.
  *
@@ -410,6 +446,15 @@ export interface OrganizationState {
   /** What declared repository names resolved to, by the name in lower case. */
   actionsRepositoryIds?: Record<string, NameLookup>;
   organizationWebhooks?: ExistingWebhook[];
+  securityConfigurations?: ExistingSecurityConfiguration[];
+  /** Which new repositories each default configuration gets, by its id. */
+  securityDefaults?: Record<string, 'all' | 'public' | 'private_and_internal'>;
+  /** The repositories associated with each configuration, by its id. */
+  securityAttachments?: Record<string, ExistingSecurityAttachment[]>;
+  /** What the repository names of the security policy resolved to. */
+  securityRepositoryIds?: Record<string, NameLookup>;
+  immutableReleases?: ExistingImmutableReleases;
+  pushPatterns?: ExistingPushPatterns;
   dependabotAccess?: ExistingDependabotAccess;
   dependabotSecrets?: ExistingOrganizationSecret[];
   /** What the repository names of the Dependabot policy resolved to. */
