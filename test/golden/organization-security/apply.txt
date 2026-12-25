@@ -1,14 +1,14 @@
 exit 4
 --- stdout
 12 change(s) to apply:
-Risk: 0 normal, 11 sensitive, 1 destructive.
+Risk: 0 normal, 9 sensitive, 3 destructive.
 
   (acme: the organization itself)
     [sensitive] organization.security.configurations.Baseline.name: Old baseline -> Baseline
     [sensitive] organization.security.configurations.Baseline.dependency_graph: disabled -> enabled
     [sensitive] organization.security.configurations.Baseline.enforcement: unenforced -> enforced
-    [sensitive] organization.security.configurations.Baseline.default_for: none -> public
-    [sensitive] organization.security.configurations.Baseline.repositories: (none) -> alpha
+    [destructive] organization.security.configurations.Baseline.default_for: none -> public
+    [destructive] organization.security.configurations.Baseline.repositories: (none) -> alpha
     [sensitive] organization.security.configurations.Created: (unset) -> GitHub defaults
     [sensitive] organization.security.configurations.Created.default_for: none -> private_and_internal
     [sensitive] organization.security.configurations.Created.repositories: (unset) -> beta  [warning: 1 repository moves from another configuration, which replaces what it had]
@@ -20,6 +20,8 @@ Risk: 0 normal, 11 sensitive, 1 destructive.
 (2 more are blocked and will not be attempted — see 'octoform plan')
 
 Destructive changes:
+  acme  [destructive] organization.security.configurations.Baseline.default_for: none -> public
+  acme  [destructive] organization.security.configurations.Baseline.repositories: (none) -> alpha
   acme  [destructive] organization.security.configurations.Old: Old -> (unset)
 
   acme  organization.security.configurations.Created: done

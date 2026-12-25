@@ -150,7 +150,27 @@ function configurationRequests(context: Context, changes: readonly Change[]): Re
   ];
 }
 
+/**
+ * A switch to selected repositories goes in one request with their list, so
+ * that no repository is left out in between.
+ */
 function immutableRequests({ send }: Context, changes: readonly Change[]): Request[] {
+  const switched = changes.find(
+    (change) => payloadOf(change, 'immutable')?.enforced === 'selected',
+  );
+  const listed = changes.find((change) => payloadOf(change, 'immutableRepositories'));
+  if (switched && listed) {
+    return [
+      {
+        changes: [switched, listed],
+        run: () =>
+          send(`PUT ${IMMUTABLE_PATH}`, {
+            enforced_repositories: 'selected',
+            selected_repository_ids: payloadOf(listed, 'immutableRepositories')?.ids,
+          }),
+      },
+    ];
+  }
   return changes.flatMap((change): Request[] => {
     const policy = payloadOf(change, 'immutable');
     if (policy) {

@@ -186,7 +186,7 @@ describe('creating and removing a webhook', () => {
 describe('updating a webhook', () => {
   const EVERYTHING = `[{ url: "${URL_ONE}", rename_from: ["https://old.example.com/github"], events: [release, push], active: false, content_type: json, insecure_ssl: false }]`;
 
-  test('writes the configuration and then the events, and keeps the secret', async () => {
+  test('writes the events before a new address, and keeps the secret', async () => {
     const github = account(policy(EVERYTHING), [
       hook({ url: 'https://old.example.com/github', insecure_ssl: '1', secret: 'kept' }),
     ]);
@@ -201,10 +201,10 @@ describe('updating a webhook', () => {
 
     const result = await applied(github);
 
-    assert.deepEqual(written(result), [`PATCH ${HOOKS}/7/config`, `PATCH ${HOOKS}/7`]);
+    assert.deepEqual(written(result), [`PATCH ${HOOKS}/7`, `PATCH ${HOOKS}/7/config`]);
     assert.deepEqual(bodies(result), [
-      { url: URL_ONE, content_type: 'json', insecure_ssl: '0' },
       { events: ['release', 'push'], active: false },
+      { url: URL_ONE, content_type: 'json', insecure_ssl: '0' },
     ]);
     assert.equal(stored(github.state())[0]?.config.secret, 'kept');
     await converged(github);
@@ -416,5 +416,58 @@ describe('a webhook in the configuration', () => {
       () => load(policy(`[{ secret: ${LITERAL}: [ }]`)),
       (error: Error) => !error.message.includes(LITERAL),
     );
+  });
+});
+
+describe('changing the address of a webhook', () => {
+  const NEW = 'https://new.example.com/github';
+  const moved = (more: string): Fixture =>
+    account(policy(`[{ url: "${NEW}", rename_from: ["${URL_ONE}"], ${more} }]`), [
+      { ...hook(), active: false },
+    ]);
+  const outcomesOfRun = async (github: Fixture): Promise<unknown[]> =>
+    documentOf(await run(github, ['apply', '--yes', '--format', 'json'])).outcomes.map(
+      ({ key, outcome, blockedCode }) => [
+        key.slice(key.lastIndexOf('.') + 1),
+        outcome,
+        blockedCode,
+      ],
+    );
+
+  test('turns a webhook on only once it points to the new receiver', async () => {
+    const github = moved('active: true');
+
+    const result = await applied(github);
+
+    assert.deepEqual(written(result), [`PATCH ${HOOKS}/7/config`, `PATCH ${HOOKS}/7`]);
+    assert.deepEqual(bodies(result)[1], { active: true });
+    await converged(github);
+  });
+
+  test('does not turn it on when the address was not written', async () => {
+    const github = moved('events: [release], active: true');
+    github.edit((state) => {
+      state.failures[`PATCH ${HOOKS}/7/config`] = 500;
+    });
+
+    assert.deepEqual(await outcomesOfRun(github), [
+      ['events', 'applied', undefined],
+      ['url', 'failed', undefined],
+      ['active', 'blocked', 'dependency.failed'],
+    ]);
+    assert.equal(stored(github.state())[0]?.active, false);
+  });
+
+  test('keeps the old receiver when the events were not written', async () => {
+    const github = moved('events: [release]');
+    github.edit((state) => {
+      state.failures[`PATCH ${HOOKS}/7`] = 500;
+    });
+
+    assert.deepEqual(await outcomesOfRun(github), [
+      ['events', 'failed', undefined],
+      ['url', 'blocked', 'dependency.failed'],
+    ]);
+    assert.equal(stored(github.state())[0]?.config.url, URL_ONE);
   });
 });

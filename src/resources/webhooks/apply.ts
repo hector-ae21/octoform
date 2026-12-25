@@ -96,9 +96,44 @@ function outcomesOf(changes: readonly HookChange[], result: UnattributedOutcome)
 const applied = (changes: readonly HookChange[]): ChangeOutcome[] =>
   outcomesOf(changes, { outcome: 'applied' });
 
+/** One request of an update, and the changes it makes. */
+interface Step {
+  /** What the request writes, as a later step that waits for it names it. */
+  writes: 'events' | 'configuration';
+  changes: HookChange[];
+  run: () => Promise<unknown>;
+}
+
+const NOT_WRITTEN = {
+  events: 'the events of the webhook were not written first',
+  configuration: 'the configuration of the webhook was not written first',
+} as const;
+
+const SECRET_REMOVED =
+  'GitHub removed the secret of the webhook. Declare the secret, if it is not declared, and apply again';
+
+const notMade = (changes: readonly HookChange[], reason: string): ChangeOutcome[] => {
+  const { blocked, blockedCode } = blockedBy('dependency.failed', reason);
+  return outcomesOf(changes, { outcome: 'blocked', error: blocked, blockedCode });
+};
+
+const turnsOn = ({ payload }: HookChange): boolean =>
+  payload?.kind === 'field' && payload.field === 'active' && payload.value;
+
+const fieldsOf = (changes: readonly HookChange[]): Record<string, unknown> =>
+  Object.fromEntries(
+    changes.flatMap(({ payload }) =>
+      payload?.kind === 'field' && 'value' in payload ? [[payload.field, payload.value]] : [],
+    ),
+  );
+
 /**
  * The configuration is written first and the events and activity second,
  * because the second request moves the date a secret rotation is judged by.
+ *
+ * When the address changes, the events come first and a hook is turned off
+ * before and turned on after, so that the new receiver is never sent what the
+ * policy takes away. A request that fails stops what follows it.
  */
 async function applyHook(
   octokit: Octokit,
@@ -147,70 +182,89 @@ async function applyHook(
   const rotation = group.flatMap(({ payload: held }) =>
     held?.kind === 'field' && held.rotation !== undefined ? [held.rotation] : [],
   )[0];
+  /** A rotation whose value is missing was left out, and nothing else may move the date. */
+  if (rotation !== undefined && readSecret(rotation) === undefined) {
+    const unmade = target.unmade(new SecretUnavailable(unavailableReason(rotation)));
+    return config.length === 0
+      ? outcomesOf(general, unmade)
+      : [...outcomesOf(config, unmade), ...notMade(general, NOT_WRITTEN.configuration)];
+  }
 
-  try {
-    /** A rotation whose value is missing was left out, and nothing else may move the date. */
-    if (rotation !== undefined && readSecret(rotation) === undefined) {
-      throw new SecretUnavailable(unavailableReason(rotation));
-    }
-    if (kept) {
-      await request(`PATCH ${target.path}/{hook_id}`, {
-        hook_id: hook,
-        config: configBody({ ...kept, ...settings }, undefined),
-      });
-    } else if (config.length > 0) {
+  const configuration: Step = {
+    writes: 'configuration',
+    changes: config,
+    run: async () => {
+      if (kept) {
+        return await request(`PATCH ${target.path}/{hook_id}`, {
+          hook_id: hook,
+          config: configBody({ ...kept, ...settings }, undefined),
+        });
+      }
       /**
        * The body goes as `data`: a parameter named `url` would be taken for the
        * address of the request itself, which would send it to the receiver.
        */
-      await request(`PATCH ${target.path}/{hook_id}/config`, {
+      return await request(`PATCH ${target.path}/{hook_id}/config`, {
         hook_id: hook,
         data: configBody(settings, source),
       });
-    }
-  } catch (error) {
-    const { blocked, blockedCode } = blockedBy(
-      'dependency.failed',
-      'the configuration of the webhook was not written first',
-    );
-    return [
-      ...outcomesOf(config, target.unmade(error)),
-      ...(config.length === 0
-        ? outcomesOf(general, target.unmade(error))
-        : outcomesOf(general, { outcome: 'blocked', error: blocked, blockedCode })),
-    ];
-  }
-  if (general.length === 0) return applied(config);
+    },
+  };
+  const events = (changes: HookChange[]): Step => ({
+    writes: 'events',
+    changes,
+    run: () => request(`PATCH ${target.path}/{hook_id}`, { hook_id: hook, ...fieldsOf(changes) }),
+  });
+  const moves = 'url' in settings;
+  const steps = (
+    moves
+      ? [
+          events(general.filter((change) => !turnsOn(change))),
+          configuration,
+          events(general.filter(turnsOn)),
+        ]
+      : [configuration, events(general)]
+  ).filter(({ changes }) => changes.length > 0);
 
-  try {
-    const fields = Object.fromEntries(
-      general.flatMap(({ payload: held }) =>
-        held?.kind === 'field' && 'value' in held ? [[held.field, held.value]] : [],
-      ),
-    );
-    const answer = (await request(`PATCH ${target.path}/{hook_id}`, {
-      hook_id: hook,
-      ...fields,
-    })) as Partial<RawHook> | undefined;
-    const signed =
-      kept === undefined &&
-      (source !== undefined ||
-        group.some(({ payload: held }) => held?.kind === 'field' && held.hasSecret));
-    if (signed && !answer?.config?.secret) {
-      const lost = config.filter(
-        ({ payload: held }) => held?.kind === 'field' && held.field === 'secret',
-      );
+  const signed =
+    kept === undefined &&
+    (source !== undefined ||
+      group.some(({ payload: held }) => held?.kind === 'field' && held.hasSecret));
+  const done: HookChange[] = [];
+  let configured = false;
+  for (const [index, step] of steps.entries()) {
+    const after = steps.slice(index + 1).flatMap(({ changes }) => changes);
+    let answer: Partial<RawHook> | undefined;
+    try {
+      answer = (await step.run()) as Partial<RawHook> | undefined;
+    } catch (error) {
+      const unmade = target.unmade(error);
+      /** The events written first moved the date a rotation is judged by. */
+      const stale =
+        step.writes === 'configuration' && rotation !== undefined && done.length > 0
+          ? '. The secret was not sent, and the webhook now counts as updated, so move updated_since forward'
+          : '';
       return [
-        ...applied(config.filter((change) => !lost.includes(change))),
-        ...outcomesOf([...lost, ...general], {
-          outcome: 'failed',
-          error:
-            'GitHub removed the secret of the webhook. Declare the secret, if it is not declared, and apply again',
-        }),
+        ...applied(done),
+        ...outcomesOf(step.changes, { ...unmade, error: `${unmade.error ?? ''}${stale}` }),
+        ...notMade(after, NOT_WRITTEN[step.writes]),
       ];
     }
-    return applied(group);
-  } catch (error) {
-    return [...applied(config), ...outcomesOf(general, target.unmade(error))];
+    /** A secret that is still to be sent makes up for one the events removed. */
+    const replaced = source !== undefined && !configured;
+    if (step.writes === 'events' && signed && !replaced && !answer?.config?.secret) {
+      const lost = [
+        ...done.filter(({ payload: held }) => held?.kind === 'field' && held.field === 'secret'),
+        ...step.changes,
+      ];
+      return [
+        ...applied(done.filter((change) => !lost.includes(change))),
+        ...outcomesOf(lost, { outcome: 'failed', error: SECRET_REMOVED }),
+        ...notMade(after, 'the secret of the webhook was removed'),
+      ];
+    }
+    if (step.writes === 'configuration') configured = true;
+    done.push(...step.changes);
   }
+  return applied(done);
 }

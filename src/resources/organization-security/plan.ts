@@ -42,7 +42,7 @@ const unanswered = (name: string): Blocked =>
 
 /** Whether a setting of a configuration turns a paid product on. */
 function costs(name: string, value: unknown): boolean {
-  if (name === 'advanced_security') return value !== 'disabled';
+  if (name === 'advanced_security') return value !== 'disabled' && value !== null;
   return (name === 'code_security' || name === 'secret_protection') && value === 'enabled';
 }
 
@@ -74,6 +74,24 @@ function declaredBody(wanted: SecurityConfigurationPolicy): Record<string, unkno
   );
 }
 
+/**
+ * The risk of giving a configuration to repositories: that of its stored
+ * settings with the declared ones on top, where they can be written.
+ */
+function reachRisk(
+  wanted: SecurityConfigurationPolicy,
+  stored: ExistingSecurityConfiguration | undefined,
+): Risk {
+  const writable = !stored || stored.target_type === 'organization';
+  return riskOf({ ...stored?.held, ...(writable ? declaredBody(wanted) : {}) });
+}
+
+/** The changes that put configurations in the place of the removed ones. */
+interface Replacements {
+  written: string[];
+  blocked: string[];
+}
+
 interface Context {
   observed: OrganizationState;
   declared: readonly SecurityConfigurationPolicy[];
@@ -100,7 +118,7 @@ function match(
 function planRemoval(
   wanted: SecurityConfigurationPolicy,
   stored: ExistingSecurityConfiguration | undefined,
-  waitsFor: string[],
+  replacements: Replacements,
   { draft }: Context,
 ): void {
   if (!stored) return;
@@ -116,6 +134,15 @@ function planRemoval(
     });
     return;
   }
+  const [refused] = replacements.blocked;
+  if (refused !== undefined) {
+    draft(key, stored.name, null, {
+      ...extra,
+      ...blockedBy('dependency.blocked', `it waits for ${refused}, which is blocked`),
+    });
+    return;
+  }
+  const waitsFor = replacements.written;
   draft<OrganizationSecurityPayload>(key, stored.name, null, {
     ...extra,
     ...(waitsFor.length > 0 ? { waitsFor } : {}),
@@ -213,7 +240,7 @@ function planDefault(
   const current = target.stored ? (defaults[String(target.stored.id)] ?? 'none') : 'none';
   if (current === kind) return;
   draft<OrganizationSecurityPayload>(key, current, kind, {
-    risk: 'sensitive',
+    risk: kind === 'none' ? 'sensitive' : reachRisk(wanted, target.stored),
     operation: 'update',
     ...(target.creation ? { waitsFor: [target.creation] } : {}),
     payload: { kind: 'default', ...addressed(wanted, target), for: kind },
@@ -304,6 +331,7 @@ function planAttachment(
   ];
   draft<OrganizationSecurityPayload>(key, from, [...names], {
     ...extra,
+    ...(attach.length > 0 ? { risk: reachRisk(wanted, target.stored) } : {}),
     ...warnedIf(moves),
     ...(waitsFor.length > 0 ? { waitsFor } : {}),
     payload: { kind: 'attach', ...addressed(wanted, target), attach, detach },
@@ -346,16 +374,19 @@ function planConfiguration(wanted: SecurityConfigurationPolicy, context: Context
 }
 
 /**
- * Removals come after every declared configuration, and wait for what creates
- * or fills the ones that replace them.
+ * Removals come after every declared configuration, wait for what creates or
+ * fills the ones that replace them, and are blocked when any of that is.
  */
 function planConfigurations(context: Context): void {
-  const written: string[] = [];
+  const replacements: Replacements = { written: [], blocked: [] };
   const counting: Context = {
     ...context,
     draft: (key, from, to, extra) => {
-      const kept = extra?.blocked === undefined;
-      if (kept && (from === null || key.endsWith('.repositories'))) written.push(key);
+      const replaces =
+        extra?.operation === 'create' ||
+        key.endsWith('.repositories') ||
+        (key.endsWith('.default_for') && to !== 'none');
+      if (replaces) replacements[extra?.blocked === undefined ? 'written' : 'blocked'].push(key);
       context.draft(key, from, to, extra);
     },
   };
@@ -366,7 +397,7 @@ function planConfigurations(context: Context): void {
     if (wanted.mode !== 'absent') continue;
     const stored = context.observed.securityConfigurations;
     if (!stored) planConfiguration(wanted, context);
-    else planRemoval(wanted, match(wanted, stored), written, context);
+    else planRemoval(wanted, match(wanted, stored), replacements, context);
   }
 }
 
@@ -378,7 +409,22 @@ function planImmutableReleases(
   const { enforced_repositories: enforced, repositories } = declared;
   const held = observed.immutableReleases;
   const key = `${IMMUTABLE_KEY}enforced_repositories`;
-  let switching = false;
+  const listed = drafted<OrganizationSecurityPayload>((list) => {
+    if (!repositories) return;
+    const stored = !held
+      ? UNREADABLE
+      : held.enforced_repositories === 'selected'
+        ? (held.repositories ?? UNREADABLE)
+        : null;
+    planRepositories<OrganizationSecurityPayload>(
+      `${IMMUTABLE_KEY}repositories`,
+      repositories,
+      stored,
+      observed.securityRepositoryIds,
+      (ids) => ({ kind: 'immutableRepositories', ids }),
+      list,
+    );
+  });
   if (isManaged(enforced)) {
     if (!held) {
       draft(key, UNREADABLE, enforced, {
@@ -387,29 +433,18 @@ function planImmutableReleases(
         ...blockedBy('read.incomplete', 'could not read the current policy'),
       });
     } else if (held.enforced_repositories !== enforced) {
-      switching = true;
+      /** Selecting repositories whose list cannot be written would select none. */
+      const unlisted = listed.find(({ blocked }) => blocked !== undefined);
       draft<OrganizationSecurityPayload>(key, held.enforced_repositories, enforced, {
         risk: 'sensitive',
         operation: 'update',
-        payload: { kind: 'immutable', enforced },
+        ...(enforced === 'selected' && unlisted
+          ? blockedBy('dependency.blocked', `it waits for ${unlisted.key}, which is blocked`)
+          : { payload: { kind: 'immutable', enforced } }),
       });
     }
   }
-  if (!repositories) return;
-  const stored = !held
-    ? UNREADABLE
-    : held.enforced_repositories === 'selected'
-      ? (held.repositories ?? UNREADABLE)
-      : null;
-  planRepositories<OrganizationSecurityPayload>(
-    `${IMMUTABLE_KEY}repositories`,
-    repositories,
-    stored,
-    observed.securityRepositoryIds,
-    (ids) => ({ kind: 'immutableRepositories', ids }),
-    draft,
-    switching ? { waitsFor: [key] } : {},
-  );
+  for (const { key: name, from, to, ...extra } of listed) draft(name, from, to, extra);
 }
 
 function planPatterns(

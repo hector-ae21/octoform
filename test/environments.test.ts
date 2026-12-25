@@ -184,6 +184,22 @@ describe('planning environments', () => {
   });
 });
 
+describe('opening an environment to every branch', () => {
+  for (const [held, deployment_branch_policy] of [
+    ['protected branches', { protected_branches: true, custom_branch_policies: false }],
+    ['patterns', custom.deployment_branch_policy],
+  ] as const) {
+    test(`is destructive from ${held}`, () => {
+      const [change] = planned(
+        [{ name: 'live', deploy_from: 'any' }],
+        stored({ protection: { ...open, deployment_branch_policy } }),
+      );
+
+      assert.equal(change?.risk, 'destructive');
+    });
+  }
+});
+
 describe('loading environments', () => {
   const file = (environment: string): string =>
     `owner: acme\ndefaults:\n  environments:\n    - { name: live, ${environment} }\n`;

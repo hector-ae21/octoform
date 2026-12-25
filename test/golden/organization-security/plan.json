@@ -67,7 +67,7 @@
               "owner": "acme",
               "key": "organization.security.configurations.Baseline.default_for",
               "operation": "update",
-              "risk": "sensitive",
+              "risk": "cost",
               "prerequisites": [],
               "from": "none",
               "to": "public",
@@ -83,7 +83,7 @@
               "owner": "acme",
               "key": "organization.security.configurations.Baseline.repositories",
               "operation": "update",
-              "risk": "sensitive",
+              "risk": "cost",
               "prerequisites": [],
               "from": [],
               "to": [
@@ -163,8 +163,10 @@
               "operation": "delete",
               "risk": "destructive",
               "prerequisites": [
+                "acme#organization.security.configurations.Baseline.default_for",
                 "acme#organization.security.configurations.Baseline.repositories",
                 "acme#organization.security.configurations.Created",
+                "acme#organization.security.configurations.Created.default_for",
                 "acme#organization.security.configurations.Created.repositories"
               ],
               "from": "Old",
@@ -194,9 +196,7 @@
               "key": "organization.security.immutable_releases.repositories",
               "operation": "update",
               "risk": "sensitive",
-              "prerequisites": [
-                "acme#organization.security.immutable_releases.enforced_repositories"
-              ],
+              "prerequisites": [],
               "from": null,
               "to": [
                 "alpha"

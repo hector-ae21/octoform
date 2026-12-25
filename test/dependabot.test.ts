@@ -409,3 +409,23 @@ describe('Dependabot in the configuration', () => {
     });
   }
 });
+
+describe('a repository name that moved', () => {
+  test('is not resolved to where GitHub sends it', async () => {
+    const github = account(organizationPolicy('{ repositories: [old, API] }'), {
+      redirects: { old: 'other/api' },
+      dependabotAccess: { default_level: 'public', repositories: [] },
+    });
+
+    const result = await run(github, ['plan', '--format', 'json']);
+    const { owners } = JSON.parse(result.stdout) as {
+      owners: Array<{ result: { changes: unknown[]; blocked: Array<Record<string, unknown>> } }>;
+    };
+
+    assert.deepEqual(owners[0]?.result.changes, []);
+    assert.deepEqual(
+      owners[0]?.result.blocked.map(({ blockedCode, blocked }) => [blockedCode, blocked]),
+      [['reference.not-found', '"old" is now "other/api"']],
+    );
+  });
+});

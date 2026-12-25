@@ -166,6 +166,8 @@ export interface FakeConfiguration {
 }
 
 export interface FakeOwner {
+  /** Where GitHub sends a request for a repository that moved, by its old name. */
+  redirects?: Record<string, string>;
   securityConfigurations?: FakeConfiguration[];
   immutableReleases?: { enforced_repositories: string; repositories?: number[] };
   patterns?: {
@@ -300,6 +302,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
     id: repositoryId(login, name),
     name,
     owner: { login },
+    full_name: `${login}/${keyOf(owner(login)?.repos, name) ?? name}`,
     visibility: 'public',
     private: false,
     archived: false,
@@ -866,8 +869,11 @@ function routes(state: FakeState): Array<[string, Handler]> {
         `PUT ${immutable}`,
         ([o = ''], body) =>
           withOrg(o, (held) => {
-            (held.immutableReleases ??= { enforced_repositories: 'none' }).enforced_repositories =
-              String(body.enforced_repositories);
+            const policy = (held.immutableReleases ??= { enforced_repositories: 'none' });
+            policy.enforced_repositories = String(body.enforced_repositories);
+            if (body.selected_repository_ids) {
+              policy.repositories = body.selected_repository_ids as number[];
+            }
             return empty;
           }),
       ],
@@ -954,7 +960,15 @@ function routes(state: FakeState): Array<[string, Handler]> {
         }),
     ],
     [`GET ${org}/repos`, ([o = '']) => listed(o)],
-    [`GET ${repo}`, ([o = '', r = '']) => withRepo(o, r, (held) => ok(repository(o, r, held)))],
+    [
+      `GET ${repo}`,
+      ([o = '', r = '']) => {
+        const moved = named(owner(o)?.redirects, r);
+        return moved === undefined
+          ? withRepo(o, r, (held) => ok(repository(o, r, held)))
+          : ok({ id: 1, name: moved.slice(moved.indexOf('/') + 1), full_name: moved });
+      },
+    ],
     [
       `PATCH ${repo}`,
       ([o = '', r = ''], body) =>

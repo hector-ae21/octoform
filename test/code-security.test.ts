@@ -546,3 +546,21 @@ describe('the languages of the default setup', () => {
     );
   });
 });
+
+describe('a product when a repository stops being public', () => {
+  const leaving = (security: string): string =>
+    `version: 1\nowners:\n  acme:\n    repos:\n      thing: { repo: { visibility: private }, security: ${security} }\n`;
+  const visibilityRisk = async (github: Fixture): Promise<unknown> =>
+    (await planned(github)).changes.find(({ key }) => key === 'repo.visibility')?.risk;
+
+  for (const [what, config, stored, risk] of [
+    ['a stored code_security', leaving('{}'), { code_security: true }, 'cost'],
+    ['a stored advanced_security', leaving('{}'), { advanced_security: true }, 'cost'],
+    ['a declared one', leaving('{ code_security: true }'), { code_security: false }, 'cost'],
+    ['none', leaving('{}'), { code_security: false }, 'sensitive'],
+  ] as const) {
+    test(`with ${what} makes the change ${risk}`, async () => {
+      assert.equal(await visibilityRisk(account(config, analysis(stored))), risk);
+    });
+  }
+});

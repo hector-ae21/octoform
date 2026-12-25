@@ -14,6 +14,7 @@ import type {
   BypassReviewerLookup,
   ChangeProposal,
   PolicySet,
+  RepoDetail,
   RepoState,
   ResourceAdapter,
   Risk,
@@ -31,6 +32,27 @@ const SENSITIVE = new Set(['repo.visibility', ARCHIVE_KEY, 'repo.name']);
 
 /** Products that use paid licences on a repository that is not public. */
 const PRODUCTS = new Set(['security.advanced_security', 'security.code_security']);
+
+/**
+ * Whether a repository stops being public with a product on, stored or
+ * declared, that is free only while it is.
+ */
+function startsPaying(
+  { key, to }: ChangeProposal,
+  target: Pick<RepoState, 'visibility'> & Pick<RepoDetail, 'settings'>,
+  security: Declared['security'],
+): boolean {
+  return (
+    key === 'repo.visibility' &&
+    target.visibility === 'public' &&
+    to !== 'public' &&
+    [...PRODUCTS].some(
+      (product) =>
+        target.settings[product] === true ||
+        security?.[product.slice('security.'.length) as 'code_security'] === true,
+    )
+  );
+}
 
 /**
  * Publishing is destructive, since what was private cannot be made private
@@ -83,7 +105,9 @@ export const settings: ResourceAdapter<'repository', Declared, Observed, Setting
     planRename(target, declared, changes);
     const proposals = (changes as Array<ChangeProposal<SettingsPayload>>).map((change) => ({
       ...change,
-      risk: riskOf(change, target.visibility),
+      risk: startsPaying(change, target, declared.security)
+        ? ('cost' as const)
+        : riskOf(change, target.visibility),
     }));
     if (declared.security) {
       const lookup = observed.bypassReviewerLookup ?? UNREADABLE;

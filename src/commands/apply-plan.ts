@@ -207,6 +207,7 @@ export async function applyPlan(
   for (const owner of attempted) {
     const done = await executeChanges(octokit, owner.login, owner.changes, {
       concurrency: options.concurrency,
+      failed: new Set(unavailable.map(({ id }) => id)),
     });
     results.push(...done);
     const status = outcomeStatus(done, owner.blocked.length);

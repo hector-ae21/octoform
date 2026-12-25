@@ -203,6 +203,7 @@ function planSecret(
     draft<WebhookPayload>(key, 'set', null, {
       operation: 'delete',
       risk: 'destructive',
+      ...warnedIf(warningFor(wanted, false)),
       payload: {
         kind: 'unsign',
         id: current.id,
