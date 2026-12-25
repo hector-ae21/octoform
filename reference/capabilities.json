@@ -46,7 +46,22 @@
         "apply",
         "audit",
         "classify",
+        "edit access grant",
+        "edit access revoke",
+        "edit property define",
+        "edit property delete",
+        "edit property set",
+        "edit property unset",
+        "edit role grant",
+        "edit role revoke",
+        "edit ruleset create",
+        "edit ruleset update",
         "edit set",
+        "edit team add",
+        "edit team create",
+        "edit team delete",
+        "edit team remove",
+        "edit team update",
         "edit unset",
         "plan",
         "properties sync"
@@ -874,6 +889,8 @@
         "apply",
         "audit",
         "classify --apply",
+        "edit property define",
+        "edit property delete",
         "edit set",
         "edit unset",
         "plan",
@@ -1190,6 +1207,8 @@
       ],
       "commands": [
         "apply",
+        "edit property define",
+        "edit property delete",
         "edit set",
         "edit unset",
         "plan"
@@ -1305,6 +1324,8 @@
       ],
       "commands": [
         "apply",
+        "edit role grant",
+        "edit role revoke",
         "edit set",
         "edit unset",
         "plan"
@@ -1356,6 +1377,8 @@
       ],
       "commands": [
         "apply",
+        "edit ruleset create",
+        "edit ruleset update",
         "edit set",
         "edit unset",
         "plan"
@@ -1492,6 +1515,9 @@
       "commands": [
         "apply",
         "edit set",
+        "edit team create",
+        "edit team delete",
+        "edit team update",
         "edit unset",
         "plan"
       ],
@@ -1578,7 +1604,22 @@
         "apply",
         "audit",
         "classify",
+        "edit access grant",
+        "edit access revoke",
+        "edit property define",
+        "edit property delete",
+        "edit property set",
+        "edit property unset",
+        "edit role grant",
+        "edit role revoke",
+        "edit ruleset create",
+        "edit ruleset update",
         "edit set",
+        "edit team add",
+        "edit team create",
+        "edit team delete",
+        "edit team remove",
+        "edit team update",
         "edit unset",
         "plan",
         "properties sync"
@@ -1992,6 +2033,8 @@
       ],
       "commands": [
         "apply",
+        "edit access grant",
+        "edit access revoke",
         "edit set",
         "edit unset",
         "plan"
@@ -2316,7 +2359,22 @@
         "apply",
         "audit",
         "classify",
+        "edit access grant",
+        "edit access revoke",
+        "edit property define",
+        "edit property delete",
+        "edit property set",
+        "edit property unset",
+        "edit role grant",
+        "edit role revoke",
+        "edit ruleset create",
+        "edit ruleset update",
         "edit set",
+        "edit team add",
+        "edit team create",
+        "edit team delete",
+        "edit team remove",
+        "edit team update",
         "edit unset",
         "plan",
         "properties sync"
@@ -2518,6 +2576,8 @@
       ],
       "commands": [
         "apply",
+        "edit property set",
+        "edit property unset",
         "edit set",
         "edit unset",
         "plan"
@@ -2601,6 +2661,8 @@
       ],
       "commands": [
         "apply",
+        "edit ruleset create",
+        "edit ruleset update",
         "edit set",
         "edit unset",
         "plan"
@@ -2719,6 +2781,8 @@
       ],
       "commands": [
         "apply",
+        "edit ruleset create",
+        "edit ruleset update",
         "edit set",
         "edit unset",
         "plan"
@@ -2763,6 +2827,8 @@
       ],
       "commands": [
         "apply",
+        "edit ruleset create",
+        "edit ruleset update",
         "edit set",
         "edit unset",
         "plan"
@@ -2902,6 +2968,8 @@
       "commands": [
         "apply",
         "edit set",
+        "edit team add",
+        "edit team remove",
         "edit unset",
         "plan"
       ],
@@ -2949,6 +3017,8 @@
       ],
       "commands": [
         "apply",
+        "edit access grant",
+        "edit access revoke",
         "edit set",
         "edit unset",
         "plan"

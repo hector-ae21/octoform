@@ -1483,7 +1483,7 @@
           "$ref": "#/definitions/FileSizeMegabytes"
         },
         "max_file_path_length": {
-          "$ref": "#/definitions/PositiveInteger"
+          "$ref": "#/definitions/FilePathLength"
         },
         "required_workflows": {
           "type": "array",
@@ -1680,6 +1680,12 @@
       "description": "The largest file a push may hold, in megabytes, a whole number from 1 to 100.",
       "minimum": 1,
       "maximum": 100
+    },
+    "FilePathLength": {
+      "type": "integer",
+      "description": "The longest path a push may hold, in characters, a whole number from 1 to 32767.",
+      "minimum": 1,
+      "maximum": 32767
     },
     "WorkflowRequirement": {
       "type": "object",
@@ -2933,7 +2939,7 @@
           "$ref": "#/definitions/FileSizeMegabytes"
         },
         "max_file_path_length": {
-          "$ref": "#/definitions/PositiveInteger"
+          "$ref": "#/definitions/FilePathLength"
         },
         "required_workflows": {
           "type": "array",

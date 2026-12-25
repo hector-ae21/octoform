@@ -90,6 +90,7 @@ const REFUSED: Array<[string, string, RegExp]> = [
   ],
   ['a queue too long', ruleset('merge_queue: { max_entries_to_build: 101 }'), /from 0 to 100/u],
   ['a file too large', ruleset('max_file_size: 101'), /from 1 to 100/u],
+  ['a path too long', ruleset('max_file_path_length: 32768'), /from 1 to 32767/u],
   ['a role written as text', ruleset("bypass: [{ roles: ['5'] }]"), /whole number/u],
   ['a numeric account', 'owner: 2024\n', /"owner" must be text/u],
   ['a label without a name', policy('labels: [{}]'), /labels\[0\]" needs a "name"/u],

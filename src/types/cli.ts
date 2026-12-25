@@ -1,6 +1,7 @@
 /** Types describing the stable customer-facing command-line contract. */
 
 import type { OwnerScope } from './config.js';
+import type { EditCommandName } from './edit.js';
 import type { InteractionDuration, InteractionGroup, InteractionRequest } from './operations.js';
 import type { Problem } from './output.js';
 
@@ -57,13 +58,23 @@ export interface CliContract {
 export interface CliArguments {
   command?: string;
   subcommand?: string;
-  /** The third word, which only `ops` takes. */
+  /** The third word, which `ops` and the `edit` commands of a resource take. */
   action?: string;
   /** The key of `edit`. */
   key?: string;
   /** The value of `edit set`, as typed. */
   value?: string;
   from?: string;
+  team?: string;
+  name?: string;
+  description?: string;
+  privacy?: 'secret' | 'closed';
+  parent?: string;
+  permission?: string;
+  property?: string;
+  /** Each `--value`. */
+  values?: string[];
+  ruleset?: string;
   noYamlSync: boolean;
   version: boolean;
   config: string;
@@ -113,7 +124,8 @@ export type OnlineCommand =
   | { name: 'interactions'; action: 'show' | 'clear' }
   | { name: 'interactions'; action: 'limit'; requested: InteractionRequest }
   | { name: 'inspect'; listing: 'apps' | 'capabilities' | 'members' }
-  | { name: 'edit'; action: 'set' | 'unset'; key: string; value?: unknown; from?: string };
+  | { name: 'edit'; action: 'set' | 'unset'; key: string; value?: unknown; from?: string }
+  | { name: 'edit'; action: 'resource'; command: EditCommandName };
 
 /** Why the arguments name no command that can run. */
 export interface UsageRefusal {

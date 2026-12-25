@@ -2193,7 +2193,22 @@
           "type": "string",
           "enum": [
             "edit set",
-            "edit unset"
+            "edit unset",
+            "edit team create",
+            "edit team update",
+            "edit team delete",
+            "edit team add",
+            "edit team remove",
+            "edit role grant",
+            "edit role revoke",
+            "edit access grant",
+            "edit access revoke",
+            "edit property set",
+            "edit property unset",
+            "edit property define",
+            "edit property delete",
+            "edit ruleset create",
+            "edit ruleset update"
           ]
         },
         "owners": {
@@ -2245,11 +2260,7 @@
       "type": "object",
       "properties": {
         "action": {
-          "type": "string",
-          "enum": [
-            "set",
-            "unset"
-          ]
+          "$ref": "#/definitions/EditAction"
         },
         "outcome": {
           "type": "string",
@@ -2329,7 +2340,23 @@
         "pending"
       ],
       "additionalProperties": false,
-      "description": "The result of `edit set` and `edit unset` for one owner."
+      "description": "The result of an `edit` command for one owner."
+    },
+    "EditAction": {
+      "type": "string",
+      "enum": [
+        "set",
+        "unset",
+        "create",
+        "update",
+        "delete",
+        "add",
+        "remove",
+        "grant",
+        "revoke",
+        "define"
+      ],
+      "description": "What an `edit` command does, which is its last word."
     },
     "InspectAppsDocument": {
       "type": "object",
@@ -3978,7 +4005,7 @@
           "$ref": "#/definitions/FileSizeMegabytes"
         },
         "max_file_path_length": {
-          "$ref": "#/definitions/PositiveInteger"
+          "$ref": "#/definitions/FilePathLength"
         },
         "required_workflows": {
           "type": "array",
@@ -4175,6 +4202,12 @@
       "description": "The largest file a push may hold, in megabytes, a whole number from 1 to 100.",
       "minimum": 1,
       "maximum": 100
+    },
+    "FilePathLength": {
+      "type": "integer",
+      "description": "The longest path a push may hold, in characters, a whole number from 1 to 32767.",
+      "minimum": 1,
+      "maximum": 32767
     },
     "WorkflowRequirement": {
       "type": "object",
@@ -5428,7 +5461,7 @@
           "$ref": "#/definitions/FileSizeMegabytes"
         },
         "max_file_path_length": {
-          "$ref": "#/definitions/PositiveInteger"
+          "$ref": "#/definitions/FilePathLength"
         },
         "required_workflows": {
           "type": "array",

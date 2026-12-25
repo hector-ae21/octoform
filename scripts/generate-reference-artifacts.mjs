@@ -169,6 +169,7 @@ function constrainIntegers(schema) {
     ['MergeQueueWaitMinutes', { minimum: 0, maximum: 360 }],
     ['CheckTimeoutMinutes', { minimum: 1, maximum: 360 }],
     ['FileSizeMegabytes', { minimum: 1, maximum: 100 }],
+    ['FilePathLength', { minimum: 1, maximum: 32767 }],
   ]) {
     const integer = schema.definitions?.[name];
     if (integer) Object.assign(integer, { type: 'integer', ...bounds });

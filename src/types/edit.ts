@@ -2,7 +2,7 @@
 
 import type { YAMLMap, YAMLSeq } from 'yaml';
 import type { OwnerScope } from './config.js';
-import type { EditOutput, Problem } from './output.js';
+import type { EditOutput, ErrorCode, Problem } from './output.js';
 import type { RepoState } from './repository.js';
 import type { ValueShape } from './shape.js';
 
@@ -115,6 +115,8 @@ export interface EffectInput extends EffectContext {
   readonly after: OwnerScope;
   readonly key: EditKey;
   readonly edit: EditOperation;
+  /** Further edits made together with it, to keys of the same repository or organization. */
+  readonly also?: readonly KeyEdit[];
 }
 
 /** One line of a text before or after an edit. */
@@ -133,11 +135,105 @@ export interface EditRequest {
   readonly value?: unknown;
 }
 
-/** A request whose key and value were checked. */
-export interface PreparedEdit {
-  readonly action: 'set' | 'unset';
+/** The words after `edit` that name a command of one kind of resource. */
+export type EditCommandName =
+  | 'team create'
+  | 'team update'
+  | 'team delete'
+  | 'team add'
+  | 'team remove'
+  | 'role grant'
+  | 'role revoke'
+  | 'access grant'
+  | 'access revoke'
+  | 'property set'
+  | 'property unset'
+  | 'property define'
+  | 'property delete'
+  | 'ruleset create'
+  | 'ruleset update';
+
+/** An option of those commands, as it is typed without its dashes. */
+export type EditOption =
+  | 'repo'
+  | 'team'
+  | 'name'
+  | 'description'
+  | 'privacy'
+  | 'parent'
+  | 'user'
+  | 'role'
+  | 'permission'
+  | 'property'
+  | 'value'
+  | 'ruleset'
+  | 'from';
+
+/** What the options of one of those commands say. */
+export interface ResourceInput {
+  readonly repo?: string;
+  readonly team?: string;
+  readonly name?: string;
+  readonly description?: string;
+  readonly privacy?: string;
+  readonly parent?: string;
+  readonly user?: string;
+  readonly role?: string;
+  readonly permission?: string;
+  readonly property?: string;
+  /** Each `--value`. */
+  readonly values?: string[];
+  readonly ruleset?: string;
+  /** The content of the file of `--from`. */
+  readonly from?: unknown;
+}
+
+/** One row of the table of commands. */
+export interface EditCommand {
+  readonly prepare: (input: ResourceInput) => PreparedEdit;
+  /** Whether `--repo` names what is edited. */
+  readonly repository: 'required' | 'optional' | 'none';
+  readonly required: readonly EditOption[];
+  /** Exactly one of these has to be given. */
+  readonly either?: readonly EditOption[];
+  /** At least one of these has to be given. */
+  readonly any?: readonly EditOption[];
+}
+
+/** One key of the configuration and what to do there. */
+export interface KeyEdit {
   readonly key: EditKey;
   readonly operation: EditOperation;
+}
+
+/** Why a command does not apply to what the configuration declares. */
+export interface EditObjection {
+  readonly code: ErrorCode;
+  /** With values from outside marked for printing. */
+  readonly message: string;
+}
+
+/** What a command stands for, against the configuration of one owner. */
+export interface EditTranslation {
+  /** Applied one after another, and judged together. */
+  readonly edits: readonly KeyEdit[];
+  /**
+   * The edits that give the configuration pending changes are told apart with.
+   * Without them, one in which the edited keys are not declared.
+   */
+  readonly baseline?: readonly KeyEdit[];
+  readonly refuse?: (repo?: RepoState) => EditObjection | undefined;
+  /** A change that has to be refused when the plan holds its creation. */
+  readonly creation?: { readonly key: string; readonly message: string };
+}
+
+/** A request whose options were checked. */
+export interface PreparedEdit {
+  readonly action: EditOutput['action'];
+  /** The key the result is reported under. */
+  readonly key: EditKey;
+  /** @throws ConfigError when the configuration does not allow what was typed. */
+  readonly translate: (scope: OwnerScope) => EditTranslation;
 }
 
 /** How `edit` asks and what it writes. */

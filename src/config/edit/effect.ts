@@ -124,10 +124,32 @@ function changedOutside(
  * key is judged on the entry, since its meaning is to change the policy, and a
  * `policies` key only on what is outside the entry, for the same reason.
  *
+ * Edits made together are judged together: what differs has to be at one of
+ * their keys, and each has to hold what it asked for.
+ *
  * @returns Nothing when it does, or why it does not.
  */
 export function checkEffect(input: EffectInput): EffectProblem | undefined {
+  const { before, after, key, edit, also = [] } = input;
+  for (const one of [{ key, operation: edit }, ...also]) {
+    const others = [{ key, operation: edit }, ...also]
+      .filter((other) => other.key !== one.key)
+      .map((other) => other.key.steps);
+    const problem = checkOne({ ...input, key: one.key, edit: one.operation }, others);
+    if (problem) return problem;
+  }
+  return undefined;
+}
+
+/** {@link checkEffect} for one key, leaving out what the other edits change. */
+function checkOne(
+  input: EffectInput,
+  others: ReadonlyArray<readonly EditStep[]>,
+): EffectProblem | undefined {
   const { before, after, key, edit, overriding } = input;
+  const skip = key.repository === undefined ? 1 : 2;
+  const rest = (layer: unknown): unknown =>
+    others.reduce((held, steps) => without(held, steps.slice(skip)) ?? {}, layer);
   const outside = changedOutside(before, after, key.repository);
   if (outside !== undefined) return { reason: 'changes-other', where: outside };
 
@@ -138,7 +160,7 @@ export function checkEffect(input: EffectInput): EffectProblem | undefined {
 
   if (repository === undefined) {
     const [was, is] = [before.organization ?? {}, after.organization ?? {}];
-    const elsewhere = sameElsewhere(was, is, steps);
+    const elsewhere = sameElsewhere(rest(was), rest(is), steps);
     if (elsewhere && holds(was, is, steps, edit)) return undefined;
     const list = listPath(steps, edit);
     const replaced = list && !isDeepStrictEqual(was, is) && valueAt(was, list) !== undefined;
@@ -186,7 +208,7 @@ export function checkEffect(input: EffectInput): EffectProblem | undefined {
     const typed = type !== undefined && valueAt(before.types?.[type] ?? {}, list) !== undefined;
     return { reason: 'hides-inherited', from: typed ? `types.${type}` : 'defaults' };
   }
-  const elsewhere = sameElsewhere(was, is, steps);
+  const elsewhere = sameElsewhere(rest(was), rest(is), steps);
   if (elsewhere && holds(was, is, steps, edit)) return undefined;
   return overridden(
     elsewhere

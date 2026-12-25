@@ -188,6 +188,11 @@ examples, use the versioned
 | `octoform apply` | Confirmed mutation based on a freshly produced plan |
 | `octoform edit set` | Confirmed change of one configuration key, in the file and then on GitHub |
 | `octoform edit unset` | Confirmed removal of one configuration key, so that it is no longer managed there |
+| `octoform edit team` | Confirmed `create`, `update` or `delete` of one team, and `add` or `remove` of a person |
+| `octoform edit role` | Confirmed `grant` or `revoke` of an organization role |
+| `octoform edit access` | Confirmed `grant` or `revoke` of access to one repository |
+| `octoform edit property` | Confirmed `set` or `unset` of a value, and `define` or `delete` of a custom property |
+| `octoform edit ruleset` | Confirmed `create` or `update` of one ruleset |
 | `octoform classify` | Read-only type proposals, or confirmed organization-property writes with `--apply` |
 | `octoform properties sync` | Confirmed synchronization of the organization custom-property schema and declared values |
 | `octoform config validate` | Offline load and resolution report. Never contacts GitHub |
@@ -231,6 +236,18 @@ first; the command shows the lines of the file and the changes they cause, asks,
 writes the file and then applies those changes only. Nothing is written when
 the configuration would be invalid, would not mean what was asked, or a change
 would be blocked. [How it behaves](docs/decisions/0003-editing-the-configuration.md).
+
+The `edit` commands of teams, roles, access, properties and rulesets do the
+same without naming a key. This adds a person to a team, in
+`organization.teams.platform.membership` and then on GitHub:
+
+```sh
+octoform edit team add --team platform --user octocat --role maintainer
+```
+
+`team remove` and `role revoke` need the list to be `authoritative`, so that
+taking a name out of the file also takes the access away. There is no
+`edit ruleset delete`: a ruleset left out of the configuration is not managed.
 
 `octoform plan --out plan.json` saves the reviewed plan, and
 `octoform apply --plan plan.json` performs exactly that plan or refuses,

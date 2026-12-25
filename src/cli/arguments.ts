@@ -26,6 +26,22 @@ function takesNegative(args: CliArguments, arg: string): boolean {
   return waiting && /^-[\s\d.]/.test(arg);
 }
 
+/** Whether `edit` is followed by a resource, whose next word says what to do with it. */
+function isEditResource({ command, subcommand }: CliArguments): boolean {
+  return (
+    command === 'edit' &&
+    CLI_CONTRACT.commands.some(
+      ({ path }) => path.length === 3 && path[0] === command && path[1] === subcommand,
+    )
+  );
+}
+
+/** A value that may be empty, which has a meaning for the options that take it. */
+function textOf(option: string, value: string | undefined): string {
+  if (value === undefined) throw new ConfigError(`${option} needs a value`, 'usage.missing-value');
+  return value;
+}
+
 /** @throws ConfigError when an argument cannot be understood. */
 export function parseArgs(argv: string[]): CliArguments {
   const args: CliArguments = {
@@ -78,6 +94,24 @@ export function parseArgs(argv: string[]): CliArguments {
       args.noYamlSync = true;
     } else if (arg === '--from') {
       args.from = valueOf(arg, argv[++i]);
+    } else if (arg === '--team') {
+      args.team = valueOf(arg, argv[++i]);
+    } else if (arg === '--name') {
+      args.name = valueOf(arg, argv[++i]);
+    } else if (arg === '--permission') {
+      args.permission = valueOf(arg, argv[++i]);
+    } else if (arg === '--property') {
+      args.property = valueOf(arg, argv[++i]);
+    } else if (arg === '--ruleset') {
+      args.ruleset = valueOf(arg, argv[++i]);
+    } else if (arg === '--privacy') {
+      args.privacy = choice(arg, valueOf(arg, argv[++i]), ['secret', 'closed'] as const);
+    } else if (arg === '--description') {
+      args.description = textOf(arg, argv[++i]);
+    } else if (arg === '--parent') {
+      args.parent = textOf(arg, argv[++i]);
+    } else if (arg === '--value') {
+      (args.values ??= []).push(textOf(arg, argv[++i]));
     } else if (arg === '--run') {
       args.run = positive(arg, valueOf(arg, argv[++i]), 'a run id, a positive integer');
     } else if (arg === '--delivery') {
@@ -143,9 +177,9 @@ export function parseArgs(argv: string[]): CliArguments {
       args.command = arg;
     } else if (!args.subcommand) {
       args.subcommand = arg;
-    } else if (args.command === 'ops' && !args.action) {
+    } else if ((args.command === 'ops' || isEditResource(args)) && !args.action) {
       args.action = arg;
-    } else if (args.command === 'edit' && args.key === undefined) {
+    } else if (args.command === 'edit' && !isEditResource(args) && args.key === undefined) {
       args.key = arg;
     } else if (args.command === 'edit' && args.subcommand === 'set' && args.value === undefined) {
       args.value = arg;
@@ -269,6 +303,9 @@ export function typedCommand(argv: readonly string[]): string {
   const words = argv.filter(
     (arg, at) => !arg.startsWith('-') && !takesValue.has(argv[at - 1] ?? ''),
   );
-  const typed = words.slice(0, words[0] === 'ops' ? 3 : 2);
+  const resource = CLI_CONTRACT.commands.some(
+    ({ path }) => path.length === 3 && path[0] === words[0] && path[1] === words[1],
+  );
+  const typed = words.slice(0, words[0] === 'ops' || resource ? 3 : 2);
   return findCommand(...words)?.path.join(' ') ?? typed.join(' ');
 }
