@@ -1,5 +1,5 @@
 {
-  "$id": "https://hector-ae21.github.io/octoform-docs/0.7/assets/cli-output.schema.json",
+  "$id": "https://hector-ae21.github.io/octoform-docs/0.8/assets/cli-output.schema.json",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$ref": "#/definitions/CliOutput",
   "definitions": {
@@ -22,6 +22,30 @@
         },
         {
           "$ref": "#/definitions/MembersDocument"
+        },
+        {
+          "$ref": "#/definitions/WorkflowDocument"
+        },
+        {
+          "$ref": "#/definitions/RunDocument"
+        },
+        {
+          "$ref": "#/definitions/RunnerListDocument"
+        },
+        {
+          "$ref": "#/definitions/RunnerRemovalDocument"
+        },
+        {
+          "$ref": "#/definitions/DeliveryListDocument"
+        },
+        {
+          "$ref": "#/definitions/RedeliveryDocument"
+        },
+        {
+          "$ref": "#/definitions/InteractionsDocument"
+        },
+        {
+          "$ref": "#/definitions/InspectAppsDocument"
         },
         {
           "$ref": "#/definitions/InspectConfigDocument"
@@ -144,6 +168,7 @@
         "run.declined",
         "run.needs-permission",
         "run.refused",
+        "run.state-conflict",
         "run.unexpected",
         "run.unsupported-node",
         "run.stale-build",
@@ -352,6 +377,8 @@
         "read.rate-limited",
         "read.failed",
         "read.incomplete",
+        "pull-request-cap.disabled",
+        "copilot.runner-replaced",
         "removal.contents",
         "rename.configuration",
         "rename.preserved",
@@ -1121,7 +1148,11 @@
           "enum": [
             "members invite",
             "members remove",
-            "members convert"
+            "members convert",
+            "ops members invite",
+            "ops members remove",
+            "ops members convert",
+            "ops members withdraw"
           ]
         },
         "owners": {
@@ -1172,15 +1203,13 @@
     "MembersOutput": {
       "type": "object",
       "properties": {
-        "person": {
-          "type": "string"
-        },
         "action": {
           "type": "string",
           "enum": [
             "invite",
             "remove",
-            "convert"
+            "convert",
+            "withdraw"
           ]
         },
         "outcome": {
@@ -1194,16 +1223,1082 @@
             "declined",
             "refused",
             "failed"
-          ]
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "person": {
+          "type": "string"
         }
       },
       "required": [
-        "person",
+        "action",
+        "outcome",
+        "person"
+      ],
+      "additionalProperties": false,
+      "description": "The result of `members` and `ops members` for one owner."
+    },
+    "WorkflowDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "ops workflow dispatch",
+            "ops workflow enable",
+            "ops workflow disable"
+          ]
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CWorkflowOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<WorkflowOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/WorkflowOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "WorkflowOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "dispatch",
+            "enable",
+            "disable"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "dispatched",
+            "enabled",
+            "disabled",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "repository": {
+          "type": "string"
+        },
+        "workflow": {
+          "type": "string",
+          "description": "The file name or id that was asked for."
+        },
+        "ref": {
+          "type": "string",
+          "description": "The branch or tag of a dispatch."
+        },
+        "run": {
+          "type": "number",
+          "description": "The run a dispatch started."
+        }
+      },
+      "required": [
+        "action",
+        "outcome",
+        "repository",
+        "workflow"
+      ],
+      "additionalProperties": false,
+      "description": "The result of `ops workflow` for one owner."
+    },
+    "RunDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "ops run cancel",
+            "ops run rerun"
+          ]
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CRunOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<RunOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/RunOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "RunOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "cancel",
+            "rerun"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "canceled",
+            "restarted",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "repository": {
+          "type": "string"
+        },
+        "run": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "action",
+        "outcome",
+        "repository",
+        "run"
+      ],
+      "additionalProperties": false,
+      "description": "The result of `ops run` for one owner."
+    },
+    "RunnerListDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "const": "ops runners list"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CRunnerListOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<RunnerListOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/RunnerListOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "RunnerListOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "list"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "listed",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "repository": {
+          "type": "string",
+          "description": "Absent for the runners of the organization."
+        },
+        "runners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RunnerSummary"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
         "action",
         "outcome"
       ],
+      "description": "The result of `ops runners list` for one owner."
+    },
+    "RunnerSummary": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "os": {
+          "type": "string"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "type": "string"
+        },
+        "busy": {
+          "type": "boolean"
+        },
+        "groupId": {
+          "type": "number",
+          "description": "The id of its runner group, when GitHub says it."
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "os",
+        "labels",
+        "status",
+        "busy"
+      ],
       "additionalProperties": false,
-      "description": "The result of `members invite`, `remove` and `convert` for one owner."
+      "description": "A self-hosted runner as listed."
+    },
+    "RunnerRemovalDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "const": "ops runners remove"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CRunnerRemovalOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<RunnerRemovalOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/RunnerRemovalOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "RunnerRemovalOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "remove"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "removed",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "repository": {
+          "type": "string"
+        },
+        "runner": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "outcome",
+        "runner"
+      ],
+      "additionalProperties": false,
+      "description": "The result of `ops runners remove` for one owner."
+    },
+    "DeliveryListDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "const": "ops webhooks deliveries"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CDeliveryListOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<DeliveryListOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/DeliveryListOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "DeliveryListOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "deliveries"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "listed",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "repository": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "description": "The address of the webhook without credentials, query or fragment."
+        },
+        "deliveries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DeliverySummary"
+          },
+          "description": "Newest first."
+        }
+      },
+      "required": [
+        "action",
+        "outcome",
+        "url"
+      ],
+      "additionalProperties": false,
+      "description": "The result of `ops webhooks deliveries` for one owner."
+    },
+    "DeliverySummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Text, since it can exceed the integers JSON numbers hold exactly."
+        },
+        "event": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "code": {
+          "type": "number",
+          "description": "The HTTP status the receiver answered with."
+        },
+        "deliveredAt": {
+          "type": "string"
+        },
+        "redelivery": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "event",
+        "status",
+        "code",
+        "deliveredAt",
+        "redelivery"
+      ],
+      "additionalProperties": false,
+      "description": "One delivery of a webhook, without what was sent or answered."
+    },
+    "RedeliveryDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "const": "ops webhooks redeliver"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CRedeliveryOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<RedeliveryOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/RedeliveryOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "RedeliveryOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "const": "redeliver"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "redelivered",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "repository": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "delivery": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "delivery",
+        "outcome",
+        "url"
+      ],
+      "additionalProperties": false,
+      "description": "The result of `ops webhooks redeliver` for one owner."
+    },
+    "InteractionsDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "ops interactions show",
+            "ops interactions limit",
+            "ops interactions clear"
+          ]
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CInteractionsOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<InteractionsOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/InteractionsOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "InteractionsOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "show",
+            "limit",
+            "clear"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "shown",
+            "limited",
+            "cleared",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "repository": {
+          "type": "string",
+          "description": "Absent for the organization."
+        },
+        "inForce": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/InteractionLimit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What was in force when it was read, `null` for no limit. Absent when not read."
+        },
+        "requested": {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "string"
+            },
+            "duration": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "limit",
+            "duration"
+          ],
+          "additionalProperties": false,
+          "description": "What `limit` asked for."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "outcome"
+      ],
+      "description": "The result of `ops interactions` for one owner."
+    },
+    "InteractionLimit": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string",
+          "description": "Where it is set: `repository`, `organization` or `user`."
+        },
+        "expiresAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "limit",
+        "origin"
+      ],
+      "additionalProperties": false,
+      "description": "A limit on interactions in force."
+    },
+    "InspectAppsDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "const": "inspect apps"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CInspectAppsOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<InspectAppsOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/InspectAppsOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "InspectAppsOutput": {
+      "type": "object",
+      "properties": {
+        "apps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/InstalledApp"
+          }
+        }
+      },
+      "required": [
+        "apps"
+      ],
+      "additionalProperties": false,
+      "description": "The result of `inspect apps` for one owner."
+    },
+    "InstalledApp": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "id": {
+          "type": "number"
+        },
+        "repositorySelection": {
+          "type": "string",
+          "enum": [
+            "all",
+            "selected"
+          ]
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Each as `name:level`, sorted."
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "suspended": {
+          "type": "boolean"
+        },
+        "suspendedAt": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "id",
+        "repositorySelection",
+        "permissions",
+        "events",
+        "suspended",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false,
+      "description": "A GitHub App installed in an organization."
     },
     "InspectConfigDocument": {
       "type": "object",
@@ -1342,6 +2437,15 @@
         },
         "dependabot": {
           "$ref": "#/definitions/OrganizationDependabotPolicy"
+        },
+        "codespaces": {
+          "$ref": "#/definitions/OrganizationCodespacesPolicy"
+        },
+        "copilot": {
+          "$ref": "#/definitions/OrganizationCopilotPolicy"
+        },
+        "interactions": {
+          "$ref": "#/definitions/OrganizationInteractionsPolicy"
         },
         "webhooks": {
           "type": "array",
@@ -2156,6 +3260,105 @@
         "internal"
       ],
       "description": "What Dependabot may read of an organization without a repository listed."
+    },
+    "OrganizationCodespacesPolicy": {
+      "type": "object",
+      "properties": {
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3COrganizationSecretDeclaration%3E"
+          },
+          "description": "Secrets by name, which GitHub compares without case."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Codespaces configuration of an organization."
+    },
+    "OrganizationCopilotPolicy": {
+      "type": "object",
+      "properties": {
+        "code_review": {
+          "$ref": "#/definitions/OrganizationCopilotCodeReviewPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Copilot settings of an organization."
+    },
+    "OrganizationCopilotCodeReviewPolicy": {
+      "type": "object",
+      "properties": {
+        "default_effort": {
+          "type": "string",
+          "description": "A review effort GitHub offers the organization, or `inherit`."
+        },
+        "runner": {
+          "$ref": "#/definitions/CopilotRunnerPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Copilot code review settings of an organization."
+    },
+    "CopilotRunnerPolicy": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "labeled"
+          ]
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "For a labeled runner, which needs these or a group. Complete."
+        },
+        "group": {
+          "type": "string",
+          "description": "For a labeled runner."
+        },
+        "allow_repository_customization": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Which runner reviews code with Copilot. A runner inherited from the coding agent that already has the declared values is left as inherited."
+    },
+    "OrganizationInteractionsPolicy": {
+      "type": "object",
+      "properties": {
+        "pull_request_cap": {
+          "$ref": "#/definitions/PullRequestCapPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired limits on interactions with the repositories of an organization."
+    },
+    "PullRequestCapPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_open": {
+          "$ref": "#/definitions/OpenPullRequestLimit"
+        },
+        "include_drafts": {
+          "type": "boolean",
+          "description": "Whether draft pull requests count toward the cap."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A limit on how many pull requests a user can have open at a time."
+    },
+    "OpenPullRequestLimit": {
+      "type": "integer",
+      "description": "How many pull requests a user can have open, a whole number from 1 to 1000.",
+      "minimum": 1,
+      "maximum": 1000
     },
     "WebhookPolicy": {
       "type": "object",
@@ -3222,6 +4425,15 @@
         },
         "dependabot": {
           "$ref": "#/definitions/DependabotPolicy"
+        },
+        "codespaces": {
+          "$ref": "#/definitions/CodespacesPolicy"
+        },
+        "copilot": {
+          "$ref": "#/definitions/CopilotPolicy"
+        },
+        "interactions": {
+          "$ref": "#/definitions/InteractionsPolicy"
         },
         "webhooks": {
           "type": "array",
@@ -4517,6 +5729,96 @@
       "additionalProperties": false,
       "description": "Desired Dependabot configuration of a repository."
     },
+    "CodespacesPolicy": {
+      "type": "object",
+      "properties": {
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CSecretDeclaration%3E"
+          },
+          "description": "Secrets by name, which GitHub compares without case."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Codespaces configuration of a repository."
+    },
+    "CopilotPolicy": {
+      "type": "object",
+      "properties": {
+        "code_review": {
+          "$ref": "#/definitions/CopilotCodeReviewPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Copilot settings of a repository."
+    },
+    "CopilotCodeReviewPolicy": {
+      "type": "object",
+      "properties": {
+        "effort": {
+          "type": "string",
+          "description": "A review effort GitHub offers the repository, or `inherit`."
+        },
+        "severity_filter": {
+          "$ref": "#/definitions/CopilotSeverityFilter"
+        },
+        "custom_instructions": {
+          "type": "boolean"
+        },
+        "mcp": {
+          "type": "boolean"
+        },
+        "cross_repo_context": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Copilot code review settings of a repository. They do not turn the review on."
+    },
+    "CopilotSeverityFilter": {
+      "type": "string",
+      "enum": [
+        "no_filter",
+        "low",
+        "low_and_medium"
+      ],
+      "description": "Which severities of Copilot code review comments are held back."
+    },
+    "InteractionsPolicy": {
+      "type": "object",
+      "properties": {
+        "pull_request_cap": {
+          "$ref": "#/definitions/RepositoryPullRequestCapPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired limits on interactions with a repository."
+    },
+    "RepositoryPullRequestCapPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_open": {
+          "$ref": "#/definitions/OpenPullRequestLimit"
+        },
+        "include_drafts": {
+          "type": "boolean",
+          "description": "Whether draft pull requests count toward the cap."
+        },
+        "bypass": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The logins the cap does not apply to, at most 100. Complete."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The pull request cap of a repository, with who it does not apply to."
+    },
     "AutolinkPolicy": {
       "type": "object",
       "properties": {
@@ -4742,6 +6044,15 @@
         },
         "dependabot": {
           "$ref": "#/definitions/DependabotPolicy"
+        },
+        "codespaces": {
+          "$ref": "#/definitions/CodespacesPolicy"
+        },
+        "copilot": {
+          "$ref": "#/definitions/CopilotPolicy"
+        },
+        "interactions": {
+          "$ref": "#/definitions/InteractionsPolicy"
         },
         "webhooks": {
           "type": "array",

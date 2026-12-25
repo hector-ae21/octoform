@@ -1,0 +1,16 @@
+exit 1
+--- stdout
+6 change(s) across 1 repositories:
+
+  (acme: the organization itself)
+    organization.codespaces.secrets.NPM_TOKEN: set 2019-01-01T00:00:00Z, all -> value from OCTOFORM_SECRET_REGISTRY, selected: alpha
+    organization.codespaces.secrets.FRESH: (unset) -> value from OCTOFORM_SECRET_REGISTRY, all
+    organization.codespaces.secrets.OLD: set 2019-01-01T00:00:00Z, all -> (unset)
+
+  alpha
+    codespaces.secrets.REGISTRY_TOKEN: (unset) -> value from OCTOFORM_SECRET_REGISTRY
+    codespaces.secrets.UNSET: (unset) -> value from OCTOFORM_SECRET_UNSET
+    codespaces.secrets.GONE: set 2019-01-01T00:00:00Z -> (unset)
+
+Nothing was changed. This command only reports.
+--- stderr

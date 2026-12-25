@@ -153,6 +153,10 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
       exact,
     );
     refuse(policy.ensure_branches, `${path}.ensure_branches`, exact);
+    refuse(
+      policy.interactions?.pull_request_cap?.bypass,
+      `${path}.interactions.pull_request_cap.bypass`,
+    );
   };
 
   policySet(scope.defaults, 'defaults');
@@ -212,6 +216,14 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
   for (const [name, secret] of Object.entries(dependabot?.secrets ?? {})) {
     refuse(secret?.repositories, `organization.dependabot.secrets.${name}.repositories`);
   }
+  const codespaces = scope.organization?.codespaces;
+  for (const [name, secret] of Object.entries(codespaces?.secrets ?? {})) {
+    refuse(secret?.repositories, `organization.codespaces.secrets.${name}.repositories`);
+  }
+  refuse(
+    scope.organization?.copilot?.code_review?.runner?.labels,
+    'organization.copilot.code_review.runner.labels',
+  );
   for (const [slug, team] of Object.entries(scope.organization?.teams ?? {})) {
     for (const role of ['maintainers', 'members'] as const) {
       refuse(team?.membership?.[role], `organization.teams.${slug}.membership.${role}`);

@@ -202,6 +202,67 @@ const CASES: Record<string, Case> = {
     },
     publicKeys: 1,
   },
+  codespaces: {
+    deletes: { risks: { 'codespaces.secrets.GONE': 'destructive' } },
+    policy: {
+      codespaces: {
+        secrets: {
+          FRESH: { from_env: 'OCTOFORM_SECRET_CONFORMANCE' },
+          GONE: { mode: 'absent' },
+        },
+      },
+    },
+    repository: { codespacesSecrets: STORED_SECRETS },
+    listings: {
+      'GET /repos/{owner}/{repo}/codespaces/secrets': STORED_SECRETS,
+      'GET /repos/{owner}/{repo}/codespaces/secrets/public-key': SECRET_KEY,
+    },
+    publicKeys: 1,
+  },
+  copilot: {
+    deletes: false,
+    requests: 1,
+    policy: { copilot: { code_review: { effort: 'high', mcp: true } } },
+    repository: {
+      copilotCodeReview: {
+        review_effort: { configured: null, effective: 'low' },
+        available_review_efforts: ['low', 'high'],
+        severity_filter: 'no_filter',
+        custom_instructions_enabled: true,
+        cross_repo_context_enabled: false,
+        mcp_enabled: false,
+      },
+    },
+    listings: {
+      'GET /repos/{owner}/{repo}/copilot/code-review/settings': {
+        review_effort: { configured: null, effective: 'low' },
+        available_review_efforts: ['low', 'high'],
+        severity_filter: 'no_filter',
+        custom_instructions_enabled: true,
+        mcp_enabled: false,
+        cross_repo_context_enabled: false,
+      },
+    },
+  },
+  interactions: {
+    deletes: false,
+    requests: 3,
+    policy: {
+      interactions: { pull_request_cap: { enabled: true, max_open: 5, bypass: ['eli'] } },
+    },
+    repository: {
+      pullRequestCap: { enabled: false, max_open_pull_requests: 10, include_drafts: false },
+      pullRequestCapBypass: ['old'],
+    },
+    listings: {
+      'GET /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap': {
+        enabled: false,
+        max_open_pull_requests: 10,
+        include_drafts: false,
+      },
+      'GET /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list': [{ login: 'old' }],
+    },
+  },
   webhooks: {
     deletes: {
       policy: { webhooks: [{ url: 'https://gone.example.com/', mode: 'absent' }] },
@@ -719,6 +780,84 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
       'GET /orgs/{org}/dependabot/secrets': [],
       'GET /orgs/{org}/dependabot/secrets/public-key': SECRET_KEY,
       'GET /repos/{owner}/{repo}': { id: 1 },
+    },
+  },
+  organization_codespaces: {
+    deletes: {
+      policy: { codespaces: { secrets: { GONE: { mode: 'absent' } } } },
+      listings: { 'GET /orgs/{org}/codespaces/secrets': STORED_SECRETS },
+      risks: { 'organization.codespaces.secrets.GONE': 'destructive' },
+    },
+    policy: {
+      codespaces: {
+        secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_CONFORMANCE', visibility: 'all' } },
+      },
+    },
+    publicKeys: 1,
+    owner: {},
+    listings: {
+      'GET /orgs/{org}/codespaces/secrets': [],
+      'GET /orgs/{org}/codespaces/secrets/public-key': SECRET_KEY,
+    },
+  },
+  organization_copilot: {
+    deletes: false,
+    policy: {
+      copilot: {
+        code_review: { default_effort: 'high', runner: { type: 'labeled', labels: ['gpu'] } },
+      },
+    },
+    requests: 2,
+    owner: {
+      copilotEffort: {
+        default_review_effort: {
+          configured: null,
+          effective: 'low',
+          editable: true,
+          managed_by: 'organization',
+        },
+        available_review_efforts: ['low', 'high'],
+      },
+      copilotRunner: {
+        runner_type: 'standard',
+        runner_labels: [],
+        runner_group_name: null,
+        allow_repository_customization: true,
+        configured_by: 'code_review',
+      },
+    },
+    listings: {
+      'GET /orgs/{org}/copilot/code-review/settings': {
+        default_review_effort: {
+          configured: null,
+          effective: 'low',
+          editable: true,
+          managed_by: 'organization',
+        },
+        available_review_efforts: ['low', 'high'],
+      },
+      'GET /orgs/{org}/copilot/code-review/runner': {
+        runner_type: 'standard',
+        runner_labels: [],
+        runner_group_name: null,
+        allow_repository_customization: true,
+        configured_by: 'code_review',
+      },
+    },
+  },
+  organization_interactions: {
+    deletes: false,
+    requests: 1,
+    policy: { interactions: { pull_request_cap: { enabled: true, max_open: 5 } } },
+    owner: {
+      pullRequestCap: { enabled: false, max_open_pull_requests: 10, include_drafts: false },
+    },
+    listings: {
+      'GET /orgs/{org}/interaction-limits/pulls/creation-cap': {
+        enabled: false,
+        max_open_pull_requests: 10,
+        include_drafts: false,
+      },
     },
   },
   organization_webhooks: {

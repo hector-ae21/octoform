@@ -894,6 +894,57 @@ export interface DependabotPolicy {
   secrets?: Record<string, Managed<SecretDeclaration>>;
 }
 
+/** Which severities of Copilot code review comments are held back. */
+export type CopilotSeverityFilter = 'no_filter' | 'low' | 'low_and_medium';
+
+/** Desired Copilot code review settings of a repository. They do not turn the review on. */
+export interface CopilotCodeReviewPolicy {
+  /** A review effort GitHub offers the repository, or `inherit`. */
+  effort?: string;
+  severity_filter?: CopilotSeverityFilter;
+  custom_instructions?: boolean;
+  mcp?: boolean;
+  cross_repo_context?: boolean;
+}
+
+/** Desired Copilot settings of a repository. */
+export interface CopilotPolicy {
+  code_review?: CopilotCodeReviewPolicy;
+}
+
+/** How many pull requests a user can have open, a whole number from 1 to 1000. */
+export type OpenPullRequestLimit = number;
+
+/** A limit on how many pull requests a user can have open at a time. */
+export interface PullRequestCapPolicy {
+  enabled?: boolean;
+  max_open?: OpenPullRequestLimit;
+  /** Whether draft pull requests count toward the cap. */
+  include_drafts?: boolean;
+}
+
+/** The pull request cap of a repository, with who it does not apply to. */
+export interface RepositoryPullRequestCapPolicy extends PullRequestCapPolicy {
+  /** The logins the cap does not apply to, at most 100. Complete. */
+  bypass?: string[];
+}
+
+/** Desired limits on interactions with a repository. */
+export interface InteractionsPolicy {
+  pull_request_cap?: RepositoryPullRequestCapPolicy;
+}
+
+/** Desired limits on interactions with the repositories of an organization. */
+export interface OrganizationInteractionsPolicy {
+  pull_request_cap?: PullRequestCapPolicy;
+}
+
+/** Desired Codespaces configuration of a repository. */
+export interface CodespacesPolicy {
+  /** Secrets by name, which GitHub compares without case. */
+  secrets?: Record<string, Managed<SecretDeclaration>>;
+}
+
 /** A webhook of a repository or an organization, identified by its URL. */
 export interface WebhookPolicy {
   /** An absolute `http` or `https` URL without user information. */
@@ -986,6 +1037,9 @@ export interface PolicySet {
   environments?: EnvironmentPolicy[];
   actions?: ActionsPolicy;
   dependabot?: DependabotPolicy;
+  codespaces?: CodespacesPolicy;
+  copilot?: CopilotPolicy;
+  interactions?: InteractionsPolicy;
   webhooks?: WebhookPolicy[];
   autolinks?: AutolinkPolicy[];
   deploy_keys?: DeployKeyPolicy[];
@@ -1139,6 +1193,37 @@ export interface OrganizationDependabotPolicy {
   secrets?: Record<string, Managed<OrganizationSecretDeclaration>>;
 }
 
+/** Desired Codespaces configuration of an organization. */
+export interface OrganizationCodespacesPolicy {
+  /** Secrets by name, which GitHub compares without case. */
+  secrets?: Record<string, Managed<OrganizationSecretDeclaration>>;
+}
+
+/**
+ * Which runner reviews code with Copilot. A runner inherited from the coding
+ * agent that already has the declared values is left as inherited.
+ */
+export interface CopilotRunnerPolicy {
+  type?: 'standard' | 'labeled';
+  /** For a labeled runner, which needs these or a group. Complete. */
+  labels?: string[];
+  /** For a labeled runner. */
+  group?: string;
+  allow_repository_customization?: boolean;
+}
+
+/** Desired Copilot code review settings of an organization. */
+export interface OrganizationCopilotCodeReviewPolicy {
+  /** A review effort GitHub offers the organization, or `inherit`. */
+  default_effort?: string;
+  runner?: CopilotRunnerPolicy;
+}
+
+/** Desired Copilot settings of an organization. */
+export interface OrganizationCopilotPolicy {
+  code_review?: OrganizationCopilotCodeReviewPolicy;
+}
+
 /** A setting of a security configuration, as GitHub spells it. */
 export type SecurityConfigurationValue = 'enabled' | 'disabled' | 'not_set';
 
@@ -1216,6 +1301,9 @@ export interface OrganizationPolicy {
   security?: OrganizationSecurityPolicy;
   actions?: OrganizationActionsPolicy;
   dependabot?: OrganizationDependabotPolicy;
+  codespaces?: OrganizationCodespacesPolicy;
+  copilot?: OrganizationCopilotPolicy;
+  interactions?: OrganizationInteractionsPolicy;
   webhooks?: WebhookPolicy[];
   profile?: OrganizationProfile;
   members?: OrganizationMemberPolicy;

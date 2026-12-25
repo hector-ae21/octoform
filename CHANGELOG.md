@@ -9,6 +9,54 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
+Operations: commands that act once on one named target, outside any plan. Also
+Codespaces secrets, Copilot code review and the pull request creation cap.
+
+### Added
+
+- `octoform ops <area> <action>`, which acts once on one named target.
+  `ops members invite`, `remove` and `convert` are the `members` commands.
+- `ops members withdraw --user <login>` cancels a pending invitation.
+- `ops workflow dispatch`, `enable` and `disable`, and `ops run cancel` and
+  `rerun`, with `--failed` for the failed jobs only.
+- The `--format json` code `run.state-conflict`.
+- `ops runners list` and `remove`, for the self-hosted runners of an
+  organization or a repository. A removal beside `--yes` needs
+  `--allow-destructive`.
+- `ops webhooks deliveries` and `redeliver`, without the content of any
+  delivery.
+- `ops interactions show`, `limit` and `clear`, for the temporary limit on who
+  can interact with public repositories.
+- `inspect apps`, the GitHub Apps installed in an organization.
+- Codespaces secrets of a repository and of an organization, under
+  `codespaces.secrets` and `organization.codespaces.secrets`, declared as the
+  Actions secrets are.
+- Copilot code review settings of a repository and of an organization, under
+  `copilot.code_review` and `organization.copilot.code_review`: review effort,
+  severity filter, what the review may use and which runner reviews.
+- The pull request creation cap of a repository and of an organization, under
+  `interactions.pull_request_cap` and `organization.interactions.pull_request_cap`,
+  with the bypass list of a repository.
+
+### Changed
+
+- **Breaking:** `members invite`, `members remove` and `members convert` act on
+  one account. With several declared owners, name it with `--owner`.
+- **Breaking:** `members remove` and `members convert` are destructive. Beside
+  `--yes` they need `--allow-destructive`, and without it they ask for the
+  organization login to be typed. `removeMember` and `convertMember` need
+  `allowDestructive` beside `yes`.
+
+### Fixed
+
+- An unknown option written as `--name=value` is reported without its value.
+- Bidirectional controls and invisible characters are escaped in printed text,
+  and the JSON document escapes the control characters it left as they were.
+- A GitHub token holding underscores, dots or hyphens is recognized as a
+  credential in a configuration.
+
 ## [0.7.0] - 2026-12-25
 
 Secrets, webhooks, autolinks, deploy keys, GitHub Pages and the remaining

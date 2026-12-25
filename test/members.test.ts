@@ -187,6 +187,7 @@ const membershipWrites = [
     action: 'invite',
     person: invitee,
     question: 'Send the invitation?',
+    yes: 'y\n',
     write: {
       method: 'POST',
       path: '/orgs/acme/invitations',
@@ -196,24 +197,26 @@ const membershipWrites = [
   {
     action: 'remove',
     person: 'luis',
-    question: 'Do it?',
+    question: 'Type acme to confirm:',
+    yes: 'acme\n',
     write: { method: 'DELETE', path: '/orgs/acme/memberships/luis' },
   },
   {
     action: 'convert',
     person: 'luis',
-    question: 'Do it?',
+    question: 'Type acme to confirm:',
+    yes: 'acme\n',
     write: { method: 'PUT', path: '/orgs/acme/outside_collaborators/luis' },
   },
 ];
 
 describe('membership questions', { concurrency: true }, () => {
-  for (const { action, person, question, write } of membershipWrites) {
+  for (const { action, person, question, yes, write } of membershipWrites) {
     const command = ['members', action, '--user', person];
 
-    test(`members ${action} sends nothing until y is answered, then sends exactly its one request`, async () => {
+    test(`members ${action} sends nothing until it is confirmed, then sends exactly its one request`, async () => {
       const run = await staffed().run(command, undefined, {
-        answerWhenAsked: { question, reply: 'y\n' },
+        answerWhenAsked: { question, reply: yes },
       });
 
       assert.equal(run.status, 0, run.stdout + run.stderr);
@@ -237,7 +240,7 @@ describe('membership questions', { concurrency: true }, () => {
   }
 
   test('members remove of a person who only has a pending invitation says it withdraws the invitation and sends the request', async () => {
-    const run = await staffed().run(['members', 'remove', '--user', 'eva'], 'y\n');
+    const run = await staffed().run(['members', 'remove', '--user', 'eva'], 'acme\n');
 
     assert.equal(run.status, 0, run.stdout + run.stderr);
     assert.match(run.stdout, /Withdraw the invitation to eva\./u);
@@ -245,6 +248,57 @@ describe('membership questions', { concurrency: true }, () => {
     assert.deepEqual(run.writes, [{ method: 'DELETE', path: '/orgs/acme/memberships/eva' }]);
   });
 });
+
+for (const [action, what, write] of [
+  ['remove', 'Removing "luis" from acme', 'DELETE /orgs/acme/memberships/luis'],
+  ['convert', 'Converting "luis" of acme', 'PUT /orgs/acme/outside_collaborators/luis'],
+] as const) {
+  for (const spelling of [['members'], ['ops', 'members']]) {
+    const command = [...spelling, action, '--user', 'luis'];
+
+    test(`${command.join(' ')} --yes alone is refused and writes nothing`, async () => {
+      const run = await staffed().run([...command, '--yes']);
+
+      assert.equal(run.status, 4, run.stdout + run.stderr);
+      assert.ok(run.stderr.includes(`${what} is destructive`), run.stderr);
+      assert.deepEqual(run.writes, []);
+    });
+
+    test(`${command.join(' ')} beside --allow-destructive sends it, asking y/N without --yes`, async () => {
+      for (const [extra, input] of [
+        [['--yes'], undefined],
+        [[], 'y\n'],
+      ] as const) {
+        const run = await staffed().run([...command, '--allow-destructive', ...extra], input);
+
+        assert.equal(run.status, 0, run.stdout + run.stderr);
+        assert.deepEqual(
+          run.writes.map(({ method, path }) => `${method} ${path}`),
+          [write],
+        );
+      }
+    });
+  }
+}
+
+for (const command of [
+  ['members', 'invite'],
+  ['members', 'remove'],
+  ['members', 'convert'],
+  ['ops', 'members', 'invite'],
+  ['ops', 'members', 'remove'],
+  ['ops', 'members', 'convert'],
+  ['ops', 'members', 'withdraw'],
+]) {
+  test(`${command.join(' ')} with several owners and no --owner asks GitHub nothing`, async () => {
+    const target = fixture('version: 1\nowners:\n  acme: {}\n  globex: {}\n', {});
+    const run = await target.run([...command, '--user', 'luis', '--yes']);
+
+    assert.equal(run.status, 2, run.stdout + run.stderr);
+    assert.ok(run.stderr.includes(`${command.join(' ')} acts on one account`), run.stderr);
+    assert.deepEqual(run.requests, []);
+  });
+}
 
 const named = `version: 1
 owners:

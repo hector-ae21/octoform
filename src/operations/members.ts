@@ -27,6 +27,7 @@ import { errorCode, errorExitStatus } from '../exit-status.js';
 import { TEXT_IO, complain } from '../report/io.js';
 import { readOrganizationPeople } from '../github/client.js';
 import { readInvitation, removalProblems } from '../core/members.js';
+import { confirmAndSend, ended as finished, stopped } from './operation.js';
 import { findName, includesName, isBotLogin, sameName } from '../core/names.js';
 import { errorStatus } from '../transports/errors.js';
 import { printable } from '../report/format.js';
@@ -84,11 +85,46 @@ function ended(
   outcome: MembersOutput['outcome'],
   error?: { code: ErrorCode; message: string },
 ): OwnerRun<MembersOutput> {
-  return {
-    status,
-    result: { person, action, outcome },
-    ...(error === undefined ? {} : { error }),
-  };
+  return finished<MembersOutput>(status, { person, action, outcome }, error);
+}
+
+/** The refusal of a destructive change that `yes` alone does not authorize. */
+function unauthorized(
+  action: 'remove' | 'convert',
+  login: string,
+  what: (quote: (value: string) => string) => string,
+  options: MembershipOptions,
+): OwnerRun<MembersOutput> | undefined {
+  if (!options.yes || options.allowDestructive === true) return undefined;
+  const refused = stopped(
+    'refused',
+    'run.needs-permission',
+    (quote) =>
+      `${what(quote)} is destructive, and --yes does not authorize it. Add --allow-destructive.`,
+  );
+  return ended(refused.status, action, login, refused.outcome, refused.error);
+}
+
+/** Ask for a destructive change of one membership, send it once, and say how it ended. */
+async function sendDestructive(
+  plan: string,
+  owner: string,
+  write: () => Promise<{ data: unknown }>,
+  options: MembershipOptions,
+  io: Io,
+): ReturnType<typeof confirmAndSend> {
+  return await confirmAndSend(
+    plan,
+    'look at the members with inspect members before trying again',
+    write,
+    options,
+    io,
+    {
+      consequence: 'They have to be invited again to come back.',
+      owner,
+      authorized: options.allowDestructive === true,
+    },
+  );
 }
 
 /**
@@ -241,45 +277,39 @@ export async function runRemove(
     return ended(EXIT_SUCCESS, 'remove', login, 'unchanged');
   }
 
-  io.say(
+  const refused = unauthorized(
+    'remove',
+    login,
+    (quote) => `Removing "${quote(login)}" from ${quote(scope.owner)}`,
+    options,
+  );
+  if (refused) return refused;
+
+  const sent = await sendDestructive(
     invited && !member
       ? `Withdraw the invitation to ${printable(login)}.`
       : `Remove ${printable(login)} from ${printable(scope.owner)}${people.admins.includes(login) ? ', who is an owner of it' : ''}. They lose every team and every repository the organization gave them.`,
+    scope.owner,
+    () =>
+      octokit.request('DELETE /orgs/{org}/memberships/{username}', {
+        org: scope.owner,
+        username: login,
+      }),
+    options,
+    io,
   );
-  if (!options.yes) {
-    const answer = await confirm('Do it?', io.asks);
-    if (answer !== 'yes') {
-      const message = abortMessage(answer);
-      io.say(message);
-      return ended(EXIT_CHANGES_PENDING, 'remove', login, 'declined', {
-        code: 'run.declined',
-        message,
-      });
-    }
-  }
+  if ('error' in sent) return ended(sent.status, 'remove', login, sent.outcome, sent.error);
 
-  try {
-    await octokit.request('DELETE /orgs/{org}/memberships/{username}', {
-      org: scope.owner,
-      username: login,
-    });
-    io.say(invited && !member ? 'Invitation withdrawn.' : 'Removed.');
-    /**
-     * Worth saying because the request looks like it did more than it did:
-     * membership granted through an enterprise team is not the organization's
-     * to take away, and survives this.
-     */
-    io.say(
-      'Any membership they hold through an enterprise team is unaffected, and has to be removed there.',
-    );
-    return ended(EXIT_SUCCESS, 'remove', login, invited && !member ? 'withdrawn' : 'removed');
-  } catch (error) {
-    complain(`FAILED — ${printable((error as Error).message)}`);
-    return ended(EXIT_FAILED, 'remove', login, 'failed', {
-      code: errorCode(error),
-      message: (error as Error).message,
-    });
-  }
+  io.say(invited && !member ? 'Invitation withdrawn.' : 'Removed.');
+  /**
+   * Worth saying because the request looks like it did more than it did:
+   * membership granted through an enterprise team is not the organization's
+   * to take away, and survives this.
+   */
+  io.say(
+    'Any membership they hold through an enterprise team is unaffected, and has to be removed there.',
+  );
+  return ended(EXIT_SUCCESS, 'remove', login, invited && !member ? 'withdrawn' : 'removed');
 }
 
 /**
@@ -329,33 +359,78 @@ export async function runConvert(
     });
   }
 
-  io.say(
-    `Convert ${printable(login)} to an outside collaborator. They stop being a member and keep only the repositories their current teams allow.`,
+  const refused = unauthorized(
+    'convert',
+    login,
+    (quote) => `Converting "${quote(login)}" of ${quote(scope.owner)}`,
+    options,
   );
-  if (!options.yes) {
-    const answer = await confirm('Do it?', io.asks);
-    if (answer !== 'yes') {
-      const message = abortMessage(answer);
-      io.say(message);
-      return ended(EXIT_CHANGES_PENDING, 'convert', login, 'declined', {
-        code: 'run.declined',
-        message,
-      });
-    }
+  if (refused) return refused;
+
+  const sent = await sendDestructive(
+    `Convert ${printable(login)} to an outside collaborator. They stop being a member and keep only the repositories their current teams allow.`,
+    scope.owner,
+    () =>
+      octokit.request('PUT /orgs/{org}/outside_collaborators/{username}', {
+        org: scope.owner,
+        username: login,
+      }),
+    options,
+    io,
+  );
+  if ('error' in sent) return ended(sent.status, 'convert', login, sent.outcome, sent.error);
+  io.say('Converted.');
+  return ended(EXIT_SUCCESS, 'convert', login, 'converted');
+}
+
+/** Cancel the invitation somebody has not answered yet. */
+export async function withdrawInvitation(
+  octokit: Octokit,
+  scope: OwnerScope,
+  login: string,
+  options: MembershipOptions = {},
+): Promise<number> {
+  return (await runWithdraw(octokit, scope, login, options, TEXT_IO)).status;
+}
+
+/** {@link withdrawInvitation}, returning what it did and printing and asking where `io` says. */
+export async function runWithdraw(
+  octokit: Octokit,
+  scope: OwnerScope,
+  requested: string,
+  options: MembershipOptions,
+  io: Io,
+): Promise<OwnerRun<MembersOutput>> {
+  const pending = (await octokit.paginate('GET /orgs/{org}/invitations', {
+    org: scope.owner,
+    per_page: 100,
+  })) as OrganizationPeople['pending'];
+  const found = pending.find((raw) => raw.login && sameName(raw.login, requested));
+  if (found?.id === undefined) {
+    const missing = stopped(
+      'failed',
+      'github.not-found',
+      (quote) =>
+        `${quote(scope.owner)} has no invitation waiting for "${quote(requested)}". One sent to an email address has no login, and is withdrawn on GitHub.`,
+    );
+    return ended(missing.status, 'withdraw', requested, missing.outcome, missing.error);
   }
 
-  try {
-    await octokit.request('PUT /orgs/{org}/outside_collaborators/{username}', {
-      org: scope.owner,
-      username: login,
-    });
-    io.say('Converted.');
-    return ended(EXIT_SUCCESS, 'convert', login, 'converted');
-  } catch (error) {
-    complain(`FAILED — ${printable((error as Error).message)}`);
-    return ended(EXIT_FAILED, 'convert', login, 'failed', {
-      code: errorCode(error),
-      message: (error as Error).message,
-    });
-  }
+  const { id } = found;
+  const invitation = readInvitation(found);
+  const login = invitation.login ?? requested;
+  const sent = await confirmAndSend(
+    `Withdraw the invitation to ${printable(login)} to join ${printable(scope.owner)} as ${printable(invitation.role)}, waiting ${invitation.waitingDays} day(s).`,
+    'run the command again, which reads the waiting invitations first',
+    () =>
+      octokit.request('DELETE /orgs/{org}/invitations/{invitation_id}', {
+        org: scope.owner,
+        invitation_id: id,
+      }),
+    options,
+    io,
+  );
+  if ('error' in sent) return ended(sent.status, 'withdraw', login, sent.outcome, sent.error);
+  io.say('Invitation withdrawn.');
+  return ended(EXIT_SUCCESS, 'withdraw', login, 'withdrawn');
 }

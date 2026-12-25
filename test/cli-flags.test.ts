@@ -25,7 +25,16 @@ async function run(argv: string[]): Promise<{ status: number; stderr: string }> 
 
 /** The option as typed, with a value it accepts when it takes one. */
 function typed(option: CliOptionContract): string[] {
-  const values: Record<string, string> = { concurrency: '1', 'expires-in': '1', format: 'json' };
+  const values: Record<string, string> = {
+    concurrency: '1',
+    'expires-in': '1',
+    format: 'json',
+    input: 'a=b',
+    run: '1',
+    delivery: '1',
+    to: 'existing_users',
+    for: 'one_day',
+  };
   const flag = `--${option.id}`;
   return option.syntax.includes('<') ? [flag, values[option.id] ?? 'x'] : [flag];
 }

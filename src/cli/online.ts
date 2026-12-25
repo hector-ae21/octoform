@@ -10,8 +10,17 @@ import {
 import { applyOwner } from '../commands/apply.js';
 import { auditOwner } from '../commands/audit.js';
 import { classifyOwner } from '../commands/classify.js';
-import { inspectCapabilities, inspectMembers } from '../commands/inspect.js';
-import { runConvert, runInvite, runRemove } from '../commands/members.js';
+import { inspectApps, inspectCapabilities, inspectMembers } from '../commands/inspect.js';
+import { runConvert, runInvite, runRemove, runWithdraw } from '../operations/members.js';
+import { runCancel, runRerun } from '../operations/runs.js';
+import { runRunnerList, runRunnerRemoval } from '../operations/runners.js';
+import { runDeliveries, runRedeliver } from '../operations/webhooks.js';
+import {
+  runInteractionClear,
+  runInteractionLimit,
+  runInteractionShow,
+} from '../operations/interactions.js';
+import { runDisable, runDispatch, runEnable } from '../operations/workflows.js';
 import { plan, summarizePlan } from '../commands/plan.js';
 import { syncProperties } from '../commands/properties.js';
 import { buildPlanArtifact, checkPlanTarget, writePlanArtifact } from '../config/plan-artifact.js';
@@ -20,7 +29,11 @@ import { worstStatus } from '../exit-status.js';
 import { authenticatedLogin, detectOwnerKind, discoverOwner } from '../github/client.js';
 import { renderAudit } from '../report/audit.js';
 import { printable } from '../report/format.js';
-import { reportInspectedCapabilities, reportInspectedMembers } from '../report/inspect.js';
+import {
+  reportInspectedApps,
+  reportInspectedCapabilities,
+  reportInspectedMembers,
+} from '../report/inspect.js';
 import { isUserlessTokenRefusal } from '../transports/errors.js';
 import { requireScopes } from '../transports/rest.js';
 import { classicScopesOf } from './arguments.js';
@@ -31,6 +44,7 @@ import {
   noteOrganizationLeftOut,
   printScopeSummary,
   refuseUnknownType,
+  requireOneOwner,
   resolveSelection,
 } from './selection.js';
 import type {
@@ -72,6 +86,14 @@ export async function runOnline(
   const { config, sourceDigests, singleOwnerForm } = loadConfigWithSources(args.config);
   run.configurationLoaded(singleOwnerForm);
   refuseUnknownType(config, args);
+  const oneTarget =
+    command.name === 'workflow' ||
+    command.name === 'run' ||
+    command.name === 'runners' ||
+    command.name === 'webhooks' ||
+    command.name === 'interactions' ||
+    command.name === 'members';
+  if (oneTarget) requireOneOwner(config, args);
   if (args.command === 'plan' && args.out !== undefined) checkPlanTarget(args.out);
   const octokit = run.client();
   const selection = await resolveSelection(octokit, config, args);
@@ -120,7 +142,18 @@ export async function runOnline(
       );
     case 'members':
       return await runMembers(session, command.action, command.login);
+    case 'workflow':
+      return await runWorkflow(session, command.action, command.workflow);
+    case 'run':
+      return await runWorkflowRun(session, command.action, command.run);
+    case 'runners':
+      return await runRunners(session, command);
+    case 'webhooks':
+      return await runWebhooks(session, command);
+    case 'interactions':
+      return await runInteractions(session, command);
     case 'inspect':
+      if (command.listing === 'apps') return await runInspectApps(session);
       return command.listing === 'members'
         ? await runInspectMembers(session)
         : await runInspectCapabilities(session);
@@ -280,7 +313,7 @@ async function runApply({ run, args, octokit, selection, each, enter }: Session)
 
 async function runMembers(
   { run, args, octokit, each, enter }: Session,
-  action: 'invite' | 'remove' | 'convert',
+  action: 'invite' | 'remove' | 'convert' | 'withdraw',
   login: string,
 ): Promise<number> {
   await enter(['admin:org'], 'write');
@@ -289,7 +322,12 @@ async function runMembers(
    * refuse a command that would take away the ability to undo it.
    */
   const actor = await authenticatedLogin(octokit);
-  const command = { invite: runInvite, remove: runRemove, convert: runConvert }[action];
+  const command = {
+    invite: runInvite,
+    remove: runRemove,
+    convert: runConvert,
+    withdraw: runWithdraw,
+  }[action];
   return await each(async (scope) => {
     if ((await detectOwnerKind(octokit, scope.owner)) !== 'org') {
       const message = (owner: string): string =>
@@ -302,10 +340,113 @@ async function runMembers(
     }
     const options = {
       yes: args.yes,
+      allowDestructive: args.allowDestructive,
       ...(actor === undefined ? {} : { actor }),
       ...(args.role === undefined ? {} : { role: args.role }),
     };
     return await command(octokit, scope, login, options, run.io);
+  });
+}
+
+async function runWorkflow(
+  { run, args, octokit, selection, each, enter }: Session,
+  action: 'dispatch' | 'enable' | 'disable',
+  workflow: string,
+): Promise<number> {
+  await enter(['repo'], 'write');
+  const repo = selection.repoName as string;
+  const options = {
+    yes: args.yes,
+    ...(args.ref === undefined ? {} : { ref: args.ref }),
+    ...(args.inputs === undefined ? {} : { inputs: Object.fromEntries(args.inputs) }),
+  };
+  const command = { dispatch: runDispatch, enable: runEnable, disable: runDisable }[action];
+  return await each((scope) => command(octokit, scope, repo, workflow, options, run.io));
+}
+
+async function runWorkflowRun(
+  { run, args, octokit, selection, each, enter }: Session,
+  action: 'cancel' | 'rerun',
+  id: number,
+): Promise<number> {
+  await enter(['repo'], 'write');
+  const repo = selection.repoName as string;
+  const options = { yes: args.yes, failed: args.failed };
+  const command = action === 'cancel' ? runCancel : runRerun;
+  return await each((scope) => command(octokit, scope, repo, id, options, run.io));
+}
+
+async function runRunners(
+  { args, run, octokit, selection, each, enter }: Session,
+  command: Extract<OnlineCommand, { name: 'runners' }>,
+): Promise<number> {
+  await enter(['repo'], command.action === 'list' ? 'read' : 'write');
+  const where = selection.repoName === undefined ? {} : { repo: selection.repoName };
+  if (command.action === 'list') {
+    return await each((scope) => runRunnerList(octokit, scope, where, run.io));
+  }
+  const options = { ...where, yes: args.yes, allowDestructive: args.allowDestructive };
+  return await each((scope) => runRunnerRemoval(octokit, scope, command.runner, options, run.io));
+}
+
+async function runWebhooks(
+  { args, run, octokit, selection, each, enter }: Session,
+  command: Extract<OnlineCommand, { name: 'webhooks' }>,
+): Promise<number> {
+  await enter(['repo'], command.action === 'deliveries' ? 'read' : 'write');
+  const where = selection.repoName === undefined ? {} : { repo: selection.repoName };
+  const { url } = command;
+  if (command.action === 'deliveries') {
+    return await each((scope) => runDeliveries(octokit, scope, url, where, run.io));
+  }
+  const options = { ...where, yes: args.yes };
+  return await each((scope) =>
+    runRedeliver(octokit, scope, url, command.delivery, options, run.io),
+  );
+}
+
+async function runInteractions(
+  { args, run, octokit, selection, each, enter }: Session,
+  command: Extract<OnlineCommand, { name: 'interactions' }>,
+): Promise<number> {
+  await enter(['repo'], command.action === 'show' ? 'read' : 'write');
+  const where = selection.repoName === undefined ? {} : { repo: selection.repoName };
+  if (command.action === 'show') {
+    return await each((scope) => runInteractionShow(octokit, scope, where, run.io));
+  }
+  const options = { ...where, yes: args.yes };
+  if (command.action !== 'limit') {
+    return await each((scope) => runInteractionClear(octokit, scope, options, run.io));
+  }
+  const { requested } = command;
+  return await each((scope) => runInteractionLimit(octokit, scope, requested, options, run.io));
+}
+
+/** The refusal of an inspection that only an organization has something to answer. */
+async function refusePersonal(
+  octokit: Octokit,
+  owner: string,
+  subject: string,
+): Promise<CommandOutcome | undefined> {
+  if ((await detectOwnerKind(octokit, owner)) === 'org') return undefined;
+  const message = (name: string): string =>
+    `"${name}" is a personal account, which has no ${subject} to inspect.`;
+  complain(message(printable(owner)));
+  return {
+    status: EXIT_USAGE_ERROR,
+    error: { code: 'config.not-applicable', message: message(owner) },
+  };
+}
+
+async function runInspectApps({ run, octokit, each, enter }: Session): Promise<number> {
+  await enter(['admin:org'], 'read');
+  return await each(async (scope) => {
+    const refused = await refusePersonal(octokit, scope.owner, 'organization app installations');
+    if (refused) return refused;
+    const report = await inspectApps(octokit, scope);
+    if (!run.machine) reportInspectedApps(report);
+    const { owner: _owner, ...result } = report;
+    return { status: EXIT_SUCCESS, result };
   });
 }
 
@@ -317,15 +458,8 @@ async function runInspectMembers({ run, octokit, each, enter }: Session): Promis
      * invitations. Printing empty listings for it would look like an answer
      * rather than a category error.
      */
-    if ((await detectOwnerKind(octokit, scope.owner)) !== 'org') {
-      const message = (owner: string): string =>
-        `"${owner}" is a personal account, which has no members to inspect.`;
-      complain(message(printable(scope.owner)));
-      return {
-        status: EXIT_USAGE_ERROR,
-        error: { code: 'config.not-applicable', message: message(scope.owner) },
-      };
-    }
+    const refused = await refusePersonal(octokit, scope.owner, 'members');
+    if (refused) return refused;
     const report = await inspectMembers(octokit, scope);
     if (!run.machine) reportInspectedMembers(report);
     const { owner: _owner, ...result } = report;

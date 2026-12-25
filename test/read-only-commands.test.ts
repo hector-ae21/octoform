@@ -54,6 +54,7 @@ function isWrite(request: FakeRequest): boolean {
 const readOnly: Array<{ name: string; args: string[] }> = [
   { name: 'inspect capabilities', args: ['inspect', 'capabilities', '--repo', 'beta'] },
   { name: 'inspect members', args: ['inspect', 'members'] },
+  { name: 'inspect apps', args: ['inspect', 'apps'] },
   { name: 'audit', args: ['audit'] },
   { name: 'plan', args: ['plan'] },
   { name: 'classify without --apply', args: ['classify'] },

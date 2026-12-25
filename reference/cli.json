@@ -227,6 +227,26 @@
     },
     {
       "path": [
+        "inspect",
+        "apps"
+      ],
+      "usage": "octoform inspect apps         [--config <path>] [--owner <login>]... [--format <text|json>] [--strict] [--fail-fast]",
+      "summary": "List the GitHub Apps installed in the organization, with their permissions and events. Organizations only. Changes nothing.",
+      "mode": "read-only",
+      "options": [
+        "config",
+        "owner",
+        "format",
+        "strict",
+        "fail-fast",
+        "help"
+      ],
+      "classicScopes": [
+        "admin:org"
+      ]
+    },
+    {
+      "path": [
         "members",
         "invite"
       ],
@@ -253,14 +273,15 @@
         "members",
         "remove"
       ],
-      "usage": "octoform members remove  --user <login> [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]",
-      "summary": "Remove one person from the organization, or withdraw the invitation they never answered. Refused for the last owner, for the account running it and, when that is a GitHub App, for any owner.",
+      "usage": "octoform members remove  --user <login> [--config <path>] [--owner <login>] [--yes] [--allow-destructive] [--strict] [--fail-fast] [--format <text|json>]",
+      "summary": "Remove one person from the organization, or withdraw the invitation they never answered. Destructive; asks first. Refused for the last owner, for the account running it and, when that is a GitHub App, for any owner.",
       "mode": "confirmed-write",
       "options": [
         "config",
         "owner",
         "user",
         "yes",
+        "allow-destructive",
         "strict",
         "fail-fast",
         "format",
@@ -275,13 +296,38 @@
         "members",
         "convert"
       ],
-      "usage": "octoform members convert --user <login> [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]",
-      "summary": "Turn one member into an outside collaborator, keeping only the repositories their teams allow. Guarded like a removal.",
+      "usage": "octoform members convert --user <login> [--config <path>] [--owner <login>] [--yes] [--allow-destructive] [--strict] [--fail-fast] [--format <text|json>]",
+      "summary": "Turn one member into an outside collaborator, keeping only the repositories their teams allow. Destructive; asks first. Guarded like a removal.",
       "mode": "confirmed-write",
       "options": [
         "config",
         "owner",
         "user",
+        "yes",
+        "allow-destructive",
+        "strict",
+        "fail-fast",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "admin:org"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "members",
+        "invite"
+      ],
+      "usage": "octoform ops members invite    --user <login> [--role <role>] [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]",
+      "summary": "The same as members invite.",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "user",
+        "role",
         "yes",
         "strict",
         "fail-fast",
@@ -290,6 +336,352 @@
       ],
       "classicScopes": [
         "admin:org"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "members",
+        "remove"
+      ],
+      "usage": "octoform ops members remove    --user <login> [--config <path>] [--owner <login>] [--yes] [--allow-destructive] [--strict] [--fail-fast] [--format <text|json>]",
+      "summary": "The same as members remove.",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "user",
+        "yes",
+        "allow-destructive",
+        "strict",
+        "fail-fast",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "admin:org"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "members",
+        "convert"
+      ],
+      "usage": "octoform ops members convert   --user <login> [--config <path>] [--owner <login>] [--yes] [--allow-destructive] [--strict] [--fail-fast] [--format <text|json>]",
+      "summary": "The same as members convert.",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "user",
+        "yes",
+        "allow-destructive",
+        "strict",
+        "fail-fast",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "admin:org"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "members",
+        "withdraw"
+      ],
+      "usage": "octoform ops members withdraw  --user <login> [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]",
+      "summary": "Cancel the invitation one person has not answered yet. Asks first. Organizations only.",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "user",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "admin:org"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "workflow",
+        "dispatch"
+      ],
+      "usage": "octoform ops workflow dispatch --repo <name> --workflow <file|id> [--ref <ref>] [--input <name=value>]... [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]",
+      "summary": "Start a run of one workflow on a branch or tag. Asks first.",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "workflow",
+        "ref",
+        "input",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "workflow",
+        "enable"
+      ],
+      "usage": "octoform ops workflow enable   --repo <name> --workflow <file|id> [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]",
+      "summary": "Enable one disabled workflow. Asks first.",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "workflow",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "workflow",
+        "disable"
+      ],
+      "usage": "octoform ops workflow disable  --repo <name> --workflow <file|id> [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]",
+      "summary": "Disable one workflow until it is enabled again. Asks first.",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "workflow",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "run",
+        "cancel"
+      ],
+      "usage": "octoform ops run cancel        --repo <name> --run <id> [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]",
+      "summary": "Cancel one workflow run that has not finished. Asks first.",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "run",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "run",
+        "rerun"
+      ],
+      "usage": "octoform ops run rerun         --repo <name> --run <id> [--failed] [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]",
+      "summary": "Run one finished workflow run again, whole or only its failed jobs. Asks first.",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "run",
+        "failed",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "runners",
+        "list"
+      ],
+      "usage": "octoform ops runners list      [--repo <name>] [--config <path>] [--owner <login>] [--strict] [--format <text|json>]",
+      "summary": "List the self-hosted runners of the organization, or of one repository. Changes nothing.",
+      "mode": "read-only",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "strict",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "runners",
+        "remove"
+      ],
+      "usage": "octoform ops runners remove    --runner <name> [--repo <name>] [--config <path>] [--owner <login>] [--yes] [--allow-destructive] [--strict] [--format <text|json>]",
+      "summary": "Remove one idle self-hosted runner, which then has to be registered again. Destructive; asks first.",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "runner",
+        "yes",
+        "allow-destructive",
+        "strict",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "webhooks",
+        "deliveries"
+      ],
+      "usage": "octoform ops webhooks deliveries --url <address> [--repo <name>] [--config <path>] [--owner <login>] [--strict] [--format <text|json>]",
+      "summary": "List the last 30 deliveries of one webhook, without their content. Changes nothing.",
+      "mode": "read-only",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "url",
+        "strict",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "webhooks",
+        "redeliver"
+      ],
+      "usage": "octoform ops webhooks redeliver  --url <address> --delivery <id> [--repo <name>] [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]",
+      "summary": "Send one delivery of a webhook again. Asks first.",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "url",
+        "delivery",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "interactions",
+        "show"
+      ],
+      "usage": "octoform ops interactions show   [--repo <name>] [--config <path>] [--owner <login>] [--strict] [--format <text|json>]",
+      "summary": "Print the limit on interactions of the organization, or of one repository. Changes nothing.",
+      "mode": "read-only",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "strict",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "interactions",
+        "limit"
+      ],
+      "usage": "octoform ops interactions limit  --to <group> --for <duration> [--repo <name>] [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]",
+      "summary": "Limit for a time who can interact with the public repositories of the organization, or with one. Asks first.",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "to",
+        "for",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
+    },
+    {
+      "path": [
+        "ops",
+        "interactions",
+        "clear"
+      ],
+      "usage": "octoform ops interactions clear  [--repo <name>] [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]",
+      "summary": "Remove the limit on interactions. Asks first.",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "yes",
+        "strict",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
       ]
     }
   ],
@@ -308,7 +700,7 @@
     {
       "id": "repo",
       "syntax": "--repo <name>",
-      "description": "Limit to one repository; accepts \"owner/name\" to disambiguate"
+      "description": "Limit to, or for ops name, one repository; accepts \"owner/name\" to disambiguate"
     },
     {
       "id": "type",
@@ -318,13 +710,64 @@
     {
       "id": "user",
       "syntax": "--user <login>",
-      "description": "members: the one person the command is about"
+      "description": "members, ops members: the one person the command is about"
     },
     {
       "id": "role",
       "syntax": "--role <role>",
       "description": "members invite: admin, direct_member or billing_manager",
       "default": "direct_member"
+    },
+    {
+      "id": "workflow",
+      "syntax": "--workflow <file|id>",
+      "description": "ops workflow: the file name or id of the workflow"
+    },
+    {
+      "id": "ref",
+      "syntax": "--ref <ref>",
+      "description": "ops workflow dispatch: the branch or tag to run on",
+      "default": "the default branch"
+    },
+    {
+      "id": "input",
+      "syntax": "--input <name=value>",
+      "description": "ops workflow dispatch: one input of the workflow (repeatable)"
+    },
+    {
+      "id": "run",
+      "syntax": "--run <id>",
+      "description": "ops run: the id of the workflow run"
+    },
+    {
+      "id": "failed",
+      "syntax": "--failed",
+      "description": "ops run rerun: only the failed jobs and the ones that depend on them"
+    },
+    {
+      "id": "runner",
+      "syntax": "--runner <name>",
+      "description": "ops runners remove: the exact name of the runner"
+    },
+    {
+      "id": "url",
+      "syntax": "--url <address>",
+      "description": "ops webhooks: the address the webhook delivers to"
+    },
+    {
+      "id": "delivery",
+      "syntax": "--delivery <id>",
+      "description": "ops webhooks redeliver: the id of the delivery"
+    },
+    {
+      "id": "to",
+      "syntax": "--to <group>",
+      "description": "ops interactions limit: existing_users, contributors_only or collaborators_only"
+    },
+    {
+      "id": "for",
+      "syntax": "--for <duration>",
+      "description": "ops interactions limit: one_day, three_days, one_week, one_month or six_months"
     },
     {
       "id": "yes",
@@ -334,7 +777,7 @@
     {
       "id": "allow-destructive",
       "syntax": "--allow-destructive",
-      "description": "apply: authorize destructive changes; needed beside --yes, and without it replaces typing the owner login by y/N"
+      "description": "apply, members remove and convert, ops runners remove: authorize destructive changes; needed beside --yes, and without it replaces typing the owner login by y/N"
     },
     {
       "id": "apply",
@@ -568,6 +1011,10 @@
       "meaning": "The command refused to do what was asked, to protect the account."
     },
     {
+      "code": "run.state-conflict",
+      "meaning": "What GitHub holds does not allow the operation as it stands."
+    },
+    {
       "code": "run.unexpected",
       "meaning": "Something failed that octoform did not expect."
     },
@@ -622,6 +1069,12 @@
     "Fine-grained tokens are authorized by GitHub per endpoint because they do not expose classic scope headers.",
     "A configuration that names several owners runs each of them in turn, in the order it names them.",
     "config validate and config migrate never contact GitHub.",
+    "ops acts at once on one named target and leaves no desired state; apply never does any of it. members is another name of ops members, except for withdraw.",
+    "members remove and members convert are destructive, in both spellings: they ask for the owner login to be typed instead of y, --yes does not authorize them, and without --allow-destructive the exit status is then 4.",
+    "members, ops members, ops workflow, ops run, ops runners, ops webhooks and ops interactions take one account. With several declared owners and no --owner the exit status is 2 and nothing is asked of GitHub.",
+    "ops workflow, ops run, ops runners, ops webhooks and ops interactions refuse a repository the configuration excludes or declares with manage: false.",
+    "Without --repo, ops runners, ops webhooks and ops interactions act on the organization. A classic token then needs admin:org for its runners and interaction limits, and admin:org_hook for its webhooks.",
+    "A write is not sent again after a network or server failure, since it may have taken effect.",
     "By default a failed owner is reported and the rest of the selection continues; --fail-fast stops after the first one that fails or is refused, and names those not run.",
     "With several owners the exit status is the most severe one: 5, then 3, 2, 4, 1 and 0.",
     "--repo has to name a repository a selected owner has, and --type a type the configuration declares or uses.",
@@ -631,5 +1084,5 @@
     "Exit codes are frozen for the v0 line: their meaning never changes once published here.",
     "--format json writes exactly one document to stdout, also when the run fails, and everything meant for people, questions included, to stderr. Its owners array has one entry per owner, in run order. --help stays text."
   ],
-  "productVersion": "0.7.0"
+  "productVersion": "0.8.0"
 }

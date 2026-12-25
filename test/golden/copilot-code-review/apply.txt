@@ -1,0 +1,29 @@
+exit 4
+--- stdout
+7 change(s) to apply:
+Risk: 2 normal, 5 sensitive, 0 destructive.
+
+  (acme: the organization itself)
+    [sensitive] organization.copilot.code_review.runner.type: standard -> labeled  [warning: the runner is inherited, and this write gives Copilot code review one of its own]
+    [sensitive] organization.copilot.code_review.runner.labels: (none) -> gpu  [warning: the runner is inherited, and this write gives Copilot code review one of its own]
+    [sensitive] organization.copilot.code_review.runner.group: (unset) -> review  [warning: the runner is inherited, and this write gives Copilot code review one of its own]
+    [sensitive] organization.copilot.code_review.runner.allow_repository_customization: true -> false  [warning: the runner is inherited, and this write gives Copilot code review one of its own]
+
+  alpha
+    copilot.code_review.severity_filter: no_filter -> low
+    copilot.code_review.custom_instructions: true -> false
+    [sensitive] copilot.code_review.mcp: false -> true
+
+(7 more are blocked and will not be attempted — see 'octoform plan')
+
+
+  acme  organization.copilot.code_review.runner.type: done
+  acme  organization.copilot.code_review.runner.labels: done
+  acme  organization.copilot.code_review.runner.group: done
+  acme  organization.copilot.code_review.runner.allow_repository_customization: done
+  alpha  copilot.code_review.severity_filter: done
+  alpha  copilot.code_review.custom_instructions: done
+  alpha  copilot.code_review.mcp: done
+
+All changes applied.
+--- stderr

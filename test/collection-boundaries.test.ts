@@ -255,6 +255,19 @@ const FAMILIES: readonly Family[] = [
     operation: 'delete',
   },
   {
+    key: 'codespaces.secrets',
+    names: { codespaces: { secrets: { declared: { from_env: 'OCTOFORM_SECRET_DECLARED' } } } },
+    structure: {
+      codespacesSecrets: [
+        { name: 'declared', updated_at: '2020-01-01T00:00:00Z' },
+        { name: 'stray', updated_at: '2020-01-01T00:00:00Z' },
+      ],
+    },
+    stray: 'stray',
+    removes: { codespaces: { secrets: { declared: { mode: 'absent' } } } },
+    operation: 'delete',
+  },
+  {
     key: 'files',
     names: { files: [{ path: 'declared', from: '/tmp/declared', mode: 'create-if-missing' }] },
     structure: { files: { declared: true } },

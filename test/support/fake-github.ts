@@ -34,6 +34,39 @@ export interface FakeTeam {
   members: Record<string, string>;
 }
 
+export interface FakeCopilotCodeReview {
+  review_effort: { configured: string | null; effective: string };
+  available_review_efforts: string[];
+  severity_filter: string;
+  custom_instructions_enabled: boolean;
+  mcp_enabled: boolean;
+  cross_repo_context_enabled: boolean;
+}
+
+export interface FakeCopilotEffort {
+  default_review_effort: {
+    configured: string | null;
+    effective: string;
+    editable: boolean;
+    managed_by: string;
+  };
+  available_review_efforts: string[];
+}
+
+export interface FakeCopilotRunner {
+  runner_type: string;
+  runner_labels: string[];
+  runner_group_name: string | null;
+  allow_repository_customization: boolean;
+  configured_by: string;
+}
+
+export interface FakePullRequestCap {
+  enabled: boolean;
+  max_open_pull_requests: number;
+  include_drafts: boolean;
+}
+
 export interface FakeRepository {
   settings: Record<string, unknown>;
   properties: Record<string, unknown>;
@@ -42,6 +75,10 @@ export interface FakeRepository {
   /** Actions secrets. An environment keeps its own under the same member. */
   secrets?: FakeSecret[];
   dependabotSecrets?: FakeSecret[];
+  codespacesSecrets?: FakeSecret[];
+  copilotCodeReview?: FakeCopilotCodeReview;
+  pullRequestCap?: FakePullRequestCap;
+  pullRequestCapBypass?: string[];
   hooks?: FakeHook[];
   /** The Pages site, when there is one. */
   pages?: FakeSite;
@@ -86,6 +123,70 @@ export interface FakeRepository {
   variables?: Array<{ name: string; value: string }>;
   /** The settings only GraphQL serves, by field name. */
   graphql?: Record<string, unknown>;
+  workflows?: FakeWorkflow[];
+  runs?: FakeRun[];
+  runners?: FakeRunner[];
+  interactionLimit?: FakeInteractionLimit;
+}
+
+export interface FakeWorkflow {
+  id: number;
+  name: string;
+  path: string;
+  state: string;
+}
+
+export interface FakeRun {
+  id: number;
+  name: string;
+  run_number: number;
+  head_branch: string;
+  status: string;
+  conclusion: string | null;
+}
+
+/** A limit on interactions, as GitHub answers it. */
+export interface FakeInteractionLimit {
+  limit: string;
+  origin: string;
+  expires_at?: string;
+}
+
+export interface FakeInstallation {
+  id: number;
+  app_slug: string;
+  repository_selection: string;
+  permissions: Record<string, string>;
+  events: string[];
+  suspended_at: string | null;
+  created_at: string;
+  updated_at: string;
+  access_tokens_url?: string;
+  html_url?: string;
+}
+
+export interface FakeRunner {
+  id: number;
+  name: string;
+  os: string;
+  status: string;
+  busy: boolean;
+  labels: Array<{ name: string }>;
+  runner_group_id?: number;
+  version?: string;
+}
+
+/** A delivery with what was sent and answered. A string id is answered as a number. */
+export interface FakeDelivery {
+  id: number | string;
+  event: string;
+  action: string | null;
+  status: string;
+  status_code: number;
+  delivered_at: string;
+  redelivery: boolean;
+  request: { headers: Record<string, string>; payload: Record<string, unknown> };
+  response: { headers: Record<string, string>; payload: string };
 }
 
 export interface FakeRunnerGroup {
@@ -143,9 +244,11 @@ export interface FakeHook {
   events: string[];
   updated_at: string;
   config: { url: string; content_type?: string; insecure_ssl?: string; secret?: string };
+  deliveries?: FakeDelivery[];
 }
 
 export interface FakeInvitation {
+  id?: number;
   login?: string | null;
   email?: string;
   role?: string;
@@ -168,6 +271,10 @@ export interface FakeConfiguration {
 export interface FakeOwner {
   /** Where GitHub sends a request for a repository that moved, by its old name. */
   redirects?: Record<string, string>;
+  interactionLimit?: FakeInteractionLimit;
+  installations?: FakeInstallation[];
+  /** Self-hosted runners of the organization. */
+  runners?: FakeRunner[];
   securityConfigurations?: FakeConfiguration[];
   immutableReleases?: { enforced_repositories: string; repositories?: number[] };
   patterns?: {
@@ -189,6 +296,10 @@ export interface FakeOwner {
   variables?: FakeVariable[];
   secrets?: FakeOrganizationSecret[];
   dependabotSecrets?: FakeOrganizationSecret[];
+  codespacesSecrets?: FakeOrganizationSecret[];
+  copilotEffort?: FakeCopilotEffort;
+  copilotRunner?: FakeCopilotRunner;
+  pullRequestCap?: FakePullRequestCap;
   hooks?: FakeHook[];
   /** A change of events or activity drops the secret of a webhook. */
   dropsHookSecrets?: boolean;
@@ -227,6 +338,8 @@ export interface FakeOwner {
 }
 
 export interface FakeState {
+  /** Answer without `x-oauth-scopes`, as GitHub does to a token without classic scopes. */
+  noScopes?: boolean;
   actor: string;
   /** No user is behind the token, as with one issued to an app installation. */
   installationToken?: boolean;
@@ -263,6 +376,8 @@ export interface FakeState {
 export interface Answer {
   status: number;
   data?: unknown;
+  /** The body as it is sent, for what `data` cannot say. */
+  text?: string;
 }
 
 type Handler = (match: string[], body: Record<string, unknown>, query: URLSearchParams) => Answer;
@@ -283,6 +398,26 @@ function routes(state: FakeState): Array<[string, Handler]> {
   ): Answer => {
     const repo = repoOf(login, name);
     return repo ? answer(repo) : missing;
+  };
+  const withWorkflow = (
+    login: string,
+    name: string,
+    asked: string,
+    answer: (workflow: FakeWorkflow) => Answer,
+  ): Answer => {
+    const found = repoOf(login, name)?.workflows?.find(
+      (entry) => String(entry.id) === asked || entry.path.split('/').pop() === asked,
+    );
+    return found ? answer(found) : missing;
+  };
+  const withRun = (
+    login: string,
+    name: string,
+    id: string,
+    answer: (run: FakeRun) => Answer,
+  ): Answer => {
+    const found = repoOf(login, name)?.runs?.find((entry) => entry.id === Number(id));
+    return found ? answer(found) : missing;
   };
   const withOrg = (login: string, answer: (org: FakeOwner) => Answer): Answer => {
     const found = owner(login);
@@ -418,9 +553,17 @@ function routes(state: FakeState): Array<[string, Handler]> {
   const secretStores = [
     ['actions', 'secrets'],
     ['dependabot', 'dependabotSecrets'],
+    ['codespaces', 'codespacesSecrets'],
   ] as const;
   /** The secret is masked in every answer. */
-  const shown = ({ config, ...hook }: FakeHook) => ({
+  /** The listing of deliveries, which leaves out what was sent and answered. */
+  const deliveryList = (deliveries: FakeDelivery[]): Answer => ({
+    status: 200,
+    text: JSON.stringify(
+      deliveries.map(({ request: _request, response: _response, ...summary }) => summary),
+    ).replace(/"id":"(\d+)"/g, '"id":$1'),
+  });
+  const shown = ({ config, deliveries: _deliveries, ...hook }: FakeHook) => ({
     ...hook,
     config: { ...config, ...(config.secret === undefined ? {} : { secret: '********' }) },
   });
@@ -449,6 +592,25 @@ function routes(state: FakeState): Array<[string, Handler]> {
       });
     return [
       [`GET ${base}/hooks`, (match) => holding(match, (held) => ok((held.hooks ?? []).map(shown)))],
+      [
+        `GET ${base}/hooks/(\\d+)/deliveries`,
+        (match, _body, query) =>
+          withHook(match, (_held, hook) =>
+            deliveryList((hook.deliveries ?? []).slice(0, Number(query.get('per_page') ?? 30))),
+          ),
+      ],
+      [
+        `GET ${base}/hooks/(\\d+)/deliveries/(\\d+)`,
+        (match) =>
+          withHook(match, (_held, hook) => {
+            const found = hook.deliveries?.find((entry) => String(entry.id) === match[parts + 1]);
+            return found ? ok(found) : missing;
+          }),
+      ],
+      [
+        `POST ${base}/hooks/(\\d+)/deliveries/(\\d+)/attempts`,
+        (match) => withHook(match, () => ({ status: 202, data: {} })),
+      ],
       [
         `POST ${base}/hooks`,
         (match, body) =>
@@ -496,6 +658,175 @@ function routes(state: FakeState): Array<[string, Handler]> {
       ],
     ];
   };
+
+  /** The routes of one scope's limit on interactions. */
+  const limitRoutes = (
+    base: string,
+    parts: number,
+    origin: string,
+    holding: (
+      match: string[],
+      answer: (held: { interactionLimit?: FakeInteractionLimit }) => Answer,
+    ) => Answer,
+  ): Array<[string, Handler]> => [
+    [
+      `GET ${base}/interaction-limits`,
+      (match) => holding(match.slice(0, parts), (held) => ok(held.interactionLimit ?? {})),
+    ],
+    [
+      `PUT ${base}/interaction-limits`,
+      (match, body) =>
+        holding(match.slice(0, parts), (held) => {
+          held.interactionLimit = {
+            limit: String(body.limit),
+            origin,
+            expires_at: '2027-01-01T00:00:00Z',
+          };
+          return ok(held.interactionLimit);
+        }),
+    ],
+    [
+      `DELETE ${base}/interaction-limits`,
+      (match) =>
+        holding(match.slice(0, parts), (held) => {
+          delete held.interactionLimit;
+          return empty;
+        }),
+    ],
+  ];
+
+  const copilotRepository = '/repos/([^/]+)/([^/]+)/copilot/code-review/settings';
+  const copilotOrganization = '/orgs/([^/]+)/copilot/code-review';
+  const copilotRoutes: Array<[string, Handler]> = [
+    [
+      `GET ${copilotRepository}`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) => (held.copilotCodeReview ? ok(held.copilotCodeReview) : missing)),
+    ],
+    [
+      `PATCH ${copilotRepository}`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          const stored = held.copilotCodeReview;
+          if (!stored) return missing;
+          const { review_effort: effort, ...rest } = body;
+          if (effort !== undefined) {
+            stored.review_effort.configured = effort === 'inherit' ? null : String(effort);
+          }
+          Object.assign(stored, rest);
+          return ok(stored);
+        }),
+    ],
+    [
+      `GET ${copilotOrganization}/settings`,
+      ([o = '']) => withOrg(o, (held) => (held.copilotEffort ? ok(held.copilotEffort) : missing)),
+    ],
+    [
+      `PATCH ${copilotOrganization}/settings`,
+      ([o = ''], body) =>
+        withOrg(o, (held) => {
+          const stored = held.copilotEffort?.default_review_effort;
+          if (!stored) return missing;
+          const effort = String(body.default_review_effort);
+          stored.configured = effort === 'inherit' ? null : effort;
+          return ok(held.copilotEffort);
+        }),
+    ],
+    [
+      `GET ${copilotOrganization}/runner`,
+      ([o = '']) => withOrg(o, (held) => (held.copilotRunner ? ok(held.copilotRunner) : missing)),
+    ],
+    [
+      `PUT ${copilotOrganization}/runner`,
+      ([o = ''], body) =>
+        withOrg(o, (held) => {
+          const labels = (body.runner_labels ?? []) as string[];
+          const group = (body.runner_group_name ?? null) as string | null;
+          const named = labels.length > 0 || group !== null;
+          if (named !== (body.runner_type === 'labeled')) {
+            return { status: 422, data: { message: 'Validation Failed' } };
+          }
+          held.copilotRunner = {
+            runner_type: String(body.runner_type),
+            runner_labels: labels,
+            runner_group_name: group,
+            allow_repository_customization: Boolean(body.allow_repository_customization),
+            configured_by: 'code_review',
+          };
+          return ok(held.copilotRunner);
+        }),
+    ],
+  ];
+
+  const creationCap = 'interaction-limits/pulls/creation-cap';
+  const bypassList = '/repos/([^/]+)/([^/]+)/interaction-limits/pulls/bypass-list';
+  const capped = (
+    held: { pullRequestCap?: FakePullRequestCap },
+    method: string,
+    body: Record<string, unknown>,
+  ): Answer => {
+    const stored = held.pullRequestCap;
+    if (!stored) return { status: 405, data: { message: 'Method Not Allowed' } };
+    if (method === 'PATCH') {
+      if (typeof body.enabled !== 'boolean') {
+        return { status: 422, data: { message: 'Validation Failed' } };
+      }
+      Object.assign(stored, body);
+    }
+    return ok(stored);
+  };
+  const capRoutes: Array<[string, Handler]> = [
+    [
+      `(GET|PATCH) /repos/([^/]+)/([^/]+)/${creationCap}`,
+      ([method = '', o = '', r = ''], body) => withRepo(o, r, (held) => capped(held, method, body)),
+    ],
+    [
+      `(GET|PATCH) /orgs/([^/]+)/${creationCap}`,
+      ([method = '', o = ''], body) => withOrg(o, (held) => capped(held, method, body)),
+    ],
+    [
+      `(GET|PUT|DELETE) ${bypassList}`,
+      ([method = '', o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          const stored = held.pullRequestCapBypass;
+          if (!stored) return missing;
+          if (method === 'GET') return ok(stored.map((login, id) => ({ login, id })));
+          const users = body.users as string[];
+          const others = stored.filter(
+            (login) => !users.some((user) => user.toLowerCase() === login.toLowerCase()),
+          );
+          const next = method === 'PUT' ? [...others, ...users] : others;
+          if (next.length > 100) return { status: 422, data: { message: 'Validation Failed' } };
+          held.pullRequestCapBypass = next;
+          return empty;
+        }),
+    ],
+  ];
+
+  /** The routes of one scope's self-hosted runners. */
+  const runnerRoutes = (
+    base: string,
+    parts: number,
+    holding: (match: string[], answer: (held: { runners?: FakeRunner[] }) => Answer) => Answer,
+  ): Array<[string, Handler]> => [
+    [
+      `GET ${base}/actions/runners`,
+      (match) =>
+        holding(match, (held) =>
+          ok({ total_count: (held.runners ?? []).length, runners: held.runners ?? [] }),
+        ),
+    ],
+    [
+      `DELETE ${base}/actions/runners/(\\d+)`,
+      (match) =>
+        holding(match, (held) => {
+          const at = held.runners?.findIndex((entry) => entry.id === Number(match[parts])) ?? -1;
+          if (at < 0) return missing;
+          held.runners?.splice(at, 1);
+          return empty;
+        }),
+    ],
+  ];
 
   /** The routes of entries that can be created and removed but not updated. */
   const entryRoutes = (
@@ -966,8 +1297,76 @@ function routes(state: FakeState): Array<[string, Handler]> {
         const moved = named(owner(o)?.redirects, r);
         return moved === undefined
           ? withRepo(o, r, (held) => ok(repository(o, r, held)))
-          : ok({ id: 1, name: moved.slice(moved.indexOf('/') + 1), full_name: moved });
+          : ok({
+              id: 1,
+              name: moved.slice(moved.indexOf('/') + 1),
+              owner: { login: moved.slice(0, moved.indexOf('/')) },
+              full_name: moved,
+              visibility: 'public',
+              default_branch: 'main',
+              topics: [],
+            });
       },
+    ],
+    [
+      `GET ${repo}/actions/workflows/([^/]+)`,
+      ([o = '', r = '', id = '']) => withWorkflow(o, r, id, (workflow) => ok(workflow)),
+    ],
+    [
+      `PUT ${repo}/actions/workflows/([^/]+)/(enable|disable)`,
+      ([o = '', r = '', id = '', action = '']) =>
+        withWorkflow(o, r, id, (workflow) => {
+          workflow.state = action === 'enable' ? 'active' : 'disabled_manually';
+          return empty;
+        }),
+    ],
+    [
+      `POST ${repo}/actions/workflows/([^/]+)/dispatches`,
+      ([o = '', r = '', id = '']) =>
+        withWorkflow(o, r, id, () => {
+          const run = state.nextId++;
+          const page = `https://github.com/${o}/${r}/actions/runs/${run}`;
+          return ok({
+            workflow_run_id: run,
+            run_url: `https://api.github.com/repos/${o}/${r}/actions/runs/${run}`,
+            html_url: page,
+          });
+        }),
+    ],
+    [
+      `GET ${repo}/actions/runs/(\\d+)`,
+      ([o = '', r = '', id = '']) => withRun(o, r, id, (run) => ok(run)),
+    ],
+    [
+      `POST ${repo}/actions/runs/(\\d+)/cancel`,
+      ([o = '', r = '', id = '']) =>
+        withRun(o, r, id, (run) => {
+          if (run.status === 'completed') {
+            return { status: 409, data: { message: 'Cannot cancel a completed workflow run' } };
+          }
+          run.status = 'completed';
+          run.conclusion = 'cancelled';
+          return { status: 202, data: {} };
+        }),
+    ],
+    [
+      `POST ${repo}/actions/runs/(\\d+)/(?:rerun|rerun-failed-jobs)`,
+      ([o = '', r = '', id = '']) =>
+        withRun(o, r, id, (run) => {
+          run.status = 'queued';
+          run.conclusion = null;
+          return { status: 201, data: {} };
+        }),
+    ],
+    [
+      `DELETE ${org}/invitations/(\\d+)`,
+      ([o = '', id = '']) =>
+        withOrg(o, (held) => {
+          const at = held.invitations?.findIndex((entry) => entry.id === Number(id)) ?? -1;
+          if (at < 0) return missing;
+          held.invitations?.splice(at, 1);
+          return empty;
+        }),
     ],
     [
       `PATCH ${repo}`,
@@ -1961,6 +2360,20 @@ function routes(state: FakeState): Array<[string, Handler]> {
     })),
     ...hookRoutes(repo, 2, ([o = '', r = ''], answer) => withRepo(o, r, (held) => answer(held))),
     ...hookRoutes(org, 1, ([o = ''], answer) => withOrg(o, answer)),
+    ...copilotRoutes,
+    ...capRoutes,
+    ...runnerRoutes(repo, 2, ([o = '', r = ''], answer) => withRepo(o, r, answer)),
+    ...runnerRoutes(org, 1, ([o = ''], answer) => withOrg(o, answer)),
+    ...limitRoutes(repo, 2, 'repository', ([o = '', r = ''], answer) => withRepo(o, r, answer)),
+    ...limitRoutes(org, 1, 'organization', ([o = ''], answer) => withOrg(o, answer)),
+    [
+      `GET ${org}/installations`,
+      ([o = '']) =>
+        withOrg(o, (held) => {
+          const installations = held.installations ?? [];
+          return ok({ total_count: installations.length, installations });
+        }),
+    ],
     [
       'POST /graphql',
       (_match, body) => {
@@ -2336,6 +2749,7 @@ const PAGE_SIZES: Readonly<Record<string, readonly [number, number]>> = {
   secrets: [30, 100],
   branch_policies: [30, 100],
   runner_groups: [30, 100],
+  installations: [30, 100],
   available_custom_deployment_protection_rule_integrations: [30, 100],
 };
 
@@ -2460,21 +2874,26 @@ export function serve(state: FakeState, unserved?: Answer): typeof fetch {
 
     const { data, link } = paged(answer, url);
 
-    const response = new Response(answer.status === 204 ? null : JSON.stringify(data), {
-      status: answer.status,
-      headers: {
-        ...(answer.status === 204 ? {} : { 'content-type': 'application/json; charset=utf-8' }),
-        ...(link === undefined ? {} : { link }),
-        'x-oauth-scopes': state.scopes ?? 'repo, admin:org, read:org',
-        ...(state.rateLimit === undefined
-          ? {}
-          : {
-              'x-ratelimit-remaining': String(state.rateLimit.remaining),
-              'x-ratelimit-limit': String(state.rateLimit.limit),
-              'x-ratelimit-reset': String(state.rateLimit.reset),
-            }),
+    const response = new Response(
+      answer.status === 204 ? null : (answer.text ?? JSON.stringify(data)),
+      {
+        status: answer.status,
+        headers: {
+          ...(answer.status === 204 ? {} : { 'content-type': 'application/json; charset=utf-8' }),
+          ...(link === undefined ? {} : { link }),
+          ...(state.noScopes
+            ? {}
+            : { 'x-oauth-scopes': state.scopes ?? 'repo, admin:org, read:org' }),
+          ...(state.rateLimit === undefined
+            ? {}
+            : {
+                'x-ratelimit-remaining': String(state.rateLimit.remaining),
+                'x-ratelimit-limit': String(state.rateLimit.limit),
+                'x-ratelimit-reset': String(state.rateLimit.reset),
+              }),
+        },
       },
-    });
+    );
     return Object.defineProperty(response, 'url', { value: url.href });
   };
 }

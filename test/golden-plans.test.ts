@@ -146,6 +146,42 @@ describe('golden plans', { concurrency: true }, () => {
   }
 });
 
+/** The routes only the operational capabilities name. */
+function operationalRoutes(): RegExp[] {
+  const { capabilities } = JSON.parse(readFileSync('reference/capabilities.json', 'utf8')) as {
+    capabilities: Array<{ id: string; writeRoutes: string[]; readRoutes: string[] }>;
+  };
+  const operational = new Set([
+    'organization-membership-commands',
+    'workflow-operations',
+    'workflow-run-operations',
+    'runner-operations',
+    'webhook-delivery-operations',
+    'interaction-limit-operations',
+  ]);
+  const routesOf = (wanted: boolean): string[] =>
+    capabilities
+      .filter((entry) => operational.has(entry.id) === wanted)
+      .flatMap((entry) => [...entry.readRoutes, ...entry.writeRoutes]);
+  const managed = new Set(routesOf(false));
+  return routesOf(true)
+    .filter((route) => !managed.has(route))
+    .map((route) => new RegExp(`^${route.replace(/\{[^}]+\}/g, '[^/?]+')}(?:[ ?]|$)`));
+}
+
+test('applying a scenario sends no request of an operation', () => {
+  const routes = operationalRoutes();
+  assert.ok(routes.length > 0);
+  for (const scenario of SCENARIOS) {
+    const sent = JSON.parse(
+      readFileSync(join(ROOT, scenario.name, 'apply.requests.json'), 'utf8'),
+    ) as { writes: string[]; reads: string[] };
+    for (const request of [...sent.writes, ...sent.reads]) {
+      assert.ok(!routes.some((route) => route.test(request)), `${scenario.name}: ${request}`);
+    }
+  }
+});
+
 test('every golden directory belongs to a scenario', () => {
   assert.deepEqual(entries(ROOT), SCENARIOS.map((scenario) => scenario.name).sort());
 });

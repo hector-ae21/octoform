@@ -1,0 +1,119 @@
+{
+  "exit": 1,
+  "document": {
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
+    "command": "plan",
+    "exitCode": 1,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 1,
+        "result": {
+          "changes": [
+            {
+              "id": "acme#organization.codespaces.secrets.NPM_TOKEN",
+              "owner": "acme",
+              "key": "organization.codespaces.secrets.NPM_TOKEN",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": "set 2019-01-01T00:00:00Z, all",
+              "to": "value from OCTOFORM_SECRET_REGISTRY, selected: alpha",
+              "payload": {
+                "kind": "secret",
+                "name": "NPM_TOKEN",
+                "visibility": "selected",
+                "ids": [
+                  11000
+                ]
+              },
+              "valueFrom": "OCTOFORM_SECRET_REGISTRY"
+            },
+            {
+              "id": "acme#organization.codespaces.secrets.FRESH",
+              "owner": "acme",
+              "key": "organization.codespaces.secrets.FRESH",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "value from OCTOFORM_SECRET_REGISTRY, all",
+              "payload": {
+                "kind": "secret",
+                "name": "FRESH",
+                "visibility": "all"
+              },
+              "valueFrom": "OCTOFORM_SECRET_REGISTRY"
+            },
+            {
+              "id": "acme#organization.codespaces.secrets.OLD",
+              "owner": "acme",
+              "key": "organization.codespaces.secrets.OLD",
+              "operation": "delete",
+              "risk": "destructive",
+              "prerequisites": [],
+              "from": "set 2019-01-01T00:00:00Z, all",
+              "to": null,
+              "payload": {
+                "kind": "secret",
+                "name": "OLD"
+              }
+            },
+            {
+              "repo": "alpha",
+              "key": "codespaces.secrets.REGISTRY_TOKEN",
+              "from": null,
+              "to": "value from OCTOFORM_SECRET_REGISTRY",
+              "payload": {
+                "path": "/repos/{owner}/{repo}/codespaces/secrets",
+                "secret": "REGISTRY_TOKEN"
+              },
+              "valueFrom": "OCTOFORM_SECRET_REGISTRY",
+              "id": "acme/alpha#codespaces.secrets.REGISTRY_TOKEN",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "codespaces.secrets.UNSET",
+              "from": null,
+              "to": "value from OCTOFORM_SECRET_UNSET",
+              "payload": {
+                "path": "/repos/{owner}/{repo}/codespaces/secrets",
+                "secret": "UNSET"
+              },
+              "valueFrom": "OCTOFORM_SECRET_UNSET",
+              "id": "acme/alpha#codespaces.secrets.UNSET",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "codespaces.secrets.GONE",
+              "from": "set 2019-01-01T00:00:00Z",
+              "to": null,
+              "payload": {
+                "path": "/repos/{owner}/{repo}/codespaces/secrets",
+                "secret": "GONE"
+              },
+              "id": "acme/alpha#codespaces.secrets.GONE",
+              "owner": "acme",
+              "operation": "delete",
+              "risk": "destructive",
+              "prerequisites": []
+            }
+          ],
+          "blocked": [],
+          "errors": [],
+          "scanned": 1
+        }
+      }
+    ]
+  },
+  "stderr": ""
+}

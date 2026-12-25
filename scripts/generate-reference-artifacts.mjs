@@ -161,6 +161,7 @@ function constrainIntegers(schema) {
   for (const [name, bounds] of [
     ['PositiveInteger', { minimum: 1 }],
     ['WaitMinutes', { minimum: 0, maximum: 43200 }],
+    ['OpenPullRequestLimit', { minimum: 1, maximum: 1000 }],
   ]) {
     const integer = schema.definitions?.[name];
     if (integer) Object.assign(integer, { type: 'integer', ...bounds });

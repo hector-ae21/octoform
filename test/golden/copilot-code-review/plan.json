@@ -1,0 +1,251 @@
+{
+  "exit": 4,
+  "document": {
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
+    "command": "plan",
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 4,
+        "result": {
+          "changes": [
+            {
+              "id": "acme#organization.copilot.code_review.runner.type",
+              "owner": "acme",
+              "key": "organization.copilot.code_review.runner.type",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": "standard",
+              "to": "labeled",
+              "payload": {
+                "kind": "runner",
+                "stored": {
+                  "runner_type": "standard",
+                  "runner_labels": [],
+                  "runner_group_name": null,
+                  "allow_repository_customization": true
+                },
+                "set": {
+                  "runner_type": "labeled"
+                }
+              },
+              "warning": "the runner is inherited, and this write gives Copilot code review one of its own",
+              "warningCode": "copilot.runner-replaced"
+            },
+            {
+              "id": "acme#organization.copilot.code_review.runner.labels",
+              "owner": "acme",
+              "key": "organization.copilot.code_review.runner.labels",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": [],
+              "to": [
+                "gpu"
+              ],
+              "payload": {
+                "kind": "runner",
+                "stored": {
+                  "runner_type": "standard",
+                  "runner_labels": [],
+                  "runner_group_name": null,
+                  "allow_repository_customization": true
+                },
+                "set": {
+                  "runner_labels": [
+                    "gpu"
+                  ]
+                }
+              },
+              "warning": "the runner is inherited, and this write gives Copilot code review one of its own",
+              "warningCode": "copilot.runner-replaced"
+            },
+            {
+              "id": "acme#organization.copilot.code_review.runner.group",
+              "owner": "acme",
+              "key": "organization.copilot.code_review.runner.group",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": null,
+              "to": "review",
+              "payload": {
+                "kind": "runner",
+                "stored": {
+                  "runner_type": "standard",
+                  "runner_labels": [],
+                  "runner_group_name": null,
+                  "allow_repository_customization": true
+                },
+                "set": {
+                  "runner_group_name": "review"
+                }
+              },
+              "warning": "the runner is inherited, and this write gives Copilot code review one of its own",
+              "warningCode": "copilot.runner-replaced"
+            },
+            {
+              "id": "acme#organization.copilot.code_review.runner.allow_repository_customization",
+              "owner": "acme",
+              "key": "organization.copilot.code_review.runner.allow_repository_customization",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": true,
+              "to": false,
+              "payload": {
+                "kind": "runner",
+                "stored": {
+                  "runner_type": "standard",
+                  "runner_labels": [],
+                  "runner_group_name": null,
+                  "allow_repository_customization": true
+                },
+                "set": {
+                  "allow_repository_customization": false
+                }
+              },
+              "warning": "the runner is inherited, and this write gives Copilot code review one of its own",
+              "warningCode": "copilot.runner-replaced"
+            },
+            {
+              "repo": "alpha",
+              "key": "copilot.code_review.severity_filter",
+              "from": "no_filter",
+              "to": "low",
+              "payload": {
+                "severity_filter": "low"
+              },
+              "id": "acme/alpha#copilot.code_review.severity_filter",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "copilot.code_review.custom_instructions",
+              "from": true,
+              "to": false,
+              "payload": {
+                "custom_instructions_enabled": false
+              },
+              "id": "acme/alpha#copilot.code_review.custom_instructions",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "copilot.code_review.mcp",
+              "from": false,
+              "to": true,
+              "payload": {
+                "mcp_enabled": true
+              },
+              "id": "acme/alpha#copilot.code_review.mcp",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            }
+          ],
+          "blocked": [
+            {
+              "id": "acme#organization.copilot.code_review.default_effort",
+              "owner": "acme",
+              "key": "organization.copilot.code_review.default_effort",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": [],
+              "from": "low",
+              "to": "high",
+              "blocked": "the enterprise manages the default review effort",
+              "blockedCode": "unsupported.enforced"
+            },
+            {
+              "repo": "alpha",
+              "key": "copilot.code_review.effort",
+              "from": "inherit",
+              "to": "max",
+              "blocked": "GitHub offers this repository these review efforts: low, high",
+              "blockedCode": "unsupported.value",
+              "id": "acme/alpha#copilot.code_review.effort",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "copilot.code_review.effort",
+              "to": "max",
+              "blocked": "could not read the Copilot code review settings: GitHub answered 404 (Not Found); Copilot code review is not available to this repository, or the token may not read it",
+              "blockedCode": "read.not-found",
+              "id": "acme/beta#copilot.code_review.effort",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "copilot.code_review.severity_filter",
+              "to": "low",
+              "blocked": "could not read the Copilot code review settings: GitHub answered 404 (Not Found); Copilot code review is not available to this repository, or the token may not read it",
+              "blockedCode": "read.not-found",
+              "id": "acme/beta#copilot.code_review.severity_filter",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "copilot.code_review.custom_instructions",
+              "to": false,
+              "blocked": "could not read the Copilot code review settings: GitHub answered 404 (Not Found); Copilot code review is not available to this repository, or the token may not read it",
+              "blockedCode": "read.not-found",
+              "id": "acme/beta#copilot.code_review.custom_instructions",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "copilot.code_review.mcp",
+              "to": true,
+              "blocked": "could not read the Copilot code review settings: GitHub answered 404 (Not Found); Copilot code review is not available to this repository, or the token may not read it",
+              "blockedCode": "read.not-found",
+              "id": "acme/beta#copilot.code_review.mcp",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            },
+            {
+              "repo": "beta",
+              "key": "copilot.code_review.cross_repo_context",
+              "to": true,
+              "blocked": "could not read the Copilot code review settings: GitHub answered 404 (Not Found); Copilot code review is not available to this repository, or the token may not read it",
+              "blockedCode": "read.not-found",
+              "id": "acme/beta#copilot.code_review.cross_repo_context",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": []
+            }
+          ],
+          "errors": [],
+          "scanned": 2
+        }
+      }
+    ]
+  },
+  "stderr": ""
+}

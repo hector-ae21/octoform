@@ -1,0 +1,32 @@
+exit 4
+--- stdout
+7 change(s) across 1 repositories:
+
+  (acme: the organization itself)
+    organization.copilot.code_review.runner.type: standard -> labeled  [warning: the runner is inherited, and this write gives Copilot code review one of its own]
+    organization.copilot.code_review.runner.labels: (none) -> gpu  [warning: the runner is inherited, and this write gives Copilot code review one of its own]
+    organization.copilot.code_review.runner.group: (unset) -> review  [warning: the runner is inherited, and this write gives Copilot code review one of its own]
+    organization.copilot.code_review.runner.allow_repository_customization: true -> false  [warning: the runner is inherited, and this write gives Copilot code review one of its own]
+
+  alpha
+    copilot.code_review.severity_filter: no_filter -> low
+    copilot.code_review.custom_instructions: true -> false
+    copilot.code_review.mcp: false -> true
+
+7 not applied:
+
+  (acme: the organization itself)
+    organization.copilot.code_review.default_effort: low -> high  [skipped: the enterprise manages the default review effort]
+
+  alpha
+    copilot.code_review.effort: inherit -> max  [skipped: GitHub offers this repository these review efforts: low, high]
+
+  beta
+    copilot.code_review.effort: (unreadable) -> max  [skipped: could not read the Copilot code review settings: GitHub answered 404 (Not Found); Copilot code review is not available to this repository, or the token may not read it]
+    copilot.code_review.severity_filter: (unreadable) -> low  [skipped: could not read the Copilot code review settings: GitHub answered 404 (Not Found); Copilot code review is not available to this repository, or the token may not read it]
+    copilot.code_review.custom_instructions: (unreadable) -> false  [skipped: could not read the Copilot code review settings: GitHub answered 404 (Not Found); Copilot code review is not available to this repository, or the token may not read it]
+    copilot.code_review.mcp: (unreadable) -> true  [skipped: could not read the Copilot code review settings: GitHub answered 404 (Not Found); Copilot code review is not available to this repository, or the token may not read it]
+    copilot.code_review.cross_repo_context: (unreadable) -> true  [skipped: could not read the Copilot code review settings: GitHub answered 404 (Not Found); Copilot code review is not available to this repository, or the token may not read it]
+
+Nothing was changed. This command only reports.
+--- stderr

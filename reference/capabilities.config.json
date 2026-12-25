@@ -9,6 +9,33 @@
   },
   "permissions": [
     {
+      "id": "repository-codespaces-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "codespaces_secrets",
+      "scope": "repository",
+      "name": "Codespaces secrets",
+      "access": "write",
+      "description": "Reading the names of the Codespaces secrets of one repository, which GitHub lists under write, and creating, changing and removing them."
+    },
+    {
+      "id": "organization-codespaces-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_codespaces_secrets",
+      "scope": "organization",
+      "name": "Codespaces secrets",
+      "access": "read",
+      "description": "Reading the names of the Codespaces secrets of an organization, their repositories and its public key."
+    },
+    {
+      "id": "organization-codespaces-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_codespaces_secrets",
+      "scope": "organization",
+      "name": "Codespaces secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Codespaces secrets of an organization."
+    },
+    {
       "id": "classic-repo",
       "tokenType": "classic-pat",
       "scope": "account",
@@ -119,7 +146,7 @@
       "scope": "repository",
       "name": "Actions",
       "access": "read",
-      "description": "Reading the OpenID Connect subject customization, the cache size limit and the environments of one repository."
+      "description": "Reading the OpenID Connect subject customization, the cache size limit, the environments, and the workflows and their runs of one repository."
     },
     {
       "id": "repository-actions-write",
@@ -128,7 +155,7 @@
       "scope": "repository",
       "name": "Actions",
       "access": "write",
-      "description": "Changing the OpenID Connect subject customization of one repository."
+      "description": "Changing the OpenID Connect subject customization of one repository, and dispatching, enabling, disabling, canceling and rerunning its workflows."
     },
     {
       "id": "repository-environments-read",
@@ -438,6 +465,189 @@
     }
   ],
   "routePermissions": {
+    "GET /orgs/{org}/interaction-limits/pulls/creation-cap": [
+      "organization-administration-write"
+    ],
+    "PATCH /orgs/{org}/interaction-limits/pulls/creation-cap": [
+      "organization-administration-write"
+    ],
+    "GET /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap": [
+      "repository-administration-write"
+    ],
+    "PATCH /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap": [
+      "repository-administration-write"
+    ],
+    "GET /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list": [
+      "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list": [
+      "repository-administration-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list": [
+      "repository-administration-write"
+    ],
+    "GET /orgs/{org}/copilot/code-review/settings": [
+      "classic-read-org"
+    ],
+    "PATCH /orgs/{org}/copilot/code-review/settings": [
+      "classic-admin-org"
+    ],
+    "GET /orgs/{org}/copilot/code-review/runner": [
+      "classic-read-org"
+    ],
+    "PUT /orgs/{org}/copilot/code-review/runner": [
+      "classic-admin-org"
+    ],
+    "GET /repos/{owner}/{repo}/copilot/code-review/settings": [
+      "repository-administration-read"
+    ],
+    "PATCH /repos/{owner}/{repo}/copilot/code-review/settings": [
+      "repository-administration-write"
+    ],
+    "GET /repos/{owner}/{repo}/codespaces/secrets": [
+      "classic-repo",
+      "repository-codespaces-secrets-write"
+    ],
+    "GET /repos/{owner}/{repo}/codespaces/secrets/public-key": [
+      "classic-repo",
+      "repository-codespaces-secrets-write"
+    ],
+    "PUT /repos/{owner}/{repo}/codespaces/secrets/{secret_name}": [
+      "classic-repo",
+      "repository-codespaces-secrets-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/codespaces/secrets/{secret_name}": [
+      "classic-repo",
+      "repository-codespaces-secrets-write"
+    ],
+    "GET /orgs/{org}/codespaces/secrets": [
+      "classic-admin-org",
+      "organization-codespaces-secrets-read"
+    ],
+    "GET /orgs/{org}/codespaces/secrets/public-key": [
+      "classic-admin-org",
+      "organization-codespaces-secrets-read"
+    ],
+    "PUT /orgs/{org}/codespaces/secrets/{secret_name}": [
+      "classic-admin-org",
+      "organization-codespaces-secrets-write"
+    ],
+    "DELETE /orgs/{org}/codespaces/secrets/{secret_name}": [
+      "classic-admin-org",
+      "organization-codespaces-secrets-write"
+    ],
+    "GET /orgs/{org}/codespaces/secrets/{secret_name}/repositories": [
+      "classic-admin-org",
+      "organization-codespaces-secrets-read"
+    ],
+    "PUT /orgs/{org}/codespaces/secrets/{secret_name}/repositories": [
+      "classic-admin-org",
+      "organization-codespaces-secrets-write"
+    ],
+    "GET /repos/{owner}/{repo}/interaction-limits": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "PUT /repos/{owner}/{repo}/interaction-limits": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/interaction-limits": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "GET /orgs/{org}/interaction-limits": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "PUT /orgs/{org}/interaction-limits": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "DELETE /orgs/{org}/interaction-limits": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "GET /orgs/{org}/installations": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /repos/{owner}/{repo}/actions/runners": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "DELETE /repos/{owner}/{repo}/actions/runners/{runner_id}": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries": [
+      "classic-repo",
+      "repository-webhooks-read"
+    ],
+    "GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}": [
+      "classic-repo",
+      "repository-webhooks-read"
+    ],
+    "POST /repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}/attempts": [
+      "classic-repo",
+      "repository-webhooks-write"
+    ],
+    "GET /orgs/{org}/actions/runners": [
+      "classic-admin-org",
+      "organization-runners-read"
+    ],
+    "DELETE /orgs/{org}/actions/runners/{runner_id}": [
+      "classic-admin-org",
+      "organization-runners-write"
+    ],
+    "GET /orgs/{org}/hooks/{hook_id}/deliveries": [
+      "classic-admin-org-hook",
+      "organization-webhooks-read"
+    ],
+    "GET /orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}": [
+      "classic-admin-org-hook",
+      "organization-webhooks-read"
+    ],
+    "POST /orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}/attempts": [
+      "classic-admin-org-hook",
+      "organization-webhooks-write"
+    ],
+    "DELETE /orgs/{org}/invitations/{invitation_id}": [
+      "classic-admin-org",
+      "organization-members-write"
+    ],
+    "GET /repos/{owner}/{repo}/actions/workflows/{workflow_id}": [
+      "classic-repo",
+      "repository-actions-read"
+    ],
+    "GET /repos/{owner}/{repo}/actions/runs/{run_id}": [
+      "classic-repo",
+      "repository-actions-read"
+    ],
+    "PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/enable": [
+      "classic-repo",
+      "repository-actions-write"
+    ],
+    "PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/disable": [
+      "classic-repo",
+      "repository-actions-write"
+    ],
+    "POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches": [
+      "classic-repo",
+      "repository-actions-write"
+    ],
+    "POST /repos/{owner}/{repo}/actions/runs/{run_id}/cancel": [
+      "classic-repo",
+      "repository-actions-write"
+    ],
+    "POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun": [
+      "classic-repo",
+      "repository-actions-write"
+    ],
+    "POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs": [
+      "classic-repo",
+      "repository-actions-write"
+    ],
     "GET /orgs/{org}/code-security/configurations": [
       "classic-admin-org",
       "organization-administration-read"
@@ -1355,6 +1565,10 @@
   "unlistedRoutes": {
     "GET /apps/{app_slug}": "GitHub's permission data does not list this route, so no fine-grained permission is stated.",
     "GET /installation/repositories": "GitHub's permission data does not list this route, which answers only to a token of an app installation. Repository Metadata read is stated by octoform, not by GitHub.",
+    "GET /orgs/{org}/copilot/code-review/runner": "GitHub's permission data does not list this route, which takes neither a GitHub App nor a fine-grained token, so no fine-grained permission is stated.",
+    "GET /orgs/{org}/copilot/code-review/settings": "GitHub's permission data does not list this route, which takes neither a GitHub App nor a fine-grained token, so no fine-grained permission is stated.",
+    "PATCH /orgs/{org}/copilot/code-review/settings": "GitHub's permission data does not list this route, which takes neither a GitHub App nor a fine-grained token, so no fine-grained permission is stated.",
+    "PUT /orgs/{org}/copilot/code-review/runner": "GitHub's permission data does not list this route, which takes neither a GitHub App nor a fine-grained token, so no fine-grained permission is stated.",
     "GET /orgs/{org}": "GitHub's permission data does not list this route. Organization Administration read is stated by octoform, not by GitHub.",
     "GET /repos/{owner}/{repo}/rulesets": "GitHub's permission data does not list this route. Repository Administration read is stated by octoform, not by GitHub.",
     "GET /repos/{owner}/{repo}/rulesets/{ruleset_id}": "GitHub's permission data does not list this route. Repository Administration read is stated by octoform, not by GitHub.",
@@ -1797,7 +2011,15 @@
       "area": "access",
       "support": "organization-only",
       "configPaths": [],
-      "commands": ["members invite", "members remove", "members convert"],
+      "commands": [
+        "members invite",
+        "members remove",
+        "members convert",
+        "ops members invite",
+        "ops members remove",
+        "ops members convert",
+        "ops members withdraw"
+      ],
       "ownerKinds": ["organization"],
       "readRoutes": [
         "GET /orgs/{org}/members",
@@ -1808,7 +2030,8 @@
       "writeRoutes": [
         "POST /orgs/{org}/invitations",
         "DELETE /orgs/{org}/memberships/{username}",
-        "PUT /orgs/{org}/outside_collaborators/{username}"
+        "PUT /orgs/{org}/outside_collaborators/{username}",
+        "DELETE /orgs/{org}/invitations/{invitation_id}"
       ],
       "writeMutations": [],
       "readPermissions": ["classic-admin-org", "organization-members-read"],
@@ -1821,7 +2044,502 @@
         "Removing or converting the account the run is authenticated as is refused, since it could not put itself back.",
         "One endpoint removes an active member and cancels a pending invitation, and GitHub emails the person in both cases.",
         "Membership held through an enterprise team survives removal and has to be removed there.",
-        "Converting to an outside collaborator may be restricted by enterprise administrators."
+        "Converting to an outside collaborator may be restricted by enterprise administrators.",
+        "ops members withdraw finds a pending invitation by login. One sent to an email address alone has none, and is withdrawn on GitHub."
+      ]
+    },
+    {
+      "id": "workflow-operations",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [],
+      "commands": [
+        "ops workflow dispatch",
+        "ops workflow enable",
+        "ops workflow disable"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}",
+        "GET /orgs/{org}/properties/values",
+        "GET /repos/{owner}/{repo}/actions/workflows/{workflow_id}"
+      ],
+      "writeRoutes": [
+        "POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches",
+        "PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/enable",
+        "PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/disable"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-metadata-read",
+        "organization-custom-properties-read",
+        "repository-actions-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-actions-write"
+      ],
+      "limitations": [
+        "Operations rather than declarations: each acts once on one named target, and apply never does any of it.",
+        "The owner has to be declared, and a repository the configuration excludes or declares with manage: false is refused.",
+        "The target is read first; when it already is as asked, nothing is sent.",
+        "A write is not sent again after a network or server failure, since it may have taken effect.",
+        "Only an active workflow is dispatched, and it has to declare workflow_dispatch.",
+        "An input shaped like a GitHub token is refused."
+      ]
+    },
+    {
+      "id": "runner-operations",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [],
+      "commands": [
+        "ops runners list",
+        "ops runners remove"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}",
+        "GET /orgs/{org}/properties/values",
+        "GET /orgs/{org}/actions/runners",
+        "GET /repos/{owner}/{repo}/actions/runners"
+      ],
+      "writeRoutes": [
+        "DELETE /orgs/{org}/actions/runners/{runner_id}",
+        "DELETE /repos/{owner}/{repo}/actions/runners/{runner_id}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-metadata-read",
+        "organization-custom-properties-read",
+        "repository-administration-read",
+        "classic-admin-org",
+        "organization-runners-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write",
+        "classic-admin-org",
+        "organization-runners-write"
+      ],
+      "limitations": [
+        "Operations rather than declarations: each acts once on one named target, and apply never does any of it.",
+        "The owner has to be declared, and a repository the configuration excludes or declares with manage: false is refused.",
+        "A write is not sent again after a network or server failure, since it may have taken effect.",
+        "A runner is named exactly; a name several runners share, and a busy runner, are refused.",
+        "Removal beside --yes needs --allow-destructive, and the runner has to be registered again to come back.",
+        "No registration, removal or just-in-time token is requested or printed.",
+        "The runners of an organization have no counterpart on a personal account."
+      ]
+    },
+    {
+      "id": "webhook-delivery-operations",
+      "area": "repository",
+      "support": "supported",
+      "configPaths": [],
+      "commands": [
+        "ops webhooks deliveries",
+        "ops webhooks redeliver"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}",
+        "GET /orgs/{org}/properties/values",
+        "GET /repos/{owner}/{repo}/hooks",
+        "GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries",
+        "GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}",
+        "GET /orgs/{org}/hooks",
+        "GET /orgs/{org}/hooks/{hook_id}/deliveries",
+        "GET /orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}"
+      ],
+      "writeRoutes": [
+        "POST /repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}/attempts",
+        "POST /orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}/attempts"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-metadata-read",
+        "organization-custom-properties-read",
+        "repository-webhooks-read",
+        "classic-admin-org-hook",
+        "organization-webhooks-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-webhooks-write",
+        "classic-admin-org-hook",
+        "organization-webhooks-write"
+      ],
+      "limitations": [
+        "Operations rather than declarations: each acts once on one named target, and apply never does any of it.",
+        "The owner has to be declared, and a repository the configuration excludes or declares with manage: false is refused.",
+        "A write is not sent again after a network or server failure, since it may have taken effect.",
+        "The webhook is matched by its address, as declared webhooks are; printed addresses leave out credentials and the query.",
+        "One page of 30 deliveries is listed. A delivery beyond it is read on its own, and only its summary is kept.",
+        "Payloads and headers are never printed or kept.",
+        "A classic token needs admin:org_hook for the webhooks of an organization.",
+        "The webhooks of an organization have no counterpart on a personal account."
+      ]
+    },
+    {
+      "id": "interaction-limit-operations",
+      "area": "access",
+      "support": "supported",
+      "configPaths": [],
+      "commands": [
+        "ops interactions show",
+        "ops interactions limit",
+        "ops interactions clear"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}",
+        "GET /orgs/{org}/properties/values",
+        "GET /orgs/{org}/interaction-limits",
+        "GET /repos/{owner}/{repo}/interaction-limits"
+      ],
+      "writeRoutes": [
+        "PUT /orgs/{org}/interaction-limits",
+        "DELETE /orgs/{org}/interaction-limits",
+        "PUT /repos/{owner}/{repo}/interaction-limits",
+        "DELETE /repos/{owner}/{repo}/interaction-limits"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-metadata-read",
+        "organization-custom-properties-read",
+        "repository-administration-read",
+        "classic-admin-org",
+        "organization-administration-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write",
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "Operations rather than declarations: each acts once on one named target, and apply never does any of it.",
+        "The owner has to be declared, and a repository the configuration excludes or declares with manage: false is refused.",
+        "A limit lasts for the time chosen, and there is no default duration.",
+        "Only public repositories can be limited.",
+        "A repository whose limit is set on its organization or account cannot be changed there.",
+        "A limit on the organization replaces the limits of its repositories.",
+        "The limit of a personal account as a whole is not managed.",
+        "A write is not sent again after a network or server failure, since it may have taken effect."
+      ]
+    },
+    {
+      "id": "organization-app-inventory",
+      "area": "discovery",
+      "support": "organization-only",
+      "configPaths": [],
+      "commands": [
+        "inspect apps"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/installations"
+      ],
+      "writeRoutes": [],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ],
+      "writePermissions": [],
+      "limitations": [
+        "Read-only: it reports and changes nothing.",
+        "Refused on a personal account.",
+        "Only an owner of the organization can list its installations."
+      ]
+    },
+    {
+      "id": "repository-codespaces-secrets",
+      "area": "repository",
+      "support": "supported",
+      "configPaths": [
+        "codespaces.secrets"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/codespaces/secrets",
+        "GET /repos/{owner}/{repo}/codespaces/secrets/public-key"
+      ],
+      "writeRoutes": [
+        "PUT /repos/{owner}/{repo}/codespaces/secrets/{secret_name}",
+        "DELETE /repos/{owner}/{repo}/codespaces/secrets/{secret_name}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-codespaces-secrets-write"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-codespaces-secrets-write"
+      ],
+      "limitations": [
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A stored value cannot be read, so it is sent again only past updated_since.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent.",
+        "The secrets of a user account are not managed."
+      ]
+    },
+    {
+      "id": "organization-codespaces-secrets",
+      "area": "organization",
+      "support": "organization-only",
+      "configPaths": [
+        "organization.codespaces.secrets"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/codespaces/secrets",
+        "GET /orgs/{org}/codespaces/secrets/public-key",
+        "GET /orgs/{org}/codespaces/secrets/{secret_name}/repositories"
+      ],
+      "writeRoutes": [
+        "PUT /orgs/{org}/codespaces/secrets/{secret_name}",
+        "DELETE /orgs/{org}/codespaces/secrets/{secret_name}",
+        "PUT /orgs/{org}/codespaces/secrets/{secret_name}/repositories"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-codespaces-secrets-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-codespaces-secrets-write"
+      ],
+      "limitations": [
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A stored value cannot be read, so it is sent again only past updated_since.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent.",
+        "A personal account has none."
+      ]
+    },
+    {
+      "id": "repository-copilot-code-review",
+      "area": "repository",
+      "support": "conditional",
+      "configPaths": [
+        "copilot.code_review"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/copilot/code-review/settings"
+      ],
+      "writeRoutes": [
+        "PATCH /repos/{owner}/{repo}/copilot/code-review/settings"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "These settings do not turn Copilot code review on.",
+        "Where Copilot code review is not available the settings cannot be read, so the changes are blocked.",
+        "An effort GitHub does not offer the repository is blocked, and so is what it refuses as fixed above.",
+        "GitHub sets the severity filter and the cross-repository context only where the feature is available."
+      ]
+    },
+    {
+      "id": "organization-copilot-code-review",
+      "area": "organization",
+      "support": "organization-only",
+      "configPaths": [
+        "organization.copilot.code_review"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/copilot/code-review/settings",
+        "GET /orgs/{org}/copilot/code-review/runner"
+      ],
+      "writeRoutes": [
+        "PATCH /orgs/{org}/copilot/code-review/settings",
+        "PUT /orgs/{org}/copilot/code-review/runner"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-read-org"
+      ],
+      "writePermissions": [
+        "classic-admin-org"
+      ],
+      "limitations": [
+        "These settings do not turn Copilot code review on.",
+        "GitHub takes only a classic token here: a GitHub App or fine-grained token cannot read or change them.",
+        "A default effort an enterprise or the organization manages elsewhere is blocked.",
+        "A runner inherited from the coding agent that already has the declared values is left as inherited.",
+        "A personal account has none."
+      ]
+    },
+    {
+      "id": "repository-pull-request-cap",
+      "area": "repository",
+      "support": "conditional",
+      "configPaths": [
+        "interactions.pull_request_cap"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap",
+        "GET /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list"
+      ],
+      "writeRoutes": [
+        "PATCH /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap",
+        "PUT /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list",
+        "DELETE /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "Where GitHub answers 404 or 405 the changes are blocked as unsupported.",
+        "A number declared while the cap is off is written and warned about.",
+        "The bypass list is complete: a login it holds and the policy does not list is removed. It holds at most 100."
+      ]
+    },
+    {
+      "id": "organization-pull-request-cap",
+      "area": "organization",
+      "support": "organization-only",
+      "configPaths": [
+        "organization.interactions.pull_request_cap"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/interaction-limits/pulls/creation-cap"
+      ],
+      "writeRoutes": [
+        "PATCH /orgs/{org}/interaction-limits/pulls/creation-cap"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "Where GitHub answers 404 or 405 the changes are blocked as unsupported.",
+        "A number declared while the cap is off is written and warned about.",
+        "GitHub applies it across the public repositories of the organization.",
+        "A personal account has none."
+      ]
+    },
+    {
+      "id": "workflow-run-operations",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [],
+      "commands": [
+        "ops run cancel",
+        "ops run rerun"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}",
+        "GET /orgs/{org}/properties/values",
+        "GET /repos/{owner}/{repo}/actions/runs/{run_id}"
+      ],
+      "writeRoutes": [
+        "POST /repos/{owner}/{repo}/actions/runs/{run_id}/cancel",
+        "POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun",
+        "POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-metadata-read",
+        "organization-custom-properties-read",
+        "repository-actions-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-actions-write"
+      ],
+      "limitations": [
+        "Operations rather than declarations: each acts once on one named target, and apply never does any of it.",
+        "The owner has to be declared, and a repository the configuration excludes or declares with manage: false is refused.",
+        "The target is read first; when it already is as asked, nothing is sent.",
+        "A write is not sent again after a network or server failure, since it may have taken effect.",
+        "Only a finished run is run again, and only an unfinished one is canceled."
       ]
     },
     {

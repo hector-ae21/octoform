@@ -1,5 +1,5 @@
 {
-  "$id": "https://hector-ae21.github.io/octoform-docs/0.7/assets/config.schema.json",
+  "$id": "https://hector-ae21.github.io/octoform-docs/0.8/assets/config.schema.json",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$ref": "#/definitions/Config",
   "definitions": {
@@ -117,6 +117,15 @@
         },
         "dependabot": {
           "$ref": "#/definitions/OrganizationDependabotPolicy"
+        },
+        "codespaces": {
+          "$ref": "#/definitions/OrganizationCodespacesPolicy"
+        },
+        "copilot": {
+          "$ref": "#/definitions/OrganizationCopilotPolicy"
+        },
+        "interactions": {
+          "$ref": "#/definitions/OrganizationInteractionsPolicy"
         },
         "webhooks": {
           "type": "array",
@@ -931,6 +940,105 @@
         "internal"
       ],
       "description": "What Dependabot may read of an organization without a repository listed."
+    },
+    "OrganizationCodespacesPolicy": {
+      "type": "object",
+      "properties": {
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3COrganizationSecretDeclaration%3E"
+          },
+          "description": "Secrets by name, which GitHub compares without case."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Codespaces configuration of an organization."
+    },
+    "OrganizationCopilotPolicy": {
+      "type": "object",
+      "properties": {
+        "code_review": {
+          "$ref": "#/definitions/OrganizationCopilotCodeReviewPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Copilot settings of an organization."
+    },
+    "OrganizationCopilotCodeReviewPolicy": {
+      "type": "object",
+      "properties": {
+        "default_effort": {
+          "type": "string",
+          "description": "A review effort GitHub offers the organization, or `inherit`."
+        },
+        "runner": {
+          "$ref": "#/definitions/CopilotRunnerPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Copilot code review settings of an organization."
+    },
+    "CopilotRunnerPolicy": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "labeled"
+          ]
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "For a labeled runner, which needs these or a group. Complete."
+        },
+        "group": {
+          "type": "string",
+          "description": "For a labeled runner."
+        },
+        "allow_repository_customization": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Which runner reviews code with Copilot. A runner inherited from the coding agent that already has the declared values is left as inherited."
+    },
+    "OrganizationInteractionsPolicy": {
+      "type": "object",
+      "properties": {
+        "pull_request_cap": {
+          "$ref": "#/definitions/PullRequestCapPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired limits on interactions with the repositories of an organization."
+    },
+    "PullRequestCapPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_open": {
+          "$ref": "#/definitions/OpenPullRequestLimit"
+        },
+        "include_drafts": {
+          "type": "boolean",
+          "description": "Whether draft pull requests count toward the cap."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A limit on how many pull requests a user can have open at a time."
+    },
+    "OpenPullRequestLimit": {
+      "type": "integer",
+      "description": "How many pull requests a user can have open, a whole number from 1 to 1000.",
+      "minimum": 1,
+      "maximum": 1000
     },
     "WebhookPolicy": {
       "type": "object",
@@ -1997,6 +2105,15 @@
         },
         "dependabot": {
           "$ref": "#/definitions/DependabotPolicy"
+        },
+        "codespaces": {
+          "$ref": "#/definitions/CodespacesPolicy"
+        },
+        "copilot": {
+          "$ref": "#/definitions/CopilotPolicy"
+        },
+        "interactions": {
+          "$ref": "#/definitions/InteractionsPolicy"
         },
         "webhooks": {
           "type": "array",
@@ -3292,6 +3409,96 @@
       "additionalProperties": false,
       "description": "Desired Dependabot configuration of a repository."
     },
+    "CodespacesPolicy": {
+      "type": "object",
+      "properties": {
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CSecretDeclaration%3E"
+          },
+          "description": "Secrets by name, which GitHub compares without case."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Codespaces configuration of a repository."
+    },
+    "CopilotPolicy": {
+      "type": "object",
+      "properties": {
+        "code_review": {
+          "$ref": "#/definitions/CopilotCodeReviewPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Copilot settings of a repository."
+    },
+    "CopilotCodeReviewPolicy": {
+      "type": "object",
+      "properties": {
+        "effort": {
+          "type": "string",
+          "description": "A review effort GitHub offers the repository, or `inherit`."
+        },
+        "severity_filter": {
+          "$ref": "#/definitions/CopilotSeverityFilter"
+        },
+        "custom_instructions": {
+          "type": "boolean"
+        },
+        "mcp": {
+          "type": "boolean"
+        },
+        "cross_repo_context": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Copilot code review settings of a repository. They do not turn the review on."
+    },
+    "CopilotSeverityFilter": {
+      "type": "string",
+      "enum": [
+        "no_filter",
+        "low",
+        "low_and_medium"
+      ],
+      "description": "Which severities of Copilot code review comments are held back."
+    },
+    "InteractionsPolicy": {
+      "type": "object",
+      "properties": {
+        "pull_request_cap": {
+          "$ref": "#/definitions/RepositoryPullRequestCapPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired limits on interactions with a repository."
+    },
+    "RepositoryPullRequestCapPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_open": {
+          "$ref": "#/definitions/OpenPullRequestLimit"
+        },
+        "include_drafts": {
+          "type": "boolean",
+          "description": "Whether draft pull requests count toward the cap."
+        },
+        "bypass": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The logins the cap does not apply to, at most 100. Complete."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The pull request cap of a repository, with who it does not apply to."
+    },
     "AutolinkPolicy": {
       "type": "object",
       "properties": {
@@ -3517,6 +3724,15 @@
         },
         "dependabot": {
           "$ref": "#/definitions/DependabotPolicy"
+        },
+        "codespaces": {
+          "$ref": "#/definitions/CodespacesPolicy"
+        },
+        "copilot": {
+          "$ref": "#/definitions/CopilotPolicy"
+        },
+        "interactions": {
+          "$ref": "#/definitions/InteractionsPolicy"
         },
         "webhooks": {
           "type": "array",

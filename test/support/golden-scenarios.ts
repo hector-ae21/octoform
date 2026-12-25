@@ -1194,6 +1194,147 @@ owners:
   },
 };
 
+const codespacesSecrets: Scenario = {
+  name: 'codespaces-secrets',
+  env: { OCTOFORM_SECRET_REGISTRY: 'registry-value' },
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      codespaces:
+        secrets:
+          NPM_TOKEN:
+            from_env: OCTOFORM_SECRET_REGISTRY
+            updated_since: 2020-06-01
+            visibility: selected
+            repositories: [alpha]
+          FRESH: { from_env: OCTOFORM_SECRET_REGISTRY, visibility: all }
+          OLD: { mode: absent }
+    defaults:
+      codespaces:
+        secrets:
+          REGISTRY_TOKEN: { from_env: OCTOFORM_SECRET_REGISTRY }
+          UNSET: { from_env: OCTOFORM_SECRET_UNSET }
+          GONE: { mode: absent }
+`,
+  owners: {
+    acme: organization(
+      11,
+      {
+        alpha: repository({
+          settings: { visibility: 'private' },
+          codespacesSecrets: ['GONE', 'UNDECLARED'].map((name) => ({
+            name,
+            updated_at: '2019-01-01T00:00:00Z',
+            encrypted_value: '',
+            key_id: 'old',
+          })),
+        }),
+      },
+      {
+        codespacesSecrets: ['NPM_TOKEN', 'OLD'].map((name) => ({
+          name,
+          updated_at: '2019-01-01T00:00:00Z',
+          visibility: 'all',
+          encrypted_value: '',
+          key_id: 'old',
+        })),
+      },
+    ),
+  },
+};
+
+const copilotCodeReview: Scenario = {
+  name: 'copilot-code-review',
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      copilot:
+        code_review:
+          default_effort: high
+          runner:
+            { type: labeled, labels: [gpu], group: review, allow_repository_customization: false }
+    defaults:
+      copilot:
+        code_review:
+          effort: max
+          severity_filter: low
+          custom_instructions: false
+          mcp: true
+          cross_repo_context: true
+`,
+  owners: {
+    acme: organization(
+      11,
+      {
+        alpha: repository({
+          copilotCodeReview: {
+            review_effort: { configured: null, effective: 'low' },
+            available_review_efforts: ['low', 'high'],
+            severity_filter: 'no_filter',
+            custom_instructions_enabled: true,
+            mcp_enabled: false,
+            cross_repo_context_enabled: true,
+          },
+        }),
+        beta: repository(),
+      },
+      {
+        copilotEffort: {
+          default_review_effort: {
+            configured: 'low',
+            effective: 'low',
+            editable: false,
+            managed_by: 'enterprise',
+          },
+          available_review_efforts: ['low', 'high'],
+        },
+        copilotRunner: {
+          runner_type: 'standard',
+          runner_labels: [],
+          runner_group_name: null,
+          allow_repository_customization: true,
+          configured_by: 'coding_agent',
+        },
+      },
+    ),
+  },
+};
+
+const pullRequestCap: Scenario = {
+  name: 'pull-request-cap',
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      interactions:
+        pull_request_cap: { enabled: false, max_open: 5, include_drafts: true }
+    defaults:
+      interactions:
+        pull_request_cap:
+          enabled: true
+          max_open: 3
+          include_drafts: false
+          bypass: [Ada, eli]
+`,
+  owners: {
+    acme: organization(
+      11,
+      {
+        alpha: repository({
+          pullRequestCap: { enabled: false, max_open_pull_requests: 10, include_drafts: true },
+          pullRequestCapBypass: ['ada', 'old'],
+        }),
+        beta: repository(),
+      },
+      {
+        pullRequestCap: { enabled: false, max_open_pull_requests: 10, include_drafts: false },
+      },
+    ),
+  },
+};
+
 const webhooks: Scenario = {
   name: 'webhooks',
   env: { OCTOFORM_SECRET_HOOK: 'hook-value' },
@@ -1544,4 +1685,7 @@ export const SCENARIOS: readonly Scenario[] = [
   pages,
   codeSecurity,
   organizationSecurity,
+  codespacesSecrets,
+  copilotCodeReview,
+  pullRequestCap,
 ];

@@ -3,7 +3,7 @@
 import type { ERROR_CODES } from '../cli-contract.js';
 import type { AppliedChange, ApplySummary } from './apply.js';
 import type { OwnerScope } from './config.js';
-import type { InspectedCapabilities, InspectedMembers } from './inspect.js';
+import type { InspectedApps, InspectedCapabilities, InspectedMembers } from './inspect.js';
 import type { PlanError, SkippedRepository } from './plan.js';
 import type { Change } from './repository.js';
 
@@ -131,19 +131,114 @@ export interface PropertiesOutput {
   declined?: boolean;
 }
 
-/** The result of `members invite`, `remove` and `convert` for one owner. */
-export interface MembersOutput {
+/** What one operation did to its one target, for one owner. */
+export interface OperationOutput<Action extends string = string, Done extends string = string> {
+  action: Action;
+  /** What was done, or why nothing was. */
+  outcome: Done | 'unchanged' | 'declined' | 'refused' | 'failed';
+}
+
+/** The result of `members` and `ops members` for one owner. */
+export interface MembersOutput extends OperationOutput<
+  'invite' | 'remove' | 'convert' | 'withdraw',
+  'invited' | 'removed' | 'withdrawn' | 'converted'
+> {
   person: string;
-  action: 'invite' | 'remove' | 'convert';
-  outcome:
-    | 'invited'
-    | 'removed'
-    | 'withdrawn'
-    | 'converted'
-    | 'unchanged'
-    | 'declined'
-    | 'refused'
-    | 'failed';
+}
+
+/** The result of `ops workflow` for one owner. */
+export interface WorkflowOutput extends OperationOutput<
+  'dispatch' | 'enable' | 'disable',
+  'dispatched' | 'enabled' | 'disabled'
+> {
+  repository: string;
+  /** The file name or id that was asked for. */
+  workflow: string;
+  /** The branch or tag of a dispatch. */
+  ref?: string;
+  /** The run a dispatch started. */
+  run?: number;
+}
+
+/** The result of `ops run` for one owner. */
+export interface RunOutput extends OperationOutput<'cancel' | 'rerun', 'canceled' | 'restarted'> {
+  repository: string;
+  run: number;
+}
+
+/** A self-hosted runner as listed. */
+export interface RunnerSummary {
+  name: string;
+  os: string;
+  labels: string[];
+  status: string;
+  busy: boolean;
+  /** The id of its runner group, when GitHub says it. */
+  groupId?: number;
+  version?: string;
+}
+
+/** The result of `ops runners list` for one owner. */
+export interface RunnerListOutput extends OperationOutput<'list', 'listed'> {
+  /** Absent for the runners of the organization. */
+  repository?: string;
+  runners?: RunnerSummary[];
+}
+
+/** The result of `ops runners remove` for one owner. */
+export interface RunnerRemovalOutput extends OperationOutput<'remove', 'removed'> {
+  repository?: string;
+  runner: string;
+}
+
+/** One delivery of a webhook, without what was sent or answered. */
+export interface DeliverySummary {
+  /** Text, since it can exceed the integers JSON numbers hold exactly. */
+  id: string;
+  event: string;
+  action?: string;
+  status: string;
+  /** The HTTP status the receiver answered with. */
+  code: number;
+  deliveredAt: string;
+  redelivery: boolean;
+}
+
+/** The result of `ops webhooks deliveries` for one owner. */
+export interface DeliveryListOutput extends OperationOutput<'deliveries', 'listed'> {
+  repository?: string;
+  /** The address of the webhook without credentials, query or fragment. */
+  url: string;
+  /** Newest first. */
+  deliveries?: DeliverySummary[];
+}
+
+/** The result of `ops webhooks redeliver` for one owner. */
+export interface RedeliveryOutput extends OperationOutput<'redeliver', 'redelivered'> {
+  repository?: string;
+  url: string;
+  delivery: string;
+}
+
+/** A limit on interactions in force. */
+export interface InteractionLimit {
+  limit: string;
+  /** Where it is set: `repository`, `organization` or `user`. */
+  origin: string;
+  expiresAt?: string;
+}
+
+/** The result of `ops interactions` for one owner. */
+export interface InteractionsOutput extends OperationOutput<
+  'show' | 'limit' | 'clear',
+  'shown' | 'limited' | 'cleared'
+> {
+  /** Absent for the organization. */
+  repository?: string;
+  /** What was in force when it was read, `null` for no limit. Absent when not read. */
+  inForce?: InteractionLimit | null;
+  /** What `limit` asked for. */
+  requested?: { limit: string; duration: string };
 }
 
 /** The result of `inspect config` for one owner. */
@@ -153,6 +248,9 @@ export interface InspectConfigOutput {
 
 /** The result of `inspect members` for one owner. */
 export type InspectMembersOutput = Omit<InspectedMembers, 'owner'>;
+
+/** The result of `inspect apps` for one owner. */
+export type InspectAppsOutput = Omit<InspectedApps, 'owner'>;
 
 /** The result of `config validate`. */
 export interface ValidateOutput {
@@ -218,8 +316,55 @@ export interface PropertiesDocument extends DocumentHeader {
 }
 
 export interface MembersDocument extends DocumentHeader {
-  command: 'members invite' | 'members remove' | 'members convert';
+  command:
+    | 'members invite'
+    | 'members remove'
+    | 'members convert'
+    | 'ops members invite'
+    | 'ops members remove'
+    | 'ops members convert'
+    | 'ops members withdraw';
   owners: Array<OwnerEntry<MembersOutput>>;
+}
+
+export interface WorkflowDocument extends DocumentHeader {
+  command: 'ops workflow dispatch' | 'ops workflow enable' | 'ops workflow disable';
+  owners: Array<OwnerEntry<WorkflowOutput>>;
+}
+
+export interface RunDocument extends DocumentHeader {
+  command: 'ops run cancel' | 'ops run rerun';
+  owners: Array<OwnerEntry<RunOutput>>;
+}
+
+export interface RunnerListDocument extends DocumentHeader {
+  command: 'ops runners list';
+  owners: Array<OwnerEntry<RunnerListOutput>>;
+}
+
+export interface RunnerRemovalDocument extends DocumentHeader {
+  command: 'ops runners remove';
+  owners: Array<OwnerEntry<RunnerRemovalOutput>>;
+}
+
+export interface DeliveryListDocument extends DocumentHeader {
+  command: 'ops webhooks deliveries';
+  owners: Array<OwnerEntry<DeliveryListOutput>>;
+}
+
+export interface RedeliveryDocument extends DocumentHeader {
+  command: 'ops webhooks redeliver';
+  owners: Array<OwnerEntry<RedeliveryOutput>>;
+}
+
+export interface InteractionsDocument extends DocumentHeader {
+  command: 'ops interactions show' | 'ops interactions limit' | 'ops interactions clear';
+  owners: Array<OwnerEntry<InteractionsOutput>>;
+}
+
+export interface InspectAppsDocument extends DocumentHeader {
+  command: 'inspect apps';
+  owners: Array<OwnerEntry<InspectAppsOutput>>;
 }
 
 export interface InspectConfigDocument extends DocumentHeader {
@@ -262,6 +407,14 @@ export type CliOutput =
   | ClassifyDocument
   | PropertiesDocument
   | MembersDocument
+  | WorkflowDocument
+  | RunDocument
+  | RunnerListDocument
+  | RunnerRemovalDocument
+  | DeliveryListDocument
+  | RedeliveryDocument
+  | InteractionsDocument
+  | InspectAppsDocument
   | InspectConfigDocument
   | InspectCapabilitiesDocument
   | InspectMembersDocument

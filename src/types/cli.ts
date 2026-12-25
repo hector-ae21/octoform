@@ -1,6 +1,7 @@
 /** Types describing the stable customer-facing command-line contract. */
 
 import type { OwnerScope } from './config.js';
+import type { InteractionDuration, InteractionGroup, InteractionRequest } from './operations.js';
 import type { Problem } from './output.js';
 
 /** A command-line option exposed by Octoform. */
@@ -56,6 +57,8 @@ export interface CliContract {
 export interface CliArguments {
   command?: string;
   subcommand?: string;
+  /** The third word, which only `ops` takes. */
+  action?: string;
   config: string;
   help: boolean;
   owners: string[];
@@ -73,6 +76,18 @@ export interface CliArguments {
   expiresIn?: number;
   user?: string;
   role?: string;
+  workflow?: string;
+  ref?: string;
+  /** Each `--input`, as its name and value. */
+  inputs?: Array<[string, string]>;
+  run?: number;
+  failed: boolean;
+  runner?: string;
+  url?: string;
+  /** The id as typed: it can exceed the integers a number holds exactly. */
+  delivery?: string;
+  to?: InteractionGroup;
+  duration?: InteractionDuration;
   format: 'text' | 'json';
   /** The options given, by their id in the CLI contract. */
   flags: string[];
@@ -81,13 +96,21 @@ export interface CliArguments {
 /** A command that asks GitHub, with what only that command takes. */
 export type OnlineCommand =
   | { name: 'audit' | 'plan' | 'apply' | 'classify' | 'properties' }
-  | { name: 'members'; action: 'invite' | 'remove' | 'convert'; login: string }
-  | { name: 'inspect'; listing: 'capabilities' | 'members' };
+  | { name: 'members'; action: 'invite' | 'remove' | 'convert' | 'withdraw'; login: string }
+  | { name: 'workflow'; action: 'dispatch' | 'enable' | 'disable'; workflow: string }
+  | { name: 'run'; action: 'cancel' | 'rerun'; run: number }
+  | { name: 'runners'; action: 'list' }
+  | { name: 'runners'; action: 'remove'; runner: string }
+  | { name: 'webhooks'; action: 'deliveries'; url: string }
+  | { name: 'webhooks'; action: 'redeliver'; url: string; delivery: string }
+  | { name: 'interactions'; action: 'show' | 'clear' }
+  | { name: 'interactions'; action: 'limit'; requested: InteractionRequest }
+  | { name: 'inspect'; listing: 'apps' | 'capabilities' | 'members' };
 
 /** Why the arguments name no command that can run. */
 export interface UsageRefusal {
   refusal: string;
-  code: 'usage.unknown-command' | 'usage.missing-value';
+  code: 'usage.unknown-command' | 'usage.missing-value' | 'usage.invalid-value';
 }
 
 /** The owners and, when narrowed, the single repository name a run should touch. */

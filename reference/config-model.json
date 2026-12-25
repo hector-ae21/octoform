@@ -126,6 +126,11 @@
       "merge": "replace"
     },
     {
+      "shape": "CodespacesPolicy",
+      "field": "secrets",
+      "merge": "merge-by-key"
+    },
+    {
       "shape": "Config",
       "field": "audit",
       "merge": "merge-by-key"
@@ -176,6 +181,16 @@
       "merge": "merge-by-key"
     },
     {
+      "shape": "CopilotPolicy",
+      "field": "code_review",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "CopilotRunnerPolicy",
+      "field": "labels",
+      "merge": "replace"
+    },
+    {
       "shape": "DefaultBranchPolicy",
       "field": "rename_from",
       "merge": "replace"
@@ -224,6 +239,11 @@
       "shape": "ImmutableReleasesPolicy",
       "field": "repositories",
       "merge": "replace"
+    },
+    {
+      "shape": "InteractionsPolicy",
+      "field": "pull_request_cap",
+      "merge": "merge-by-key"
     },
     {
       "shape": "LabelPolicy",
@@ -286,6 +306,21 @@
       "merge": "merge-by-key"
     },
     {
+      "shape": "OrganizationCodespacesPolicy",
+      "field": "secrets",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationCopilotCodeReviewPolicy",
+      "field": "runner",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationCopilotPolicy",
+      "field": "code_review",
+      "merge": "merge-by-key"
+    },
+    {
       "shape": "OrganizationDependabotPolicy",
       "field": "repositories",
       "merge": "replace"
@@ -293,6 +328,11 @@
     {
       "shape": "OrganizationDependabotPolicy",
       "field": "secrets",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationInteractionsPolicy",
+      "field": "pull_request_cap",
       "merge": "merge-by-key"
     },
     {
@@ -312,7 +352,22 @@
     },
     {
       "shape": "OrganizationPolicy",
+      "field": "codespaces",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationPolicy",
+      "field": "copilot",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationPolicy",
       "field": "dependabot",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationPolicy",
+      "field": "interactions",
       "merge": "merge-by-key"
     },
     {
@@ -527,6 +582,16 @@
     },
     {
       "shape": "PolicySet",
+      "field": "codespaces",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "PolicySet",
+      "field": "copilot",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "PolicySet",
       "field": "default_branch",
       "merge": "merge-by-key"
     },
@@ -559,6 +624,11 @@
       "shape": "PolicySet",
       "field": "files",
       "merge": "replace"
+    },
+    {
+      "shape": "PolicySet",
+      "field": "interactions",
+      "merge": "merge-by-key"
     },
     {
       "shape": "PolicySet",
@@ -637,6 +707,16 @@
     },
     {
       "shape": "RepoEntry",
+      "field": "codespaces",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "RepoEntry",
+      "field": "copilot",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "RepoEntry",
       "field": "default_branch",
       "merge": "merge-by-key"
     },
@@ -669,6 +749,11 @@
       "shape": "RepoEntry",
       "field": "files",
       "merge": "replace"
+    },
+    {
+      "shape": "RepoEntry",
+      "field": "interactions",
+      "merge": "merge-by-key"
     },
     {
       "shape": "RepoEntry",
@@ -728,6 +813,11 @@
     {
       "shape": "RepoPolicy",
       "field": "topics",
+      "merge": "replace"
+    },
+    {
+      "shape": "RepositoryPullRequestCapPolicy",
+      "field": "bypass",
       "merge": "replace"
     },
     {
@@ -971,5 +1061,5 @@
       "merge": "replace"
     }
   ],
-  "productVersion": "0.7.0"
+  "productVersion": "0.8.0"
 }

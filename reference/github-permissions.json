@@ -24,6 +24,13 @@
         "additionalPermissions": false
       }
     ],
+    "DELETE /orgs/{org}/actions/runners/{runner_id}": [
+      {
+        "permission": "organization_self_hosted_runners",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /orgs/{org}/actions/secrets/{secret_name}": [
       {
         "permission": "organization_secrets",
@@ -52,6 +59,13 @@
         "additionalPermissions": false
       }
     ],
+    "DELETE /orgs/{org}/codespaces/secrets/{secret_name}": [
+      {
+        "permission": "organization_codespaces_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /orgs/{org}/dependabot/secrets/{secret_name}": [
       {
         "permission": "organization_dependabot_secrets",
@@ -62,6 +76,20 @@
     "DELETE /orgs/{org}/hooks/{hook_id}": [
       {
         "permission": "organization_hooks",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /orgs/{org}/interaction-limits": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /orgs/{org}/invitations/{invitation_id}": [
+      {
+        "permission": "members",
         "access": "write",
         "additionalPermissions": false
       }
@@ -120,6 +148,13 @@
         "additionalPermissions": true
       }
     ],
+    "DELETE /repos/{owner}/{repo}/actions/runners/{runner_id}": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /repos/{owner}/{repo}/actions/secrets/{secret_name}": [
       {
         "permission": "secrets",
@@ -151,6 +186,13 @@
     "DELETE /repos/{owner}/{repo}/branches/{branch}/protection/required_signatures": [
       {
         "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/codespaces/secrets/{secret_name}": [
+      {
+        "permission": "codespaces_secrets",
         "access": "write",
         "additionalPermissions": false
       }
@@ -212,6 +254,20 @@
       }
     ],
     "DELETE /repos/{owner}/{repo}/immutable-releases": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/interaction-limits": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list": [
       {
         "permission": "administration",
         "access": "write",
@@ -373,6 +429,13 @@
         "additionalPermissions": false
       }
     ],
+    "GET /orgs/{org}/actions/runners": [
+      {
+        "permission": "organization_self_hosted_runners",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /orgs/{org}/actions/secrets": [
       {
         "permission": "organization_secrets",
@@ -429,6 +492,27 @@
         "additionalPermissions": false
       }
     ],
+    "GET /orgs/{org}/codespaces/secrets": [
+      {
+        "permission": "organization_codespaces_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/codespaces/secrets/public-key": [
+      {
+        "permission": "organization_codespaces_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/codespaces/secrets/{secret_name}/repositories": [
+      {
+        "permission": "organization_codespaces_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /orgs/{org}/dependabot/repository-access": [
       {
         "permission": "organization_administration",
@@ -468,6 +552,41 @@
       {
         "permission": "organization_hooks",
         "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/hooks/{hook_id}/deliveries": [
+      {
+        "permission": "organization_hooks",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}": [
+      {
+        "permission": "organization_hooks",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/installations": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/interaction-limits": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/interaction-limits/pulls/creation-cap": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
         "additionalPermissions": false
       }
     ],
@@ -688,6 +807,20 @@
         "additionalPermissions": false
       }
     ],
+    "GET /repos/{owner}/{repo}/actions/runners": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/runs/{run_id}": [
+      {
+        "permission": "actions",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /repos/{owner}/{repo}/actions/secrets": [
       {
         "permission": "secrets",
@@ -705,6 +838,13 @@
     "GET /repos/{owner}/{repo}/actions/variables": [
       {
         "permission": "actions_variables",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/workflows/{workflow_id}": [
+      {
+        "permission": "actions",
         "access": "read",
         "additionalPermissions": false
       }
@@ -744,6 +884,20 @@
         "additionalPermissions": false
       }
     ],
+    "GET /repos/{owner}/{repo}/codespaces/secrets": [
+      {
+        "permission": "codespaces_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/codespaces/secrets/public-key": [
+      {
+        "permission": "codespaces_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "GET /repos/{owner}/{repo}/collaborators": [
       {
         "permission": "metadata",
@@ -754,6 +908,13 @@
     "GET /repos/{owner}/{repo}/contents/{path}": [
       {
         "permission": "contents",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/copilot/code-review/settings": [
+      {
+        "permission": "administration",
         "access": "read",
         "additionalPermissions": false
       }
@@ -835,10 +996,45 @@
         "additionalPermissions": false
       }
     ],
+    "GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries": [
+      {
+        "permission": "repository_hooks",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}": [
+      {
+        "permission": "repository_hooks",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /repos/{owner}/{repo}/immutable-releases": [
       {
         "permission": "administration",
         "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/interaction-limits": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap": [
+      {
+        "permission": "administration",
+        "access": "write",
         "additionalPermissions": false
       }
     ],
@@ -983,6 +1179,13 @@
         "additionalPermissions": false
       }
     ],
+    "PATCH /orgs/{org}/interaction-limits/pulls/creation-cap": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PATCH /orgs/{org}/properties/values": [
       {
         "permission": "organization_custom_properties",
@@ -1025,6 +1228,13 @@
         "additionalPermissions": false
       }
     ],
+    "PATCH /repos/{owner}/{repo}/copilot/code-review/settings": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PATCH /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}": [
       {
         "permission": "environments",
@@ -1042,6 +1252,13 @@
     "PATCH /repos/{owner}/{repo}/hooks/{hook_id}/config": [
       {
         "permission": "repository_hooks",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap": [
+      {
+        "permission": "administration",
         "access": "write",
         "additionalPermissions": false
       }
@@ -1126,6 +1343,13 @@
         "additionalPermissions": false
       }
     ],
+    "POST /orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}/attempts": [
+      {
+        "permission": "organization_hooks",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "POST /orgs/{org}/invitations": [
       {
         "permission": "members",
@@ -1147,9 +1371,37 @@
         "additionalPermissions": false
       }
     ],
+    "POST /repos/{owner}/{repo}/actions/runs/{run_id}/cancel": [
+      {
+        "permission": "actions",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun": [
+      {
+        "permission": "actions",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs": [
+      {
+        "permission": "actions",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "POST /repos/{owner}/{repo}/actions/variables": [
       {
         "permission": "actions_variables",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches": [
+      {
+        "permission": "actions",
         "access": "write",
         "additionalPermissions": false
       }
@@ -1209,6 +1461,13 @@
       }
     ],
     "POST /repos/{owner}/{repo}/hooks": [
+      {
+        "permission": "repository_hooks",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}/attempts": [
       {
         "permission": "repository_hooks",
         "access": "write",
@@ -1370,6 +1629,20 @@
         "additionalPermissions": false
       }
     ],
+    "PUT /orgs/{org}/codespaces/secrets/{secret_name}": [
+      {
+        "permission": "organization_codespaces_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/codespaces/secrets/{secret_name}/repositories": [
+      {
+        "permission": "organization_codespaces_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PUT /orgs/{org}/dependabot/repository-access/default-level": [
       {
         "permission": "organization_administration",
@@ -1387,6 +1660,13 @@
     "PUT /orgs/{org}/dependabot/secrets/{secret_name}/repositories": [
       {
         "permission": "organization_dependabot_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/interaction-limits": [
+      {
+        "permission": "organization_administration",
         "access": "write",
         "additionalPermissions": false
       }
@@ -1536,6 +1816,20 @@
         "additionalPermissions": false
       }
     ],
+    "PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/disable": [
+      {
+        "permission": "actions",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/enable": [
+      {
+        "permission": "actions",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PUT /repos/{owner}/{repo}/automated-security-fixes": [
       {
         "permission": "administration",
@@ -1546,6 +1840,13 @@
     "PUT /repos/{owner}/{repo}/branches/{branch}/protection": [
       {
         "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/codespaces/secrets/{secret_name}": [
+      {
+        "permission": "codespaces_secrets",
         "access": "write",
         "additionalPermissions": false
       }
@@ -1597,6 +1898,20 @@
         "additionalPermissions": false
       }
     ],
+    "PUT /repos/{owner}/{repo}/interaction-limits": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PUT /repos/{owner}/{repo}/pages": [
       {
         "permission": "administration",
@@ -1642,9 +1957,13 @@
     "GET /apps/{app_slug}",
     "GET /installation/repositories",
     "GET /orgs/{org}",
+    "GET /orgs/{org}/copilot/code-review/runner",
+    "GET /orgs/{org}/copilot/code-review/settings",
     "GET /repos/{owner}/{repo}/rulesets",
     "GET /repos/{owner}/{repo}/rulesets/{ruleset_id}",
     "GET /user",
-    "GET /users/{username}"
+    "GET /users/{username}",
+    "PATCH /orgs/{org}/copilot/code-review/settings",
+    "PUT /orgs/{org}/copilot/code-review/runner"
   ]
 }

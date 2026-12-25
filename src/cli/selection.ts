@@ -39,6 +39,19 @@ export function refuseUnknownType(config: ResolvedConfig, args: CliArguments): v
 }
 
 /**
+ * Refuse an operation that does not name one account, either with `--owner`,
+ * with `--repo owner/name` or by the configuration declaring only one.
+ */
+export function requireOneOwner(config: ResolvedConfig, args: CliArguments): void {
+  if (args.repo !== undefined && parseRepoSelector(args.repo).owner !== undefined) return;
+  if (selectOwners(config, args.owners).length === 1) return;
+  throw new ConfigError(
+    `${[args.command, args.subcommand, args.action].filter(Boolean).join(' ')} acts on one account: name it with --owner <login>.`,
+    args.owners.length === 0 ? 'usage.missing-value' : 'usage.invalid-value',
+  );
+}
+
+/**
  * Resolve `--owner`/`--repo` against the loaded configuration.
  *
  * A bare `--repo` name is checked for ambiguity across the selected owners

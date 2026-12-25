@@ -1,0 +1,24 @@
+exit 4
+--- stdout
+6 change(s) across 1 repositories:
+
+  (acme: the organization itself)
+    organization.interactions.pull_request_cap.max_open: 10 -> 5  [warning: the cap is off, so this number limits nothing until it is enabled]
+    organization.interactions.pull_request_cap.include_drafts: false -> true
+
+  alpha
+    interactions.pull_request_cap.enabled: false -> true
+    interactions.pull_request_cap.max_open: 10 -> 3
+    interactions.pull_request_cap.include_drafts: true -> false
+    interactions.pull_request_cap.bypass: ada, old -> Ada, eli
+
+4 not applied:
+
+  beta
+    interactions.pull_request_cap.enabled: (unset) -> true  [skipped: GitHub does not offer the pull request creation cap here]
+    interactions.pull_request_cap.max_open: (unset) -> 3  [skipped: GitHub does not offer the pull request creation cap here]
+    interactions.pull_request_cap.include_drafts: (unset) -> false  [skipped: GitHub does not offer the pull request creation cap here]
+    interactions.pull_request_cap.bypass: (unset) -> Ada, eli  [skipped: GitHub does not offer a bypass list of the pull request creation cap here]
+
+Nothing was changed. This command only reports.
+--- stderr

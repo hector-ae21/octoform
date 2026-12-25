@@ -2,8 +2,8 @@
 
 import { drafted } from '../drafts.js';
 import { planSecrets, readSecrets } from '../secrets.js';
-import { applyDependabot } from './apply.js';
-import type { DependabotPayload } from './apply.js';
+import { applyRepositorySecrets } from '../repository-secrets.js';
+import type { RepositorySecretPayload } from '../repository-secrets.js';
 import type {
   DependabotPolicy,
   Observation,
@@ -22,7 +22,7 @@ export const dependabot: ResourceAdapter<
   'repository',
   DependabotPolicy,
   Observed,
-  DependabotPayload
+  RepositorySecretPayload
 > = {
   id: 'dependabot',
   scope: 'repository',
@@ -47,8 +47,8 @@ export const dependabot: ResourceAdapter<
   },
 
   plan: ({ declared, observed }) =>
-    drafted<DependabotPayload>((draft) => {
-      planSecrets<DependabotPayload>(
+    drafted<RepositorySecretPayload>((draft) => {
+      planSecrets<RepositorySecretPayload>(
         declared.secrets,
         observed.dependabotSecrets,
         PREFIX,
@@ -57,5 +57,5 @@ export const dependabot: ResourceAdapter<
       );
     }),
 
-  apply: applyDependabot,
+  apply: applyRepositorySecrets,
 };
