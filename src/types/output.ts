@@ -31,6 +31,8 @@ export interface OwnerRun<Result> {
   status: number;
   result?: Result;
   error?: Problem;
+  /** A note already printed about this owner. */
+  warning?: Problem;
 }
 
 /** A planned change. `from` and `to` are absent when they could not be read. */

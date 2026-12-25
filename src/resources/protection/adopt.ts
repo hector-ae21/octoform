@@ -18,9 +18,7 @@ async function rulesetsOf(
   { octokit, owner, repo, teamSlugs }: AdoptionContexts['repository'],
   omitted: Omission[],
 ): Promise<RulesetPolicy[]> {
-  const stored = await listRulesets(octokit, owner, repo.name, omitting(omitted, 'rulesets'), {
-    inherited: false,
-  });
+  const stored = await listRulesets(octokit, owner, repo.name, omitting(omitted, 'rulesets'));
   if (!stored?.length) return [];
   const teams = stored.some((held) => held.bypass.some((actor) => actor.actor_type === 'Team'))
     ? await teamSlugs()

@@ -53,7 +53,8 @@ export async function readBranchProtection(
 }
 
 /**
- * Repository rulesets, reduced to the rules octoform models.
+ * Repository rulesets, reduced to the rules octoform models. Those inherited
+ * from the organization or the enterprise are left out.
  *
  * The list endpoint returns summaries with no rules in them, so each ruleset
  * has to be fetched again by id to see what it actually enforces. That is one
@@ -65,17 +66,19 @@ export async function listRulesets(
   owner: string,
   repo: string,
   onError?: OnReadError,
-  options: { inherited?: boolean } = {},
 ): Promise<ExistingRuleset[] | undefined> {
   try {
     const summaries = (await paginateAll(octokit, 'GET /repos/{owner}/{repo}/rulesets', {
       owner,
       repo,
-      ...(options.inherited === false ? { includes_parents: false } : {}),
-    })) as Array<{ id: number; name: string }>;
+      includes_parents: false,
+    })) as Array<{ id: number; name: string; source_type?: string }>;
+    const own = summaries.filter(
+      ({ source_type }) => source_type === undefined || source_type === 'Repository',
+    );
 
     const full = await Promise.all(
-      summaries.map(async (summary) => {
+      own.map(async (summary) => {
         const res = await octokit.request('GET /repos/{owner}/{repo}/rulesets/{ruleset_id}', {
           owner,
           repo,

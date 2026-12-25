@@ -40,6 +40,31 @@ function textOf(option: string, value: string | undefined): string {
   return value;
 }
 
+/** The options that take a value, as the CLI contract declares them. */
+function valueOptions(): Set<string> {
+  return new Set(
+    CLI_CONTRACT.options
+      .filter((option) => option.syntax.includes('<'))
+      .map((option) => `--${option.id}`),
+  );
+}
+
+/**
+ * Split `--option=value` at the first `=`. An unknown option is left as typed.
+ *
+ * @throws ConfigError when the value is empty, or the option takes none.
+ */
+function splitOption(typed: string): { arg: string; attached?: string } {
+  const at = typed.indexOf('=');
+  if (!typed.startsWith('--') || at < 0) return { arg: typed };
+  const arg = typed.slice(0, at);
+  if (valueOptions().has(arg)) return { arg, attached: valueOf(arg, typed.slice(at + 1)) };
+  if (CLI_CONTRACT.options.some((option) => arg === `--${option.id}`)) {
+    throw new ConfigError(`${arg} takes no value`, 'usage.invalid-value');
+  }
+  return { arg: typed };
+}
+
 /** @throws ConfigError when an argument cannot be understood. */
 export function parseArgs(argv: string[]): CliArguments {
   const args: CliArguments = {
@@ -60,12 +85,14 @@ export function parseArgs(argv: string[]): CliArguments {
   };
 
   for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === undefined) continue;
-    if (takesNegative(args, arg)) {
-      args.value = arg;
+    const typed = argv[i];
+    if (typed === undefined) continue;
+    if (takesNegative(args, typed)) {
+      args.value = typed;
       continue;
     }
+    const { arg, attached } = splitOption(typed);
+    const next = (): string | undefined => attached ?? argv[++i];
     if (arg.startsWith('-')) {
       args.flags.push(SHORT[arg] ?? arg.slice(2));
     }
@@ -91,53 +118,45 @@ export function parseArgs(argv: string[]): CliArguments {
     } else if (arg === '--no-yaml-sync') {
       args.noYamlSync = true;
     } else if (arg === '--from') {
-      args.from = valueOf(arg, argv[++i]);
+      args.from = valueOf(arg, next());
     } else if (arg === '--team') {
-      args.team = valueOf(arg, argv[++i]);
+      args.team = valueOf(arg, next());
     } else if (arg === '--name') {
-      args.name = valueOf(arg, argv[++i]);
+      args.name = valueOf(arg, next());
     } else if (arg === '--permission') {
-      args.permission = valueOf(arg, argv[++i]);
+      args.permission = valueOf(arg, next());
     } else if (arg === '--property') {
-      args.property = valueOf(arg, argv[++i]);
+      args.property = valueOf(arg, next());
     } else if (arg === '--ruleset') {
-      args.ruleset = valueOf(arg, argv[++i]);
+      args.ruleset = valueOf(arg, next());
     } else if (arg === '--privacy') {
-      args.privacy = choice(arg, valueOf(arg, argv[++i]), TEAM_PRIVACIES);
+      args.privacy = choice(arg, valueOf(arg, next()), TEAM_PRIVACIES);
     } else if (arg === '--description') {
-      args.description = textOf(arg, argv[++i]);
+      args.description = textOf(arg, next());
     } else if (arg === '--parent') {
-      args.parent = textOf(arg, argv[++i]);
+      args.parent = textOf(arg, next());
     } else if (arg === '--value') {
-      (args.values ??= []).push(textOf(arg, argv[++i]));
+      (args.values ??= []).push(textOf(arg, next()));
     } else if (arg === '--run') {
-      args.run = positive(arg, valueOf(arg, argv[++i]), 'a run id, a positive integer');
+      args.run = positive(arg, valueOf(arg, next()), 'a run id, a positive integer');
     } else if (arg === '--delivery') {
-      args.delivery = integerText(
-        arg,
-        valueOf(arg, argv[++i]),
-        'a delivery id, a positive integer',
-      );
+      args.delivery = integerText(arg, valueOf(arg, next()), 'a delivery id, a positive integer');
     } else if (arg === '--to') {
-      args.to = choice(arg, valueOf(arg, argv[++i]), INTERACTION_GROUPS);
+      args.to = choice(arg, valueOf(arg, next()), INTERACTION_GROUPS);
     } else if (arg === '--for') {
-      args.duration = choice(arg, valueOf(arg, argv[++i]), INTERACTION_DURATIONS);
+      args.duration = choice(arg, valueOf(arg, next()), INTERACTION_DURATIONS);
     } else if (arg === '--input') {
-      (args.inputs ??= []).push(input(valueOf(arg, argv[++i]), args.inputs));
+      (args.inputs ??= []).push(input(valueOf(arg, next()), args.inputs));
     } else if (arg === '--include') {
-      (args.include ??= []).push(choice(arg, valueOf(arg, argv[++i]), INIT_FAMILIES));
+      (args.include ??= []).push(choice(arg, valueOf(arg, next()), INIT_FAMILIES));
     } else if (arg === '--owner') {
-      args.owners.push(valueOf(arg, argv[++i]));
+      args.owners.push(valueOf(arg, next()));
     } else if (arg === '--concurrency') {
-      args.concurrency = positive(arg, valueOf(arg, argv[++i]), 'a positive integer');
+      args.concurrency = positive(arg, valueOf(arg, next()), 'a positive integer');
     } else if (arg === '--expires-in') {
-      args.expiresIn = positive(
-        arg,
-        valueOf(arg, argv[++i]),
-        'a positive integer number of minutes',
-      );
+      args.expiresIn = positive(arg, valueOf(arg, next()), 'a positive integer number of minutes');
     } else if (arg === '--format') {
-      const value = argv[++i];
+      const value = next();
       const format = OUTPUT_FORMATS.find((entry) => entry === value);
       if (format === undefined) {
         throw new ConfigError(
@@ -159,7 +178,7 @@ export function parseArgs(argv: string[]): CliArguments {
       arg === '--runner' ||
       arg === '--url'
     ) {
-      const value = valueOf(arg, argv[++i]);
+      const value = valueOf(arg, next());
       if (arg === '--config') args.config = value;
       else if (arg === '--repo') {
         args.repo = value;
@@ -298,11 +317,7 @@ export function asksForJson(argv: readonly string[]): boolean {
  * words themselves. Values of options are not words.
  */
 export function typedCommand(argv: readonly string[]): string {
-  const takesValue = new Set(
-    CLI_CONTRACT.options
-      .filter((option) => option.syntax.includes('<'))
-      .map((option) => `--${option.id}`),
-  );
+  const takesValue = valueOptions();
   const words = argv.filter(
     (arg, at) => !arg.startsWith('-') && !takesValue.has(argv[at - 1] ?? ''),
   );

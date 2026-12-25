@@ -375,3 +375,14 @@ describe('the single-owner note', { concurrency: true }, () => {
     assert.equal(log.mock.callCount() + error.mock.callCount(), 0);
   });
 });
+
+describe('properties sync over a property of another type', () => {
+  test('is blocked and writes nothing', async () => {
+    const owner = organization(11, { properties: { kind: { value_type: 'string' } } });
+    const run = await fixture(classifying, { acme: owner }).run(['properties', 'sync', '--yes']);
+
+    status(run, 4);
+    assert.deepEqual(run.writes, []);
+    assert.match(run.stderr, /does not allow changing the type/);
+  });
+});

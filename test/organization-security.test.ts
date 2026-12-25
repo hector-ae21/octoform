@@ -1,5 +1,6 @@
 /** Declaring, planning and applying the security settings of an organization. */
 
+import { applyOrganizationSecurity } from '../src/resources/organization-security/apply.js';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -623,5 +624,46 @@ describe('narrowing immutable releases without a list', () => {
       ['organization.security.immutable_releases.enforced_repositories', 'dependency.blocked'],
       ['organization.security.immutable_releases.repositories', 'reference.not-found'],
     ]);
+  });
+});
+
+describe('detaching more repositories than one request takes', () => {
+  const detach = Array.from({ length: 600 }, (_unused, index) => index + 1);
+  const change = {
+    id: 'detach',
+    key: `${KEY}A.repositories`,
+    payload: { kind: 'attach', id: 5, name: 'A', attach: [], detach },
+  } as unknown as Parameters<typeof applyOrganizationSecurity>[1][number];
+
+  const send = async (refusedAt?: number) => {
+    const sent: number[][] = [];
+    const octokit = {
+      request: async (_route: string, params: { selected_repository_ids: number[] }) => {
+        if (sent.length === refusedAt) throw Object.assign(new Error('refused'), { status: 422 });
+        sent.push(params.selected_repository_ids);
+        return { data: {} };
+      },
+    } as unknown as Parameters<typeof applyOrganizationSecurity>[0]['octokit'];
+    const [result] = await applyOrganizationSecurity({ octokit, owner: 'acme' }, [change]);
+    return { sent, result };
+  };
+
+  test('sends them by 250', async () => {
+    const { sent, result } = await send();
+
+    assert.deepEqual(
+      sent.map((ids) => ids.length),
+      [250, 250, 100],
+    );
+    assert.deepEqual(sent.flat(), detach);
+    assert.equal(result?.outcome, 'applied');
+  });
+
+  test('fails when one request does, saying how far it got', async () => {
+    const { sent, result } = await send(1);
+
+    assert.equal(sent.length, 1);
+    assert.equal(result?.outcome, 'failed');
+    assert.match(JSON.stringify(result), /250 of 600 repositories were detached/);
   });
 });

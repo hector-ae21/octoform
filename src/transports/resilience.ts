@@ -44,8 +44,15 @@ const SAME_LIMIT_MS = 1_000;
 /** Per client, the refusal its requests get while nothing is being sent. */
 const stopped = new WeakMap<Octokit, () => StoppedError | undefined>();
 
-/** The work {@link withinLimit} is watching. */
-const watched = new AsyncLocalStorage<{ refusal?: StoppedError }>();
+/** What the requests of some watched work have met. */
+interface Met {
+  refusal?: StoppedError;
+  /** A rate limit that was not waited for and stops nothing that follows. */
+  passing?: RateLimitError;
+}
+
+/** The work {@link withinLimit} or {@link withinEveryLimit} is watching. */
+const watched = new AsyncLocalStorage<Met>();
 
 /**
  * The refusal every request of a client gets without being sent, or nothing
@@ -80,11 +87,27 @@ export function metSpentLimit(failure: unknown): void {
  * @throws StoppedError when a request of the work met one.
  */
 export async function withinLimit<T>(work: () => Promise<T>): Promise<T> {
-  const seen: { refusal?: StoppedError } = {};
+  const seen: Met = {};
   try {
     return await watched.run(seen, work);
   } finally {
     if (seen.refusal) throw seen.refusal;
+  }
+}
+
+/**
+ * {@link withinLimit}, rejecting too when a request of the work was refused for
+ * a rate limit that was not waited for, even one that stops no later request.
+ *
+ * @throws StoppedError when a request of the work met one.
+ */
+export async function withinEveryLimit<T>(work: () => Promise<T>): Promise<T> {
+  const seen: Met = {};
+  try {
+    return await watched.run(seen, work);
+  } finally {
+    const met = seen.refusal ?? seen.passing;
+    if (met) throw met;
   }
 }
 
@@ -195,6 +218,8 @@ export function applyResilience(
           spent = { status, until };
           throw note(refusal);
         }
+        const seen = watched.getStore();
+        if (seen) seen.passing = refusal;
         throw refusal;
       }
       refusals += 1;

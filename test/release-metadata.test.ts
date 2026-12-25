@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
+import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { delimiter, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 const script = pathToFileURL(resolve(process.cwd(), 'scripts/release-metadata.mjs')).href;
-const { checkRelease, distTag, registryGitHead, registryVersions, releaseNotes } = (await import(
-  script
-)) as ReleaseMetadata;
+const { checkRelease, distTag, executablePath, registryGitHead, registryVersions, releaseNotes } =
+  (await import(script)) as ReleaseMetadata;
 
 const changelog = [
   '# Changelog',
@@ -206,6 +207,23 @@ test('prereleases are left out of the comparison', () => {
   });
 });
 
+test('a command is found only in the absolute folders of PATH', async () => {
+  const folder = await mkdtemp(resolve(tmpdir(), 'octoform-executable-'));
+  try {
+    const file = resolve(folder, 'tool.cmd');
+    await writeFile(file, '');
+    await chmod(file, 0o755);
+    const relativeFolder = relative(process.cwd(), folder);
+    assert.equal(executablePath('tool.cmd', ['', '.', folder].join(delimiter)), file);
+    for (const path of ['', '.', relativeFolder]) {
+      assert.throws(() => executablePath('tool.cmd', path), /not found in PATH/, path);
+    }
+    assert.throws(() => executablePath('package.json', '.'), /not found in PATH/);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+});
+
 function release(version: string, source: string): Release {
   return {
     manifest: { version },
@@ -245,6 +263,7 @@ interface CommandResult {
 interface ReleaseMetadata {
   checkRelease(release: Release): string[];
   releaseNotes(changelog: string, version: string): string;
+  executablePath(file: string, path?: string): string;
   registryVersions(
     name: string,
     options: { run: () => CommandResult; wait: () => Promise<void> },

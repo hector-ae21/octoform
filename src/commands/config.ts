@@ -1,6 +1,6 @@
 import { external } from '../report/format.js';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { ConfigError, loadConfig, loadConfigWithSources } from '../config/resolve.js';
 import {
@@ -8,6 +8,7 @@ import {
   migrateToMultiOwner,
   moveRepositoriesUnderOwner,
 } from '../config/migrate.js';
+import { isReadOnly, writeConfiguration, writeProblem } from '../config/edit/write.js';
 import { renderMigration, renderValidation } from '../report/config.js';
 import { TEXT_IO } from '../report/io.js';
 import type { Migration, MigrateOptions, ResolvedConfig, ValidateOutput } from '../types/index.js';
@@ -51,7 +52,8 @@ export function migrateConfig(path: string, options: MigrateOptions = {}): numbe
  * The files a migration changes, written when `options.write` is set.
  *
  * @throws ConfigError when there is nothing to migrate, a file cannot be read,
- *   or, when writing, one has uncommitted changes.
+ *   or, when writing, one has uncommitted changes or cannot be written
+ *   (`config.not-written`), in which case every file is left as it was.
  */
 export function migration(path: string, options: MigrateOptions = {}): Migration {
   let raw: string;
@@ -78,7 +80,7 @@ export function migration(path: string, options: MigrateOptions = {}): Migration
    * converted the root and then refused an import would leave exactly the
    * broken state this whole feature exists to avoid.
    */
-  const states = files.map((file) => ({ ...file, dirty: uncommittedChanges(file.path) }));
+  const states = files.map((file) => ({ ...file, dirty: uncommittedChanges(resolve(file.path)) }));
   const blocked = states.filter((file) => file.dirty === true);
   if (blocked.length > 0) {
     throw new ConfigError(
@@ -89,13 +91,72 @@ export function migration(path: string, options: MigrateOptions = {}): Migration
     );
   }
 
-  for (const file of states) writeFileSync(file.path, file.yaml, 'utf8');
+  writeAll(states);
   return {
     owner: migrated.owner,
     written: true,
     unchecked: states.some((file) => file.dirty === undefined),
     files,
   };
+}
+
+/**
+ * Write every file, or none: each one is checked first, and those already
+ * written are put back when a later write fails. A symbolic link is kept and
+ * its target replaced. A file reached through two paths is written once, and
+ * refused when the two would give it different content.
+ *
+ * @throws ConfigError `config.not-written`, naming the file.
+ */
+function writeAll(files: ReadonlyArray<{ path: string; shown: string; yaml: string }>): void {
+  const targets = new Map<string, { shown: string; yaml: string }>();
+  for (const { path, shown, yaml } of files) {
+    const target = realpathSync(path);
+    const problem = writeProblem(target) ?? (isReadOnly(target) ? 'it is read-only' : undefined);
+    if (problem !== undefined) throw notWritten(shown, problem, []);
+    const other = targets.get(target);
+    if (other && other.yaml !== yaml) {
+      throw notWritten(shown, `it is the same file as ${other.shown}, converted differently`, []);
+    }
+    targets.set(target, { shown, yaml });
+  }
+
+  const written: Array<{ path: string; shown: string; original: string }> = [];
+  for (const [path, { shown, yaml }] of targets) {
+    try {
+      const original = readFileSync(path, 'utf8');
+      writeConfiguration(path, yaml);
+      written.push({ path, shown, original });
+    } catch (error) {
+      const kept = written.filter((done) => !putBack(done.path, done.original));
+      throw notWritten(
+        shown,
+        (error as Error).message,
+        kept.map((done) => done.shown),
+      );
+    }
+  }
+}
+
+/** Whether a written file could be given its previous content again. */
+function putBack(path: string, original: string): boolean {
+  try {
+    writeConfiguration(path, original);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function notWritten(shown: string, reason: string, converted: readonly string[]): ConfigError {
+  const rest =
+    converted.length === 0
+      ? 'Nothing was migrated.'
+      : `These stayed converted and have to be restored by hand: ${converted.map(external).join(', ')}.`;
+  return new ConfigError(
+    `${external(shown)} could not be written: ${external(reason)}. ${rest}`,
+    'config.not-written',
+  );
 }
 
 /**

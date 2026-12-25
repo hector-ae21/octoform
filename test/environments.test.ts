@@ -338,3 +338,32 @@ defaults:
     assert.match(applied.stdout, /422/);
   });
 });
+
+describe('preventing self review without reviewers', () => {
+  test('creates a new environment as written', () => {
+    const [change] = planned([{ name: 'live', prevent_self_review: true }], { environments: [] });
+
+    assert.equal(change?.blocked, undefined);
+    assert.equal(change?.warning, undefined);
+    assert.match(String(change?.to), /prevent_self_review: true/);
+  });
+
+  test('is no difference on an environment without reviewers', () => {
+    assert.deepEqual(planned([{ name: 'live', prevent_self_review: true }], stored()), []);
+  });
+
+  test('is still written in a change planned anyway', () => {
+    for (const [declared, state] of [
+      [{ wait_minutes: 5 }, stored()],
+      [{ reviewers: [] as string[] }, stored({ reviewers: ['dana'] })],
+    ] as const) {
+      const [change] = planned(
+        [{ name: 'live', prevent_self_review: true, ...structuredClone(declared) }],
+        state,
+      );
+
+      assert.equal(change?.blocked, undefined);
+      assert.match(String(change?.to), /prevent_self_review: true/);
+    }
+  });
+});

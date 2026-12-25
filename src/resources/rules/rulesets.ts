@@ -587,8 +587,13 @@ export function sameRuleset(
 ): boolean {
   const target = targetOf(declared);
   if (target && target.target !== current.target) return false;
-  if (target && !sameList(current.include, target.include)) return false;
-  if (declared.exclude !== undefined && !sameList(current.exclude, declared.exclude)) return false;
+  if (target && !sameList(current.include, shortRefs(target.include, current.target))) return false;
+  if (
+    declared.exclude !== undefined &&
+    !sameList(current.exclude, shortRefs(declared.exclude, current.target))
+  ) {
+    return false;
+  }
   if (declared.enforcement !== undefined && declared.enforcement !== current.enforcement) {
     return false;
   }
@@ -640,9 +645,11 @@ export function describeRuleset(policy: RulesetPolicy, context: RuleContext = NO
   const parts = [
     target?.target === 'push'
       ? 'every push'
-      : `${target?.target ?? 'branch'}: ${(target?.include ?? []).join(', ')}`,
+      : `${target?.target ?? 'branch'}: ${shortRefs(target?.include ?? [], target?.target).join(', ')}`,
   ];
-  if (policy.exclude?.length) parts.push(`except ${policy.exclude.join(', ')}`);
+  if (policy.exclude?.length) {
+    parts.push(`except ${shortRefs(policy.exclude, target?.target).join(', ')}`);
+  }
   if (policy.enforcement && policy.enforcement !== 'active') parts.push(policy.enforcement);
   parts.push(...ruleSummary(policy));
   if (policy.bypass !== undefined) {
@@ -790,14 +797,24 @@ export function toRefName(ref: string, target: RulesetTarget = 'branch'): string
 }
 
 /**
+ * Declared ref names in the form a stored ruleset is read back in: without the
+ * prefix of their own target. A ref of the other kind keeps its prefix.
+ */
+function shortRefs(refs: readonly string[], target: RulesetTarget = 'branch'): string[] {
+  const prefix = toRefName('', target);
+  return refs.map((ref) => (ref.startsWith(prefix) ? ref.slice(prefix.length) : ref));
+}
+
+/**
  * Whether a ruleset's ref patterns cover a branch.
  *
  * Used to notice that a branch is claimed by both a ruleset and classic
- * protection. Erring towards "yes" is deliberate: reporting an overlap that
- * turns out to be harmless costs a sentence in the plan, while missing a real
- * one leaves two features quietly fighting over the same branch.
+ * protection. Patterns are matched as GitHub matches them, with `fnmatch` and
+ * `FNM_PATHNAME`: `*`, `?` and `[...]` stay within one path segment and `**`
+ * crosses them.
  *
- * @param patterns - Ref names or patterns from a ruleset's include list.
+ * @param patterns - Ref names or patterns from a ruleset's include or exclude
+ * list.
  * @param branch - The branch classic protection names.
  * @param defaultBranch - What `~DEFAULT_BRANCH` currently resolves to.
  */
@@ -810,13 +827,30 @@ export function coversBranch(
     const pattern = fromRefName(raw);
     if (pattern === '~ALL') return true;
     if (pattern === '~DEFAULT_BRANCH') return branch === defaultBranch;
-    if (!pattern.includes('*')) return pattern === branch;
-    const expression = pattern
-      .split('*')
-      .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
-      .join('.*');
-    return new RegExp(`^${expression}$`).test(branch);
+    return matchesRefPattern(pattern, branch);
   });
+}
+
+/** One `fnmatch` pattern against a whole ref name. An invalid range matches nothing. */
+function matchesRefPattern(pattern: string, name: string): boolean {
+  const expression = pattern.replace(
+    /(?<=^|\/)\*\*+\/|\*\*+|\*|\?|\[([!^]?)(\]?[^\]]*)\]|[.+^${}()|[\]\\]/g,
+    (token: string, negation?: string, members?: string) => {
+      if (members) {
+        const held = members.replace(/[\\[\]^]/g, '\\$&');
+        return `(?!/)[${negation ? '^' : ''}${held}]`;
+      }
+      if (token.startsWith('**')) return token.endsWith('/') ? '(?:.*/)?' : '.*';
+      if (token === '*') return '[^/]*';
+      if (token === '?') return '[^/]';
+      return `\\${token}`;
+    },
+  );
+  try {
+    return new RegExp(`^${expression}$`, 'u').test(name);
+  } catch {
+    return false;
+  }
 }
 
 function fromRefName(ref: string): string {
