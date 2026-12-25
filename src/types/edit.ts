@@ -1,9 +1,10 @@
 /** Types of the configuration editor in `config/edit`. */
 
+import type { Octokit } from '@octokit/rest';
 import type { YAMLMap, YAMLSeq } from 'yaml';
 import type { OwnerScope } from './config.js';
 import type { EditOutput, ErrorCode, Problem } from './output.js';
-import type { RepoState } from './repository.js';
+import type { Change, RepoState } from './repository.js';
 import type { ValueShape } from './shape.js';
 
 /** What names the entries of a list, and how two spellings of a name compare. */
@@ -225,6 +226,14 @@ export interface EditTranslation {
   readonly refuse?: (repo?: RepoState) => EditObjection | undefined;
   /** A change that has to be refused when the plan holds its creation. */
   readonly creation?: { readonly key: string; readonly message: string };
+  /** Why GitHub, or what the edit would change there, does not allow it. */
+  readonly guard?: (
+    octokit: Octokit,
+    owner: string,
+    changes: readonly Change[],
+  ) => Promise<EditObjection | undefined>;
+  /** Something to say that does not stop the edit, with values from outside marked. */
+  readonly note?: string;
 }
 
 /** A request whose options were checked. */

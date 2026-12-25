@@ -32,6 +32,30 @@ export async function readTeams(
   }
 }
 
+/**
+ * The role somebody holds or was offered on a team, or nothing when they are not
+ * on it.
+ *
+ * @throws When GitHub cannot say.
+ */
+export async function readTeamRole(
+  octokit: Octokit,
+  org: string,
+  slug: string,
+  username: string,
+): Promise<string | undefined> {
+  try {
+    const { data } = await octokit.request(
+      'GET /orgs/{org}/teams/{team_slug}/memberships/{username}',
+      { org, team_slug: slug, username },
+    );
+    return (data as { role?: string }).role;
+  } catch (error) {
+    if ((error as { status?: number }).status === 404) return undefined;
+    throw error;
+  }
+}
+
 /** The logins of the organization owners, or nothing when they could not be read. */
 export async function readOwners(octokit: Octokit, org: string): Promise<string[] | undefined> {
   try {

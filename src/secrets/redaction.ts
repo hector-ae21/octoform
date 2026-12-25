@@ -37,6 +37,16 @@ export function register(value: string): void {
 }
 
 /**
+ * Whether a value holds a remembered secret, in any key or text of it, or in a
+ * number written as text.
+ */
+export function holdsSecret(value: unknown): boolean {
+  if (value === null || value === undefined) return false;
+  if (typeof value !== 'object') return redact(String(value)) !== String(value);
+  return Object.entries(value).some(([key, entry]) => holdsSecret(key) || holdsSecret(entry));
+}
+
+/**
  * The text with every remembered secret replaced by `[secret]`. Where two of
  * them overlap, the whole stretch they cover is replaced once.
  */

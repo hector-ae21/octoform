@@ -1,6 +1,7 @@
 import type { Octokit } from '@octokit/rest';
 import { isExcluded, repoType, resolvePolicy } from '../config/resolve.js';
-import { includesName, sameName } from '../core/names.js';
+import { entryNamed, includesName, sameName } from '../core/names.js';
+import { blockedBy } from '../resources/diagnostics.js';
 import {
   authenticatedLogin,
   detectOwnerKind,
@@ -211,7 +212,8 @@ export async function planOwner(
       errors.push({ repo: result.repo, message: result.error });
       continue;
     }
-    for (const change of linkToOrganization(RESOURCES, organizationChanges, result.changes)) {
+    const linked = linkToOrganization(RESOURCES, organizationChanges, result.changes);
+    for (const change of withoutAbsentProperties(scope, linked)) {
       (change.blocked ? blocked : changes).push(change);
     }
   }
@@ -225,6 +227,30 @@ export async function planOwner(
   };
   if (!opts.quiet) renderPlan(result, TEXT_IO.say);
   return result;
+}
+
+/**
+ * Block a value set for a property the organization declares absent, which
+ * GitHub refuses once the definition is gone.
+ */
+function withoutAbsentProperties(scope: OwnerScope, changes: Change[]): Change[] {
+  const prefix = 'properties.';
+  return changes.map((change) => {
+    if (!change.key.startsWith(prefix) || change.to === null || change.blocked !== undefined) {
+      return change;
+    }
+    const name = change.key.slice(prefix.length);
+    const [declared, definition] = entryNamed(scope.organization?.properties, name) ?? [];
+    return definition?.mode === 'absent'
+      ? {
+          ...change,
+          ...blockedBy(
+            'declaration.invalid',
+            `"organization.properties.${declared}.mode" is "absent", so the property is deleted and takes no value`,
+          ),
+        }
+      : change;
+  });
 }
 
 /** Gather the organization, asking only about what the policy declares. */

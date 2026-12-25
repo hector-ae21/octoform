@@ -2939,16 +2939,34 @@ function skipWaits(): void {
   globalThis.setTimeout = ((callback: () => void) => timer(callback, 0)) as typeof setTimeout;
 }
 
+/** What this process last wrote, or first read, of the state file. */
+let written = '';
+
 /** Write the state where the test that started the process reads it. */
 function save(state: FakeState): void {
-  if (statePath) writeFileSync(statePath, JSON.stringify(state), 'utf8');
+  if (!statePath) return;
+  written = JSON.stringify(state);
+  writeFileSync(statePath, written, 'utf8');
+}
+
+/** Take in what a test changed in the state file while the process was running. */
+function reload(state: FakeState): void {
+  const held = readFileSync(statePath as string, 'utf8');
+  if (held === written) return;
+  written = held;
+  Object.assign(state, JSON.parse(held) as FakeState);
 }
 
 const statePath = process.env.FAKE_GITHUB_STATE;
 if (statePath) {
   skipWaits();
-  const state = JSON.parse(readFileSync(statePath, 'utf8')) as FakeState;
+  written = readFileSync(statePath, 'utf8');
+  const state = JSON.parse(written) as FakeState;
   moveClock(state.minutesLater ?? 0);
-  globalThis.fetch = serve(state);
+  const served = serve(state);
+  globalThis.fetch = (async (...request: Parameters<typeof fetch>) => {
+    reload(state);
+    return await served(...request);
+  }) as typeof fetch;
   process.on('exit', () => save(state));
 }

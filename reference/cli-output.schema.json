@@ -2284,6 +2284,10 @@
           "type": "string",
           "description": "The absolute path of the file the key is edited in, once it is known."
         },
+        "imported": {
+          "type": "boolean",
+          "description": "Whether that file is one the root configuration imports, which others may import too."
+        },
         "fileChanged": {
           "type": "boolean",
           "description": "Whether the file was written."
