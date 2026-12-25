@@ -41,6 +41,20 @@ function checkValue(value: unknown): void {
   throw new Refused('unsupported-value', 'the value cannot be written in a configuration file');
 }
 
+/** A list of numbers is only set whole: an item typed as text is not one of its items. */
+function refuseNumbers(data: unknown, steps: readonly EditStep[], value: unknown): void {
+  const held = valueAt(data, steps);
+  if (
+    typeof value === 'number' ||
+    (Array.isArray(held) && held.some((item) => typeof item === 'number'))
+  ) {
+    throw new Refused(
+      'unsupported-value',
+      'add and remove do not work on a list of numbers, so set the whole list',
+    );
+  }
+}
+
 /** The value of an entry that is being set, which has to keep the name of its key. */
 function entryValue(value: unknown, step: EditStep & { kind: 'entry' }): unknown {
   const entry = namedEntry(value, step);
@@ -241,6 +255,7 @@ export function editYaml(
     if (edit.op !== 'unset') checkValue(edit.value);
 
     const data = plainData(document);
+    if (edit.op === 'add' || edit.op === 'remove') refuseNumbers(data, steps, edit.value);
     const found = walk(text, document.contents, data, steps);
     const expected = applyEdit(data, steps, edit);
     const there = found.depth === steps.length;

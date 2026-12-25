@@ -314,7 +314,7 @@ const RULE_SETTINGS: Readonly<Record<string, Field>> = {
   restricted_file_paths: textList,
   restricted_file_extensions: textList,
   max_file_size: integer(1, 100),
-  max_file_path_length: count,
+  max_file_path_length: integer(1, 32767),
   required_workflows: objectList(() => WORKFLOW_REQUIREMENT),
   workflows_not_enforced_on_create: toggle,
 };

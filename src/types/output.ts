@@ -279,8 +279,21 @@ export interface OwnerEntry<Result> {
   warnings?: Problem[];
 }
 
-/** The result of `edit set` and `edit unset` for one owner. */
-export interface EditOutput extends OperationOutput<'set' | 'unset', 'changed'> {
+/** What an `edit` command does, which is its last word. */
+export type EditAction =
+  | 'set'
+  | 'unset'
+  | 'create'
+  | 'update'
+  | 'delete'
+  | 'add'
+  | 'remove'
+  | 'grant'
+  | 'revoke'
+  | 'define';
+
+/** The result of an `edit` command for one owner. */
+export interface EditOutput extends OperationOutput<EditAction, 'changed'> {
   repository?: string;
   /** The key, with `organization.` in front when it names no repository. */
   key: string;
@@ -381,7 +394,24 @@ export interface InteractionsDocument extends DocumentHeader {
 }
 
 export interface EditDocument extends DocumentHeader {
-  command: 'edit set' | 'edit unset';
+  command:
+    | 'edit set'
+    | 'edit unset'
+    | 'edit team create'
+    | 'edit team update'
+    | 'edit team delete'
+    | 'edit team add'
+    | 'edit team remove'
+    | 'edit role grant'
+    | 'edit role revoke'
+    | 'edit access grant'
+    | 'edit access revoke'
+    | 'edit property set'
+    | 'edit property unset'
+    | 'edit property define'
+    | 'edit property delete'
+    | 'edit ruleset create'
+    | 'edit ruleset update';
   owners: Array<OwnerEntry<EditOutput>>;
 }
 

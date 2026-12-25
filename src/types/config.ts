@@ -301,7 +301,7 @@ export interface RuleSettings {
   restricted_file_paths?: string[];
   restricted_file_extensions?: string[];
   max_file_size?: FileSizeMegabytes;
-  max_file_path_length?: PositiveInteger;
+  max_file_path_length?: FilePathLength;
 
   required_workflows?: WorkflowRequirement[];
   /** Let a branch be created without the required workflows having run. */
@@ -798,6 +798,9 @@ export type CheckTimeoutMinutes = number;
 
 /** The largest file a push may hold, in megabytes, a whole number from 1 to 100. */
 export type FileSizeMegabytes = number;
+
+/** The longest path a push may hold, in characters, a whole number from 1 to 32767. */
+export type FilePathLength = number;
 
 /** Which actions and reusable workflows may run. */
 export type AllowedActions = 'all' | 'local_only' | 'selected';

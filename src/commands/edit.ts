@@ -33,6 +33,7 @@ import {
   resolvePolicy,
 } from '../config/resolve.js';
 import { valueAt } from '../config/edit/data.js';
+import { single } from './edit-resources.js';
 import { sameName } from '../core/names.js';
 import { detectOwnerKind, readPropertyValues } from '../github/client.js';
 import { lineChanges, unifiedDifference } from '../report/edit.js';
@@ -55,7 +56,6 @@ import { plan } from './plan.js';
 import type {
   Change,
   EditKey,
-  EditOperation,
   EditOptions,
   EditOutput,
   EditRequest,
@@ -64,6 +64,7 @@ import type {
   EffectProblem,
   ErrorCode,
   Io,
+  KeyEdit,
   OwnerScope,
   PlanResult,
   PreparedEdit,
@@ -129,14 +130,14 @@ export function prepareEdit(request: EditRequest): PreparedEdit {
   }
   const text = fullKey(request);
   const key = parseEditKey(text, repo);
-  if (action === 'unset') return { action, key, operation: { op: 'unset' } };
+  if (action === 'unset') return single(action, key, { op: 'unset' });
   if (value === undefined || value === null) {
     throw new ConfigError(
       'edit set needs a value. To stop managing a key, use "octoform edit unset".',
       'usage.missing-value',
     );
   }
-  return { action, key, operation: { op: 'set', value } };
+  return single(action, key, { op: 'set', value });
 }
 
 /**
@@ -233,26 +234,28 @@ async function openTarget(
 }
 
 /**
- * The owner as it would be if no file declared the key, which tells what is
- * pending without it. When that configuration does not load, what holds the key
- * is removed instead.
+ * The owner as it would be if no file declared the keys, which tells what is
+ * pending without them. When that configuration does not load, what holds each
+ * key is removed instead.
  */
-function scopeWithoutKey(
+function scopeWithoutKeys(
   root: string,
   files: readonly string[],
   owner: string,
-  target: EditTarget,
+  targets: readonly EditTarget[],
 ): OwnerScope | undefined {
-  for (let length = target.steps.length; length > target.keep; length -= 1) {
+  const longest = Math.max(...targets.map((target) => target.steps.length - target.keep));
+  for (let shorter = 0; shorter < longest; shorter += 1) {
     const overrides = new Map<string, string>();
     for (const file of files) {
-      const removed = editYaml(
-        readFileSync(file, 'utf8'),
-        target.steps.slice(0, length),
-        { op: 'unset' },
-        { keep: target.keep },
-      );
-      if (removed.ok) overrides.set(file, removed.text);
+      const written = readFileSync(file, 'utf8');
+      let text = written;
+      for (const { steps, keep } of targets) {
+        const length = Math.max(keep + 1, steps.length - shorter);
+        const removed = editYaml(text, steps.slice(0, length), { op: 'unset' }, { keep });
+        if (removed.ok) text = removed.text;
+      }
+      if (text !== written) overrides.set(file, text);
     }
     try {
       return ownerIn(loadConfigWithOverrides(root, overrides).config, owner);
@@ -261,6 +264,94 @@ function scopeWithoutKey(
     }
   }
   return undefined;
+}
+
+/** The owner as the given edits would leave it, when that configuration loads. */
+function scopeWith(root: string, owner: string, edits: readonly KeyEdit[]): OwnerScope | undefined {
+  const texts = new Map<string, string>();
+  for (const { key, operation } of edits) {
+    const located = locateEdit(root, owner, key);
+    if (!located.ok) continue;
+    const { file, steps, keep } = located.target;
+    const text = texts.get(file) ?? readFileSync(file, 'utf8');
+    const edited = editYaml(text, steps, operation, { keep });
+    if (edited.ok) texts.set(file, edited.text);
+  }
+  try {
+    return ownerIn(loadConfigWithOverrides(root, texts).config, owner);
+  } catch (error) {
+    if (!(error instanceof ConfigError)) throw error;
+    return undefined;
+  }
+}
+
+/** A file of the configuration as it is, and as the edits of a command leave it. */
+interface Draft {
+  readonly file: string;
+  readonly text: string;
+  next: string;
+}
+
+/** Make the edits one after another on the text of the files that hold them. */
+function editFiles(
+  root: string,
+  owner: string,
+  edits: readonly KeyEdit[],
+  sync: boolean,
+): { targets: EditTarget[]; drafts: Draft[] } | Stop {
+  const targets: EditTarget[] = [];
+  const drafts = new Map<string, Draft>();
+  for (const { key, operation } of edits) {
+    const located = locateEdit(root, owner, key);
+    if (!located.ok) {
+      const { detail, reason } = located.refusal;
+      const unknown = reason === 'unknown-owner';
+      return refusal(
+        unknown ? 'config.unknown-selection' : 'config.not-editable',
+        detail,
+        unknown ? EXIT_USAGE_ERROR : EXIT_BLOCKED,
+      );
+    }
+    const { target } = located;
+    const { file } = target;
+    targets.push(target);
+    let draft = drafts.get(file);
+    if (!draft) {
+      const problem = sync ? writeProblem(file) : undefined;
+      if (problem !== undefined) {
+        return refusal('config.not-editable', `${external(file)} cannot be written: ${problem}.`);
+      }
+      const bytes = readFileSync(file);
+      const text = bytes.toString('utf8');
+      if (!Buffer.from(text, 'utf8').equals(bytes)) {
+        return refusal(
+          'config.not-editable',
+          `${external(file)} is not UTF-8, so it is not edited.`,
+        );
+      }
+      draft = { file, text, next: text };
+      drafts.set(file, draft);
+    }
+    const edited = editYaml(draft.next, target.steps, operation, { keep: target.keep });
+    if (!edited.ok) {
+      const { reason, detail, line } = edited.refusal;
+      const where = `${external(file)}${line === undefined ? '' : ` line ${line}`}: ${detail}.`;
+      return reason === 'unsupported-value' || reason === 'name-mismatch'
+        ? refusal('usage.invalid-value', where, EXIT_USAGE_ERROR)
+        : refusal('config.not-editable', `${where} Edit it by hand.`);
+    }
+    draft.next = edited.text;
+  }
+  const changed = [...drafts.values()].filter((draft) => draft.next !== draft.text);
+  if (changed.length > 1) {
+    return refusal(
+      'config.not-editable',
+      `What this command edits is declared in several files (${changed
+        .map((draft) => external(draft.file))
+        .join(', ')}). Edit it by hand, or one key at a time with "octoform edit set".`,
+    );
+  }
+  return { targets, drafts: changed.length > 0 ? changed : [...drafts.values()].slice(0, 1) };
 }
 
 const itemsOf = ({ changes, blocked }: PlanResult): Change[] => [...changes, ...blocked];
@@ -309,7 +400,7 @@ function quietOutcome(
   fileChanges: boolean,
 ): string {
   if (!fileChanges) return 'Nothing to change.';
-  if (prepared.action === 'set') return 'GitHub already matches, so only the file changes.';
+  if (prepared.action !== 'unset') return 'GitHub already matches, so only the file changes.';
   const declared = repo
     ? valueAt(resolvePolicy(after, repo), prepared.key.steps.slice(2))
     : valueAt(after.organization, prepared.key.steps.slice(1));
@@ -327,7 +418,7 @@ export async function editOwner(
   options: EditOptions,
   io: Io,
 ): Promise<EditRunResult> {
-  const { action, key, operation } = prepared;
+  const { action, key } = prepared;
   const sync = options.yamlSync ?? true;
   const output: EditOutput = {
     ...(key.repository === undefined ? {} : { repository: key.repository }),
@@ -348,47 +439,16 @@ export async function editOwner(
 
   const root = resolvePath(configPath);
   const loaded = loadConfigWithSources(root);
-  const located = locateEdit(root, owner, key);
-  if (!located.ok) {
-    const { detail, reason } = located.refusal;
-    const code = reason === 'unknown-owner' ? 'config.unknown-selection' : 'config.not-editable';
-    return stop(
-      refusal(code, detail, reason === 'unknown-owner' ? EXIT_USAGE_ERROR : EXIT_BLOCKED),
-    );
-  }
-  const { target } = located;
-  const { file } = target;
+  const before = ownerIn(loaded.config, owner);
+  const translation = prepared.translate(before ?? { owner });
+  const files = editFiles(root, owner, translation.edits, sync);
+  if ('code' in files) return stop(files);
+  const { targets, drafts } = files;
+  const [{ file, text, next: written }] = drafts as [Draft];
   output.file = file;
 
-  const problem = sync ? writeProblem(file) : undefined;
-  if (problem !== undefined) {
-    return stop(refusal('config.not-editable', `${external(file)} cannot be written: ${problem}.`));
-  }
-  const bytes = readFileSync(file);
-  const text = bytes.toString('utf8');
-  if (!Buffer.from(text, 'utf8').equals(bytes)) {
-    return stop(
-      refusal('config.not-editable', `${external(file)} is not UTF-8, so it is not edited.`),
-    );
-  }
-  const edited = editYaml(text, target.steps, operation, { keep: target.keep });
-  if (!edited.ok) {
-    const { reason, detail, line } = edited.refusal;
-    const where = `${external(file)}${line === undefined ? '' : ` line ${line}`}: ${detail}.`;
-    const invalid = reason === 'unsupported-value' || reason === 'name-mismatch';
-    return stop(
-      invalid
-        ? refusal('usage.invalid-value', where, EXIT_USAGE_ERROR)
-        : refusal('config.not-editable', `${where} Edit it by hand.`),
-    );
-  }
-
-  const fileChanges = edited.text !== text;
-  const before = ownerIn(loaded.config, owner);
-  const after = ownerIn(
-    loadConfigWithOverrides(root, new Map([[file, edited.text]])).config,
-    owner,
-  );
+  const fileChanges = written !== text;
+  const after = ownerIn(loadConfigWithOverrides(root, new Map([[file, written]])).config, owner);
 
   let repo: RepoState | undefined;
   if (key.repository !== undefined) {
@@ -398,19 +458,28 @@ export async function editOwner(
     output.repository = opened.name;
   }
 
+  const objection = translation.refuse?.(repo);
+  if (objection) return stop(refusal(objection.code, objection.message));
+
+  const [first, ...also] = translation.edits as [KeyEdit, ...KeyEdit[]];
+  const overriding = targets.find((target) => target.overriding !== undefined)?.overriding;
   const ineffective = checkEffect({
     before,
     after,
-    key,
-    edit: operation,
+    key: first.key,
+    edit: first.operation,
+    also,
     ...(repo === undefined ? {} : { repo }),
-    ...(target.overriding === undefined ? {} : { overriding: target.overriding }),
+    ...(overriding === undefined ? {} : { overriding }),
   });
   if (ineffective) {
     return stop(refusal('config.edit-ineffective', described(ineffective, key)));
   }
 
-  const without = scopeWithoutKey(root, Object.keys(loaded.sourceDigests), owner, target) ?? before;
+  const without =
+    (translation.baseline
+      ? scopeWith(root, owner, translation.baseline)
+      : scopeWithoutKeys(root, Object.keys(loaded.sourceDigests), owner, targets)) ?? before;
   const only = repo ? { repo: repo.name } : { repos: [], organization: true };
   const forget = rememberReads(octokit);
   let plans: PlanResult[];
@@ -443,6 +512,16 @@ export async function editOwner(
   const blocked = [...caused.filter((change) => change.blocked !== undefined), ...unavailable];
   reportSkipped(next.skipped ?? [], io.say);
 
+  const { creation } = translation;
+  if (
+    creation &&
+    [...changes, ...blocked].some(
+      (change) => change.operation === 'create' && sameName(change.key, creation.key),
+    )
+  ) {
+    return stop(refusal('run.refused', creation.message));
+  }
+
   if (blocked.length > 0) {
     listChanges(blocked, `${blocked.length} change(s) of this edit are blocked:`, io);
     output.changes = blocked;
@@ -469,7 +548,7 @@ export async function editOwner(
   }
 
   output.changes = changes;
-  const lines = lineChanges(text, edited.text);
+  const lines = lineChanges(text, written);
   if (sync && fileChanges) {
     output.diff = {
       removed: lines.filter((line) => line.kind === 'removed').map((line) => line.text),
@@ -535,7 +614,7 @@ export async function editOwner(
   }
   if (writes) {
     try {
-      writeConfiguration(file, edited.text);
+      writeConfiguration(file, written);
     } catch (error) {
       const message = `${external(file)} could not be written, so nothing was applied: ${external((error as Error).message)}`;
       return stop({ ...refusal('config.not-written', message, EXIT_FAILED), outcome: 'failed' });

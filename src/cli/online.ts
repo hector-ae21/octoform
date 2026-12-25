@@ -12,6 +12,7 @@ import { auditOwner } from '../commands/audit.js';
 import { classifyOwner } from '../commands/classify.js';
 import { inspectApps, inspectCapabilities, inspectMembers } from '../commands/inspect.js';
 import { editOwner, prepareEdit, readValueFile } from '../commands/edit.js';
+import { prepareResourceEdit } from '../commands/edit-resources.js';
 import { runConvert, runInvite, runRemove, runWithdraw } from '../operations/members.js';
 import { runCancel, runRerun } from '../operations/runs.js';
 import { runRunnerList, runRunnerRemoval } from '../operations/runners.js';
@@ -172,10 +173,21 @@ function preparedEdit(
   command: Extract<OnlineCommand, { name: 'edit' }>,
   args: CliArguments,
 ): PreparedEdit {
+  const repo = args.repo === undefined ? undefined : parseRepoSelector(args.repo).name;
+  const narrowed = repo === undefined ? {} : { repo };
+  if (command.action === 'resource') {
+    const { team, name, description, privacy, parent, user, role } = args;
+    const { permission, property, values, ruleset, from } = args;
+    return prepareResourceEdit(command.command, {
+      ...{ team, name, description, privacy, parent, user, role },
+      ...{ permission, property, values, ruleset },
+      ...(from === undefined ? {} : { from: readValueFile(from) }),
+      ...narrowed,
+    });
+  }
   const { action, key, from } = command;
   const value = from === undefined ? command.value : readValueFile(from);
-  const repo = args.repo === undefined ? undefined : parseRepoSelector(args.repo).name;
-  return prepareEdit({ action, key, value, ...(repo === undefined ? {} : { repo }) });
+  return prepareEdit({ action, key, value, ...narrowed });
 }
 
 async function runEdit(

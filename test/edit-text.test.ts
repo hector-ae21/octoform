@@ -355,6 +355,27 @@ const refusals: Array<[string, string, string, EditOperation, RefusalReason, num
     4,
   ],
   [
+    'adding to a list of numbers',
+    repo('repo:', '  topics: [1, 2]'),
+    'repo.topics',
+    add('3'),
+    'unsupported-value',
+  ],
+  [
+    'removing from a list of numbers',
+    repo('repo:', '  topics: [1, 2]'),
+    'repo.topics',
+    remove('1'),
+    'unsupported-value',
+  ],
+  [
+    'adding a number to a list',
+    repo('manage: true'),
+    'repo.topics',
+    { op: 'add', value: 3 },
+    'unsupported-value',
+  ],
+  [
     'an entry named twice',
     repo('labels:', '  - name: a', '  - name: A'),
     'labels[a].color',
