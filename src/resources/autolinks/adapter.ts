@@ -1,0 +1,89 @@
+/** The autolinks of a repository. */
+
+import { applyReplaceable, planReplaceable, readReplaceable } from '../replaceable.js';
+import type {
+  AutolinkBody,
+  AutolinkPolicy,
+  ReplaceableFamily,
+  ReplacementPayload,
+  ResourceAdapter,
+  StoredEntry,
+} from '../../types/index.js';
+
+interface Observed {
+  autolinks: Array<StoredEntry<AutolinkBody>>;
+}
+
+const PREFIX = 'autolinks.';
+
+const described = ({ url_template, is_alphanumeric }: AutolinkBody): string =>
+  `${url_template}, ${is_alphanumeric === false ? 'numbers only' : 'alphanumeric'}`;
+
+const family: ReplaceableFamily<AutolinkBody> = {
+  path: '/repos/{owner}/{repo}/autolinks',
+  idName: 'autolink_id',
+  named: 'autolinks',
+  risk: 'normal',
+  listed: (raw) => {
+    const { key_prefix, url_template, is_alphanumeric } = raw as AutolinkBody;
+    return { key_prefix, url_template, is_alphanumeric };
+  },
+  identity: ({ key_prefix }) => key_prefix,
+  /** What a body leaves out is as GitHub would fill it in. */
+  same: (wanted, held) =>
+    wanted.url_template === held.url_template &&
+    (wanted.is_alphanumeric ?? true) === (held.is_alphanumeric ?? true),
+  describe: described,
+};
+
+/** Only the prefixes the policy names are changed. */
+export const autolinks: ResourceAdapter<
+  'repository',
+  AutolinkPolicy[],
+  Observed,
+  ReplacementPayload<AutolinkBody>
+> = {
+  id: 'autolinks',
+  scope: 'repository',
+  keys: [PREFIX],
+  after: [],
+  requires: [],
+
+  declared: (policy) => (policy.autolinks?.length ? policy.autolinks : undefined),
+
+  observe: {
+    parts: ['autolinks'],
+    async read({ octokit, owner, repo, failed }) {
+      const held = await readReplaceable(
+        octokit,
+        family.path,
+        { owner, repo: repo.name },
+        family.listed,
+        (error) => failed?.(PREFIX, error),
+      );
+      return { autolinks: held };
+    },
+  },
+
+  plan: ({ declared, observed }) =>
+    planReplaceable(
+      family,
+      declared.map(({ prefix, url = '', alphanumeric, mode }) => ({
+        key: `${PREFIX}${prefix}`,
+        identity: prefix,
+        absent: mode === 'absent',
+        /** An undeclared flag keeps what is stored. */
+        body: (held?: AutolinkBody): AutolinkBody => {
+          const flag = alphanumeric ?? held?.is_alphanumeric;
+          return {
+            key_prefix: prefix,
+            url_template: url,
+            ...(flag === undefined ? {} : { is_alphanumeric: flag }),
+          };
+        },
+      })),
+      observed.autolinks,
+    ),
+
+  apply: (context, changes) => applyReplaceable(family, context, changes),
+};

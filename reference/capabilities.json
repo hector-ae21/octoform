@@ -1465,6 +1465,42 @@
       ]
     },
     {
+      "id": "repository-autolinks",
+      "area": "repository",
+      "support": "supported",
+      "configPaths": [
+        "autolinks"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/autolinks"
+      ],
+      "writeRoutes": [
+        "DELETE /repos/{owner}/{repo}/autolinks/{autolink_id}",
+        "POST /repos/{owner}/{repo}/autolinks"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "GitHub offers no update route, so a change removes the entry and creates it again.",
+        "An autolink the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
       "id": "repository-classification",
       "area": "classification",
       "support": "supported",
@@ -1578,6 +1614,43 @@
         "GitHub never returns the value of a secret, so a change made by hand cannot be noticed. updated_since sends the value again.",
         "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
         "A secret the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
+      "id": "repository-deploy-keys",
+      "area": "repository",
+      "support": "supported",
+      "configPaths": [
+        "deploy_keys"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/keys"
+      ],
+      "writeRoutes": [
+        "DELETE /repos/{owner}/{repo}/keys/{key_id}",
+        "POST /repos/{owner}/{repo}/keys"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "GitHub offers no update route, so a change removes the entry and creates it again.",
+        "A deploy key can be on one repository only, so it does not fit in defaults or in a type that covers more than one.",
+        "Only the public key is declared; a key the policy does not name is left alone."
       ]
     },
     {

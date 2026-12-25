@@ -1229,7 +1229,13 @@
         "POST /orgs/{org}/hooks",
         "PATCH /orgs/{org}/hooks/{hook_id}",
         "PATCH /orgs/{org}/hooks/{hook_id}/config",
-        "DELETE /orgs/{org}/hooks/{hook_id}"
+        "DELETE /orgs/{org}/hooks/{hook_id}",
+        "GET /repos/{owner}/{repo}/autolinks",
+        "POST /repos/{owner}/{repo}/autolinks",
+        "DELETE /repos/{owner}/{repo}/autolinks/{autolink_id}",
+        "GET /repos/{owner}/{repo}/keys",
+        "POST /repos/{owner}/{repo}/keys",
+        "DELETE /repos/{owner}/{repo}/keys/{key_id}"
       ]
     },
     "reviewedOperations": [

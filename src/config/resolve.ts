@@ -155,16 +155,16 @@ function refuseOtherThanConfiguration(written: string, path: string, importer: s
 
 /**
  * Parse one file. The parser quotes the line it fails on, and warns with it, so
- * neither is let through for a file that declares secrets.
+ * neither is let through for a file that declares secrets or deploy keys.
  */
 function parseYaml(raw: string, path: string): unknown {
-  const guarded = /\bsecrets?\b/.test(raw);
+  const guarded = /\bsecrets?\b|\bdeploy_keys\b|PRIVATE KEY/.test(raw);
   try {
     return parse(raw, guarded ? { logLevel: 'error' } : {});
   } catch (error) {
     const line = (error as { linePos?: Array<{ line: number }> }).linePos?.[0]?.line;
     const said = guarded
-      ? `${line === undefined ? '' : ` at line ${line}`}. The text is not shown, since the file declares secrets`
+      ? `${line === undefined ? '' : ` at line ${line}`}. The text is not shown, since the file declares secrets or deploy keys`
       : `: ${(error as Error).message}`;
     throw new ConfigError(`${external(path)} is not valid YAML${said}`);
   }
@@ -198,6 +198,7 @@ function validateVersion(file: Config, path: string): void {
  * no changes, and nothing says the two facts are related.
  */
 function validateObject(value: unknown, shape: ObjectShape, file: string, path: string): void {
+  refuseProblem(shape.guard?.(value), file, path);
   if (!isMapping(value)) {
     throw new ConfigError(`${external(file)}: ${describe(path)} must be a mapping`);
   }

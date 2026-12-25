@@ -43,6 +43,12 @@ export interface FakeRepository {
   secrets?: FakeSecret[];
   dependabotSecrets?: FakeSecret[];
   hooks?: FakeHook[];
+  autolinks?: FakeEntry[];
+  deployKeys?: FakeEntry[];
+  /** Text that makes a new autolink or deploy key refused. */
+  refusedEntries?: string[];
+  /** Text of a new autolink or deploy key that is stored and answered with a gateway error. */
+  unansweredEntries?: string[];
   /** Text files by path. */
   files?: Record<string, string>;
   /** Branches besides the default one. */
@@ -103,6 +109,9 @@ export interface FakeOrganizationSecret extends FakeSecret {
   /** Ids of the repositories that may use it. */
   repositories?: number[];
 }
+
+/** An autolink or a deploy key. */
+export type FakeEntry = { id: number } & Record<string, unknown>;
 
 /** A webhook, holding its secret as it was sent so that losing it can be seen. */
 export interface FakeHook {
@@ -441,6 +450,51 @@ function routes(state: FakeState): Array<[string, Handler]> {
       ],
     ];
   };
+
+  /** The routes of entries that can be created and removed but not updated. */
+  const entryRoutes = (
+    route: string,
+    member: 'autolinks' | 'deployKeys',
+    unique: string,
+    shown: (body: Record<string, unknown>) => Record<string, unknown>,
+  ): Array<[string, Handler]> => [
+    [`GET ${route}`, ([o = '', r = '']) => withRepo(o, r, (held) => ok(held[member] ?? []))],
+    [
+      `POST ${route}`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          const sent = JSON.stringify(body);
+          const list = (held[member] ??= []);
+          const entry = shown(body);
+          const taken =
+            member === 'autolinks'
+              ? list
+              : Object.values(owner(o)?.repos ?? {}).flatMap((repo) => repo.deployKeys ?? []);
+          if (
+            held.refusedEntries?.some((text) => sent.includes(text)) ||
+            taken.some((other) => other[unique] === entry[unique])
+          ) {
+            return { status: 422, data: { message: `${unique} is already in use` } };
+          }
+          const created = { id: (state.nextId += 1), ...entry };
+          list.push(created);
+          return held.unansweredEntries?.some((text) => sent.includes(text))
+            ? { status: 502, data: { message: 'bad gateway' } }
+            : { status: 201, data: created };
+        }),
+    ],
+    [
+      `DELETE ${route}/(\\d+)`,
+      ([o = '', r = '', id = '']) =>
+        withRepo(o, r, (held) => {
+          const list = held[member] ?? [];
+          const at = list.findIndex((entry) => entry.id === Number(id));
+          if (at < 0) return missing;
+          list.splice(at, 1);
+          return empty;
+        }),
+    ],
+  ];
 
   const listedSecrets = (held: FakeSecret[] = []): Answer => {
     const secrets = held.map(({ name, updated_at }) => ({ name, updated_at }));
@@ -1550,6 +1604,14 @@ function routes(state: FakeState): Array<[string, Handler]> {
           return empty;
         }),
     ],
+    ...entryRoutes(`${repo}/autolinks`, 'autolinks', 'key_prefix', (body) => ({
+      is_alphanumeric: true,
+      ...body,
+    })),
+    ...entryRoutes(`${repo}/keys`, 'deployKeys', 'key', (body) => ({
+      ...body,
+      key: String(body.key).split(' ').slice(0, 2).join(' '),
+    })),
     ...hookRoutes(repo, 2, ([o = '', r = ''], answer) => withRepo(o, r, (held) => answer(held))),
     ...hookRoutes(org, 1, ([o = ''], answer) => withOrg(o, answer)),
     [

@@ -544,6 +544,113 @@ const WEBHOOK_POLICY: ObjectShape = {
   problem: webhookProblem,
 };
 
+const written = (held: unknown): boolean => held !== undefined && held !== null;
+
+/** The keys, other than the ones named, that an entry writes. */
+const writtenBeside = (entry: Readonly<Record<string, unknown>>, ...names: string[]): boolean =>
+  Object.entries(entry).some(([key, held]) => !names.includes(key) && written(held));
+
+function autolinkProblem(autolink: Readonly<Record<string, unknown>>): string | undefined {
+  const { prefix, url, mode } = autolink;
+  if (typeof prefix !== 'string' || prefix === '') return 'needs a "prefix" written as text';
+  if (mode === 'absent') {
+    return writtenBeside(autolink, 'prefix', 'mode')
+      ? 'is removed with "mode: absent", which takes only "prefix"'
+      : undefined;
+  }
+  if (typeof url !== 'string' || !url.includes('<num>')) {
+    return 'needs a "url" that holds <num>';
+  }
+  const address = urlProblem(url.replaceAll('<num>', '1'));
+  return address === undefined ? undefined : `needs a "url" that is ${address}`;
+}
+
+const AUTOLINK_POLICY: ObjectShape = {
+  name: 'AutolinkPolicy',
+  fields: {
+    prefix: scalar,
+    url: scalar,
+    alphanumeric: toggle,
+    mode: enumeration('present', 'absent'),
+  },
+  problem: autolinkProblem,
+};
+
+const DEPLOY_KEY_TYPES: ReadonlySet<string> = new Set([
+  'ssh-ed25519',
+  'ssh-rsa',
+  'ecdsa-sha2-nistp256',
+  'ecdsa-sha2-nistp384',
+  'ecdsa-sha2-nistp521',
+  'sk-ssh-ed25519@openssh.com',
+  'sk-ecdsa-sha2-nistp256@openssh.com',
+]);
+
+const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+
+/**
+ * The type and base64 material of one line of an SSH public key, whose material
+ * starts by naming the same type.
+ *
+ * @returns Nothing when the text is not such a line.
+ */
+export function deployKeyParts(line: string): { type: string; material: string } | undefined {
+  const text = line.trim();
+  if (/[\r\n]/.test(text)) return undefined;
+  const [type = '', material = ''] = text.split(/[ \t]+/);
+  if (!DEPLOY_KEY_TYPES.has(type) || !BASE64.test(material)) return undefined;
+  const bytes = atob(material);
+  const length = [0, 1, 2, 3].reduce((held, at) => held * 256 + bytes.charCodeAt(at), 0);
+  const named = bytes.slice(4, 4 + length);
+  return length === type.length && named === type && bytes.length > 4 + length
+    ? { type, material }
+    : undefined;
+}
+
+const holdsPrivateKey = (value: unknown): boolean => {
+  if (typeof value === 'string') return value.includes('PRIVATE KEY');
+  if (typeof value !== 'object' || value === null) return false;
+  return Object.entries(value).some((entry) => entry.some(holdsPrivateKey));
+};
+
+/** What may not be repeated by the checks of the fields, which quote what is wrong. */
+function deployKeyGuard(value: unknown): string | undefined {
+  if (holdsPrivateKey(value)) {
+    return 'holds a private key. It has been written in a file, so replace it, and declare only the public key here';
+  }
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
+  const { title: _, key: __, read_only: ___, mode, ...rest } = value as Record<string, unknown>;
+  if (Object.keys(rest).length > 0) return 'has a key other than title, key, read_only and mode';
+  return written(mode) && mode !== 'present' && mode !== 'absent'
+    ? 'has a "mode" that is not one of present, absent'
+    : undefined;
+}
+
+function deployKeyProblem(entry: Readonly<Record<string, unknown>>): string | undefined {
+  const { title, key, mode } = entry;
+  if (typeof key !== 'string' || deployKeyParts(key) === undefined) {
+    return 'needs a "key" that is one line of an SSH public key: its type, its base64 material and an optional comment';
+  }
+  if (mode === 'absent') {
+    return writtenBeside(entry, 'key', 'mode')
+      ? 'is removed with "mode: absent", which takes only "key"'
+      : undefined;
+  }
+  return typeof title === 'string' && title !== '' ? undefined : 'needs a "title" written as text';
+}
+
+const DEPLOY_KEY_POLICY: ObjectShape = {
+  name: 'DeployKeyPolicy',
+  fields: {
+    title: scalar,
+    key: scalar,
+    read_only: toggle,
+    mode: enumeration('present', 'absent'),
+  },
+  guard: deployKeyGuard,
+  problem: deployKeyProblem,
+};
+
 const DEPLOYMENT_PATTERNS: ObjectShape = {
   name: 'DeploymentPatterns',
   fields: { branches: scalarList, tags: scalarList },
@@ -630,6 +737,8 @@ const POLICY_SET: ObjectShape = {
     actions: object(() => ACTIONS_POLICY),
     dependabot: object(() => DEPENDABOT_POLICY),
     webhooks: objectList(() => WEBHOOK_POLICY),
+    autolinks: objectList(() => AUTOLINK_POLICY),
+    deploy_keys: objectList(() => DEPLOY_KEY_POLICY),
     files: objectList(() => FILE_POLICY),
   },
 };

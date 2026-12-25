@@ -28,7 +28,10 @@ import type {
   RepoDetail,
   RepoStructure,
 } from '../src/types/index.js';
+import { publicKeyLine } from './support/public-keys.js';
+import { fingerprint } from '../src/core/fingerprint.js';
 
+const BUILD_KEY = publicKeyLine('ssh-ed25519', 8);
 interface RegisterCapability {
   id: string;
   support: string;
@@ -65,6 +68,8 @@ const STRUCTURE: RepoStructure = {
   actionsSecrets: [],
   dependabotSecrets: [],
   webhooks: [],
+  autolinks: [],
+  deployKeys: [],
   files: { '.github/x.yml': true },
   seedFiles: { '/tmp/new.yml': { size: 1, sha256: '0'.repeat(64) } },
   resolved: new Map([['user:hector', 1]]),
@@ -244,6 +249,14 @@ const EXERCISES: Readonly<Record<string, { policy: PolicySet; key: string }>> = 
   'repository-webhooks': {
     policy: { webhooks: [{ url: 'https://hook.example.com/', events: ['push'] }] },
     key: 'webhooks.https://hook.example.com/',
+  },
+  'repository-autolinks': {
+    policy: { autolinks: [{ prefix: 'TICKET-', url: 'https://tickets.example.com/<num>' }] },
+    key: 'autolinks.TICKET-',
+  },
+  'repository-deploy-keys': {
+    policy: { deploy_keys: [{ title: 'Build', key: BUILD_KEY }] },
+    key: `deploy_keys.${fingerprint(BUILD_KEY)}`,
   },
   'create-if-missing-files': {
     policy: { files: [{ path: 'new.yml', from: '/tmp/new.yml', mode: 'create-if-missing' }] },

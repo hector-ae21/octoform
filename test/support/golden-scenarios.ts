@@ -4,6 +4,7 @@
  */
 
 import type { FakeOwner, FakeRepository, FakeState } from './fake-github.js';
+import { publicKeyLine } from './public-keys.js';
 
 /** One configuration, the GitHub it meets, and what else to record about it. */
 export interface Scenario {
@@ -1242,6 +1243,58 @@ owners:
   },
 };
 
+const autolinksAndDeployKeys: Scenario = {
+  name: 'autolinks-and-deploy-keys',
+  config: `version: 1
+owners:
+  acme:
+    defaults:
+      autolinks:
+        - prefix: TICKET-
+          url: https://tickets.example.com/browse/TICKET-<num>
+          alphanumeric: false
+        - prefix: BUG-
+          url: https://bugs.example.com/<num>
+        - prefix: OLD-
+          mode: absent
+    repos:
+      alpha:
+        deploy_keys:
+          - title: Build server
+            key: ${publicKeyLine('ssh-ed25519', 1)} build@example
+          - title: Publisher
+            key: ${publicKeyLine('ssh-rsa', 2)}
+            read_only: false
+          - key: ${publicKeyLine('ssh-ed25519', 3)}
+            mode: absent
+`,
+  owners: {
+    acme: organization(11, {
+      alpha: repository({
+        autolinks: [
+          {
+            id: 1,
+            key_prefix: 'TICKET-',
+            url_template: 'https://old.example.com/<num>',
+            is_alphanumeric: true,
+          },
+          {
+            id: 2,
+            key_prefix: 'OLD-',
+            url_template: 'https://old.example.com/<num>',
+            is_alphanumeric: true,
+          },
+        ],
+        deployKeys: [
+          { id: 3, title: 'Old name', key: publicKeyLine('ssh-ed25519', 1), read_only: true },
+          { id: 4, title: 'Leaving', key: publicKeyLine('ssh-ed25519', 3), read_only: true },
+          { id: 5, title: 'Undeclared', key: publicKeyLine('ssh-ed25519', 4), read_only: false },
+        ],
+      }),
+    }),
+  },
+};
+
 export const SCENARIOS: readonly Scenario[] = [
   repositorySettings,
   renamesAndBranches,
@@ -1266,4 +1319,5 @@ export const SCENARIOS: readonly Scenario[] = [
   singleOwnerFile,
   secrets,
   webhooks,
+  autolinksAndDeployKeys,
 ];

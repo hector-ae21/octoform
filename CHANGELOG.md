@@ -27,6 +27,10 @@ a zero major means. Security fixes are always a patch bump. See
   `organization.webhooks`: creation, updates and removal of hooks identified by
   their URL. A secret comes from an `OCTOFORM_SECRET_*` variable, and a change
   never removes a stored one unless the policy says so.
+- Autolinks and deploy keys of a repository (`autolinks`, `deploy_keys`). GitHub
+  has no way to update either, so a change removes the entry and creates it
+  again, and puts the previous one back when the new one is refused. Entries
+  the policy does not name are left alone, and only public keys are accepted.
 
 ## [0.6.0] - 2026-12-25
 

@@ -357,6 +357,8 @@
         "rename.preserved",
         "workflow.affected",
         "change.irreversible",
+        "deploy-key.writes",
+        "deploy-key.replaced",
         "webhook.plain-http",
         "webhook.unverified-tls"
       ],
@@ -2997,6 +2999,18 @@
             "$ref": "#/definitions/WebhookPolicy"
           }
         },
+        "autolinks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AutolinkPolicy"
+          }
+        },
+        "deploy_keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DeployKeyPolicy"
+          }
+        },
         "files": {
           "type": "array",
           "items": {
@@ -4124,6 +4138,57 @@
       "additionalProperties": false,
       "description": "Desired Dependabot configuration of a repository."
     },
+    "AutolinkPolicy": {
+      "type": "object",
+      "properties": {
+        "prefix": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "description": "An `http` or `https` URL holding `<num>`. Needed unless `mode` is `absent`."
+        },
+        "alphanumeric": {
+          "type": "boolean",
+          "description": "Whether the reference may hold letters. GitHub creates one with `true`."
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes the autolink, and takes no other key but `prefix`."
+        }
+      },
+      "required": [
+        "prefix"
+      ],
+      "additionalProperties": false,
+      "description": "A reference in a repository that links elsewhere, identified by its prefix."
+    },
+    "DeployKeyPolicy": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Needed unless `mode` is `absent`."
+        },
+        "key": {
+          "type": "string",
+          "description": "One line of an SSH public key."
+        },
+        "read_only": {
+          "type": "boolean",
+          "description": "`true` when left out."
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes the key, and takes no other key but `key`."
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "additionalProperties": false,
+      "description": "A public key that reaches one repository, identified by its type and material."
+    },
     "FilePolicy": {
       "type": "object",
       "properties": {
@@ -4248,6 +4313,18 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/WebhookPolicy"
+          }
+        },
+        "autolinks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AutolinkPolicy"
+          }
+        },
+        "deploy_keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DeployKeyPolicy"
           }
         },
         "files": {

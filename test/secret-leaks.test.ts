@@ -13,6 +13,7 @@ import { SecretValue } from '../src/secrets/value.js';
 import { applyResilience } from '../src/transports/resilience.js';
 import { fixture } from './support/cli-harness.js';
 import type { CliRun, Fixture } from './support/cli-harness.js';
+import { publicKeyLine } from './support/public-keys.js';
 
 const TRICKY = 'q"uoted-\\back\\slash\nsecond-line-éñüß-\u001b-escaped';
 const PLAIN = 'plain-Secret-Value-4242';
@@ -199,6 +200,47 @@ describe('a run never shows a secret', { concurrency: true }, () => {
 
     assert.match(asked.stdout, /Apply 1 \[secret\]\? \[y\/N\]/u);
   });
+});
+
+describe('a private key declared by mistake is never repeated', () => {
+  const BODY = 'b3BlbnNzaC1rZXktdjEAAAAAprivatematerial';
+  const PRIVATE = `-----BEGIN OPENSSH PRIVATE KEY-----\n${BODY}\n-----END OPENSSH PRIVATE KEY-----`;
+  const quoted = JSON.stringify(PRIVATE);
+  const block = (indent: string): string =>
+    PRIVATE.split('\n')
+      .map((line) => `${indent}${line}`)
+      .join('\n');
+  const key = publicKeyLine('ssh-ed25519', 1);
+  const repo = (entry: string): string =>
+    `version: 1\nowners:\n  acme:\n    repos:\n      thing:\n        deploy_keys:\n          - ${entry}\n`;
+
+  const positions: Array<[string, string]> = [
+    ['key', repo(`{ title: t, key: ${quoted} }`)],
+    ['key, as a block', repo(`title: t\n            key: |\n${block('              ')}`)],
+    ['key, unindented', repo(`title: t\n            key: |\n${PRIVATE}`)],
+    ['title', repo(`{ title: ${quoted}, key: "${key}" }`)],
+    ['read_only', repo(`{ title: t, key: "${key}", read_only: ${quoted} }`)],
+    ['mode', repo(`{ key: "${key}", mode: ${quoted} }`)],
+    ['an unknown value', repo(`{ title: t, key: "${key}", other: ${quoted} }`)],
+    ['an unknown key', repo(`{ title: t, key: "${key}", ${quoted}: 1 }`)],
+    ['the entry', repo(quoted)],
+    ['a list inside the entry', repo(`[${quoted}]`)],
+  ];
+
+  for (const [position, config] of positions) {
+    test(`as ${position}`, async () => {
+      const github = account(config);
+
+      for (const format of ['text', 'json']) {
+        const result = await github.run(['plan', '--format', format], '', { env: {} });
+        const shown = result.stdout + result.stderr;
+
+        assert.notEqual(result.status, 0, shown);
+        assert.ok(!shown.includes(BODY) && !shown.includes('BEGIN OPENSSH'), shown);
+        assert.equal(result.requests.length, 0);
+      }
+    });
+  }
 });
 
 /** What is printed while `act` runs. */

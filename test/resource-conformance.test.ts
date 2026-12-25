@@ -23,9 +23,12 @@ import { fixture } from './support/cli-harness.js';
 import type { FakeOwner, FakeRepository } from './support/fake-github.js';
 import { OPTIONS, REPOSITORY, frozen, stubClient } from './support/resource-stubs.js';
 import { KEY_ID, PUBLIC_KEY } from './support/secret-public-key.js';
+import { publicKeyLine } from './support/public-keys.js';
+import { fingerprint } from '../src/core/fingerprint.js';
 
 process.env.OCTOFORM_SECRET_CONFORMANCE = 'conformance-secret-value';
 
+const GONE_KEY = publicKeyLine('ssh-ed25519', 4);
 const SECRET_KEY = { key_id: KEY_ID, key: PUBLIC_KEY };
 const STORED_SECRETS = ['STALE', 'GONE'].map((name) => ({
   name,
@@ -211,6 +214,34 @@ const CASES: Record<string, Case> = {
     },
     repository: {},
     listings: { 'GET /repos/{owner}/{repo}/hooks': [] },
+  },
+  autolinks: {
+    deletes: {
+      policy: { autolinks: [{ prefix: 'GONE-', mode: 'absent' }] },
+      listings: {
+        'GET /repos/{owner}/{repo}/autolinks': [
+          { id: 2, key_prefix: 'GONE-', url_template: 'https://gone.example.com/<num>' },
+        ],
+      },
+      risks: { 'autolinks.GONE-': 'destructive' },
+    },
+    policy: { autolinks: [{ prefix: 'NEW-', url: 'https://new.example.com/<num>' }] },
+    repository: {},
+    listings: { 'GET /repos/{owner}/{repo}/autolinks': [] },
+  },
+  deploy_keys: {
+    deletes: {
+      policy: { deploy_keys: [{ key: GONE_KEY, mode: 'absent' }] },
+      listings: {
+        'GET /repos/{owner}/{repo}/keys': [
+          { id: 2, title: 'Gone', key: GONE_KEY, read_only: true },
+        ],
+      },
+      risks: { [`deploy_keys.${fingerprint(GONE_KEY)}`]: 'destructive' },
+    },
+    policy: { deploy_keys: [{ title: 'New', key: publicKeyLine('ssh-ed25519', 5) }] },
+    repository: {},
+    listings: { 'GET /repos/{owner}/{repo}/keys': [] },
   },
   properties: {
     deletes: false,

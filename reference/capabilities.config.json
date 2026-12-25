@@ -482,6 +482,10 @@
       "classic-repo",
       "repository-variables-write"
     ],
+    "DELETE /repos/{owner}/{repo}/autolinks/{autolink_id}": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
     "DELETE /repos/{owner}/{repo}/automated-security-fixes": [
       "classic-repo",
       "repository-administration-write"
@@ -523,6 +527,10 @@
       "repository-administration-write"
     ],
     "DELETE /repos/{owner}/{repo}/invitations/{invitation_id}": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/keys/{key_id}": [
       "classic-repo",
       "repository-administration-write"
     ],
@@ -779,6 +787,10 @@
       "classic-repo",
       "repository-variables-read"
     ],
+    "GET /repos/{owner}/{repo}/autolinks": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
     "GET /repos/{owner}/{repo}/automated-security-fixes": [
       "classic-repo",
       "repository-administration-read"
@@ -851,6 +863,10 @@
       "classic-repo",
       "repository-administration-read",
       "account-private-repository-invitations-read"
+    ],
+    "GET /repos/{owner}/{repo}/keys": [
+      "classic-repo",
+      "repository-administration-read"
     ],
     "GET /repos/{owner}/{repo}/labels": [
       "classic-repo",
@@ -1005,6 +1021,10 @@
       "classic-repo",
       "repository-variables-write"
     ],
+    "POST /repos/{owner}/{repo}/autolinks": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
     "POST /repos/{owner}/{repo}/branches/{branch}/protection/required_signatures": [
       "classic-repo",
       "repository-administration-write"
@@ -1029,6 +1049,10 @@
     "POST /repos/{owner}/{repo}/hooks": [
       "classic-repo",
       "repository-webhooks-write"
+    ],
+    "POST /repos/{owner}/{repo}/keys": [
+      "classic-repo",
+      "repository-administration-write"
     ],
     "POST /repos/{owner}/{repo}/labels": [
       "classic-repo",
@@ -2637,6 +2661,79 @@
         "The URL is printed in plans, so a URL that is itself a credential does not belong here.",
         "The secret comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
         "A webhook the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
+      "id": "repository-autolinks",
+      "area": "repository",
+      "support": "supported",
+      "configPaths": [
+        "autolinks"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/autolinks"
+      ],
+      "writeRoutes": [
+        "POST /repos/{owner}/{repo}/autolinks",
+        "DELETE /repos/{owner}/{repo}/autolinks/{autolink_id}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "GitHub offers no update route, so a change removes the entry and creates it again.",
+        "An autolink the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
+      "id": "repository-deploy-keys",
+      "area": "repository",
+      "support": "supported",
+      "configPaths": [
+        "deploy_keys"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/keys"
+      ],
+      "writeRoutes": [
+        "POST /repos/{owner}/{repo}/keys",
+        "DELETE /repos/{owner}/{repo}/keys/{key_id}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "GitHub offers no update route, so a change removes the entry and creates it again.",
+        "A deploy key can be on one repository only, so it does not fit in defaults or in a type that covers more than one.",
+        "Only the public key is declared; a key the policy does not name is left alone."
       ]
     },
     {

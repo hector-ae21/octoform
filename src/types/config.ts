@@ -860,6 +860,29 @@ export interface WebhookPolicy {
   mode?: CollectionMode;
 }
 
+/** A reference in a repository that links elsewhere, identified by its prefix. */
+export interface AutolinkPolicy {
+  prefix: string;
+  /** An `http` or `https` URL holding `<num>`. Needed unless `mode` is `absent`. */
+  url?: string;
+  /** Whether the reference may hold letters. GitHub creates one with `true`. */
+  alphanumeric?: boolean;
+  /** `absent` removes the autolink, and takes no other key but `prefix`. */
+  mode?: CollectionMode;
+}
+
+/** A public key that reaches one repository, identified by its type and material. */
+export interface DeployKeyPolicy {
+  /** Needed unless `mode` is `absent`. */
+  title?: string;
+  /** One line of an SSH public key. */
+  key: string;
+  /** `true` when left out. */
+  read_only?: boolean;
+  /** `absent` removes the key, and takes no other key but `key`. */
+  mode?: CollectionMode;
+}
+
 /** Everything that can be declared at any level of the precedence chain. */
 export interface PolicySet {
   /**
@@ -894,6 +917,8 @@ export interface PolicySet {
   actions?: ActionsPolicy;
   dependabot?: DependabotPolicy;
   webhooks?: WebhookPolicy[];
+  autolinks?: AutolinkPolicy[];
+  deploy_keys?: DeployKeyPolicy[];
   files?: FilePolicy[];
 }
 

@@ -476,6 +476,26 @@ export interface ExistingOrganizationVariable extends ExistingVariable {
   repositories?: ExistingRepositoryRef[] | typeof UNREADABLE;
 }
 
+/** The request body of an autolink, which is also what is kept of a listed one. */
+export interface AutolinkBody {
+  key_prefix: string;
+  url_template: string;
+  is_alphanumeric?: boolean;
+}
+
+/** The request body of a deploy key, which is also what is kept of a listed one. */
+export interface DeployKeyBody {
+  title: string;
+  key: string;
+  read_only: boolean;
+}
+
+/** A stored entry GitHub cannot update. */
+export interface StoredEntry<Body> {
+  id: number;
+  body: Body;
+}
+
 /** A webhook as GitHub answers it, without the mask of its secret. */
 export interface ExistingWebhook {
   id: number;
@@ -555,6 +575,8 @@ export interface RepoStructure {
   actionsSecrets?: ExistingSecret[];
   dependabotSecrets?: ExistingSecret[];
   webhooks?: ExistingWebhook[];
+  autolinks?: Array<StoredEntry<AutolinkBody>>;
+  deployKeys?: Array<StoredEntry<DeployKeyBody>>;
   /** Environments that exist, each with its current required reviewers. */
   environments?: ExistingEnvironment[];
   /** What the declared names of reviewers and protection apps resolved to. */
