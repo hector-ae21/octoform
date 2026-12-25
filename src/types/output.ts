@@ -279,6 +279,24 @@ export interface OwnerEntry<Result> {
   warnings?: Problem[];
 }
 
+/** The result of `edit set` and `edit unset` for one owner. */
+export interface EditOutput extends OperationOutput<'set' | 'unset', 'changed'> {
+  repository?: string;
+  /** The key, with `organization.` in front when it names no repository. */
+  key: string;
+  /** The absolute path of the file the key is edited in, once it is known. */
+  file?: string;
+  /** Whether the file was written. */
+  fileChanged: boolean;
+  /** The lines of the file the edit takes out and puts in. */
+  diff: { removed: string[]; added: string[] };
+  /** The changes the edit causes. */
+  changes: OutputChange[];
+  outcomes: OutputOutcome[];
+  /** Changes that were pending without the edit and are not applied. */
+  pending: number;
+}
+
 /** What every document holds. */
 export interface DocumentHeader {
   schemaVersion: 2;
@@ -362,6 +380,11 @@ export interface InteractionsDocument extends DocumentHeader {
   owners: Array<OwnerEntry<InteractionsOutput>>;
 }
 
+export interface EditDocument extends DocumentHeader {
+  command: 'edit set' | 'edit unset';
+  owners: Array<OwnerEntry<EditOutput>>;
+}
+
 export interface InspectAppsDocument extends DocumentHeader {
   command: 'inspect apps';
   owners: Array<OwnerEntry<InspectAppsOutput>>;
@@ -414,6 +437,7 @@ export type CliOutput =
   | DeliveryListDocument
   | RedeliveryDocument
   | InteractionsDocument
+  | EditDocument
   | InspectAppsDocument
   | InspectConfigDocument
   | InspectCapabilitiesDocument

@@ -88,6 +88,50 @@
     },
     {
       "path": [
+        "edit",
+        "set"
+      ],
+      "usage": "octoform edit set   <key> <value> | --from <file> [--repo <name>] [--config <path>] [--owner <login>] [--yes] [--allow-destructive] [--no-yaml-sync] [--format <text|json>]",
+      "summary": "Set one key of the configuration of a repository or the organization, and apply the changes it causes. Asks first.",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "from",
+        "yes",
+        "allow-destructive",
+        "no-yaml-sync",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
+    },
+    {
+      "path": [
+        "edit",
+        "unset"
+      ],
+      "usage": "octoform edit unset <key> [--repo <name>] [--config <path>] [--owner <login>] [--yes] [--allow-destructive] [--format <text|json>]",
+      "summary": "Stop managing one key, and apply the changes a wider layer then causes. Asks first.",
+      "mode": "confirmed-write",
+      "options": [
+        "config",
+        "owner",
+        "repo",
+        "yes",
+        "allow-destructive",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
+    },
+    {
+      "path": [
         "classify"
       ],
       "usage": "octoform classify   [--config <path>] [--owner <login>]... [--apply] [--yes] [--strict] [--fail-fast] [--format <text|json>]",
@@ -700,7 +744,7 @@
     {
       "id": "repo",
       "syntax": "--repo <name>",
-      "description": "Limit to, or for ops name, one repository; accepts \"owner/name\" to disambiguate"
+      "description": "Limit to, or for ops and edit name, one repository; accepts \"owner/name\" to disambiguate"
     },
     {
       "id": "type",
@@ -777,7 +821,17 @@
     {
       "id": "allow-destructive",
       "syntax": "--allow-destructive",
-      "description": "apply, members remove and convert, ops runners remove: authorize destructive changes; needed beside --yes, and without it replaces typing the owner login by y/N"
+      "description": "apply, edit, members remove and convert, ops runners remove: authorize destructive changes; needed beside --yes, and without it replaces typing the owner login by y/N"
+    },
+    {
+      "id": "from",
+      "syntax": "--from <file>",
+      "description": "edit set: take the value from a .yml, .yaml or .json file"
+    },
+    {
+      "id": "no-yaml-sync",
+      "syntax": "--no-yaml-sync",
+      "description": "edit set: apply without writing the configuration file"
     },
     {
       "id": "apply",
@@ -831,6 +885,11 @@
       "id": "help",
       "syntax": "--help, -h",
       "description": "Show this message"
+    },
+    {
+      "id": "version",
+      "syntax": "--version, -v",
+      "description": "Print the version"
     }
   ],
   "credentials": [
@@ -913,6 +972,26 @@
     {
       "code": "config.unknown-selection",
       "meaning": "A selector names something the run does not have."
+    },
+    {
+      "code": "config.not-editable",
+      "meaning": "The key cannot be edited by a command and has to be edited by hand."
+    },
+    {
+      "code": "config.edit-ineffective",
+      "meaning": "The edit would not mean what it says once the configuration files are merged."
+    },
+    {
+      "code": "config.changed",
+      "meaning": "A configuration file changed while the command ran."
+    },
+    {
+      "code": "config.not-written",
+      "meaning": "The configuration file could not be written."
+    },
+    {
+      "code": "config.not-synchronized",
+      "meaning": "GitHub was changed, or would be, without writing the configuration."
     },
     {
       "code": "auth.missing",
@@ -1011,6 +1090,10 @@
       "meaning": "The command refused to do what was asked, to protect the account."
     },
     {
+      "code": "run.blocked",
+      "meaning": "A change the command needs cannot be made, or waits for one that is pending."
+    },
+    {
       "code": "run.state-conflict",
       "meaning": "What GitHub holds does not allow the operation as it stands."
     },
@@ -1069,6 +1152,8 @@
     "Fine-grained tokens are authorized by GitHub per endpoint because they do not expose classic scope headers.",
     "A configuration that names several owners runs each of them in turn, in the order it names them.",
     "config validate and config migrate never contact GitHub.",
+    "edit writes the configuration file first and then applies only the changes the edit causes; what was pending is counted and left to apply. Nothing is written when the edited configuration is invalid, would not mean what was asked, or needs a change that is blocked.",
+    "edit takes one account. With --repo the key is one of that repository; without it, one of the organization, and a classic token then needs repo and admin:org.",
     "ops acts at once on one named target and leaves no desired state; apply never does any of it. members is another name of ops members, except for withdraw.",
     "members remove and members convert are destructive, in both spellings: they ask for the owner login to be typed instead of y, --yes does not authorize them, and without --allow-destructive the exit status is then 4.",
     "members, ops members, ops workflow, ops run, ops runners, ops webhooks and ops interactions take one account. With several declared owners and no --owner the exit status is 2 and nothing is asked of GitHub.",

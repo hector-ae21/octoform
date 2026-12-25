@@ -176,3 +176,37 @@ test('a change outside the edited key is reported', () => {
     where: 'repos.y',
   });
 });
+
+test('an entry of an organization list means what it says, or is named', () => {
+  const lines = [
+    'owner: a',
+    'organization:',
+    '  webhooks:',
+    '    - url: https://hook.example.com/',
+    '      events: [push]',
+  ];
+  const key = 'organization.webhooks[https://hook.example.com/].active';
+  assert.equal(effect(lines, key, set(false)), undefined);
+  assert.equal(
+    effect(lines, 'organization.webhooks[https://hook.example.com/]', { op: 'unset' }),
+    undefined,
+  );
+  const imported = effect(['owner: a'], key, set(false), {
+    base: lines.slice(1),
+  });
+  assert.equal(imported, undefined);
+});
+
+test('add and remove are judged without case where GitHub ignores it', () => {
+  const lines = [
+    'owner: a',
+    'organization:',
+    '  teams:',
+    '    core:',
+    '      membership:',
+    '        members: [Ana, bo]',
+  ];
+  const key = 'organization.teams[core].membership.members';
+  assert.equal(effect(lines, key, { op: 'remove', value: 'BO' }), undefined);
+  assert.equal(effect(lines, key, { op: 'add', value: 'ANA' }), undefined);
+});

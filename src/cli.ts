@@ -80,6 +80,11 @@ async function dispatch(argv: string[], run: Run, version: () => string): Promis
     say(USAGE);
     return EXIT_SUCCESS;
   }
+  if (args.version && !args.command) {
+    run.textOnly();
+    say(version());
+    return EXIT_SUCCESS;
+  }
   if (!args.command) {
     run.io.say(USAGE);
     run.fail('usage.unknown-command', 'No command was given.');

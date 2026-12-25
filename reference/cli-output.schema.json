@@ -45,6 +45,9 @@
           "$ref": "#/definitions/InteractionsDocument"
         },
         {
+          "$ref": "#/definitions/EditDocument"
+        },
+        {
           "$ref": "#/definitions/InspectAppsDocument"
         },
         {
@@ -144,6 +147,11 @@
         "config.not-applicable",
         "config.legacy-owner",
         "config.unknown-selection",
+        "config.not-editable",
+        "config.edit-ineffective",
+        "config.changed",
+        "config.not-written",
+        "config.not-synchronized",
         "auth.missing",
         "auth.rejected",
         "auth.scope",
@@ -168,6 +176,7 @@
         "run.declined",
         "run.needs-permission",
         "run.refused",
+        "run.blocked",
         "run.state-conflict",
         "run.unexpected",
         "run.unsupported-node",
@@ -2155,6 +2164,172 @@
       ],
       "additionalProperties": false,
       "description": "A limit on interactions in force."
+    },
+    "EditDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "edit set",
+            "edit unset"
+          ]
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CEditOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<EditOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/EditOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "EditOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "set",
+            "unset"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "changed",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "repository": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string",
+          "description": "The key, with `organization.` in front when it names no repository."
+        },
+        "file": {
+          "type": "string",
+          "description": "The absolute path of the file the key is edited in, once it is known."
+        },
+        "fileChanged": {
+          "type": "boolean",
+          "description": "Whether the file was written."
+        },
+        "diff": {
+          "type": "object",
+          "properties": {
+            "removed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "added": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "removed",
+            "added"
+          ],
+          "additionalProperties": false,
+          "description": "The lines of the file the edit takes out and puts in."
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OutputChange"
+          },
+          "description": "The changes the edit causes."
+        },
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OutputOutcome"
+          }
+        },
+        "pending": {
+          "type": "number",
+          "description": "Changes that were pending without the edit and are not applied."
+        }
+      },
+      "required": [
+        "action",
+        "changes",
+        "diff",
+        "fileChanged",
+        "key",
+        "outcome",
+        "outcomes",
+        "pending"
+      ],
+      "additionalProperties": false,
+      "description": "The result of `edit set` and `edit unset` for one owner."
     },
     "InspectAppsDocument": {
       "type": "object",

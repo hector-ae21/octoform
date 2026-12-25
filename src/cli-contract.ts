@@ -18,6 +18,12 @@ export const ERROR_CODES = {
   'config.not-applicable': 'A declaration or a command does not apply to the owner.',
   'config.legacy-owner': 'The configuration uses the single "owner" form.',
   'config.unknown-selection': 'A selector names something the run does not have.',
+  'config.not-editable': 'The key cannot be edited by a command and has to be edited by hand.',
+  'config.edit-ineffective':
+    'The edit would not mean what it says once the configuration files are merged.',
+  'config.changed': 'A configuration file changed while the command ran.',
+  'config.not-written': 'The configuration file could not be written.',
+  'config.not-synchronized': 'GitHub was changed, or would be, without writing the configuration.',
   'auth.missing': 'No token was found.',
   'auth.rejected': 'GitHub refused the token.',
   'auth.scope': 'The token lacks a required scope.',
@@ -42,6 +48,7 @@ export const ERROR_CODES = {
   'run.declined': 'The question was declined, or got no answer.',
   'run.needs-permission': 'Destructive changes were not authorized by their flag.',
   'run.refused': 'The command refused to do what was asked, to protect the account.',
+  'run.blocked': 'A change the command needs cannot be made, or waits for one that is pending.',
   'run.state-conflict': 'What GitHub holds does not allow the operation as it stands.',
   'run.unexpected': 'Something failed that octoform did not expect.',
   'run.unsupported-node': 'This Node.js is older than octoform requires.',
@@ -172,6 +179,36 @@ export const CLI_CONTRACT: CliContract = {
       forms: {
         plan: ['plan', 'config', 'yes', 'allow-destructive', 'concurrency', 'format', 'help'],
       },
+      classicScopes: ['repo'],
+    },
+    {
+      path: ['edit', 'set'],
+      usage:
+        'octoform edit set   <key> <value> | --from <file> [--repo <name>] [--config <path>] [--owner <login>] [--yes] [--allow-destructive] [--no-yaml-sync] [--format <text|json>]',
+      summary:
+        'Set one key of the configuration of a repository or the organization, and apply the changes it causes. Asks first.',
+      mode: 'confirmed-write',
+      options: [
+        'config',
+        'owner',
+        'repo',
+        'from',
+        'yes',
+        'allow-destructive',
+        'no-yaml-sync',
+        'format',
+        'help',
+      ],
+      classicScopes: ['repo'],
+    },
+    {
+      path: ['edit', 'unset'],
+      usage:
+        'octoform edit unset <key> [--repo <name>] [--config <path>] [--owner <login>] [--yes] [--allow-destructive] [--format <text|json>]',
+      summary:
+        'Stop managing one key, and apply the changes a wider layer then causes. Asks first.',
+      mode: 'confirmed-write',
+      options: ['config', 'owner', 'repo', 'yes', 'allow-destructive', 'format', 'help'],
       classicScopes: ['repo'],
     },
     {
@@ -512,7 +549,7 @@ export const CLI_CONTRACT: CliContract = {
       id: 'repo',
       syntax: '--repo <name>',
       description:
-        'Limit to, or for ops name, one repository; accepts "owner/name" to disambiguate',
+        'Limit to, or for ops and edit name, one repository; accepts "owner/name" to disambiguate',
     },
     { id: 'type', syntax: '--type <type>', description: 'Limit to repositories of one type' },
     {
@@ -583,7 +620,17 @@ export const CLI_CONTRACT: CliContract = {
       id: 'allow-destructive',
       syntax: '--allow-destructive',
       description:
-        'apply, members remove and convert, ops runners remove: authorize destructive changes; needed beside --yes, and without it replaces typing the owner login by y/N',
+        'apply, edit, members remove and convert, ops runners remove: authorize destructive changes; needed beside --yes, and without it replaces typing the owner login by y/N',
+    },
+    {
+      id: 'from',
+      syntax: '--from <file>',
+      description: 'edit set: take the value from a .yml, .yaml or .json file',
+    },
+    {
+      id: 'no-yaml-sync',
+      syntax: '--no-yaml-sync',
+      description: 'edit set: apply without writing the configuration file',
     },
     {
       id: 'apply',
@@ -635,6 +682,7 @@ export const CLI_CONTRACT: CliContract = {
       default: 'text',
     },
     { id: 'help', syntax: '--help, -h', description: 'Show this message' },
+    { id: 'version', syntax: '--version, -v', description: 'Print the version' },
   ],
   credentials: [
     {
@@ -680,6 +728,8 @@ export const CLI_CONTRACT: CliContract = {
     'Fine-grained tokens are authorized by GitHub per endpoint because they do not expose classic scope headers.',
     'A configuration that names several owners runs each of them in turn, in the order it names them.',
     'config validate and config migrate never contact GitHub.',
+    'edit writes the configuration file first and then applies only the changes the edit causes; what was pending is counted and left to apply. Nothing is written when the edited configuration is invalid, would not mean what was asked, or needs a change that is blocked.',
+    'edit takes one account. With --repo the key is one of that repository; without it, one of the organization, and a classic token then needs repo and admin:org.',
     'ops acts at once on one named target and leaves no desired state; apply never does any of it. members is another name of ops members, except for withdraw.',
     'members remove and members convert are destructive, in both spellings: they ask for the owner login to be typed instead of y, --yes does not authorize them, and without --allow-destructive the exit status is then 4.',
     'members, ops members, ops workflow, ops run, ops runners, ops webhooks and ops interactions take one account. With several declared owners and no --owner the exit status is 2 and nothing is asked of GitHub.',

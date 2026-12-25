@@ -2,6 +2,7 @@
 
 import type { YAMLMap, YAMLSeq } from 'yaml';
 import type { OwnerScope } from './config.js';
+import type { EditOutput, Problem } from './output.js';
 import type { RepoState } from './repository.js';
 import type { ValueShape } from './shape.js';
 
@@ -114,6 +115,46 @@ export interface EffectInput extends EffectContext {
   readonly after: OwnerScope;
   readonly key: EditKey;
   readonly edit: EditOperation;
+}
+
+/** One line of a text before or after an edit. */
+export interface LineChange {
+  readonly kind: 'same' | 'removed' | 'added';
+  readonly text: string;
+}
+
+/** What `edit` is asked to do. */
+export interface EditRequest {
+  readonly action: 'set' | 'unset';
+  /** A key such as `features.issues`; of the organization when no repository is named. */
+  readonly key: string;
+  readonly repo?: string;
+  /** What `set` writes. */
+  readonly value?: unknown;
+}
+
+/** A request whose key and value were checked. */
+export interface PreparedEdit {
+  readonly action: 'set' | 'unset';
+  readonly key: EditKey;
+  readonly operation: EditOperation;
+}
+
+/** How `edit` asks and what it writes. */
+export interface EditOptions {
+  /** Write and apply without asking. Destructive changes still need their own. */
+  readonly yes?: boolean;
+  readonly allowDestructive?: boolean;
+  /** Whether the configuration file is written. It is unless this is `false`. */
+  readonly yamlSync?: boolean;
+}
+
+/** How one edit ended. */
+export interface EditRunResult {
+  readonly status: number;
+  readonly result: EditOutput;
+  readonly error?: Problem;
+  readonly warning?: Problem;
 }
 
 /** Why an edit does not mean what it says. */

@@ -11,6 +11,7 @@ import { applyOwner } from '../commands/apply.js';
 import { auditOwner } from '../commands/audit.js';
 import { classifyOwner } from '../commands/classify.js';
 import { inspectApps, inspectCapabilities, inspectMembers } from '../commands/inspect.js';
+import { editOwner, prepareEdit, readValueFile } from '../commands/edit.js';
 import { runConvert, runInvite, runRemove, runWithdraw } from '../operations/members.js';
 import { runCancel, runRerun } from '../operations/runs.js';
 import { runRunnerList, runRunnerRemoval } from '../operations/runners.js';
@@ -25,6 +26,7 @@ import { plan, summarizePlan } from '../commands/plan.js';
 import { syncProperties } from '../commands/properties.js';
 import { buildPlanArtifact, checkPlanTarget, writePlanArtifact } from '../config/plan-artifact.js';
 import { loadConfigWithSources } from '../config/resolve.js';
+import { parseRepoSelector } from '../config/selectors.js';
 import { worstStatus } from '../exit-status.js';
 import { authenticatedLogin, detectOwnerKind, discoverOwner } from '../github/client.js';
 import { renderAudit } from '../report/audit.js';
@@ -53,6 +55,7 @@ import type {
   OnlineCommand,
   OwnerScope,
   PlanResult,
+  PreparedEdit,
   Selection,
 } from '../types/index.js';
 import type { Octokit } from '@octokit/rest';
@@ -92,8 +95,10 @@ export async function runOnline(
     command.name === 'runners' ||
     command.name === 'webhooks' ||
     command.name === 'interactions' ||
-    command.name === 'members';
+    command.name === 'members' ||
+    command.name === 'edit';
   if (oneTarget) requireOneOwner(config, args);
+  const prepared = command.name === 'edit' ? preparedEdit(command, args) : undefined;
   if (args.command === 'plan' && args.out !== undefined) checkPlanTarget(args.out);
   const octokit = run.client();
   const selection = await resolveSelection(octokit, config, args);
@@ -152,12 +157,53 @@ export async function runOnline(
       return await runWebhooks(session, command);
     case 'interactions':
       return await runInteractions(session, command);
+    case 'edit':
+      return await runEdit(session, prepared as PreparedEdit);
     case 'inspect':
       if (command.listing === 'apps') return await runInspectApps(session);
       return command.listing === 'members'
         ? await runInspectMembers(session)
         : await runInspectCapabilities(session);
   }
+}
+
+/** The request of `edit`, checked before a client is built or anything is asked. */
+function preparedEdit(
+  command: Extract<OnlineCommand, { name: 'edit' }>,
+  args: CliArguments,
+): PreparedEdit {
+  const { action, key, from } = command;
+  const value = from === undefined ? command.value : readValueFile(from);
+  const repo = args.repo === undefined ? undefined : parseRepoSelector(args.repo).name;
+  return prepareEdit({ action, key, value, ...(repo === undefined ? {} : { repo }) });
+}
+
+async function runEdit(
+  { run, args, octokit, each, enter }: Session,
+  prepared: PreparedEdit,
+): Promise<number> {
+  const repository = prepared.key.repository;
+  await enter(
+    repository === undefined ? ['repo', 'admin:org'] : classicScopesOf('edit set'),
+    'write',
+  );
+  const options = {
+    yes: args.yes,
+    allowDestructive: args.allowDestructive,
+    yamlSync: !args.noYamlSync,
+  };
+  return await each(async (scope) => {
+    const { status, result, error, warning } = await editOwner(
+      octokit,
+      args.config,
+      scope.owner,
+      prepared,
+      options,
+      run.io,
+    );
+    run.warn(warning, scope.owner);
+    return { status, result, ...(error === undefined ? {} : { error }) };
+  });
 }
 
 async function runAudit({ run, octokit, selection, each, enter }: Session): Promise<number> {

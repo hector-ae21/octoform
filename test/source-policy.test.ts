@@ -70,6 +70,19 @@ for (const [path, specifier] of [
   });
 }
 
+for (const [path, specifier] of [
+  ['src/commands/plan.ts', './edit.js'],
+  ['src/commands/apply-plan.ts', '../config/edit/write.js'],
+  ['src/resources/labels/apply.ts', '../../commands/edit.js'],
+  ['src/core/plan.ts', '../config/edit/write.js'],
+] as const) {
+  test(`${path} importing ${specifier} fails the source policy`, async () => {
+    const result = await verify({ [path]: `export * from '${specifier}';\n` });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /do not write the configuration/);
+  });
+}
+
 test('the command line may import an operation', async () => {
   const result = await verify({ 'src/cli/online.ts': "import '../operations/runs.js';\n" });
   assert.equal(result.status, 0, result.stderr);

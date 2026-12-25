@@ -109,7 +109,7 @@ Which token a command accepts depends on whether it writes:
 | --- | --- | --- |
 | `config validate`, `config migrate`, `inspect config` | none needed | none needed |
 | `plan`, `audit`, `classify`, `inspect capabilities`, `inspect members`, `inspect apps` | accepted | accepted |
-| `plan --out`, `apply`, `apply --plan` | accepted | accepted |
+| `plan --out`, `apply`, `apply --plan`, `edit` | accepted | accepted |
 | `classify --apply`, `properties sync` | accepted | accepted |
 | `members invite`, `members remove`, `members convert` | accepted | accepted, except removing or converting an owner |
 | `ops` | accepted | accepted |
@@ -186,6 +186,8 @@ examples, use the versioned
 | `octoform audit` | Read-only inventory and configurable findings |
 | `octoform plan` | Read-only desired-state comparison with blocked-operation reasons |
 | `octoform apply` | Confirmed mutation based on a freshly produced plan |
+| `octoform edit set` | Confirmed change of one configuration key, in the file and then on GitHub |
+| `octoform edit unset` | Confirmed removal of one configuration key, so that it is no longer managed there |
 | `octoform classify` | Read-only type proposals, or confirmed organization-property writes with `--apply` |
 | `octoform properties sync` | Confirmed synchronization of the organization custom-property schema and declared values |
 | `octoform config validate` | Offline load and resolution report. Never contacts GitHub |
@@ -221,6 +223,14 @@ authenticated as, which could not put itself back. They act on one account, so
 a configuration that declares several owners needs `--owner`. `members remove`
 and `members convert` are destructive: they ask for the organization login to be
 typed, and beside `--yes` they need `--allow-destructive`.
+
+`octoform edit set <key> <value>` and `edit unset <key>` are the commands that
+write the configuration. The key is one of the repository named by `--repo`, or
+of the organization without it. The edited configuration is loaded and planned
+first; the command shows the lines of the file and the changes they cause, asks,
+writes the file and then applies those changes only. Nothing is written when
+the configuration would be invalid, would not mean what was asked, or a change
+would be blocked. [How it behaves](docs/decisions/0003-editing-the-configuration.md).
 
 `octoform plan --out plan.json` saves the reviewed plan, and
 `octoform apply --plan plan.json` performs exactly that plan or refuses,

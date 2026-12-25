@@ -14,6 +14,18 @@ const INTERACTION_DURATIONS = [
   'six_months',
 ] as const;
 
+const SHORT: Readonly<Record<string, string>> = { '-y': 'yes', '-h': 'help', '-v': 'version' };
+
+/** Whether a word that starts with `-` is the value `edit set` waits for. */
+function takesNegative(args: CliArguments, arg: string): boolean {
+  const waiting =
+    args.command === 'edit' &&
+    args.subcommand === 'set' &&
+    args.key !== undefined &&
+    args.value === undefined;
+  return waiting && /^-[\s\d.]/.test(arg);
+}
+
 /** @throws ConfigError when an argument cannot be understood. */
 export function parseArgs(argv: string[]): CliArguments {
   const args: CliArguments = {
@@ -27,6 +39,8 @@ export function parseArgs(argv: string[]): CliArguments {
     write: false,
     failFast: false,
     failed: false,
+    noYamlSync: false,
+    version: false,
     format: 'text',
     flags: [],
   };
@@ -34,8 +48,12 @@ export function parseArgs(argv: string[]): CliArguments {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === undefined) continue;
+    if (takesNegative(args, arg)) {
+      args.value = arg;
+      continue;
+    }
     if (arg.startsWith('-')) {
-      args.flags.push(arg === '-y' ? 'yes' : arg === '-h' ? 'help' : arg.slice(2));
+      args.flags.push(SHORT[arg] ?? arg.slice(2));
     }
 
     if (arg === '--help' || arg === '-h') {
@@ -54,6 +72,12 @@ export function parseArgs(argv: string[]): CliArguments {
       args.failFast = true;
     } else if (arg === '--failed') {
       args.failed = true;
+    } else if (arg === '--version' || arg === '-v') {
+      args.version = true;
+    } else if (arg === '--no-yaml-sync') {
+      args.noYamlSync = true;
+    } else if (arg === '--from') {
+      args.from = valueOf(arg, argv[++i]);
     } else if (arg === '--run') {
       args.run = positive(arg, valueOf(arg, argv[++i]), 'a run id, a positive integer');
     } else if (arg === '--delivery') {
@@ -121,6 +145,13 @@ export function parseArgs(argv: string[]): CliArguments {
       args.subcommand = arg;
     } else if (args.command === 'ops' && !args.action) {
       args.action = arg;
+    } else if (args.command === 'edit' && args.key === undefined) {
+      args.key = arg;
+    } else if (args.command === 'edit' && args.subcommand === 'set' && args.value === undefined) {
+      args.value = arg;
+    } else if (args.command === 'edit') {
+      /** What is left over can be a value, which is not repeated. */
+      throw new ConfigError('Unexpected argument after edit', 'usage.unknown-command');
     } else {
       throw new ConfigError(`Unexpected argument: ${external(arg)}`, 'usage.unknown-command');
     }
