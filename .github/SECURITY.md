@@ -4,13 +4,14 @@
 
 octoform keeps one branch per living major version, named `vMAJOR.x`. The
 highest major, `v1.x` today, is always the default branch and receives
-features and fixes; the previous major receives **security fixes only**,
-never features, and is published on its own when needed. When a major leaves
+features and fixes; a previous major that is still supported
+receives **security fixes only**, never features, and is published on its own when
+needed. When a major leaves
 support its `vMAJOR.x` branch is deleted, and `npm deprecate` points whoever
 is still on it at the current release.
 
-`0.x` gets security fixes for **one year after `1.0.0`**, as patches of `0.9`.
-Earlier minors of `0.x` get none: update to `0.9` or to `1.x`.
+`0.x` ended with `1.0.0` and gets no more fixes, not even security ones. Update to
+`1.x`: configurations, commands and output from `0.9` need no change.
 
 **A missing `vMAJOR.x` branch is the signal that a major is unsupported.**
 There is no separate list here to fall out of date — if the branch for a
