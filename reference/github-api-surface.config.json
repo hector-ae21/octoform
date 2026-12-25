@@ -1206,7 +1206,20 @@
         "GET /orgs/{org}/actions/secrets/{secret_name}/repositories",
         "PUT /orgs/{org}/actions/secrets/{secret_name}",
         "DELETE /orgs/{org}/actions/secrets/{secret_name}",
-        "PUT /orgs/{org}/actions/secrets/{secret_name}/repositories"
+        "PUT /orgs/{org}/actions/secrets/{secret_name}/repositories",
+        "GET /repos/{owner}/{repo}/dependabot/secrets",
+        "GET /repos/{owner}/{repo}/dependabot/secrets/public-key",
+        "PUT /repos/{owner}/{repo}/dependabot/secrets/{secret_name}",
+        "DELETE /repos/{owner}/{repo}/dependabot/secrets/{secret_name}",
+        "GET /orgs/{org}/dependabot/secrets",
+        "GET /orgs/{org}/dependabot/secrets/public-key",
+        "GET /orgs/{org}/dependabot/secrets/{secret_name}/repositories",
+        "PUT /orgs/{org}/dependabot/secrets/{secret_name}",
+        "DELETE /orgs/{org}/dependabot/secrets/{secret_name}",
+        "PUT /orgs/{org}/dependabot/secrets/{secret_name}/repositories",
+        "GET /orgs/{org}/dependabot/repository-access",
+        "PUT /orgs/{org}/dependabot/repository-access/default-level",
+        "PATCH /orgs/{org}/dependabot/repository-access"
       ]
     },
     "reviewedOperations": [

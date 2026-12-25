@@ -510,6 +510,11 @@ const ENVIRONMENT_POLICY: ObjectShape = {
   },
 };
 
+const DEPENDABOT_POLICY: ObjectShape = {
+  name: 'DependabotPolicy',
+  fields: { secrets },
+};
+
 const ACTIONS_POLICY: ObjectShape = {
   name: 'ActionsPolicy',
   fields: {
@@ -558,6 +563,7 @@ const POLICY_SET: ObjectShape = {
     properties: freeMap,
     environments: objectList(() => ENVIRONMENT_POLICY),
     actions: object(() => ACTIONS_POLICY),
+    dependabot: object(() => DEPENDABOT_POLICY),
     files: objectList(() => FILE_POLICY),
   },
 };
@@ -768,6 +774,25 @@ function organizationVariableProblem(name: string, value: unknown): string | und
   );
 }
 
+const organizationSecrets: Field = {
+  shape: {
+    kind: 'map',
+    of: () => ({ kind: 'any' }),
+    foldsCase: true,
+    entryProblem: organizationSecretProblem,
+  },
+  merge: 'merge-by-key',
+};
+
+const ORGANIZATION_DEPENDABOT_POLICY: ObjectShape = {
+  name: 'OrganizationDependabotPolicy',
+  fields: {
+    default_level: enumeration('public', 'internal'),
+    repositories: scalarList,
+    secrets: organizationSecrets,
+  },
+};
+
 const ORGANIZATION_ACTIONS_POLICY: ObjectShape = {
   name: 'OrganizationActionsPolicy',
   fields: {
@@ -791,15 +816,7 @@ const ORGANIZATION_ACTIONS_POLICY: ObjectShape = {
       },
       merge: 'merge-by-key',
     },
-    secrets: {
-      shape: {
-        kind: 'map',
-        of: () => ({ kind: 'any' }),
-        foldsCase: true,
-        entryProblem: organizationSecretProblem,
-      },
-      merge: 'merge-by-key',
-    },
+    secrets: organizationSecrets,
   },
 };
 
@@ -807,6 +824,7 @@ const ORGANIZATION_POLICY: ObjectShape = {
   name: 'OrganizationPolicy',
   fields: {
     actions: object(() => ORGANIZATION_ACTIONS_POLICY),
+    dependabot: object(() => ORGANIZATION_DEPENDABOT_POLICY),
     profile: object(() => ORGANIZATION_PROFILE),
     members: object(() => ORGANIZATION_MEMBER_POLICY),
     properties: mapOfObjects(() => PROPERTY_DEFINITION),

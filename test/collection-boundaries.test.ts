@@ -190,6 +190,19 @@ const FAMILIES: readonly Family[] = [
     operation: 'delete',
   },
   {
+    key: 'dependabot.secrets',
+    names: { dependabot: { secrets: { declared: { from_env: 'OCTOFORM_SECRET_DECLARED' } } } },
+    structure: {
+      dependabotSecrets: [
+        { name: 'declared', updated_at: '2020-01-01T00:00:00Z' },
+        { name: 'stray', updated_at: '2020-01-01T00:00:00Z' },
+      ],
+    },
+    stray: 'stray',
+    removes: { dependabot: { secrets: { declared: { mode: 'absent' } } } },
+    operation: 'delete',
+  },
+  {
     key: 'files',
     names: { files: [{ path: 'declared', from: '/tmp/declared', mode: 'create-if-missing' }] },
     structure: { files: { declared: true } },

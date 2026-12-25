@@ -838,6 +838,12 @@ export interface ActionsPolicy {
   secrets?: Record<string, Managed<SecretDeclaration>>;
 }
 
+/** Desired Dependabot configuration of a repository. */
+export interface DependabotPolicy {
+  /** Secrets by name, which GitHub compares without case. */
+  secrets?: Record<string, Managed<SecretDeclaration>>;
+}
+
 /** Everything that can be declared at any level of the precedence chain. */
 export interface PolicySet {
   /**
@@ -870,6 +876,7 @@ export interface PolicySet {
   properties?: Record<string, Managed<PropertyValue>>;
   environments?: EnvironmentPolicy[];
   actions?: ActionsPolicy;
+  dependabot?: DependabotPolicy;
   files?: FilePolicy[];
 }
 
@@ -1006,6 +1013,19 @@ export interface OrganizationActionsPolicy {
   secrets?: Record<string, Managed<OrganizationSecretDeclaration>>;
 }
 
+/** What Dependabot may read of an organization without a repository listed. */
+export type DependabotDefaultLevel = 'public' | 'internal';
+
+/** Desired Dependabot configuration of an organization. */
+export interface OrganizationDependabotPolicy {
+  /** GitHub has no way to clear it once set. */
+  default_level?: Managed<DependabotDefaultLevel>;
+  /** The private or internal repositories Dependabot may read for updates. Complete. */
+  repositories?: Managed<string[]>;
+  /** Secrets by name, which GitHub compares without case. */
+  secrets?: Record<string, Managed<OrganizationSecretDeclaration>>;
+}
+
 /**
  * Desired state for the organization itself, rather than for its repositories.
  *
@@ -1016,6 +1036,7 @@ export interface OrganizationActionsPolicy {
  */
 export interface OrganizationPolicy {
   actions?: OrganizationActionsPolicy;
+  dependabot?: OrganizationDependabotPolicy;
   profile?: OrganizationProfile;
   members?: OrganizationMemberPolicy;
   /**

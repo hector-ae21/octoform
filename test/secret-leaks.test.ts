@@ -37,7 +37,13 @@ owners:
         secrets:
           TRICKY: { from_env: OCTOFORM_SECRET_TRICKY, visibility: all }
           PLAIN: { from_env: OCTOFORM_SECRET_PLAIN, visibility: selected, repositories: [thing] }
+      dependabot:
+        secrets:
+          TRICKY: { from_env: OCTOFORM_SECRET_TRICKY, visibility: all }
     defaults:
+      dependabot:
+        secrets:
+          PLAIN: { from_env: OCTOFORM_SECRET_PLAIN }
       actions:
         secrets:
           TRICKY: { from_env: OCTOFORM_SECRET_TRICKY }
@@ -73,6 +79,8 @@ const SCOPES = [
   '/repos/acme/thing/actions/secrets',
   '/repos/acme/thing/environments/production/secrets',
   '/orgs/acme/actions/secrets',
+  '/repos/acme/thing/dependabot/secrets',
+  '/orgs/acme/dependabot/secrets',
 ];
 const PUTS = [
   `PUT ${SCOPES[0]}/TRICKY`,
@@ -80,6 +88,8 @@ const PUTS = [
   `PUT ${SCOPES[1]}/TRICKY`,
   `PUT ${SCOPES[2]}/TRICKY`,
   `PUT ${SCOPES[2]}/PLAIN`,
+  `PUT ${SCOPES[3]}/PLAIN`,
+  `PUT ${SCOPES[4]}/TRICKY`,
 ];
 const KEYS = SCOPES.map((scope) => `GET ${scope}/public-key`);
 

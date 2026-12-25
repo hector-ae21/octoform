@@ -12,12 +12,17 @@ a zero major means. Security fixes are always a patch bump. See
 ### Added
 
 - Secrets of a repository, of an environment and of an organization, under
-  `actions.secrets`, `environments[].secrets` and `organization.actions.secrets`.
-  A value is named, never written: `from_env` gives an `OCTOFORM_SECRET_*`
-  variable, sent sealed with the public key of the scope. `updated_since` sends
-  it again, and `mode: absent` removes it. A change whose variable is not set is
-  blocked as `secret.unavailable`. An organization secret also takes
-  `visibility` and `repositories`; changing the visibility sends the value again.
+  `actions.secrets`, `environments[].secrets` and `organization.actions.secrets`,
+  and Dependabot secrets under `dependabot.secrets` and
+  `organization.dependabot.secrets`. A value is named, never written: `from_env`
+  gives an `OCTOFORM_SECRET_*` variable, sent sealed with the public key of the
+  scope. `updated_since` sends it again, and `mode: absent` removes it. A change
+  whose variable is not set is blocked as `secret.unavailable`. An organization
+  secret also takes `visibility` and `repositories`; changing the visibility
+  sends the value again.
+- What Dependabot may read of an organization, under `organization.dependabot`:
+  `default_level`, and `repositories`, the complete list of private or internal
+  repositories it may read for updates.
 
 ## [0.6.0] - 2026-12-25
 

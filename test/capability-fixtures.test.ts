@@ -63,6 +63,7 @@ const STRUCTURE: RepoStructure = {
   actionsCacheStorage: { max_cache_size_gb: 10 },
   actionsVariables: [],
   actionsSecrets: [],
+  dependabotSecrets: [],
   files: { '.github/x.yml': true },
   seedFiles: { '/tmp/new.yml': { size: 1, sha256: '0'.repeat(64) } },
   resolved: new Map([['user:hector', 1]]),
@@ -235,6 +236,10 @@ const EXERCISES: Readonly<Record<string, { policy: PolicySet; key: string }>> = 
     policy: { actions: { secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_TOKEN' } } } },
     key: 'actions.secrets.TOKEN',
   },
+  'repository-dependabot-secrets': {
+    policy: { dependabot: { secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_TOKEN' } } } },
+    key: 'dependabot.secrets.TOKEN',
+  },
   'create-if-missing-files': {
     policy: { files: [{ path: 'new.yml', from: '/tmp/new.yml', mode: 'create-if-missing' }] },
     key: 'files.new.yml',
@@ -251,12 +256,14 @@ const NOT_PLANNED_PER_REPOSITORY: ReadonlySet<string> = new Set([
    * Planned against the owner rather than a repository, so there is no
    * repository to plan them on. Their own cases live in organization.test.ts,
    * properties.definitions.test.ts, organization-rulesets.test.ts and
-   * organization-actions.test.ts, organization-secrets.test.ts.
+   * organization-actions.test.ts, organization-secrets.test.ts and dependabot.test.ts.
    */
   'organization-actions',
   'organization-runner-groups',
   'organization-actions-variables',
   'organization-actions-secrets',
+  'organization-dependabot-secrets',
+  'organization-dependabot-repository-access',
   'organization-profile',
   'organization-member-policies',
   'organization-property-definitions',
