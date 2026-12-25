@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
+import { accessSync, constants, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { delimiter, isAbsolute, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -121,6 +122,33 @@ export function distTag(version, published, { gitHead, commit } = {}) {
   return { tag, isHighest, published: isPublished };
 }
 
+/**
+ * Finds a command in the absolute folders of `PATH`, never in the current directory.
+ *
+ * @param file - The file name of the executable, with its extension on Windows.
+ * @param path - The value of `PATH`.
+ * @returns The absolute path of the first match.
+ * @throws When no absolute folder of `PATH` holds it.
+ */
+export function executablePath(file, path = process.env.PATH ?? '') {
+  const found = path
+    .split(delimiter)
+    .filter((folder) => isAbsolute(folder))
+    .map((folder) => join(folder, file))
+    .find(isExecutable);
+  if (!found) throw new Error(`${file} was not found in PATH`);
+  return found;
+}
+
+function isExecutable(file) {
+  try {
+    accessSync(file, constants.X_OK);
+    return statSync(file).isFile();
+  } catch {
+    return false;
+  }
+}
+
 async function queryRegistry(spec, field, options = {}, { subject, missing, read }) {
   const { run = npmView, wait = pause, attempts = 3 } = options;
   let reason;
@@ -187,13 +215,17 @@ function parseJson(source) {
   }
 }
 
-/** On Windows `npm` is a batch file, which only starts through a shell. */
+/**
+ * On Windows `npm` is a batch file, which only starts through a shell. Its path
+ * is quoted there, and refused when it holds `%`, which quotes do not protect.
+ */
 function npmView(spec, field) {
   const args = ['view', spec, field, '--json'];
   const options = { encoding: 'utf8', timeout: 60_000 };
-  return process.platform === 'win32'
-    ? spawnSync(['npm', ...args].join(' '), { ...options, shell: true })
-    : spawnSync('npm', args, options);
+  if (process.platform !== 'win32') return spawnSync(executablePath('npm'), args, options);
+  const npm = executablePath('npm.cmd');
+  if (npm.includes('%')) throw new Error(`Cannot start ${npm} through a shell`);
+  return spawnSync([`"${npm}"`, ...args].join(' '), { ...options, shell: true });
 }
 
 function pause(attempt) {
@@ -201,7 +233,8 @@ function pause(attempt) {
 }
 
 function headCommit() {
-  const result = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' });
+  const git = executablePath(process.platform === 'win32' ? 'git.exe' : 'git');
+  const result = spawnSync(git, ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' });
   if (result.status !== 0) throw new Error('Could not read the commit being released');
   return result.stdout.trim();
 }
