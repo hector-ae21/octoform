@@ -339,9 +339,11 @@ for the supported export surface and stability boundary.
 ## Versions and support
 
 Octoform uses complete Semantic Versioning numbers without prerelease or build
-suffixes. During `0.x`, a breaking contract change increments the minor
-version; compatible fixes increment the patch version. Version branches use
-`vMAJOR.x` and the highest supported line is the default branch.
+suffixes. A breaking change increments the major version, and
+[what stays the same in `1.x`](docs/compatibility.md) lists the contracts that a
+minor or patch version keeps. Version branches use `vMAJOR.x` and the highest
+supported line is the default branch. `0.x` gets security fixes for one year after
+`1.0.0`.
 
 The `0.9` documentation URL follows the newest published `0.9.x` package while
 immutable patch URLs remain available. Review the

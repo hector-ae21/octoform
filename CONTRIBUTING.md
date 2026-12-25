@@ -213,8 +213,10 @@ absolute filesystem paths, and recognizable credential material.
    names with placeholders before proposing it. Changes to behavior must update
    the application and documentation in coordinated pull requests.
 5. Update [CHANGELOG.md](CHANGELOG.md) under `[Unreleased]` if the change is
-   visible to a user of the CLI or the library.
-6. Open a pull request against the highest `vMAJOR.x` branch — `v0.x` today,
+   visible to a user of the CLI or the library. A change that breaks something
+   listed in [what stays the same in `1.x`](docs/compatibility.md) waits for the
+   next major version.
+6. Open a pull request against the highest `vMAJOR.x` branch — `v1.x` today,
    which is also the default branch, so the pre-filled base is already the
    right one. There is no `develop`. While a version made of several changes is
    being prepared, a `release/X.Y.Z` branch collects them instead, and one pull

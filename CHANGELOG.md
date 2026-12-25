@@ -2,20 +2,23 @@
 
 All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
-project uses [Semantic Versioning](https://semver.org/): while it is `0.x`, a
-breaking change bumps the middle number rather than the first, which is what
-a zero major means. Security fixes are always a patch bump. See
+project uses [Semantic Versioning](https://semver.org/). In `0.x`, a breaking
+change bumped the middle number rather than the first; from `1.0.0` it bumps the
+first. Security fixes are always a patch bump. See
 [SECURITY.md](.github/SECURITY.md) for which versions get them.
 
 ## [Unreleased]
 
 ### Added
 
+- [What stays the same in `1.x`](docs/compatibility.md): the contracts that a minor
+  or patch version keeps, what can be added, and how something is retired.
 - `cli.json`, attached to each release, lists the values that an option accepts
   when the set is closed, and the one taken by default.
 
 ### Changed
 
+- `0.x` gets security fixes for one year after `1.0.0`, as patches of `0.9`.
 - The note about the single `owner` form says that it keeps working, and that
   `octoform config migrate` converts it for a configuration that manages
   several accounts.
@@ -40,7 +43,7 @@ a zero major means. Security fixes are always a patch bump. See
   | Removed | Use instead |
   | --- | --- |
   | `APPLICABILITY` | `notApplicable`, which answers for one owner |
-  | `PRECEDENCE`, `collectionSemantics`, `configModel` | `reference/config-model.json`, shipped with the package |
+  | `PRECEDENCE`, `collectionSemantics`, `configModel` | `config-model.json`, attached to each release |
   | `findCredentialShapedValue` | `loadConfig`, which refuses a configuration that holds a credential |
   | `parseRepoSelector`, `narrowToQualifiedRepo` | `selectOwners` and `PlanSelector` |
   | `detectLimits` | `inspectCapabilities` |
