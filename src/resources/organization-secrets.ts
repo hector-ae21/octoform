@@ -117,7 +117,8 @@ export function planOrganizationSecrets(
   for (const [name, declaration] of Object.entries(declared ?? {})) {
     if (!isManaged(declaration)) continue;
     const key = `${store.prefix}${name}`;
-    const { from_env: source, mode, visibility, repositories } = declaration;
+    const { from_env: source, mode, repositories } = declaration;
+    const visibility = isManaged(declaration.visibility) ? declaration.visibility : undefined;
     const removal = mode === 'absent';
 
     if (observed === undefined || observed === UNREADABLE) {

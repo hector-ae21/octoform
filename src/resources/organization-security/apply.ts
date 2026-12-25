@@ -47,6 +47,33 @@ const payloadOf = <Kind extends OrganizationSecurityPayload['kind']>(
     ? (change.payload as Extract<OrganizationSecurityPayload, { kind: Kind }>)
     : undefined;
 
+/** How many repositories one detach request takes. */
+const DETACH_LIMIT = 250;
+
+/** Detaching by chunks, keeping how far it got for the message of a failure. */
+function detachment({ send }: Context, change: Change, ids: readonly number[]): Request {
+  let detached = 0;
+  return {
+    changes: [change],
+    async run() {
+      for (; detached < ids.length; detached += DETACH_LIMIT) {
+        await send(`DELETE ${DETACH_PATH}`, {
+          selected_repository_ids: ids.slice(detached, detached + DETACH_LIMIT),
+        });
+      }
+    },
+    unmade: (error) => {
+      const result = unmadeInOrganization(error);
+      return detached === 0
+        ? result
+        : {
+            ...result,
+            error: `${result.error} (${detached} of ${ids.length} repositories were detached before this)`,
+          };
+    },
+  };
+}
+
 /** A configuration this run created is found again by its name. */
 async function idOf({ octokit, org }: Context, id: number | undefined, name: string) {
   if (id !== undefined) return id;
@@ -118,13 +145,7 @@ function configurationRequests(context: Context, changes: readonly Change[]): Re
             }),
         });
       }
-      detachments.push({
-        changes: [change],
-        run: async () => {
-          if (attached.detach.length === 0) return;
-          await send(`DELETE ${DETACH_PATH}`, { selected_repository_ids: attached.detach });
-        },
-      });
+      detachments.push(detachment(context, change, attached.detach));
     }
     const removed = payloadOf(change, 'delete');
     if (removed) {

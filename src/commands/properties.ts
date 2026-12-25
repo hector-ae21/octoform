@@ -11,6 +11,7 @@ import {
   definitionBody,
   describeDefinition,
   sameDefinition,
+  typeProblem,
 } from '../resources/property-definitions/model.js';
 import { MAX_REPOSITORIES_PER_BATCH } from '../resources/properties/batch.js';
 import { entryNamed, sameName } from '../core/names.js';
@@ -134,6 +135,10 @@ export async function syncProperties(
     allowed_values: allowedValues,
   };
   const held = entryNamed(definitions, property)?.[1];
+  const retyped = typeProblem(declaredSchema, held);
+  if (retyped !== undefined) {
+    return refuse('run.state-conflict', `  schema: FAILED — ${retyped}.`, EXIT_BLOCKED);
+  }
   const schema =
     held && sameDefinition(held, declaredSchema) ? undefined : definitionBody(declaredSchema, held);
 

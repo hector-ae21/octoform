@@ -4,7 +4,7 @@
     "POST /repos/acme/alpha/labels {\"name\":\"feature\",\"color\":\"00ff00\"}",
     "PATCH /repos/acme/alpha/labels/maintenance {\"new_name\":\"chore\"}",
     "DELETE /repos/acme/alpha/labels/obsolete",
-    "POST /repos/acme/alpha/milestones {\"title\":\"First\",\"state\":\"open\",\"description\":\"The first one\",\"due_on\":\"2030-01-31T00:00:00Z\"}",
+    "POST /repos/acme/alpha/milestones {\"title\":\"First\",\"state\":\"open\",\"description\":\"The first one\",\"due_on\":\"2030-01-31T12:00:00Z\"}",
     "PATCH /repos/acme/alpha/milestones/1 {\"title\":\"Second\",\"state\":\"closed\"}",
     "PATCH /repos/acme/alpha/milestones/2 {\"title\":\"Renamed\"}",
     "DELETE /repos/acme/alpha/milestones/3"

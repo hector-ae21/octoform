@@ -67,9 +67,10 @@ export function readDefinition(raw: {
 /**
  * The body that creates or replaces a definition.
  *
- * A field the policy does not state takes the value the organization already
- * has, since GitHub does not document what an omitted one becomes. The stored
- * pattern goes with it while the property is still a `string`.
+ * A field the policy does not state, or states as `null`, takes the value the
+ * organization already has, since GitHub does not document what an omitted one
+ * becomes. The stored pattern goes with it while the property is still a
+ * `string`. The default of a `multi_select` is always a list.
  *
  * @param declared - The definition as the configuration states it.
  * @param current - The definition as it stands, absent when creating.
@@ -78,11 +79,12 @@ export function definitionBody(
   declared: PropertyDefinition,
   current: ExistingProperty | undefined,
 ): Record<string, unknown> {
-  const body: Record<string, unknown> = { value_type: declared.value_type };
+  const type = declared.value_type ?? current?.value_type;
+  const body: Record<string, unknown> = { value_type: type };
 
   /** An empty value is left out rather than sent. */
   const carry = <T>(field: string, stated: T | undefined, held: T | undefined): void => {
-    const value = stated !== undefined ? stated : held;
+    const value = stated ?? held;
     if (value === undefined || value === null || value === '') return;
     if (Array.isArray(value) && value.length === 0) return;
     body[field] = value;
@@ -102,7 +104,11 @@ export function definitionBody(
     declared.require_explicit_values ?? current?.require_explicit_values,
     undefined,
   );
-  carry('regex', undefined, declared.value_type === 'string' ? current?.regex : undefined);
+  carry('regex', undefined, type === 'string' ? current?.regex : undefined);
+
+  if (type === 'multi_select' && typeof body.default_value === 'string') {
+    body.default_value = [body.default_value];
+  }
 
   return body;
 }
@@ -118,9 +124,17 @@ export function sameDefinition(current: ExistingProperty, declared: PropertyDefi
   return comparable(definitionBody(declared, current)) === comparable(asBody(current));
 }
 
-/** A body with the editors GitHub assumes when none are stored spelled out. */
+/**
+ * A body with the editors GitHub assumes when none are stored spelled out, and
+ * the default of a `multi_select` as a set.
+ */
 function comparable(body: Record<string, unknown>): string {
-  return canonical({ values_editable_by: 'org_actors', ...body });
+  const { default_value: fallback } = body;
+  return canonical({
+    values_editable_by: 'org_actors',
+    ...body,
+    ...(Array.isArray(fallback) ? { default_value: [...new Set(fallback)].sort() } : {}),
+  });
 }
 
 /** A definition in one line, for the report. */
@@ -146,14 +160,32 @@ export function describeDefinition(
 }
 
 /**
- * What is wrong with a declared definition on its own terms.
- *
- * Both checks read the file against itself rather than against GitHub. A
- * default outside the allowed values is a contradiction whatever the API would
- * do with it, and a list longer than the documented maximum is a request the
- * endpoint has already said it will not store.
+ * Why the declared type cannot be written over the stored one, which GitHub
+ * never changes.
  */
-export function definitionProblems(declared: PropertyDefinition): Blocked[] {
+export function typeProblem(
+  declared: PropertyDefinition,
+  current: ExistingProperty | undefined,
+): string | undefined {
+  const type = declared.value_type ?? current?.value_type;
+  if (current === undefined || type === current.value_type) return undefined;
+  return `GitHub does not allow changing the type of a property from ${current.value_type} to ${type}; delete it with "mode: absent" and define it again, which loses its values`;
+}
+
+/**
+ * What is wrong with the definition a write would send.
+ *
+ * A default outside the allowed values is one GitHub refuses, whether it is the
+ * declared one or the stored one, and a list longer than the documented maximum
+ * is a request the endpoint has already said it will not store.
+ *
+ * @param declared - The definition as the configuration states it.
+ * @param current - The definition as it stands, absent when creating.
+ */
+export function definitionProblems(
+  declared: PropertyDefinition,
+  current?: ExistingProperty,
+): Blocked[] {
   const problems: Blocked[] = [];
   const add = (reason: string): void => {
     problems.push(blockedBy('declaration.invalid', reason));
@@ -165,14 +197,17 @@ export function definitionProblems(declared: PropertyDefinition): Blocked[] {
     );
   }
 
-  const allowed = declared.allowed_values;
-  const fallback = declared.default_value;
+  const body = definitionBody(declared, current);
+  const allowed = body.allowed_values as string[] | undefined;
+  const fallback = body.default_value as string | string[] | undefined;
   if (allowed && fallback !== undefined) {
     const missing = (Array.isArray(fallback) ? fallback : [fallback]).filter(
       (value) => value !== '' && !allowed.includes(value),
     );
     if (missing.length > 0) {
-      add(`its default value ${missing.join(', ')} is not one of its allowed values`);
+      add(
+        `its default value ${missing.join(', ')} is not one of its allowed values; declare a new default_value`,
+      );
     }
   }
 

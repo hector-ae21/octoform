@@ -1176,3 +1176,26 @@ test('collections that could not be read block rather than being planned over', 
     /could not read the current custom property values/u,
   );
 });
+
+test('the trailing newlines of a description are neither compared nor written', () => {
+  const held = repo({ settings: { 'repo.description': 'A tool' } });
+
+  assert.deepEqual(planned(held, { repo: { description: 'A tool\n' } }), []);
+  const [change] = planned(held, { repo: { description: 'Another\n\n' } });
+  assert.equal(change?.to, 'Another');
+});
+
+test('a description with a control character blocks only that change', () => {
+  const held = repo({ settings: { 'repo.description': 'A tool', 'features.wiki': true } });
+  for (const description of ['a\nb', 'a\tb', 'a\u0007']) {
+    const changes = planned(held, { repo: { description }, features: { wiki: false } });
+
+    assert.deepEqual(
+      changes.map((change) => [change.key, change.blockedCode]),
+      [
+        ['features.wiki', undefined],
+        ['repo.description', 'declaration.invalid'],
+      ],
+    );
+  }
+});

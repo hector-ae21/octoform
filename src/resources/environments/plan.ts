@@ -165,7 +165,8 @@ function planEnvironment(
   const protection = current.protection;
   const readable = protection !== undefined && protection !== UNREADABLE;
   const differing = readable ? settings.filter((setting) => setting.differs(protection)) : settings;
-  if (!reviewersDiffer && differing.length === 0) {
+  const reviewed = wantedUsers.length + wantedTeams.length > 0;
+  if (!reviewersDiffer && differing.every((setting) => setting.needsReviewers && !reviewed)) {
     return { key, planned: false, blocked: false };
   }
 
@@ -215,6 +216,8 @@ function planEnvironment(
 /** One setting the policy writes besides the reviewers. */
 interface Setting {
   wanted: string;
+  /** GitHub stores it only on an environment that has reviewers. */
+  needsReviewers?: boolean;
   differs: (held: EnvironmentProtection) => boolean;
   stored: (held: EnvironmentProtection) => string;
 }
@@ -225,6 +228,7 @@ function declaredSettings(declared: EnvironmentPolicy): Setting[] {
   if (typeof selfReview === 'boolean') {
     settings.push({
       wanted: `prevent_self_review: ${selfReview}`,
+      needsReviewers: selfReview,
       differs: (held) => held.prevent_self_review !== selfReview,
       stored: (held) => `prevent_self_review: ${held.prevent_self_review}`,
     });

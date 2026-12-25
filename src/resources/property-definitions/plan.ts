@@ -8,6 +8,7 @@ import {
   definitionProblems,
   describeDefinition,
   sameDefinition,
+  typeProblem,
 } from './model.js';
 import { allOf, blockedBy } from '../diagnostics.js';
 import type { Draft } from '../drafts.js';
@@ -73,7 +74,11 @@ export function planDefinitions(
       continue;
     }
 
-    const refused = allOf(definitionProblems(wanted));
+    const retyped =
+      current?.source_type === 'enterprise' ? undefined : typeProblem(wanted, current);
+    const refused = retyped
+      ? blockedBy('unsupported.value', retyped)
+      : allOf(definitionProblems(wanted, current));
     if (refused) {
       draft(
         key,
