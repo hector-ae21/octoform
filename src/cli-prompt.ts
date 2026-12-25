@@ -1,6 +1,7 @@
 import { terminalSafe } from './report/format.js';
 import { redact } from './secrets/redaction.js';
 import { createInterface } from 'node:readline/promises';
+import type { Interface } from 'node:readline/promises';
 import type { Answer } from './types/index.js';
 
 /**
@@ -48,14 +49,56 @@ async function ask(
   asks: NodeJS.WritableStream,
   accepts: (typed: string) => boolean,
 ): Promise<Answer> {
-  if (process.stdin.readableEnded) return 'unanswered';
+  const shown = terminalSafe(redact(prompt));
+  const typed = process.stdin.isTTY ? await askTerminal(shown, asks) : await askPiped(shown, asks);
+  if (typed === undefined) return 'unanswered';
+  return accepts(typed.trim()) ? 'yes' : 'no';
+}
+
+async function askTerminal(
+  prompt: string,
+  asks: NodeJS.WritableStream,
+): Promise<string | undefined> {
+  if (process.stdin.readableEnded) return undefined;
   const rl = createInterface({ input: process.stdin, output: asks });
   const ended = new Promise<undefined>((resolve) => rl.once('close', () => resolve(undefined)));
   try {
-    const typed = await Promise.race([rl.question(terminalSafe(redact(prompt))), ended]);
-    if (typed === undefined) return 'unanswered';
-    return accepts(typed.trim()) ? 'yes' : 'no';
+    return await Promise.race([rl.question(prompt), ended]);
   } finally {
     rl.close();
+  }
+}
+
+/**
+ * The one reader of an input that is not a terminal. A reader takes more than
+ * the line it was asked for, so every question has to read from the same one.
+ * It is paused between questions, so that it does not keep the process running.
+ */
+let piped: PipedReader | undefined;
+
+interface PipedReader {
+  reader: Interface;
+  lines: AsyncIterator<string>;
+  /** A closed reader still hands out the lines it had read, and cannot be resumed. */
+  closed: boolean;
+}
+
+function openPiped(): PipedReader {
+  const reader = createInterface({ input: process.stdin, terminal: false });
+  const opened = { reader, lines: reader[Symbol.asyncIterator](), closed: false };
+  reader.once('close', () => (opened.closed = true));
+  return opened;
+}
+
+async function askPiped(prompt: string, asks: NodeJS.WritableStream): Promise<string | undefined> {
+  if (!piped && process.stdin.readableEnded) return undefined;
+  piped ??= openPiped();
+  asks.write(prompt);
+  if (!piped.closed) piped.reader.resume();
+  try {
+    const line = await piped.lines.next();
+    return line.done === true ? undefined : line.value;
+  } finally {
+    if (!piped.closed) piped.reader.pause();
   }
 }

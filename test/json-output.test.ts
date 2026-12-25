@@ -186,7 +186,7 @@ describe('a run that ends before any owner', { concurrency: true }, () => {
   }
 
   test('an argument that cannot be understood after --format=json', async () => {
-    const run = await one().run(['plan', '--format=json']);
+    const run = await one().run(['plan', '--format=json', '--nonsense']);
     assert.equal(read(run, 'plan', 2).error?.code, 'usage.unknown-option');
   });
 });
