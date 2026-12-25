@@ -166,9 +166,6 @@ jobs:
       # npm's own arg parsing treats a bare "v0.x" as a semver range
       # (>=0.0.0 <1.0.0) before it ever considers dist-tags, which would
       # silently bypass this tag rather than use it.
-      #
-      # While v0.x is the only line, this always resolves to 'latest' — the
-      # branching only starts to matter once a second major exists.
       - name: Determine npm dist-tag
         id: npm-tag
         if: needs.validate.outputs.should_publish == 'true'

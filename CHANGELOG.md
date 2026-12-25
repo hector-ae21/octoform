@@ -9,6 +9,11 @@ first. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-25
+
+The first stable version. What works in `1.0` keeps working in every `1.x`, and a
+test checks it. Configurations, commands and output from `0.9` need no change.
+
 ### Added
 
 - [What stays the same in `1.x`](docs/compatibility.md): the contracts that a minor
