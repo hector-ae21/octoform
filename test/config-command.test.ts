@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import fs, {
+  chmodSync,
+  copyFileSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -198,4 +209,146 @@ test('inspect config prints each selected owner under its name with the resolved
     });
   }
   assert.deepEqual(run.requests, []);
+});
+
+test('uncommitted changes are seen when the configuration is named by a relative path', (context) => {
+  const repo = mkdtempSync(join(tmpdir(), 'octoform-migrate-relative-'));
+  const from = process.cwd();
+  context.after(() => {
+    process.chdir(from);
+    rmSync(repo, { recursive: true, force: true });
+  });
+  const run = (...args: string[]): void => {
+    execFileSync('git', args, { cwd: repo, stdio: 'ignore' });
+  };
+  run('init');
+  run('config', 'user.email', 'test@example.invalid');
+  run('config', 'user.name', 'Test');
+  mkdirSync(join(repo, 'config'));
+  const root = join(repo, 'config', 'octoform.yml');
+  writeFileSync(root, 'owner: my-account\n', 'utf8');
+  run('add', '.');
+  run('commit', '-m', 'initial');
+  writeFileSync(root, 'owner: my-account\n# uncommitted\n', 'utf8');
+  process.chdir(repo);
+
+  assert.throws(
+    () => silently(() => migrateConfig('config/octoform.yml', { write: true })),
+    (error: unknown) => error instanceof ConfigError && /Nothing was written/.test(error.message),
+  );
+  assert.equal(readFileSync(root, 'utf8'), 'owner: my-account\n# uncommitted\n');
+});
+
+/** A root and an import that both have to be converted. */
+function pair(name: string): { paths: string[]; before: () => string[] } {
+  const imported = write(`${name}-import.yml`, 'repos:\n  svc: {}\n');
+  const root = write(`${name}.yml`, `owner: my-account\nimports:\n  - ${name}-import.yml\n`);
+  const contents = (): string[] => [root, imported].map((path) => readFileSync(path, 'utf8'));
+  const original = contents();
+  return { paths: [root, imported], before: () => original };
+}
+
+const notWritten =
+  (named: RegExp) =>
+  (error: unknown): boolean =>
+    error instanceof ConfigError &&
+    error.code === 'config.not-written' &&
+    named.test(error.message);
+
+test(
+  'a read-only import stops the migration before anything is written',
+  { skip: process.getuid?.() === 0 },
+  (context) => {
+    const { paths, before } = pair('locked');
+    const [root = '', imported = ''] = paths;
+    chmodSync(imported, 0o444);
+    context.after(() => chmodSync(imported, 0o666));
+
+    assert.throws(
+      () => silently(() => migrateConfig(root, { write: true })),
+      notWritten(/locked-import\.yml.*read-only/u),
+    );
+    assert.deepEqual(
+      paths.map((path) => readFileSync(path, 'utf8')),
+      before(),
+    );
+  },
+);
+
+test('a write that fails puts back the files already written', (context) => {
+  const { paths, before } = pair('half');
+  const [root = ''] = paths;
+  const rename = fs.renameSync;
+  const restore = (): void => {
+    fs.renameSync = rename;
+    syncBuiltinESMExports();
+  };
+  context.after(restore);
+  let renames = 0;
+  fs.renameSync = (from, to) => {
+    renames += 1;
+    if (renames === 2) throw new Error('rename refused');
+    rename(from, to);
+  };
+  syncBuiltinESMExports();
+
+  assert.throws(
+    () => silently(() => migrateConfig(root, { write: true })),
+    notWritten(/half-import\.yml.*rename refused/u),
+  );
+  assert.deepEqual(
+    paths.map((path) => readFileSync(path, 'utf8')),
+    before(),
+  );
+});
+
+test(
+  'config migrate that cannot write exits as a failure with its code',
+  { skip: process.getuid?.() === 0 },
+  async (context) => {
+    const target = fixture('owner: my-account\n', {});
+    const root = join(target.dir, 'octoform.yml');
+    chmodSync(root, 0o444);
+    context.after(() => chmodSync(root, 0o666));
+
+    const run = await target.run(['config', 'migrate', '--write', '--format', 'json']);
+
+    assert.equal(run.status, 5, run.stderr);
+    assert.partialDeepStrictEqual(JSON.parse(run.stdout), {
+      error: { code: 'config.not-written' },
+    });
+    assert.match(run.stderr, /octoform\.yml could not be written/u);
+    assert.doesNotMatch(run.stderr, /unexpected/u);
+  },
+);
+
+test('migrateConfig --write replaces the target of a symbolic link and keeps the link', (context) => {
+  const target = write('linked-target.yml', 'owner: my-account\n');
+  const link = join(dir, 'linked.yml');
+  try {
+    symlinkSync(target, link, 'file');
+  } catch {
+    context.skip('this system does not let the test create links');
+    return;
+  }
+
+  silently(() => migrateConfig(link, { write: true }));
+
+  assert.ok(lstatSync(link).isSymbolicLink());
+  assert.match(readFileSync(target, 'utf8'), /owners:/u);
+});
+
+test('an import reached through two paths is converted once', () => {
+  mkdirSync(join(dir, 'shared'));
+  const shared = write(join('shared', 'repos.yml'), 'repos:\n  svc: {}\n');
+  symlinkSync(join(dir, 'shared'), join(dir, 'alias'), 'junction');
+  const root = write(
+    'twice.yml',
+    'owner: my-account\nimports:\n  - shared/repos.yml\n  - alias/repos.yml\n',
+  );
+
+  silently(() => migrateConfig(root, { write: true }));
+
+  assert.match(readFileSync(shared, 'utf8'), /^owners:/u);
+  assert.equal(loadConfig(root).owners.length, 1);
 });

@@ -12,7 +12,9 @@ import {
   describeTeam,
   membershipProblems,
   sameTeam,
+  slugFromName,
   teamBody,
+  teamName,
   teamProblems,
 } from './model.js';
 import { allOf, blockedBy, blockedIf, warnedBy, warnedIf } from '../diagnostics.js';
@@ -64,6 +66,35 @@ function deletionProblem(
   return undefined;
 }
 
+/**
+ * Why a team is refused for the name it would be sent: GitHub would file it
+ * under another slug than the one it is declared under, so no later run would
+ * find it. The key is that name when none is declared and the slug has to be
+ * derived again. A team already under its key is left as it is while its name
+ * stays, and so is a name that leaves nothing to derive a slug from.
+ */
+function slugProblem(
+  slug: string,
+  declared: TeamPolicy,
+  current: ExistingTeam | undefined,
+): Blocked | undefined {
+  const { name } = declared;
+  const held = current !== undefined && sameName(current.slug, slug);
+  if (held && (name === undefined || current.name === name)) return undefined;
+  const derived = slugFromName(teamName(slug, declared));
+  if (derived === '' || sameName(derived, slug)) return undefined;
+  const source =
+    name === undefined ? `the key "${slug}", which is sent as its name` : `the name "${name}"`;
+  const renaming =
+    name === undefined
+      ? ''
+      : `, adding rename_from: [${slug}] if the team exists with the old slug`;
+  return blockedBy(
+    'declaration.invalid',
+    `GitHub derives the slug "${derived}" from ${source}, so a team declared as "${slug}" would not be found again: declare it under "${derived}"${renaming}`,
+  );
+}
+
 /** What GitHub deletes along with a team, when some of it was never declared. */
 function childWarning(
   team: string,
@@ -84,8 +115,8 @@ function childWarning(
  * Teams, which are the first thing octoform plans that refers to another thing
  * it is planning in the same run.
  *
- * A child team names its parent, so a child whose parent this run is creating
- * carries that creation as a prerequisite. The graph then does both halves:
+ * A child team names its parent, so a child whose parent this run is creating,
+ * whether the child is new or not, carries that creation as a prerequisite. The graph then does both halves:
  * the parent is attempted first, and a child whose parent failed is blocked
  * rather than sent to sit under a team that does not exist.
  */
@@ -166,18 +197,20 @@ export function planTeams(
       continue;
     }
 
+    /**
+     * A team under a parent this run is creating has to wait for it. Only a
+     * parent that is actually being created counts: one that already exists is
+     * nothing to wait for.
+     */
+    const parent = team.parent ? findName(declared.keys(), team.parent) : undefined;
+    const waitsFor = parent && !byName.has(nameKey(parent)) ? [`organization.teams.${parent}`] : [];
+    const misnamed = slugProblem(slug, team, found?.entry);
+
     if (!found) {
-      /**
-       * A team created under a parent this run is also creating has to wait
-       * for it. Only a parent that is actually being created counts: one that
-       * already exists is nothing to wait for.
-       */
-      const parent = team.parent ? findName(declared.keys(), team.parent) : undefined;
-      const waitingFor =
-        parent && !byName.has(nameKey(parent)) ? [`organization.teams.${parent}`] : [];
       draft(key, null, shown, {
-        waitsFor: waitingFor,
+        waitsFor,
         payload: { team: slug, body: teamBody(slug, wanted, true) },
+        ...blockedIf(misnamed),
       });
       /** Nobody is on a team that does not exist yet, so everyone is an addition. */
       if (team.membership) {
@@ -195,7 +228,12 @@ export function planTeams(
     draft(key, describeTeam(found.entry.slug, found.entry), shown, {
       operation: 'update',
       risk: teamRisk(found.entry, team),
-      payload: { team: found.entry.slug, body: teamBody(slug, wanted, false) },
+      waitsFor,
+      payload: {
+        team: found.entry.slug,
+        body: teamBody(slug, wanted, !sameName(found.entry.slug, slug)),
+      },
+      ...blockedIf(misnamed),
     });
   }
 }

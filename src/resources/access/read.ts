@@ -58,7 +58,8 @@ export async function listCollaborators(
  *
  * Adding a collaborator who is not one already creates one of these rather
  * than access. Reading them is what stops a plan re-sending the same
- * invitation on every run until somebody happens to accept it.
+ * invitation on every run until somebody happens to accept it. One that expired
+ * is still listed, and is marked as such.
  */
 export async function listInvitations(
   octokit: Octokit,
@@ -77,10 +78,15 @@ export async function listInvitations(
       id?: number;
       permissions?: string;
       invitee?: { login?: string } | null;
+      expired?: boolean;
     }>) {
       const login = entry.invitee?.login;
       if (login && entry.id !== undefined) {
-        pending[login] = { id: entry.id, level: canonicalLevel(entry.permissions ?? '') };
+        pending[login] = {
+          id: entry.id,
+          level: canonicalLevel(entry.permissions ?? ''),
+          ...(entry.expired ? { expired: true } : {}),
+        };
       }
     }
     return pending;

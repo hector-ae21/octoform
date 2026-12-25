@@ -361,11 +361,14 @@ export async function readRepoFile(
  * Read the organization's people: who owns it, who belongs to it, who works on
  * its repositories from outside it, and who has been asked to join.
  *
- * The two-factor listing is asked for separately and allowed to fail on its
- * own. GitHub answers it only for an organization owner, and a token that
+ * The two-factor listing is asked for separately and allowed to be refused on
+ * its own. GitHub answers it only for an organization owner, and a token that
  * governs repositories perfectly well may not be one — losing the rest of the
  * report over a question it was never going to be allowed to ask would be the
  * wrong trade.
+ *
+ * @throws When any listing fails, other than the refusal of the two-factor one
+ *   to a token that is not an owner's, which leaves `withoutTwoFactor` out.
  */
 export async function readOrganizationPeople(
   octokit: Octokit,
@@ -405,8 +408,8 @@ export async function readOrganizationPeople(
     withoutTwoFactor = pages
       .map((entry) => entry.login)
       .filter((login): login is string => !!login);
-  } catch {
-    withoutTwoFactor = undefined;
+  } catch (error) {
+    if (!isOwnerOnlyRefusal(error)) throw error;
   }
 
   return {
@@ -419,6 +422,13 @@ export async function readOrganizationPeople(
     pending,
     failed,
   };
+}
+
+/** Whether GitHub refused the two-factor listing because the token is not an owner's. */
+function isOwnerOnlyRefusal(error: unknown): boolean {
+  const status = errorStatus(error);
+  if (status === 403) return !/rate limit/i.test(errorMessage(error));
+  return status === 422 && /only owners can use this filter/i.test((error as Error).message);
 }
 
 const planLimits = new WeakMap<Octokit, Map<string, Promise<PlanLimits>>>();

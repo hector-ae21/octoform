@@ -14,6 +14,7 @@ import type { OrganizationEndpoint } from './endpoints.js';
 import type { Draft } from '../drafts.js';
 import type {
   BlockedCode,
+  ChangeProposal,
   ExistingOrganizationVariable,
   ExistingRunnerGroup,
   OrganizationActionsPolicy,
@@ -38,8 +39,11 @@ export function planOrganizationActions(
   properties: readonly string[],
 ): ReturnType<typeof drafted<OrganizationActionsPayload>> {
   return drafted<OrganizationActionsPayload>((draft) => {
-    for (const endpoint of ENDPOINTS) planEndpoint(endpoint, declared, observed, draft);
-    planSelections(declared, observed, draft);
+    const lists = drafted<OrganizationActionsPayload>((list) =>
+      planSelections(declared, observed, list),
+    );
+    for (const endpoint of ENDPOINTS) planEndpoint(endpoint, declared, observed, lists, draft);
+    for (const { key, from, to, ...extra } of lists) draft(key, from, to, extra);
     planOidcProperties(declared, observed, properties, draft);
     planRunnerGroups(declared, observed, draft);
     planVariables(declared, observed, draft);
@@ -57,6 +61,7 @@ function planEndpoint(
   endpoint: OrganizationEndpoint,
   declared: OrganizationActionsPolicy,
   observed: Held,
+  lists: ReadonlyArray<ChangeProposal<OrganizationActionsPayload>>,
   draft: Draft,
 ): void {
   const permissions = observed.actionsEndpoints?.[PERMISSIONS.part];
@@ -97,6 +102,17 @@ function planEndpoint(
     }
     const current = held[field] ?? null;
     if (same(current, wanted, UNORDERED.has(field))) continue;
+
+    const selection = SELECTIONS.find(({ setting }) => setting === path);
+    if (selection && wanted === 'selected') {
+      const unlisted = lists.find(
+        (list) => list.key === `${KEY}${selection.path}` && list.blocked !== undefined,
+      );
+      if (unlisted) {
+        block(current, 'dependency.blocked', `it waits for ${unlisted.key}, which is blocked`);
+        continue;
+      }
+    }
 
     if (endpoint === RETENTION && Number(wanted) > Number(held.maximum_allowed_days)) {
       block(
@@ -323,6 +339,29 @@ function planGroupUpdate(
   }
 
   const changed = Object.keys(after).length > 0;
+  const repositories = wanted.repositories ?? undefined;
+  const lists = drafted<OrganizationActionsPayload>((list) => {
+    if (!repositories) return;
+    planRepositories(
+      `${key}.repositories`,
+      repositories,
+      current.visibility === 'selected' ? (current.repositories ?? UNREADABLE) : null,
+      observed.actionsRepositoryIds,
+      (ids) => ({ kind: 'groupRepositories', id: current.id, ids }),
+      list,
+      (wanted.visibility ?? current.visibility) === 'selected'
+        ? changed
+          ? { waitsFor: [key] }
+          : {}
+        : {
+            refused: blockedBy(
+              'declaration.missing',
+              'declare visibility: selected for the group to take a list of repositories',
+            ),
+          },
+    );
+  });
+
   if (changed) {
     const lifted = 'workflows' in after && workflows?.length === 0;
     const keep: Record<string, unknown> = {
@@ -339,47 +378,35 @@ function planGroupUpdate(
         ? { network_configuration_id: current.network_configuration_id }
         : {}),
     };
+    const unlisted =
+      after.visibility === 'selected'
+        ? lists.find((list) => list.blocked !== undefined)
+        : undefined;
     draft<OrganizationActionsPayload>(key, describeGroup(before), describeGroup(after), {
       risk: lifted ? 'destructive' : 'sensitive',
       operation: 'update',
-      payload: {
-        kind: 'group',
-        id: current.id,
-        body: {
-          ...keep,
-          ...fields,
-          ...('workflows' in after
-            ? {
-                restricted_to_workflows: (workflows?.length ?? 0) > 0,
-                selected_workflows: workflows,
-              }
-            : {}),
-        },
-      },
+      ...(unlisted
+        ? blockedBy('dependency.blocked', `it waits for ${unlisted.key}, which is blocked`)
+        : {
+            payload: {
+              kind: 'group',
+              id: current.id,
+              body: {
+                ...keep,
+                ...fields,
+                ...('workflows' in after
+                  ? {
+                      restricted_to_workflows: (workflows?.length ?? 0) > 0,
+                      selected_workflows: workflows,
+                    }
+                  : {}),
+              },
+            },
+          }),
     });
   }
 
-  const repositories = wanted.repositories ?? undefined;
-  if (!repositories) return;
-  const visibility = wanted.visibility ?? current.visibility;
-  planRepositories(
-    `${key}.repositories`,
-    repositories,
-    current.visibility === 'selected' ? (current.repositories ?? UNREADABLE) : null,
-    observed.actionsRepositoryIds,
-    (ids) => ({ kind: 'groupRepositories', id: current.id, ids }),
-    draft,
-    visibility === 'selected'
-      ? changed
-        ? { waitsFor: [key] }
-        : {}
-      : {
-          refused: blockedBy(
-            'declaration.missing',
-            'declare visibility: selected for the group to take a list of repositories',
-          ),
-        },
-  );
+  for (const { key: name, from, to, ...extra } of lists) draft(name, from, to, extra);
 }
 
 function planVariables(declared: OrganizationActionsPolicy, observed: Held, draft: Draft): void {
@@ -422,7 +449,8 @@ function planVariableCreation(
   observed: Held,
   draft: Draft,
 ): void {
-  const { value, visibility, repositories } = wanted;
+  const { value, repositories } = wanted;
+  const visibility = isManaged(wanted.visibility) ? wanted.visibility : undefined;
   const found = repositories
     ? resolvedRepositories(repositories, observed.actionsRepositoryIds)
     : undefined;
@@ -466,7 +494,8 @@ function planVariableUpdate(
   observed: Held,
   draft: Draft,
 ): void {
-  const { value, visibility, repositories } = wanted;
+  const { value, repositories } = wanted;
+  const visibility = isManaged(wanted.visibility) ? wanted.visibility : undefined;
   const newValue = value !== undefined && value !== current.value;
   const newVisibility = visibility !== undefined && visibility !== current.visibility;
 

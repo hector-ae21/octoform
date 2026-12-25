@@ -59,13 +59,6 @@ export function migrateToMultiOwner(raw: string, sourcePath: string): MigratedCo
     throw new ConfigError(`${external(sourcePath)}: "owner" must be a non-empty string.`);
   }
 
-  /**
-   * A comment written above `owner:` is attached to that key, not to the
-   * file. Deleting the key would delete the comment with it, so it is
-   * rescued here and reattached to whatever ends up first in the file.
-   */
-  const leadingComment = ownerPair.key instanceof Scalar ? ownerPair.key.commentBefore : undefined;
-
   const insertAt = root.items.indexOf(ownerPair);
   const moved: Pair[] = [];
   root.items = root.items.filter((pair) => {
@@ -82,22 +75,18 @@ export function migrateToMultiOwner(raw: string, sourcePath: string): MigratedCo
   ownerBlock.items = moved;
   const owners = new YAMLMap();
   owners.set(owner, ownerBlock);
-  root.items.splice(
-    Math.min(insertAt, root.items.length),
-    0,
-    new Pair(new Scalar('owners'), owners),
-  );
+  const ownersKey = new Scalar('owners');
+  root.items.splice(Math.min(insertAt, root.items.length), 0, new Pair(ownersKey, owners));
 
+  let heir = ownersKey;
   if (!root.items.some((pair) => keyName(pair) === 'version')) {
-    root.items.unshift(new Pair(new Scalar('version'), new Scalar(1)));
+    const versionKey = new Scalar('version');
+    root.items.unshift(new Pair(versionKey, new Scalar(1)));
+    if (insertAt === 0) heir = versionKey;
   }
+  keepComments(ownerPair, heir);
 
-  if (leadingComment) {
-    const first = root.items[0];
-    if (first?.key instanceof Scalar) first.key.commentBefore = leadingComment;
-  }
-
-  return { yaml: written(doc, sourcePath), owner };
+  return { yaml: written(doc, raw, sourcePath), owner };
 }
 
 /**
@@ -153,7 +142,7 @@ export function moveRepositoriesUnderOwner(
     new Pair(new Scalar('owners'), owners),
   );
 
-  return { yaml: written(doc, sourcePath), owner };
+  return { yaml: written(doc, raw, sourcePath), owner };
 }
 
 /**
@@ -173,7 +162,7 @@ export function declaresRootRepositories(raw: string): boolean {
 
 /** The document of one file, refused without its text when it is not YAML. */
 function parseSource(raw: string, sourcePath: string): Document.Parsed {
-  const doc = parseDocument(raw);
+  const doc = parseDocument(normalized(raw));
   const [error] = doc.errors;
   if (error) {
     throw new ConfigError(`${external(sourcePath)} is not valid YAML${yamlProblem(error)}.`);
@@ -181,10 +170,32 @@ function parseSource(raw: string, sourcePath: string): Document.Parsed {
   return doc;
 }
 
-/** The text of a changed document. The library's refusal names an anchor, so it is replaced. */
-function written(doc: Document, sourcePath: string): string {
+/** The comments of a removed pair, written above the key that takes its place. */
+function keepComments(removed: Pair, heir: Scalar): void {
+  const held = [removed.key, removed.value]
+    .filter((node) => node instanceof Scalar)
+    .flatMap((node) => [node.commentBefore, node.comment]);
+  const comments = [...held, heir.commentBefore].filter((comment) => Boolean(comment));
+  if (comments.length > 0) heir.commentBefore = comments.join('\n');
+  if (removed.key instanceof Scalar && removed.key.spaceBefore) heir.spaceBefore = true;
+}
+
+/** The text without a byte order mark and with `\n` line endings. */
+function normalized(raw: string): string {
+  return raw.replace(/^\uFEFF/u, '').replace(/\r\n/g, '\n');
+}
+
+/**
+ * The text of a changed document, keeping the byte order mark, line ending and
+ * final newline of the original, with no line wrapped. The library's refusal
+ * names an anchor, so it is replaced.
+ */
+function written(doc: Document, original: string, sourcePath: string): string {
   try {
-    return doc.toString();
+    let text = doc.toString({ lineWidth: 0 });
+    if (!original.endsWith('\n')) text = text.replace(/\n$/u, '');
+    if (original.includes('\r\n')) text = text.replace(/\n/g, '\r\n');
+    return original.startsWith('\uFEFF') ? `\uFEFF${text}` : text;
   } catch {
     throw new ConfigError(
       `${external(sourcePath)} cannot be written back as YAML: check that each alias follows its ` +

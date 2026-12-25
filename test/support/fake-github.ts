@@ -100,7 +100,7 @@ export interface FakeRepository {
   protection?: Record<string, Record<string, unknown>>;
   /** Direct collaborators and the role each holds. */
   collaborators?: Record<string, string>;
-  invitations?: Array<{ id: number; login: string; permissions: string }>;
+  invitations?: Array<{ id: number; login: string; permissions: string; expired?: boolean }>;
   /** Teams with access, by slug, and the role of each. */
   teams?: Record<string, string>;
   labels?: Array<Record<string, unknown>>;
@@ -357,6 +357,8 @@ export interface FakeState {
   failures: Record<string, number>;
   /** What a forced failure says, by route, in place of its status. */
   messages?: Record<string, string>;
+  /** The `errors` entries a forced failure carries, by route. */
+  errors?: Record<string, Array<Record<string, string>>>;
   nextId: number;
   requests: FakeRequest[];
   /** The `Authorization` header of each request, in the order received. */
@@ -1791,9 +1793,10 @@ function routes(state: FakeState): Array<[string, Handler]> {
       ([o = '', r = '']) =>
         withRepo(o, r, (held) =>
           ok(
-            (held.invitations ?? []).map(({ id, login, permissions }) => ({
+            (held.invitations ?? []).map(({ id, login, permissions, expired }) => ({
               id,
               permissions,
+              expired: expired ?? false,
               invitee: { login },
             })),
           ),
@@ -2916,7 +2919,10 @@ export function serve(state: FakeState, unserved?: Answer): typeof fetch {
     if (failure !== undefined) {
       answer = {
         status: failure,
-        data: { message: state.messages?.[line] ?? `forced ${failure}` },
+        data: {
+          message: state.messages?.[line] ?? `forced ${failure}`,
+          ...(state.errors?.[line] ? { errors: state.errors[line] } : {}),
+        },
       };
     } else {
       for (const [pattern, handler] of table) {
