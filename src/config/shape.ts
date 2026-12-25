@@ -774,6 +774,11 @@ const DEPENDABOT_POLICY: ObjectShape = {
   fields: { secrets },
 };
 
+const CODESPACES_POLICY: ObjectShape = {
+  name: 'CodespacesPolicy',
+  fields: { secrets },
+};
+
 const ACTIONS_POLICY: ObjectShape = {
   name: 'ActionsPolicy',
   fields: {
@@ -823,6 +828,7 @@ const POLICY_SET: ObjectShape = {
     environments: objectList(() => ENVIRONMENT_POLICY),
     actions: object(() => ACTIONS_POLICY),
     dependabot: object(() => DEPENDABOT_POLICY),
+    codespaces: object(() => CODESPACES_POLICY),
     webhooks: objectList(() => WEBHOOK_POLICY),
     autolinks: objectList(() => AUTOLINK_POLICY),
     deploy_keys: objectList(() => DEPLOY_KEY_POLICY),
@@ -1056,6 +1062,11 @@ const ORGANIZATION_DEPENDABOT_POLICY: ObjectShape = {
   },
 };
 
+const ORGANIZATION_CODESPACES_POLICY: ObjectShape = {
+  name: 'OrganizationCodespacesPolicy',
+  fields: { secrets: organizationSecrets },
+};
+
 const ORGANIZATION_ACTIONS_POLICY: ObjectShape = {
   name: 'OrganizationActionsPolicy',
   fields: {
@@ -1180,6 +1191,7 @@ const ORGANIZATION_POLICY: ObjectShape = {
     security: object(() => ORGANIZATION_SECURITY_POLICY),
     actions: object(() => ORGANIZATION_ACTIONS_POLICY),
     dependabot: object(() => ORGANIZATION_DEPENDABOT_POLICY),
+    codespaces: object(() => ORGANIZATION_CODESPACES_POLICY),
     webhooks: objectList(() => WEBHOOK_POLICY),
     profile: object(() => ORGANIZATION_PROFILE),
     members: object(() => ORGANIZATION_MEMBER_POLICY),

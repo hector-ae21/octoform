@@ -9,6 +9,33 @@
   },
   "permissions": [
     {
+      "id": "repository-codespaces-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "codespaces_secrets",
+      "scope": "repository",
+      "name": "Codespaces secrets",
+      "access": "write",
+      "description": "Reading the names of the Codespaces secrets of one repository, which GitHub lists under write, and creating, changing and removing them."
+    },
+    {
+      "id": "organization-codespaces-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_codespaces_secrets",
+      "scope": "organization",
+      "name": "Codespaces secrets",
+      "access": "read",
+      "description": "Reading the names of the Codespaces secrets of an organization, their repositories and its public key."
+    },
+    {
+      "id": "organization-codespaces-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_codespaces_secrets",
+      "scope": "organization",
+      "name": "Codespaces secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Codespaces secrets of an organization."
+    },
+    {
       "id": "classic-repo",
       "tokenType": "classic-pat",
       "scope": "account",
@@ -438,6 +465,46 @@
     }
   ],
   "routePermissions": {
+    "GET /repos/{owner}/{repo}/codespaces/secrets": [
+      "classic-repo",
+      "repository-codespaces-secrets-write"
+    ],
+    "GET /repos/{owner}/{repo}/codespaces/secrets/public-key": [
+      "classic-repo",
+      "repository-codespaces-secrets-write"
+    ],
+    "PUT /repos/{owner}/{repo}/codespaces/secrets/{secret_name}": [
+      "classic-repo",
+      "repository-codespaces-secrets-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/codespaces/secrets/{secret_name}": [
+      "classic-repo",
+      "repository-codespaces-secrets-write"
+    ],
+    "GET /orgs/{org}/codespaces/secrets": [
+      "classic-admin-org",
+      "organization-codespaces-secrets-read"
+    ],
+    "GET /orgs/{org}/codespaces/secrets/public-key": [
+      "classic-admin-org",
+      "organization-codespaces-secrets-read"
+    ],
+    "PUT /orgs/{org}/codespaces/secrets/{secret_name}": [
+      "classic-admin-org",
+      "organization-codespaces-secrets-write"
+    ],
+    "DELETE /orgs/{org}/codespaces/secrets/{secret_name}": [
+      "classic-admin-org",
+      "organization-codespaces-secrets-write"
+    ],
+    "GET /orgs/{org}/codespaces/secrets/{secret_name}/repositories": [
+      "classic-admin-org",
+      "organization-codespaces-secrets-read"
+    ],
+    "PUT /orgs/{org}/codespaces/secrets/{secret_name}/repositories": [
+      "classic-admin-org",
+      "organization-codespaces-secrets-write"
+    ],
     "GET /repos/{owner}/{repo}/interaction-limits": [
       "classic-repo",
       "repository-administration-read"
@@ -2160,6 +2227,85 @@
         "Read-only: it reports and changes nothing.",
         "Refused on a personal account.",
         "Only an owner of the organization can list its installations."
+      ]
+    },
+    {
+      "id": "repository-codespaces-secrets",
+      "area": "repository",
+      "support": "supported",
+      "configPaths": [
+        "codespaces.secrets"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/codespaces/secrets",
+        "GET /repos/{owner}/{repo}/codespaces/secrets/public-key"
+      ],
+      "writeRoutes": [
+        "PUT /repos/{owner}/{repo}/codespaces/secrets/{secret_name}",
+        "DELETE /repos/{owner}/{repo}/codespaces/secrets/{secret_name}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-codespaces-secrets-write"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-codespaces-secrets-write"
+      ],
+      "limitations": [
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A stored value cannot be read, so it is sent again only past updated_since.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent.",
+        "The secrets of a user account are not managed."
+      ]
+    },
+    {
+      "id": "organization-codespaces-secrets",
+      "area": "organization",
+      "support": "organization-only",
+      "configPaths": [
+        "organization.codespaces.secrets"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/codespaces/secrets",
+        "GET /orgs/{org}/codespaces/secrets/public-key",
+        "GET /orgs/{org}/codespaces/secrets/{secret_name}/repositories"
+      ],
+      "writeRoutes": [
+        "PUT /orgs/{org}/codespaces/secrets/{secret_name}",
+        "DELETE /orgs/{org}/codespaces/secrets/{secret_name}",
+        "PUT /orgs/{org}/codespaces/secrets/{secret_name}/repositories"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-codespaces-secrets-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-codespaces-secrets-write"
+      ],
+      "limitations": [
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A stored value cannot be read, so it is sent again only past updated_since.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent.",
+        "A personal account has none."
       ]
     },
     {

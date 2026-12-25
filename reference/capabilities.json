@@ -749,6 +749,46 @@
       ]
     },
     {
+      "id": "organization-codespaces-secrets",
+      "area": "organization",
+      "support": "organization-only",
+      "configPaths": [
+        "organization.codespaces.secrets"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/codespaces/secrets",
+        "GET /orgs/{org}/codespaces/secrets/public-key",
+        "GET /orgs/{org}/codespaces/secrets/{secret_name}/repositories"
+      ],
+      "writeRoutes": [
+        "DELETE /orgs/{org}/codespaces/secrets/{secret_name}",
+        "PUT /orgs/{org}/codespaces/secrets/{secret_name}",
+        "PUT /orgs/{org}/codespaces/secrets/{secret_name}/repositories"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-codespaces-secrets-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-codespaces-secrets-write"
+      ],
+      "limitations": [
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A stored value cannot be read, so it is sent again only past updated_since.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent.",
+        "A personal account has none."
+      ]
+    },
+    {
       "id": "organization-custom-properties",
       "area": "classification",
       "support": "organization-only",
@@ -1743,6 +1783,45 @@
       "writePermissions": [],
       "limitations": [
         "Personal accounts use local type declarations because organization custom properties do not apply."
+      ]
+    },
+    {
+      "id": "repository-codespaces-secrets",
+      "area": "repository",
+      "support": "supported",
+      "configPaths": [
+        "codespaces.secrets"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/codespaces/secrets",
+        "GET /repos/{owner}/{repo}/codespaces/secrets/public-key"
+      ],
+      "writeRoutes": [
+        "DELETE /repos/{owner}/{repo}/codespaces/secrets/{secret_name}",
+        "PUT /repos/{owner}/{repo}/codespaces/secrets/{secret_name}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-codespaces-secrets-write"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-codespaces-secrets-write"
+      ],
+      "limitations": [
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A stored value cannot be read, so it is sent again only past updated_since.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent.",
+        "The secrets of a user account are not managed."
       ]
     },
     {

@@ -1,0 +1,39 @@
+{
+  "exit": 1,
+  "document": {
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
+    "command": "plan",
+    "exitCode": 1,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 1,
+        "result": {
+          "changes": [
+            {
+              "repo": "alpha",
+              "key": "codespaces.secrets.UNSET",
+              "from": null,
+              "to": "value from OCTOFORM_SECRET_UNSET",
+              "payload": {
+                "path": "/repos/{owner}/{repo}/codespaces/secrets",
+                "secret": "UNSET"
+              },
+              "valueFrom": "OCTOFORM_SECRET_UNSET",
+              "id": "acme/alpha#codespaces.secrets.UNSET",
+              "owner": "acme",
+              "operation": "create",
+              "risk": "sensitive",
+              "prerequisites": []
+            }
+          ],
+          "blocked": [],
+          "errors": [],
+          "scanned": 1
+        }
+      }
+    ]
+  },
+  "stderr": ""
+}

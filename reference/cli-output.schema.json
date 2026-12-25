@@ -2436,6 +2436,9 @@
         "dependabot": {
           "$ref": "#/definitions/OrganizationDependabotPolicy"
         },
+        "codespaces": {
+          "$ref": "#/definitions/OrganizationCodespacesPolicy"
+        },
         "webhooks": {
           "type": "array",
           "items": {
@@ -3249,6 +3252,20 @@
         "internal"
       ],
       "description": "What Dependabot may read of an organization without a repository listed."
+    },
+    "OrganizationCodespacesPolicy": {
+      "type": "object",
+      "properties": {
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3COrganizationSecretDeclaration%3E"
+          },
+          "description": "Secrets by name, which GitHub compares without case."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Codespaces configuration of an organization."
     },
     "WebhookPolicy": {
       "type": "object",
@@ -4315,6 +4332,9 @@
         },
         "dependabot": {
           "$ref": "#/definitions/DependabotPolicy"
+        },
+        "codespaces": {
+          "$ref": "#/definitions/CodespacesPolicy"
         },
         "webhooks": {
           "type": "array",
@@ -5610,6 +5630,20 @@
       "additionalProperties": false,
       "description": "Desired Dependabot configuration of a repository."
     },
+    "CodespacesPolicy": {
+      "type": "object",
+      "properties": {
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CSecretDeclaration%3E"
+          },
+          "description": "Secrets by name, which GitHub compares without case."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Codespaces configuration of a repository."
+    },
     "AutolinkPolicy": {
       "type": "object",
       "properties": {
@@ -5835,6 +5869,9 @@
         },
         "dependabot": {
           "$ref": "#/definitions/DependabotPolicy"
+        },
+        "codespaces": {
+          "$ref": "#/definitions/CodespacesPolicy"
         },
         "webhooks": {
           "type": "array",

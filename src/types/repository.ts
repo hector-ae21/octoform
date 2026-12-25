@@ -465,6 +465,9 @@ export interface OrganizationState {
   dependabotSecrets?: ExistingOrganizationSecret[];
   /** What the repository names of the Dependabot policy resolved to. */
   dependabotRepositoryIds?: Record<string, NameLookup>;
+  codespacesSecrets?: ExistingOrganizationSecret[];
+  /** What the repository names of the Codespaces secrets resolved to. */
+  codespacesRepositoryIds?: Record<string, NameLookup>;
   /** Scalar settings, keyed the way a change names them. */
   settings?: Record<string, SettingValue>;
   /** Custom property definitions, by name. */
@@ -663,6 +666,7 @@ export interface RepoStructure {
   actionsVariables?: ExistingVariable[];
   actionsSecrets?: ExistingSecret[];
   dependabotSecrets?: ExistingSecret[];
+  codespacesSecrets?: ExistingSecret[];
   webhooks?: ExistingWebhook[];
   autolinks?: Array<StoredEntry<AutolinkBody>>;
   deployKeys?: Array<StoredEntry<DeployKeyBody>>;

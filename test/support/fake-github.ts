@@ -42,6 +42,7 @@ export interface FakeRepository {
   /** Actions secrets. An environment keeps its own under the same member. */
   secrets?: FakeSecret[];
   dependabotSecrets?: FakeSecret[];
+  codespacesSecrets?: FakeSecret[];
   hooks?: FakeHook[];
   /** The Pages site, when there is one. */
   pages?: FakeSite;
@@ -259,6 +260,7 @@ export interface FakeOwner {
   variables?: FakeVariable[];
   secrets?: FakeOrganizationSecret[];
   dependabotSecrets?: FakeOrganizationSecret[];
+  codespacesSecrets?: FakeOrganizationSecret[];
   hooks?: FakeHook[];
   /** A change of events or activity drops the secret of a webhook. */
   dropsHookSecrets?: boolean;
@@ -510,6 +512,7 @@ function routes(state: FakeState): Array<[string, Handler]> {
   const secretStores = [
     ['actions', 'secrets'],
     ['dependabot', 'dependabotSecrets'],
+    ['codespaces', 'codespacesSecrets'],
   ] as const;
   /** The secret is masked in every answer. */
   /** The listing of deliveries, which leaves out what was sent and answered. */

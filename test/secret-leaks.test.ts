@@ -90,6 +90,8 @@ const SCOPES = [
   '/orgs/acme/actions/secrets',
   '/repos/acme/thing/dependabot/secrets',
   '/orgs/acme/dependabot/secrets',
+  '/repos/acme/thing/codespaces/secrets',
+  '/orgs/acme/codespaces/secrets',
 ];
 const PUTS = [
   `PUT ${SCOPES[0]}/TRICKY`,

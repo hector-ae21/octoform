@@ -1,0 +1,29 @@
+exit 4
+--- stdout
+1 change(s) lack the value they send:
+  acme/alpha  codespaces.secrets.UNSET: (unset) -> value from OCTOFORM_SECRET_UNSET  [skipped: OCTOFORM_SECRET_UNSET is not set or is empty]
+
+5 change(s) to apply:
+Risk: 0 normal, 3 sensitive, 2 destructive.
+
+  (acme: the organization itself)
+    [sensitive] organization.codespaces.secrets.NPM_TOKEN: set 2019-01-01T00:00:00Z, all -> value from OCTOFORM_SECRET_REGISTRY, selected: alpha
+    [sensitive] organization.codespaces.secrets.FRESH: (unset) -> value from OCTOFORM_SECRET_REGISTRY, all
+    [destructive] organization.codespaces.secrets.OLD: set 2019-01-01T00:00:00Z, all -> (unset)
+
+  alpha
+    [sensitive] codespaces.secrets.REGISTRY_TOKEN: (unset) -> value from OCTOFORM_SECRET_REGISTRY
+    [destructive] codespaces.secrets.GONE: set 2019-01-01T00:00:00Z -> (unset)
+
+Destructive changes:
+  acme  [destructive] organization.codespaces.secrets.OLD: set 2019-01-01T00:00:00Z, all -> (unset)
+  acme/alpha  [destructive] codespaces.secrets.GONE: set 2019-01-01T00:00:00Z -> (unset)
+
+  acme  organization.codespaces.secrets.NPM_TOKEN: done
+  acme  organization.codespaces.secrets.FRESH: done
+  acme  organization.codespaces.secrets.OLD: done
+  alpha  codespaces.secrets.REGISTRY_TOKEN: done
+  alpha  codespaces.secrets.GONE: done
+
+All changes applied.
+--- stderr

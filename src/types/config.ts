@@ -894,6 +894,12 @@ export interface DependabotPolicy {
   secrets?: Record<string, Managed<SecretDeclaration>>;
 }
 
+/** Desired Codespaces configuration of a repository. */
+export interface CodespacesPolicy {
+  /** Secrets by name, which GitHub compares without case. */
+  secrets?: Record<string, Managed<SecretDeclaration>>;
+}
+
 /** A webhook of a repository or an organization, identified by its URL. */
 export interface WebhookPolicy {
   /** An absolute `http` or `https` URL without user information. */
@@ -986,6 +992,7 @@ export interface PolicySet {
   environments?: EnvironmentPolicy[];
   actions?: ActionsPolicy;
   dependabot?: DependabotPolicy;
+  codespaces?: CodespacesPolicy;
   webhooks?: WebhookPolicy[];
   autolinks?: AutolinkPolicy[];
   deploy_keys?: DeployKeyPolicy[];
@@ -1139,6 +1146,12 @@ export interface OrganizationDependabotPolicy {
   secrets?: Record<string, Managed<OrganizationSecretDeclaration>>;
 }
 
+/** Desired Codespaces configuration of an organization. */
+export interface OrganizationCodespacesPolicy {
+  /** Secrets by name, which GitHub compares without case. */
+  secrets?: Record<string, Managed<OrganizationSecretDeclaration>>;
+}
+
 /** A setting of a security configuration, as GitHub spells it. */
 export type SecurityConfigurationValue = 'enabled' | 'disabled' | 'not_set';
 
@@ -1216,6 +1229,7 @@ export interface OrganizationPolicy {
   security?: OrganizationSecurityPolicy;
   actions?: OrganizationActionsPolicy;
   dependabot?: OrganizationDependabotPolicy;
+  codespaces?: OrganizationCodespacesPolicy;
   webhooks?: WebhookPolicy[];
   profile?: OrganizationProfile;
   members?: OrganizationMemberPolicy;
