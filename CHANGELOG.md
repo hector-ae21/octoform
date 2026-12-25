@@ -9,6 +9,10 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-25
+
+A security fix for Windows, and a fix for listings that could read as empty.
+
 ### Security
 
 - On Windows, `config migrate --write` runs the `git` found in `PATH`. A
