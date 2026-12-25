@@ -1,5 +1,6 @@
 /** Types describing what `apply` accepts and what it produces. */
 
+import type { ApplyOutput, Io, OwnerEntry, Problem } from './output.js';
 import type { PlanError, SkippedRepository } from './plan.js';
 import type { Change } from './repository.js';
 
@@ -75,4 +76,37 @@ export interface ApplyRunResult {
   declined?: string;
   /** Why nothing was applied for lack of `allowDestructive`. */
   refused?: string;
+}
+
+/** How `applySavedPlan` applies a saved plan. */
+export interface ApplySavedPlanOptions {
+  /**
+   * Skip the confirmation prompt. Does not authorize destructive changes.
+   * Without it and without `io`, nothing is applied.
+   */
+  yes: boolean;
+  /**
+   * Authorize destructive changes. With `yes`, without it nothing in the file
+   * is applied when any owner has one.
+   */
+  allowDestructive?: boolean;
+  /** Repositories read or applied to at once. */
+  concurrency?: number;
+  /** A plan made with any other configuration file is refused. */
+  configPath?: string;
+  /**
+   * Where the listing, the refusals and the question go. When absent nothing
+   * is printed and nothing is read from standard input.
+   */
+  io?: Io;
+}
+
+/** How a saved plan's run ended: by owner, or for the file as a whole. */
+export interface ApplySavedPlanResult {
+  /** The exit code `apply --plan` ends with. */
+  status: number;
+  /** Empty when the file as a whole was refused. */
+  owners: Array<OwnerEntry<ApplyOutput>>;
+  /** Why the file as a whole was refused. */
+  error?: Problem;
 }

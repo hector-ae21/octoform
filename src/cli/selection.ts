@@ -11,6 +11,7 @@ import type {
   CliArguments,
   OwnerScope,
   RepoSelector,
+  RepoState,
   ResolvedConfig,
   Selection,
 } from '../types/index.js';
@@ -21,7 +22,7 @@ import type { Run } from './run.js';
  * A type nothing in the configuration declares or uses is a mistake, not an
  * empty selection.
  */
-export function refuseUnknownType(config: ResolvedConfig, args: CliArguments): void {
+export function refuseUnknownType(config: ResolvedConfig, args: Pick<CliArguments, 'type'>): void {
   if (args.type === undefined) return;
   const known = new Set(
     config.owners.flatMap((scope) => [
@@ -61,7 +62,7 @@ export function requireOneOwner(config: ResolvedConfig, args: CliArguments): voi
 export async function resolveSelection(
   octokit: Octokit,
   config: ResolvedConfig,
-  args: CliArguments,
+  args: Pick<CliArguments, 'owners' | 'repo'>,
 ): Promise<Selection> {
   let owners = selectOwners(config, args.owners);
   let repoName: string | undefined;
@@ -92,28 +93,39 @@ function unknownRepository(owners: OwnerScope[], name: string): ConfigError {
 }
 
 /**
- * Refuse a `--repo` the selected owner does not have, and say when it is one
- * the run will leave alone. An owner that cannot be listed is left for its own
- * run to report.
+ * The repository `--repo` names, refusing one the selected owner does not
+ * have. Nothing when no repository is named, or when the owner cannot be
+ * listed, which is left for its own run to report.
  */
+export async function findRepository(
+  octokit: Octokit,
+  selection: Selection,
+): Promise<{ scope: OwnerScope; repo: RepoState } | undefined> {
+  const name = selection.repoName;
+  const [scope] = selection.owners;
+  if (name === undefined || !scope) return undefined;
+
+  let repos;
+  try {
+    repos = await listRepos(octokit, scope.owner, await detectOwnerKind(octokit, scope.owner));
+  } catch {
+    return undefined;
+  }
+  const repo = repos.find((candidate) => sameName(candidate.name, name));
+  if (!repo) throw unknownRepository(selection.owners, name);
+  return { scope, repo };
+}
+
+/** {@link findRepository}, saying when it is one the run will leave alone. */
 export async function checkRepository(
   run: Run,
   octokit: Octokit,
   selection: Selection,
   options: { noteArchived?: boolean } = {},
 ): Promise<void> {
-  const name = selection.repoName;
-  const [scope] = selection.owners;
-  if (name === undefined || !scope) return;
-
-  let repos;
-  try {
-    repos = await listRepos(octokit, scope.owner, await detectOwnerKind(octokit, scope.owner));
-  } catch {
-    return;
-  }
-  const found = repos.find((repo) => sameName(repo.name, name));
-  if (!found) throw unknownRepository(selection.owners, name);
+  const held = await findRepository(octokit, selection);
+  if (!held) return;
+  const { scope, repo: found } = held;
 
   const where = `"${printable(found.name)}" of ${printable(scope.owner)}`;
   const raw = `"${found.name}" of ${scope.owner}`;
