@@ -78,13 +78,17 @@ export function planEnvironments(
       const parent = planEnvironment(declared, existing, current, context, protecting);
       planPatterns(declared, existing, current, parent, protecting);
       planApps(declared, existing, current, context, parent, protecting);
-      planEnvironmentVariables(declared, existing, current, parent, draft);
+      planEnvironmentVariables(declared, existing, current, parent, contents(draft));
       planEnvironmentSecrets(
         declared,
         existing,
         current,
         parent,
-        guardedBy(protection, protectedBranches(declared, current) ? BRANCH_KEYS : [], draft),
+        guardedBy(
+          protection,
+          protectedBranches(declared, current) ? BRANCH_KEYS : [],
+          contents(draft),
+        ),
       );
     }
   });
@@ -509,6 +513,11 @@ function planApps(
       payload: { on: environment, rule: app.id },
     });
   }
+}
+
+/** A draft of what an environment holds: its variables and secrets. */
+function contents(draft: Draft): Draft {
+  return (key, from, to, extra) => draft(key, from, to, { ...extra, protectsNothing: true });
 }
 
 function planEnvironmentVariables(

@@ -142,6 +142,11 @@ export interface ProposalDetails<Payload = unknown> {
    * under one of them, and is blocked when one of those is.
    */
   guardedBy?: readonly string[];
+  /**
+   * The change is of what something holds and protects nothing, so publishing
+   * the repository does not wait for it.
+   */
+  protectsNothing?: boolean;
 }
 
 /** A change handed back to the adapter that proposed it. */

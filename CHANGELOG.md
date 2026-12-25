@@ -44,6 +44,17 @@ a zero major means. Security fixes are always a patch bump. See
   repositories, the immutable releases policy, and the push protection setting of
   secret patterns.
 
+### Changed
+
+- **Breaking:** opening an environment from `deploy_from: protected_branches` to
+  `any` is destructive, as opening it from branch patterns already was.
+- Making a public repository private or internal is confirmed as a change that
+  uses paid licenses (`cost`) when `code_security` or `advanced_security` is on
+  or declared.
+- Publishing a repository no longer waits for the secrets and variables of its
+  environments. Its Pages site, and the further `security` settings added here,
+  are sent after it, and not sent when it is not made public.
+
 ## [0.6.0] - 2026-12-25
 
 GitHub Actions settings, complete environments, GitHub App tokens and a stable

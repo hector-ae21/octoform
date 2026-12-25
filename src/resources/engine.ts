@@ -133,10 +133,12 @@ export function planResources<S extends ResourceScope>(
     repository === undefined ? `${owner}#${key}` : `${owner}/${repository}#${key}`;
   const waits = new Map<string, string[]>();
   const guarded = new Map<string, readonly string[]>();
+  const unprotecting = new Set<string>();
   const changes = proposals.map((proposal): Change => {
-    const { operation, risk, waitsFor, guardedBy, ...change } = proposal;
+    const { operation, risk, waitsFor, guardedBy, protectsNothing, ...change } = proposal;
     const id = idOf(change.repo, change.key);
     if (guardedBy !== undefined) guarded.set(id, guardedBy);
+    if (protectsNothing) unprotecting.add(id);
     if (waitsFor !== undefined) {
       waits.set(
         id,
@@ -168,7 +170,7 @@ export function planResources<S extends ResourceScope>(
   });
 
   const planned = new Set(changes.map((change) => change.id));
-  const linked = withPrerequisites(changes, registry.requires).map((change) => {
+  const linked = withPrerequisites(changes, registry.requires, unprotecting).map((change) => {
     const own = (waits.get(change.id) ?? []).filter((id) => planned.has(id));
     const guards = changes.filter(
       (other) =>
