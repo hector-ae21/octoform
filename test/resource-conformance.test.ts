@@ -463,6 +463,12 @@ const CASES: Record<string, Case> = {
       'GET /repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key': SECRET_KEY,
     },
   },
+  actions_policies: {
+    deletes: false,
+    policy: { actions_policies: [{ name: 'trusted', allowed_events: ['push'] }] },
+    repository: {},
+    listings: { 'GET /repos/{owner}/{repo}/actions/policies': [] },
+  },
   protection: {
     deletes: false,
     policy: {
@@ -1008,6 +1014,16 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
       'GET /orgs/{org}/organization-roles/{role_id}/users': [],
       'GET /orgs/{org}/organization-roles/{role_id}/teams': [],
     },
+  },
+  organization_actions_policies: {
+    deletes: false,
+    policy: {
+      actions_policies: [
+        { name: 'everywhere', repositories: { include: ['~ALL'] }, require_lockfile: true },
+      ],
+    },
+    owner: {},
+    listings: { 'GET /orgs/{org}/actions/policies': [] },
   },
   organization_rulesets: {
     deletes: false,

@@ -54,6 +54,7 @@ export function listItemForm(list: string): (item: string) => string {
 }
 
 export const ENTRY_IDENTITY = {
+  ActionsProtectionPolicy: by('name', exact),
   AutolinkPolicy: by('prefix', nameKey),
   BranchProtectionPolicy: by('branch', exact),
   DeployKeyPolicy: deployKey,
@@ -61,6 +62,7 @@ export const ENTRY_IDENTITY = {
   FilePolicy: by('path', exact),
   LabelPolicy: by('name', nameKey),
   MilestonePolicy: by('title', exact),
+  OrganizationActionsProtectionPolicy: by('name', exact),
   OrganizationRulesetPolicy: by('name', exact),
   RulesetPolicy: by('name', exact),
   SecurityConfigurationPolicy: by('name', nameKey),

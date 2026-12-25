@@ -8,6 +8,9 @@
           "$ref": "#/definitions/PlanDocument"
         },
         {
+          "$ref": "#/definitions/InitDocument"
+        },
+        {
           "$ref": "#/definitions/ApplyDocument"
         },
         {
@@ -409,6 +412,127 @@
         "reason"
       ],
       "additionalProperties": false
+    },
+    "InitDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "command": {
+          "type": "string",
+          "const": "init"
+        },
+        "result": {
+          "$ref": "#/definitions/InitResult"
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "InitResult": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "organization": {
+          "type": "boolean"
+        },
+        "archived": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unread": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/InitUnread"
+          }
+        },
+        "omitted": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/InitOmission"
+          }
+        }
+      },
+      "required": [
+        "owner",
+        "path",
+        "repositories",
+        "organization",
+        "archived",
+        "unread",
+        "omitted"
+      ],
+      "additionalProperties": false
+    },
+    "InitUnread": {
+      "type": "object",
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "repository",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "InitOmission": {
+      "type": "object",
+      "properties": {
+        "family": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "repository": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "family",
+        "reason"
+      ]
     },
     "ApplyDocument": {
       "type": "object",

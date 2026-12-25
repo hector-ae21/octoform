@@ -1,0 +1,17 @@
+{
+  "writes": [],
+  "reads": [
+    "GET /apps/helper",
+    "GET /orgs/acme",
+    "GET /orgs/acme/actions/policies?per_page=100",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /orgs/acme/teams/reviewers",
+    "GET /orgs/acme/teams/reviewers",
+    "GET /repos/acme/alpha",
+    "GET /repos/acme/alpha/actions/policies/6",
+    "GET /repos/acme/alpha/actions/policies?per_page=100&has_parents=false",
+    "GET /user",
+    "GET /users/dana",
+    "GET /users/nobody-here"
+  ]
+}

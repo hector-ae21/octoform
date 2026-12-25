@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "productVersion": "1.0.1",
+  "productVersion": "1.2.0",
   "sources": {
     "githubRestApiVersion": "2026-03-10",
     "apiSurface": "github-api-surface.json",
@@ -684,6 +684,51 @@
         "A custom property an enterprise added to the token is left in place.",
         "A setting an enterprise fixes is known only when GitHub refuses the write, and is then reported as blocked.",
         "A declared repository name that now leads to a renamed or transferred repository blocks the change."
+      ]
+    },
+    {
+      "id": "organization-actions-policies",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [
+        "organization.actions_policies"
+      ],
+      "commands": [
+        "apply",
+        "edit set",
+        "edit unset",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /apps/{app_slug}",
+        "GET /orgs/{org}/actions/policies",
+        "GET /orgs/{org}/actions/policies/{policy_id}",
+        "GET /orgs/{org}/teams/{team_slug}",
+        "GET /users/{username}"
+      ],
+      "writeRoutes": [
+        "POST /orgs/{org}/actions/policies",
+        "PUT /orgs/{org}/actions/policies/{policy_id}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-write",
+        "organization-members-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "Blocked on a personal account, which has no Actions policies of its own to aim at repositories.",
+        "Every one is reported as sensitive: it reaches whatever its condition matches, including repositories no configuration names.",
+        "Repositories are selected by name or by custom property, as for an organization ruleset, and the selection is replaced as a whole.",
+        "Applied after the property definitions and the teams, so a policy can name one the same run creates.",
+        "A policy nobody declared is left alone, and none is ever deleted."
       ]
     },
     {
@@ -1830,6 +1875,51 @@
       ],
       "limitations": [
         "Claim keys are blocked while the default subject stays in use."
+      ]
+    },
+    {
+      "id": "repository-actions-policies",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [
+        "actions_policies"
+      ],
+      "commands": [
+        "apply",
+        "edit set",
+        "edit unset",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /apps/{app_slug}",
+        "GET /orgs/{org}/teams/{team_slug}",
+        "GET /repos/{owner}/{repo}/actions/policies",
+        "GET /repos/{owner}/{repo}/actions/policies/{policy_id}",
+        "GET /users/{username}"
+      ],
+      "writeRoutes": [
+        "POST /repos/{owner}/{repo}/actions/policies",
+        "PUT /repos/{owner}/{repo}/actions/policies/{policy_id}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "organization-members-read",
+        "repository-administration-write"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "Every one is reported as sensitive: it changes what may run a workflow.",
+        "A key that is left out keeps what the stored policy has, rules octoform does not model included. A declared list of actors replaces the stored one.",
+        "Policies inherited from the organization are left alone, and none is ever deleted.",
+        "Teams are blocked on a personal repository."
       ]
     },
     {

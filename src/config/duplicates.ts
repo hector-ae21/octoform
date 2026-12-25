@@ -10,7 +10,13 @@
 
 import { nameKey } from '../core/names.js';
 import { ENTRY_IDENTITY, listItemForm } from './identity.js';
-import type { EntryIdentity, OwnerScope, PolicySet, RulesetPolicy } from '../types/index.js';
+import type {
+  ActionsProtectionPolicy,
+  EntryIdentity,
+  OwnerScope,
+  PolicySet,
+  RulesetPolicy,
+} from '../types/index.js';
 
 /** The form two spellings of one entry share. */
 type Comparison = (value: string) => string;
@@ -71,6 +77,22 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
     for (const [index, entry] of (declared ?? []).entries()) ruleset(entry, `${path}[${index}]`);
   };
 
+  const actionsPolicies = (
+    declared: readonly ActionsProtectionPolicy[] | undefined,
+    path: string,
+  ): void => {
+    entries(declared, path, ENTRY_IDENTITY.ActionsProtectionPolicy);
+    for (const [index, entry] of (declared ?? []).entries()) {
+      const at = `${path}[${index}]`;
+      refuse(entry.workflows, `${at}.workflows`);
+      refuse(entry.exclude_workflows, `${at}.exclude_workflows`);
+      refuse(entry.allowed_events, `${at}.allowed_events`);
+      for (const actors of ['users', 'teams', 'apps', 'roles'] as const) {
+        refuse(entry.allowed_actors?.[actors], `${at}.allowed_actors.${actors}`);
+      }
+    }
+  };
+
   const policySet = (policy: PolicySet | null | undefined, path: string): void => {
     if (!policy) return;
     entries(policy.webhooks, `${path}.webhooks`, ENTRY_IDENTITY.WebhookPolicy);
@@ -108,6 +130,7 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
       `${path}.actions.oidc_subject.claims`,
     );
     rulesets(policy.rulesets ?? undefined, `${path}.rulesets`);
+    actionsPolicies(policy.actions_policies ?? undefined, `${path}.actions_policies`);
     entries(
       policy.branch_protection,
       `${path}.branch_protection`,
@@ -142,6 +165,7 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
     policySet(policy, `repos.${name}`);
 
   rulesets(scope.organization?.rulesets, 'organization.rulesets');
+  actionsPolicies(scope.organization?.actions_policies, 'organization.actions_policies');
   entries(scope.organization?.webhooks, 'organization.webhooks', ENTRY_IDENTITY.WebhookPolicy);
   const actions = scope.organization?.actions;
   const at = 'organization.actions';

@@ -56,7 +56,7 @@ interface RawPropertyMatch {
  * repository it governs — so the absence is meaningful rather than empty, and
  * an empty object here would read as "reaches nothing".
  */
-function readRepositories(
+export function readRepositories(
   conditions:
     | {
         repository_name?: { include?: string[]; exclude?: string[]; protected?: boolean };
@@ -115,6 +115,9 @@ const SWITCH_RULES: Readonly<Record<string, string>> = {
   require_signatures: 'required_signatures',
   require_license_compliance_scanning: 'license_compliance_scanning',
 };
+
+/** The policy keys of the rules that are only there or not. */
+export const SWITCH_KEYS = Object.keys(SWITCH_RULES) as ReadonlyArray<keyof RuleSettings>;
 
 /** One rule that has parameters, and how its policy keys map onto them. */
 interface ParameterRule {

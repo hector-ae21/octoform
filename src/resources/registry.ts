@@ -59,6 +59,7 @@ export function registered<S extends ResourceScope, Declared, Observed extends o
       };
     },
     apply: (context, changes) => adapter.apply(context, sealed(changes)),
+    ...(adapter.adopt ? { adopt: adapter.adopt } : {}),
     ...(adapter.sequence
       ? { sequence: (changes) => adapter.sequence?.(sealed(changes)) ?? [...changes] }
       : {}),

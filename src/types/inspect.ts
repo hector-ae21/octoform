@@ -1,12 +1,42 @@
 /** Types for the read-only `inspect` commands. */
 
-import type { OwnerScope } from './config.js';
+import type { OwnerScope, PolicySet } from './config.js';
 import type { CapabilityResult, OwnerDiscovery } from './capabilities.js';
 
 /** What `inspect config` reports for one owner: its fully resolved scope. */
 export interface InspectedOwner {
   owner: string;
   resolved: OwnerScope;
+  /** What applies to one repository, when one was asked about. */
+  repository?: InspectedRepositoryPolicy;
+}
+
+/** What the configuration applies to one repository, and where it was written. */
+export interface InspectedRepositoryPolicy {
+  name: string;
+  /** Absent when the repository has none, or when it cannot be known offline. */
+  type?: string;
+  /** The owner declares types and nothing says which one the repository has. */
+  typeUnknown?: true;
+  /** False for an excluded repository and under `manage: false`. */
+  managed: boolean;
+  /** The policy of the repository, without a type layer when the type is unknown. */
+  policy: PolicySet;
+  /** For the dotted path of each leaf value of `policy`, the layers that wrote it. */
+  origins: Record<string, ValueOrigin[]>;
+}
+
+/** One layer that wrote a value of a policy. */
+export interface ValueOrigin {
+  /** As the file names it, such as `types.library` or `owners.acme.defaults`. */
+  layer: string;
+  /**
+   * Relative to the directory of the root configuration when inside it, and
+   * absolute otherwise, with forward slashes.
+   */
+  file: string;
+  /** The layer wrote `null`, which stops the value from being managed. */
+  canceled?: true;
 }
 
 /** What `inspect capabilities` reports for one owner. */

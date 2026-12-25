@@ -2,12 +2,14 @@
 
 import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
+import { omitting, sortedEntries, stated, unreadOmission } from '../adoption.js';
 import { describePropertyValue, isCleared, samePropertyValue } from './comparison.js';
 import { readRepositoryProperties } from './read.js';
 import { applyPropertyValues } from './values.js';
 import { blockedBy } from '../diagnostics.js';
 import type {
   ChangeProposal,
+  Omission,
   PlanOptions,
   PolicySet,
   PropertyValue,
@@ -80,6 +82,22 @@ function planProperties(
 
 export const properties: ResourceAdapter<'repository', Declared, Observed, Payload> = {
   id: 'properties',
+  async adopt({ octokit, owner, ownerKind, repo }) {
+    if (ownerKind !== 'org') return {};
+    const omitted: Omission[] = [];
+    const values = await readRepositoryProperties(
+      octokit,
+      owner,
+      repo.name,
+      omitting(omitted, 'properties'),
+    );
+    if (values === undefined && omitted.length === 0) omitted.push(unreadOmission('properties'));
+    const held = stated(Object.fromEntries(sortedEntries(values ?? {})));
+    return {
+      ...(Object.keys(held).length > 0 ? { policy: { properties: held as Declared } } : {}),
+      omitted,
+    };
+  },
   scope: 'repository',
   keys: ['properties.'],
   after: [],

@@ -3,7 +3,13 @@
 import type { ERROR_CODES } from '../cli-contract.js';
 import type { AppliedChange, ApplySummary } from './apply.js';
 import type { OwnerScope } from './config.js';
-import type { InspectedApps, InspectedCapabilities, InspectedMembers } from './inspect.js';
+import type { InitResult } from './init.js';
+import type {
+  InspectedApps,
+  InspectedCapabilities,
+  InspectedMembers,
+  InspectedRepositoryPolicy,
+} from './inspect.js';
 import type { PlanError, SkippedRepository } from './plan.js';
 import type { Change } from './repository.js';
 
@@ -246,6 +252,8 @@ export interface InteractionsOutput extends OperationOutput<
 /** The result of `inspect config` for one owner. */
 export interface InspectConfigOutput {
   resolved: OwnerScope;
+  /** With `--repo`, what applies to that repository. */
+  repository?: InspectedRepositoryPolicy;
 }
 
 /** The result of `inspect members` for one owner. */
@@ -444,6 +452,12 @@ export interface ValidateDocument extends DocumentHeader {
   result?: ValidateOutput;
 }
 
+export interface InitDocument extends DocumentHeader {
+  command: 'init';
+  result?: InitResult;
+}
+
+/** The document of `config migrate`. */
 export interface MigrateDocument extends DocumentHeader {
   command: 'config migrate';
   result?: MigrateOutput;
@@ -459,6 +473,7 @@ export interface FailureDocument extends DocumentHeader {
 /** The one document a run with `--format json` writes to stdout. */
 export type CliOutput =
   | PlanDocument
+  | InitDocument
   | ApplyDocument
   | AuditDocument
   | ClassifyDocument

@@ -1,10 +1,13 @@
 /** The autolinks of a repository. */
 
+import { UNREADABLE } from '../../config/sentinels.js';
 import { nameKey } from '../../core/names.js';
+import { omitting } from '../adoption.js';
 import { applyReplaceable, planReplaceable, readReplaceable } from '../replaceable.js';
 import type {
   AutolinkBody,
   AutolinkPolicy,
+  Omission,
   ReplaceableFamily,
   ReplacementPayload,
   ResourceAdapter,
@@ -46,6 +49,25 @@ export const autolinks: ResourceAdapter<
   ReplacementPayload<AutolinkBody>
 > = {
   id: 'autolinks',
+  async adopt({ octokit, owner, repo }) {
+    const omitted: Omission[] = [];
+    const held = await readReplaceable(
+      octokit,
+      family.path,
+      { owner, repo: repo.name },
+      family.listed,
+      omitting(omitted, 'autolinks'),
+    );
+    if (held === UNREADABLE || held.length === 0) return { omitted };
+    const entries = held
+      .map(({ body }) => ({
+        prefix: body.key_prefix,
+        url: body.url_template,
+        alphanumeric: body.is_alphanumeric ?? true,
+      }))
+      .sort((a, b) => a.prefix.localeCompare(b.prefix));
+    return { policy: { autolinks: entries }, omitted };
+  },
   scope: 'repository',
   keys: [PREFIX],
   after: [],

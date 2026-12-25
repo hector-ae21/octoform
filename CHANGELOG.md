@@ -7,6 +7,36 @@ change bumped the middle number rather than the first; from `1.0.0` it bumps the
 first. Security fixes are always a patch bump. See
 [SECURITY.md](.github/SECURITY.md) for which versions get them.
 
+## [1.2.0] - 2026-12-25
+
+Decide what may run a workflow. Configurations, commands and output from `1.1`
+need no change.
+
+### Added
+
+- `actions_policies`, for repositories and under `organization`: which events and
+  which users, teams, apps and roles may run a workflow, and whether it needs a
+  lockfile. A key that is left out keeps what GitHub stores, rules that Octoform
+  does not know are kept, and no policy is deleted.
+- `octoform init` writes the Actions policies that an account has.
+
+## [1.1.0] - 2026-12-25
+
+Start from what you have, and see where each value comes from. Configurations,
+commands and output from `1.0` need no change.
+
+### Added
+
+- `octoform init --owner <login>` writes a configuration that declares what an
+  account already has. It only reads GitHub, never overwrites a file, and checks
+  that the plan of what it writes is empty. What cannot be written is named in a
+  comment, with the reason. `--repo` limits it to some repositories, and
+  `--include` adds labels or milestones.
+- `octoform inspect config --repo <name>` shows the policy of one repository, and
+  the layer and file that decided each value. `--type` gives a type that the
+  configuration does not say.
+- The library exports `initConfig`.
+
 ## [1.0.1] - 2026-12-25
 
 Plans that say what GitHub will do. A review of `1.0.0` found cases where a plan

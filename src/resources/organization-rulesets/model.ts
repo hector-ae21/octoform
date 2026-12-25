@@ -92,11 +92,30 @@ export function sameRepositories(
  * while the plan is being read.
  */
 export function organizationRulesetProblems(policy: OrganizationRulesetPolicy): Blocked[] {
+  const problems = selectionProblems(policy.repositories);
+  const add = (reason: string): void => {
+    problems.push(blockedBy('declaration.invalid', reason));
+  };
+
+  for (const { key, reason } of NOT_AT_ORGANIZATION_LEVEL) {
+    if (policy[key] !== undefined) add(reason);
+  }
+
+  for (const workflow of unnamedWorkflows(policy)) {
+    add(
+      `the required workflow ${workflow.path} must name the repository it comes from: there is no current repository here for it to default to`,
+    );
+  }
+
+  return problems;
+}
+
+/** What is wrong with how an organization-level declaration selects repositories. */
+export function selectionProblems(selection: RulesetRepositories | undefined): Blocked[] {
   const problems: Blocked[] = [];
   const add = (reason: string): void => {
     problems.push(blockedBy('declaration.invalid', reason));
   };
-  const selection = policy.repositories;
 
   const byName = selection?.include !== undefined || selection?.exclude !== undefined;
   const byProperty =
@@ -118,10 +137,6 @@ export function organizationRulesetProblems(policy: OrganizationRulesetPolicy): 
     );
   }
 
-  for (const { key, reason } of NOT_AT_ORGANIZATION_LEVEL) {
-    if (policy[key] !== undefined) add(reason);
-  }
-
   for (const match of [
     ...(selection?.properties ?? []),
     ...(selection?.exclude_properties ?? []),
@@ -129,12 +144,6 @@ export function organizationRulesetProblems(policy: OrganizationRulesetPolicy): 
     if (match.values.length === 0) {
       add(`the property "${match.name}" is targeted with no values, so it matches nothing`);
     }
-  }
-
-  for (const workflow of unnamedWorkflows(policy)) {
-    add(
-      `the required workflow ${workflow.path} must name the repository it comes from: there is no current repository here for it to default to`,
-    );
   }
 
   return problems;

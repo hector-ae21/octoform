@@ -25,6 +25,25 @@
     },
     {
       "path": [
+        "init"
+      ],
+      "usage": "octoform init       --owner <login> [--repo <name>]... [--out <path>] [--include <labels|milestones>]... [--format <text|json>]",
+      "summary": "Write a starting configuration from what an account already has.",
+      "mode": "read-only",
+      "options": [
+        "owner",
+        "repo",
+        "out",
+        "include",
+        "format",
+        "help"
+      ],
+      "classicScopes": [
+        "repo"
+      ]
+    },
+    {
+      "path": [
         "plan"
       ],
       "usage": "octoform plan       [--config <path>] [--owner <login>]... [--repo <name>] [--type <type>] [--strict] [--concurrency <n>] [--fail-fast] [--out <path>] [--expires-in <minutes>] [--format <text|json>]",
@@ -609,15 +628,20 @@
         "inspect",
         "config"
       ],
-      "usage": "octoform inspect config       [--config <path>] [--owner <login>]... [--format <text|json>]",
-      "summary": "Print the fully resolved configuration for the selection, without credential values, which are refused when it loads. Never contacts GitHub.",
+      "usage": "octoform inspect config       [--config <path>] [--owner <login>]... [--repo <name>] [--type <type>] [--format <text|json>]",
+      "summary": "Print the fully resolved configuration for the selection, without credential values, which are refused when it loads. With --repo, what applies to that repository and which layer and file wrote each value; --type says which type it has, when a custom property would. Never contacts GitHub.",
       "mode": "read-only",
       "options": [
         "config",
         "owner",
+        "repo",
+        "type",
         "format",
         "help"
       ],
+      "requires": {
+        "type": "repo"
+      },
       "classicScopes": []
     },
     {
@@ -1151,17 +1175,17 @@
     {
       "id": "owner",
       "syntax": "--owner <login>",
-      "description": "Limit to one declared owner (repeatable)"
+      "description": "Limit to one declared owner (repeatable); init takes exactly one, which needs no configuration"
     },
     {
       "id": "repo",
       "syntax": "--repo <name>",
-      "description": "Limit to, or for ops and edit name, one repository; accepts \"owner/name\" to disambiguate"
+      "description": "Limit to, or for ops and edit name, one repository; accepts \"owner/name\" to disambiguate; repeatable for init"
     },
     {
       "id": "type",
       "syntax": "--type <type>",
-      "description": "Limit to repositories of one type"
+      "description": "Limit to repositories of one type; for inspect config, the type the repository has"
     },
     {
       "id": "user",
@@ -1334,7 +1358,16 @@
     {
       "id": "out",
       "syntax": "--out <path>",
-      "description": "plan: also save the plan as a JSON file apply --plan can consume; nothing is saved if an owner cannot be planned, and a path holding anything but a regular file is refused"
+      "description": "plan: also save the plan as a JSON file apply --plan can consume; nothing is saved if an owner cannot be planned, and a path holding anything but a regular file is refused. init: the file to write (octoform.yml when left out), which must not exist"
+    },
+    {
+      "id": "include",
+      "syntax": "--include <labels|milestones>",
+      "description": "init: also write these families (repeatable)",
+      "values": [
+        "labels",
+        "milestones"
+      ]
     },
     {
       "id": "plan",
@@ -1624,6 +1657,7 @@
   ],
   "notes": [
     "audit, plan, and classify without --apply are read-only.",
+    "init only reads GitHub, writes one local file that did not exist, and needs no configuration.",
     "apply displays the current plan, counts the changes by risk, marks the sensitive and destructive ones, and requests confirmation unless --yes is present.",
     "With destructive changes apply asks for the owner login to be typed instead of y. --yes does not authorize them: without --allow-destructive nothing is applied for that owner and the exit status is 4. apply --plan then applies nothing for any owner.",
     "classify --apply and properties sync show what they would write and then ask, unless --yes is present.",
@@ -1650,5 +1684,5 @@
     "Exit codes are frozen for the v0 line: their meaning never changes once published here.",
     "--format json writes exactly one document to stdout, also when the run fails, and everything meant for people, questions included, to stderr. Its owners array has one entry per owner, in run order. --help stays text."
   ],
-  "productVersion": "1.0.1"
+  "productVersion": "1.2.0"
 }
