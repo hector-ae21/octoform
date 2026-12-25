@@ -3671,7 +3671,7 @@
 							"flags": {},
 							"type": {
 								"type": "reference",
-								"target": 2156,
+								"target": 2163,
 								"name": "PropertiesSyncOptions",
 								"package": "@hector21/octoform"
 							},
@@ -5450,7 +5450,7 @@
 					],
 					"type": {
 						"type": "reference",
-						"target": 2284,
+						"target": 2291,
 						"name": "ResolvedConfig",
 						"package": "@hector21/octoform"
 					}
@@ -5536,7 +5536,7 @@
 									"flags": {},
 									"type": {
 										"type": "reference",
-										"target": 2284,
+										"target": 2291,
 										"name": "ResolvedConfig",
 										"package": "@hector21/octoform"
 									}
@@ -5694,7 +5694,7 @@
 							"flags": {},
 							"type": {
 								"type": "reference",
-								"target": 2226,
+								"target": 2233,
 								"name": "RepoState",
 								"package": "@hector21/octoform"
 							}
@@ -5760,7 +5760,7 @@
 							"flags": {},
 							"type": {
 								"type": "reference",
-								"target": 2226,
+								"target": 2233,
 								"name": "RepoState",
 								"package": "@hector21/octoform"
 							}
@@ -5956,7 +5956,7 @@
 							"flags": {},
 							"type": {
 								"type": "reference",
-								"target": 2284,
+								"target": 2291,
 								"name": "ResolvedConfig",
 								"package": "@hector21/octoform"
 							}
@@ -6067,7 +6067,7 @@
 					],
 					"type": {
 						"type": "reference",
-						"target": 2223,
+						"target": 2230,
 						"name": "RepoSelector",
 						"package": "@hector21/octoform"
 					}
@@ -6151,7 +6151,7 @@
 							"flags": {},
 							"type": {
 								"type": "reference",
-								"target": 2284,
+								"target": 2291,
 								"name": "ResolvedConfig",
 								"package": "@hector21/octoform"
 							}
@@ -6183,7 +6183,7 @@
 								"types": [
 									{
 										"type": "reference",
-										"target": 2223,
+										"target": 2230,
 										"name": "RepoSelector",
 										"package": "@hector21/octoform"
 									},
@@ -6388,7 +6388,7 @@
 						"type": "array",
 						"elementType": {
 							"type": "reference",
-							"target": 2412,
+							"target": 2419,
 							"name": "SemanticsEntry",
 							"package": "@hector21/octoform"
 						}
@@ -6495,7 +6495,7 @@
 										"type": "array",
 										"elementType": {
 											"type": "reference",
-											"target": 2412,
+											"target": 2419,
 											"name": "SemanticsEntry",
 											"package": "@hector21/octoform"
 										}
@@ -6621,7 +6621,7 @@
 							"flags": {},
 							"type": {
 								"type": "reference",
-								"target": 2207,
+								"target": 2214,
 								"name": "RepoFacts",
 								"package": "@hector21/octoform"
 							}
@@ -6849,7 +6849,7 @@
 							"flags": {},
 							"type": {
 								"type": "reference",
-								"target": 2187,
+								"target": 2194,
 								"name": "RepoDetail",
 								"package": "@hector21/octoform"
 							}
@@ -7722,7 +7722,7 @@
 								"type": "array",
 								"elementType": {
 									"type": "reference",
-									"target": 2226,
+									"target": 2233,
 									"name": "RepoState",
 									"package": "@hector21/octoform"
 								}
@@ -7880,7 +7880,7 @@
 							"flags": {},
 							"type": {
 								"type": "reference",
-								"target": 2226,
+								"target": 2233,
 								"name": "RepoState",
 								"package": "@hector21/octoform"
 							}
@@ -7911,7 +7911,7 @@
 						"typeArguments": [
 							{
 								"type": "reference",
-								"target": 2187,
+								"target": 2194,
 								"name": "RepoDetail",
 								"package": "@hector21/octoform"
 							}
@@ -12132,7 +12132,7 @@
 											},
 											{
 												"type": "reference",
-												"target": 2416,
+												"target": 2423,
 												"name": "SettingValue",
 												"package": "@hector21/octoform"
 											}
@@ -13739,7 +13739,7 @@
 									"type": "array",
 									"elementType": {
 										"type": "reference",
-										"target": 2281,
+										"target": 2288,
 										"name": "Resolvable",
 										"package": "@hector21/octoform"
 									}
@@ -13757,7 +13757,7 @@
 						"typeArguments": [
 							{
 								"type": "reference",
-								"target": 2280,
+								"target": 2287,
 								"name": "Resolution",
 								"package": "@hector21/octoform"
 							}
@@ -14127,7 +14127,7 @@
 								"types": [
 									{
 										"type": "reference",
-										"target": 2423,
+										"target": 2430,
 										"name": "TeamMembers",
 										"package": "@hector21/octoform"
 									},
@@ -15272,7 +15272,7 @@
 								"kind": "inline-tag",
 								"tag": "@link",
 								"text": "TokenProvider",
-								"target": 2442
+								"target": 2449
 							},
 							{
 								"kind": "text",
@@ -15314,7 +15314,7 @@
 									},
 									{
 										"type": "reference",
-										"target": 2442,
+										"target": 2449,
 										"name": "TokenProvider",
 										"package": "@hector21/octoform"
 									}
@@ -15329,7 +15329,7 @@
 							"flags": {},
 							"type": {
 								"type": "reference",
-								"target": 2170,
+								"target": 2177,
 								"name": "ClientOptions",
 								"package": "@hector21/octoform"
 							},
@@ -15560,7 +15560,7 @@
 						"typeArguments": [
 							{
 								"type": "reference",
-								"target": 2175,
+								"target": 2182,
 								"name": "RateLimitStatus",
 								"package": "@hector21/octoform"
 							}
@@ -15617,7 +15617,7 @@
 							"flags": {},
 							"type": {
 								"type": "reference",
-								"target": 2175,
+								"target": 2182,
 								"name": "RateLimitStatus",
 								"package": "@hector21/octoform"
 							}
@@ -16185,7 +16185,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2287,
+						"target": 2294,
 						"name": "Risk",
 						"package": "@hector21/octoform"
 					},
@@ -17337,7 +17337,7 @@
 			]
 		},
 		{
-			"id": 2175,
+			"id": 2182,
 			"name": "RateLimitStatus",
 			"variant": "declaration",
 			"kind": 256,
@@ -17352,7 +17352,7 @@
 			},
 			"children": [
 				{
-					"id": 2176,
+					"id": 2183,
 					"name": "remaining",
 					"variant": "declaration",
 					"kind": 1024,
@@ -17365,7 +17365,7 @@
 					}
 				},
 				{
-					"id": 2177,
+					"id": 2184,
 					"name": "limit",
 					"variant": "declaration",
 					"kind": 1024,
@@ -17378,7 +17378,7 @@
 					}
 				},
 				{
-					"id": 2178,
+					"id": 2185,
 					"name": "reset",
 					"variant": "declaration",
 					"kind": 1024,
@@ -17403,15 +17403,15 @@
 				{
 					"title": "Properties",
 					"children": [
-						2176,
-						2177,
-						2178
+						2183,
+						2184,
+						2185
 					]
 				}
 			]
 		},
 		{
-			"id": 2207,
+			"id": 2214,
 			"name": "RepoFacts",
 			"variant": "declaration",
 			"kind": 256,
@@ -17426,7 +17426,7 @@
 			},
 			"children": [
 				{
-					"id": 2208,
+					"id": 2215,
 					"name": "visibility",
 					"variant": "declaration",
 					"kind": 1024,
@@ -17437,7 +17437,7 @@
 					}
 				},
 				{
-					"id": 2209,
+					"id": 2216,
 					"name": "files",
 					"variant": "declaration",
 					"kind": 1024,
@@ -17502,8 +17502,8 @@
 				{
 					"title": "Properties",
 					"children": [
-						2208,
-						2209
+						2215,
+						2216
 					]
 				}
 			]
@@ -17587,7 +17587,7 @@
 			]
 		},
 		{
-			"id": 2156,
+			"id": 2163,
 			"name": "PropertiesSyncOptions",
 			"variant": "declaration",
 			"kind": 256,
@@ -17612,7 +17612,7 @@
 			},
 			"children": [
 				{
-					"id": 2157,
+					"id": 2164,
 					"name": "yes",
 					"variant": "declaration",
 					"kind": 1024,
@@ -17637,7 +17637,7 @@
 				{
 					"title": "Properties",
 					"children": [
-						2157
+						2164
 					]
 				}
 			]
@@ -17831,7 +17831,7 @@
 			}
 		},
 		{
-			"id": 2441,
+			"id": 2448,
 			"name": "Toggle",
 			"variant": "declaration",
 			"kind": 2097152,
@@ -17882,7 +17882,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -17897,7 +17897,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -17912,7 +17912,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -17927,7 +17927,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -17950,7 +17950,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -17973,7 +17973,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -18030,7 +18030,7 @@
 			}
 		},
 		{
-			"id": 2418,
+			"id": 2425,
 			"name": "SquashCommitTitle",
 			"variant": "declaration",
 			"kind": 2097152,
@@ -18074,7 +18074,7 @@
 			}
 		},
 		{
-			"id": 2417,
+			"id": 2424,
 			"name": "SquashCommitMessage",
 			"variant": "declaration",
 			"kind": 2097152,
@@ -18214,7 +18214,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -18229,7 +18229,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -18244,7 +18244,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -18259,7 +18259,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -18274,7 +18274,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -18289,7 +18289,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -18308,7 +18308,7 @@
 						"typeArguments": [
 							{
 								"type": "reference",
-								"target": 2418,
+								"target": 2425,
 								"name": "SquashCommitTitle",
 								"package": "@hector21/octoform"
 							}
@@ -18331,7 +18331,7 @@
 						"typeArguments": [
 							{
 								"type": "reference",
-								"target": 2417,
+								"target": 2424,
 								"name": "SquashCommitMessage",
 								"package": "@hector21/octoform"
 							}
@@ -18406,7 +18406,7 @@
 			]
 		},
 		{
-			"id": 2393,
+			"id": 2400,
 			"name": "SecurityPolicy",
 			"variant": "declaration",
 			"kind": 256,
@@ -18421,7 +18421,7 @@
 			},
 			"children": [
 				{
-					"id": 2394,
+					"id": 2401,
 					"name": "vulnerability_alerts",
 					"variant": "declaration",
 					"kind": 1024,
@@ -18430,13 +18430,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2395,
+					"id": 2402,
 					"name": "automated_security_fixes",
 					"variant": "declaration",
 					"kind": 1024,
@@ -18445,13 +18445,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2396,
+					"id": 2403,
 					"name": "private_vulnerability_reporting",
 					"variant": "declaration",
 					"kind": 1024,
@@ -18460,13 +18460,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2397,
+					"id": 2404,
 					"name": "secret_scanning",
 					"variant": "declaration",
 					"kind": 1024,
@@ -18475,13 +18475,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2398,
+					"id": 2405,
 					"name": "secret_scanning_push_protection",
 					"variant": "declaration",
 					"kind": 1024,
@@ -18490,13 +18490,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2399,
+					"id": 2406,
 					"name": "code_scanning_default_setup",
 					"variant": "declaration",
 					"kind": 1024,
@@ -18505,13 +18505,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2400,
+					"id": 2407,
 					"name": "immutable_releases",
 					"variant": "declaration",
 					"kind": 1024,
@@ -18528,13 +18528,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2401,
+					"id": 2408,
 					"name": "code_scanning",
 					"variant": "declaration",
 					"kind": 1024,
@@ -18557,7 +18557,7 @@
 					}
 				},
 				{
-					"id": 2402,
+					"id": 2409,
 					"name": "code_security",
 					"variant": "declaration",
 					"kind": 1024,
@@ -18582,13 +18582,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2403,
+					"id": 2410,
 					"name": "advanced_security",
 					"variant": "declaration",
 					"kind": 1024,
@@ -18613,13 +18613,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2404,
+					"id": 2411,
 					"name": "secret_scanning_non_provider_patterns",
 					"variant": "declaration",
 					"kind": 1024,
@@ -18628,13 +18628,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2405,
+					"id": 2412,
 					"name": "secret_scanning_ai_detection",
 					"variant": "declaration",
 					"kind": 1024,
@@ -18643,13 +18643,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2406,
+					"id": 2413,
 					"name": "secret_scanning_delegated_alert_dismissal",
 					"variant": "declaration",
 					"kind": 1024,
@@ -18658,13 +18658,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2407,
+					"id": 2414,
 					"name": "secret_scanning_delegated_bypass",
 					"variant": "declaration",
 					"kind": 1024,
@@ -18673,13 +18673,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2408,
+					"id": 2415,
 					"name": "secret_scanning_bypass_reviewers",
 					"variant": "declaration",
 					"kind": 1024,
@@ -18717,13 +18717,6 @@
 				{
 					"title": "Properties",
 					"children": [
-						2394,
-						2395,
-						2396,
-						2397,
-						2398,
-						2399,
-						2400,
 						2401,
 						2402,
 						2403,
@@ -18731,7 +18724,14 @@
 						2405,
 						2406,
 						2407,
-						2408
+						2408,
+						2409,
+						2410,
+						2411,
+						2412,
+						2413,
+						2414,
+						2415
 					]
 				}
 			]
@@ -19084,7 +19084,7 @@
 			]
 		},
 		{
-			"id": 2279,
+			"id": 2286,
 			"name": "RepositoryVisibility",
 			"variant": "declaration",
 			"kind": 2097152,
@@ -19120,7 +19120,7 @@
 			}
 		},
 		{
-			"id": 2210,
+			"id": 2217,
 			"name": "RepoPolicy",
 			"variant": "declaration",
 			"kind": 256,
@@ -19135,7 +19135,7 @@
 			},
 			"children": [
 				{
-					"id": 2211,
+					"id": 2218,
 					"name": "description",
 					"variant": "declaration",
 					"kind": 1024,
@@ -19156,7 +19156,7 @@
 					}
 				},
 				{
-					"id": 2212,
+					"id": 2219,
 					"name": "homepage",
 					"variant": "declaration",
 					"kind": 1024,
@@ -19177,7 +19177,7 @@
 					}
 				},
 				{
-					"id": 2213,
+					"id": 2220,
 					"name": "topics",
 					"variant": "declaration",
 					"kind": 1024,
@@ -19201,7 +19201,7 @@
 					}
 				},
 				{
-					"id": 2214,
+					"id": 2221,
 					"name": "allow_forking",
 					"variant": "declaration",
 					"kind": 1024,
@@ -19210,13 +19210,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2215,
+					"id": 2222,
 					"name": "web_commit_signoff_required",
 					"variant": "declaration",
 					"kind": 1024,
@@ -19225,13 +19225,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2216,
+					"id": 2223,
 					"name": "issue_creation",
 					"variant": "declaration",
 					"kind": 1024,
@@ -19254,7 +19254,7 @@
 					}
 				},
 				{
-					"id": 2217,
+					"id": 2224,
 					"name": "pull_request_creation",
 					"variant": "declaration",
 					"kind": 1024,
@@ -19277,7 +19277,7 @@
 					}
 				},
 				{
-					"id": 2218,
+					"id": 2225,
 					"name": "visibility",
 					"variant": "declaration",
 					"kind": 1024,
@@ -19290,7 +19290,7 @@
 						"typeArguments": [
 							{
 								"type": "reference",
-								"target": 2279,
+								"target": 2286,
 								"name": "RepositoryVisibility",
 								"package": "@hector21/octoform"
 							}
@@ -19300,7 +19300,7 @@
 					}
 				},
 				{
-					"id": 2219,
+					"id": 2226,
 					"name": "archived",
 					"variant": "declaration",
 					"kind": 1024,
@@ -19317,13 +19317,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2220,
+					"id": 2227,
 					"name": "template",
 					"variant": "declaration",
 					"kind": 1024,
@@ -19340,13 +19340,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2221,
+					"id": 2228,
 					"name": "name",
 					"variant": "declaration",
 					"kind": 1024,
@@ -19363,7 +19363,7 @@
 								"kind": "inline-tag",
 								"tag": "@link",
 								"text": "RepoPolicy.rename_from",
-								"target": 2222
+								"target": 2229
 							},
 							{
 								"kind": "text",
@@ -19393,7 +19393,7 @@
 					}
 				},
 				{
-					"id": 2222,
+					"id": 2229,
 					"name": "rename_from",
 					"variant": "declaration",
 					"kind": 1024,
@@ -19437,18 +19437,18 @@
 				{
 					"title": "Properties",
 					"children": [
-						2211,
-						2212,
-						2213,
-						2214,
-						2215,
-						2216,
-						2217,
 						2218,
 						2219,
 						2220,
 						2221,
-						2222
+						2222,
+						2223,
+						2224,
+						2225,
+						2226,
+						2227,
+						2228,
+						2229
 					]
 				}
 			]
@@ -19549,7 +19549,7 @@
 			]
 		},
 		{
-			"id": 2337,
+			"id": 2344,
 			"name": "RulesetEnforcement",
 			"variant": "declaration",
 			"kind": 2097152,
@@ -19589,7 +19589,7 @@
 			}
 		},
 		{
-			"id": 2392,
+			"id": 2399,
 			"name": "RulesetTarget",
 			"variant": "declaration",
 			"kind": 2097152,
@@ -19993,7 +19993,7 @@
 			]
 		},
 		{
-			"id": 2292,
+			"id": 2299,
 			"name": "RuleSettings",
 			"variant": "declaration",
 			"kind": 256,
@@ -20016,7 +20016,7 @@
 			},
 			"children": [
 				{
-					"id": 2293,
+					"id": 2300,
 					"name": "require_pull_request",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20037,7 +20037,7 @@
 					}
 				},
 				{
-					"id": 2294,
+					"id": 2301,
 					"name": "required_approvals",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20050,7 +20050,7 @@
 					}
 				},
 				{
-					"id": 2295,
+					"id": 2302,
 					"name": "dismiss_stale_reviews",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20063,7 +20063,7 @@
 					}
 				},
 				{
-					"id": 2296,
+					"id": 2303,
 					"name": "require_code_owner_review",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20076,7 +20076,7 @@
 					}
 				},
 				{
-					"id": 2297,
+					"id": 2304,
 					"name": "require_last_push_approval",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20089,7 +20089,7 @@
 					}
 				},
 				{
-					"id": 2298,
+					"id": 2305,
 					"name": "require_thread_resolution",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20102,7 +20102,7 @@
 					}
 				},
 				{
-					"id": 2299,
+					"id": 2306,
 					"name": "allowed_merge_methods",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20131,7 +20131,7 @@
 					}
 				},
 				{
-					"id": 2300,
+					"id": 2307,
 					"name": "required_checks",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20147,7 +20147,7 @@
 					}
 				},
 				{
-					"id": 2301,
+					"id": 2308,
 					"name": "strict_required_checks",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20160,7 +20160,7 @@
 					}
 				},
 				{
-					"id": 2302,
+					"id": 2309,
 					"name": "checks_not_enforced_on_create",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20181,7 +20181,7 @@
 					}
 				},
 				{
-					"id": 2303,
+					"id": 2310,
 					"name": "required_deployments",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20197,7 +20197,7 @@
 					}
 				},
 				{
-					"id": 2304,
+					"id": 2311,
 					"name": "block_creation",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20218,7 +20218,7 @@
 					}
 				},
 				{
-					"id": 2305,
+					"id": 2312,
 					"name": "block_update",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20239,7 +20239,7 @@
 					}
 				},
 				{
-					"id": 2306,
+					"id": 2313,
 					"name": "allow_fetch_and_merge",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20260,7 +20260,7 @@
 					}
 				},
 				{
-					"id": 2307,
+					"id": 2314,
 					"name": "block_deletion",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20273,7 +20273,7 @@
 					}
 				},
 				{
-					"id": 2308,
+					"id": 2315,
 					"name": "block_force_push",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20286,7 +20286,7 @@
 					}
 				},
 				{
-					"id": 2309,
+					"id": 2316,
 					"name": "require_linear_history",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20299,7 +20299,7 @@
 					}
 				},
 				{
-					"id": 2310,
+					"id": 2317,
 					"name": "require_signatures",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20312,7 +20312,7 @@
 					}
 				},
 				{
-					"id": 2311,
+					"id": 2318,
 					"name": "merge_queue",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20327,7 +20327,7 @@
 					}
 				},
 				{
-					"id": 2312,
+					"id": 2319,
 					"name": "required_code_scanning",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20345,7 +20345,7 @@
 					}
 				},
 				{
-					"id": 2313,
+					"id": 2320,
 					"name": "require_license_compliance_scanning",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20358,7 +20358,7 @@
 					}
 				},
 				{
-					"id": 2314,
+					"id": 2321,
 					"name": "copilot_code_review",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20368,14 +20368,14 @@
 					"type": {
 						"type": "reflection",
 						"declaration": {
-							"id": 2315,
+							"id": 2322,
 							"name": "__type",
 							"variant": "declaration",
 							"kind": 65536,
 							"flags": {},
 							"children": [
 								{
-									"id": 2316,
+									"id": 2323,
 									"name": "review_draft_pull_requests",
 									"variant": "declaration",
 									"kind": 1024,
@@ -20388,7 +20388,7 @@
 									}
 								},
 								{
-									"id": 2317,
+									"id": 2324,
 									"name": "review_on_push",
 									"variant": "declaration",
 									"kind": 1024,
@@ -20405,8 +20405,8 @@
 								{
 									"title": "Properties",
 									"children": [
-										2316,
-										2317
+										2323,
+										2324
 									]
 								}
 							]
@@ -20414,7 +20414,7 @@
 					}
 				},
 				{
-					"id": 2318,
+					"id": 2325,
 					"name": "commit_message_pattern",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20429,7 +20429,7 @@
 					}
 				},
 				{
-					"id": 2319,
+					"id": 2326,
 					"name": "commit_author_email_pattern",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20444,7 +20444,7 @@
 					}
 				},
 				{
-					"id": 2320,
+					"id": 2327,
 					"name": "committer_email_pattern",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20459,7 +20459,7 @@
 					}
 				},
 				{
-					"id": 2321,
+					"id": 2328,
 					"name": "branch_name_pattern",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20474,7 +20474,7 @@
 					}
 				},
 				{
-					"id": 2322,
+					"id": 2329,
 					"name": "tag_name_pattern",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20489,7 +20489,7 @@
 					}
 				},
 				{
-					"id": 2323,
+					"id": 2330,
 					"name": "restricted_file_paths",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20505,7 +20505,7 @@
 					}
 				},
 				{
-					"id": 2324,
+					"id": 2331,
 					"name": "restricted_file_extensions",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20521,7 +20521,7 @@
 					}
 				},
 				{
-					"id": 2325,
+					"id": 2332,
 					"name": "max_file_size",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20534,7 +20534,7 @@
 					}
 				},
 				{
-					"id": 2326,
+					"id": 2333,
 					"name": "max_file_path_length",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20547,7 +20547,7 @@
 					}
 				},
 				{
-					"id": 2327,
+					"id": 2334,
 					"name": "required_workflows",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20558,14 +20558,14 @@
 						"type": "array",
 						"elementType": {
 							"type": "reference",
-							"target": 2445,
+							"target": 2452,
 							"name": "WorkflowRequirement",
 							"package": "@hector21/octoform"
 						}
 					}
 				},
 				{
-					"id": 2328,
+					"id": 2335,
 					"name": "workflows_not_enforced_on_create",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20590,13 +20590,6 @@
 				{
 					"title": "Properties",
 					"children": [
-						2293,
-						2294,
-						2295,
-						2296,
-						2297,
-						2298,
-						2299,
 						2300,
 						2301,
 						2302,
@@ -20612,30 +20605,37 @@
 						2312,
 						2313,
 						2314,
+						2315,
+						2316,
+						2317,
 						2318,
 						2319,
 						2320,
 						2321,
-						2322,
-						2323,
-						2324,
 						2325,
 						2326,
 						2327,
-						2328
+						2328,
+						2329,
+						2330,
+						2331,
+						2332,
+						2333,
+						2334,
+						2335
 					]
 				}
 			],
 			"extendedBy": [
 				{
 					"type": "reference",
-					"target": 2338,
+					"target": 2345,
 					"name": "RulesetPolicy"
 				}
 			]
 		},
 		{
-			"id": 2445,
+			"id": 2452,
 			"name": "WorkflowRequirement",
 			"variant": "declaration",
 			"kind": 256,
@@ -20666,7 +20666,7 @@
 			},
 			"children": [
 				{
-					"id": 2446,
+					"id": 2453,
 					"name": "path",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20685,7 +20685,7 @@
 					}
 				},
 				{
-					"id": 2447,
+					"id": 2454,
 					"name": "repository",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20710,7 +20710,7 @@
 					}
 				},
 				{
-					"id": 2448,
+					"id": 2455,
 					"name": "repository_id",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20727,7 +20727,7 @@
 								"kind": "inline-tag",
 								"tag": "@link",
 								"text": "WorkflowRequirement.repository",
-								"target": 2447
+								"target": 2454
 							},
 							{
 								"kind": "text",
@@ -20741,7 +20741,7 @@
 					}
 				},
 				{
-					"id": 2449,
+					"id": 2456,
 					"name": "ref",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20762,7 +20762,7 @@
 					}
 				},
 				{
-					"id": 2450,
+					"id": 2457,
 					"name": "sha",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20787,11 +20787,11 @@
 				{
 					"title": "Properties",
 					"children": [
-						2446,
-						2447,
-						2448,
-						2449,
-						2450
+						2453,
+						2454,
+						2455,
+						2456,
+						2457
 					]
 				}
 			]
@@ -20845,7 +20845,7 @@
 			}
 		},
 		{
-			"id": 2329,
+			"id": 2336,
 			"name": "RulesetBypass",
 			"variant": "declaration",
 			"kind": 256,
@@ -20868,7 +20868,7 @@
 			},
 			"children": [
 				{
-					"id": 2330,
+					"id": 2337,
 					"name": "mode",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20899,7 +20899,7 @@
 					}
 				},
 				{
-					"id": 2331,
+					"id": 2338,
 					"name": "users",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20923,7 +20923,7 @@
 					}
 				},
 				{
-					"id": 2332,
+					"id": 2339,
 					"name": "teams",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20947,7 +20947,7 @@
 					}
 				},
 				{
-					"id": 2333,
+					"id": 2340,
 					"name": "apps",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20971,7 +20971,7 @@
 					}
 				},
 				{
-					"id": 2334,
+					"id": 2341,
 					"name": "roles",
 					"variant": "declaration",
 					"kind": 1024,
@@ -20995,7 +20995,7 @@
 					}
 				},
 				{
-					"id": 2335,
+					"id": 2342,
 					"name": "deploy_keys",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21016,7 +21016,7 @@
 					}
 				},
 				{
-					"id": 2336,
+					"id": 2343,
 					"name": "organization_admins",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21041,19 +21041,19 @@
 				{
 					"title": "Properties",
 					"children": [
-						2330,
-						2331,
-						2332,
-						2333,
-						2334,
-						2335,
-						2336
+						2337,
+						2338,
+						2339,
+						2340,
+						2341,
+						2342,
+						2343
 					]
 				}
 			]
 		},
 		{
-			"id": 2338,
+			"id": 2345,
 			"name": "RulesetPolicy",
 			"variant": "declaration",
 			"kind": 256,
@@ -21092,7 +21092,7 @@
 			},
 			"children": [
 				{
-					"id": 2346,
+					"id": 2353,
 					"name": "require_pull_request",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21114,12 +21114,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2293,
+						"target": 2300,
 						"name": "RuleSettings.require_pull_request"
 					}
 				},
 				{
-					"id": 2347,
+					"id": 2354,
 					"name": "required_approvals",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21133,12 +21133,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2294,
+						"target": 2301,
 						"name": "RuleSettings.required_approvals"
 					}
 				},
 				{
-					"id": 2348,
+					"id": 2355,
 					"name": "dismiss_stale_reviews",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21152,12 +21152,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2295,
+						"target": 2302,
 						"name": "RuleSettings.dismiss_stale_reviews"
 					}
 				},
 				{
-					"id": 2349,
+					"id": 2356,
 					"name": "require_code_owner_review",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21171,12 +21171,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2296,
+						"target": 2303,
 						"name": "RuleSettings.require_code_owner_review"
 					}
 				},
 				{
-					"id": 2350,
+					"id": 2357,
 					"name": "require_last_push_approval",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21190,12 +21190,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2297,
+						"target": 2304,
 						"name": "RuleSettings.require_last_push_approval"
 					}
 				},
 				{
-					"id": 2351,
+					"id": 2358,
 					"name": "require_thread_resolution",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21209,12 +21209,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2298,
+						"target": 2305,
 						"name": "RuleSettings.require_thread_resolution"
 					}
 				},
 				{
-					"id": 2352,
+					"id": 2359,
 					"name": "allowed_merge_methods",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21244,12 +21244,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2299,
+						"target": 2306,
 						"name": "RuleSettings.allowed_merge_methods"
 					}
 				},
 				{
-					"id": 2353,
+					"id": 2360,
 					"name": "required_checks",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21266,12 +21266,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2300,
+						"target": 2307,
 						"name": "RuleSettings.required_checks"
 					}
 				},
 				{
-					"id": 2354,
+					"id": 2361,
 					"name": "strict_required_checks",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21285,12 +21285,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2301,
+						"target": 2308,
 						"name": "RuleSettings.strict_required_checks"
 					}
 				},
 				{
-					"id": 2355,
+					"id": 2362,
 					"name": "checks_not_enforced_on_create",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21312,12 +21312,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2302,
+						"target": 2309,
 						"name": "RuleSettings.checks_not_enforced_on_create"
 					}
 				},
 				{
-					"id": 2356,
+					"id": 2363,
 					"name": "required_deployments",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21334,12 +21334,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2303,
+						"target": 2310,
 						"name": "RuleSettings.required_deployments"
 					}
 				},
 				{
-					"id": 2357,
+					"id": 2364,
 					"name": "block_creation",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21361,12 +21361,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2304,
+						"target": 2311,
 						"name": "RuleSettings.block_creation"
 					}
 				},
 				{
-					"id": 2358,
+					"id": 2365,
 					"name": "block_update",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21388,12 +21388,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2305,
+						"target": 2312,
 						"name": "RuleSettings.block_update"
 					}
 				},
 				{
-					"id": 2359,
+					"id": 2366,
 					"name": "allow_fetch_and_merge",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21415,12 +21415,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2306,
+						"target": 2313,
 						"name": "RuleSettings.allow_fetch_and_merge"
 					}
 				},
 				{
-					"id": 2360,
+					"id": 2367,
 					"name": "block_deletion",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21434,12 +21434,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2307,
+						"target": 2314,
 						"name": "RuleSettings.block_deletion"
 					}
 				},
 				{
-					"id": 2361,
+					"id": 2368,
 					"name": "block_force_push",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21453,12 +21453,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2308,
+						"target": 2315,
 						"name": "RuleSettings.block_force_push"
 					}
 				},
 				{
-					"id": 2362,
+					"id": 2369,
 					"name": "require_linear_history",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21472,12 +21472,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2309,
+						"target": 2316,
 						"name": "RuleSettings.require_linear_history"
 					}
 				},
 				{
-					"id": 2363,
+					"id": 2370,
 					"name": "require_signatures",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21491,12 +21491,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2310,
+						"target": 2317,
 						"name": "RuleSettings.require_signatures"
 					}
 				},
 				{
-					"id": 2364,
+					"id": 2371,
 					"name": "merge_queue",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21512,12 +21512,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2311,
+						"target": 2318,
 						"name": "RuleSettings.merge_queue"
 					}
 				},
 				{
-					"id": 2365,
+					"id": 2372,
 					"name": "required_code_scanning",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21536,12 +21536,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2312,
+						"target": 2319,
 						"name": "RuleSettings.required_code_scanning"
 					}
 				},
 				{
-					"id": 2366,
+					"id": 2373,
 					"name": "require_license_compliance_scanning",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21555,12 +21555,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2313,
+						"target": 2320,
 						"name": "RuleSettings.require_license_compliance_scanning"
 					}
 				},
 				{
-					"id": 2367,
+					"id": 2374,
 					"name": "copilot_code_review",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21571,14 +21571,14 @@
 					"type": {
 						"type": "reflection",
 						"declaration": {
-							"id": 2368,
+							"id": 2375,
 							"name": "__type",
 							"variant": "declaration",
 							"kind": 65536,
 							"flags": {},
 							"children": [
 								{
-									"id": 2369,
+									"id": 2376,
 									"name": "review_draft_pull_requests",
 									"variant": "declaration",
 									"kind": 1024,
@@ -21591,7 +21591,7 @@
 									}
 								},
 								{
-									"id": 2370,
+									"id": 2377,
 									"name": "review_on_push",
 									"variant": "declaration",
 									"kind": 1024,
@@ -21608,8 +21608,8 @@
 								{
 									"title": "Properties",
 									"children": [
-										2369,
-										2370
+										2376,
+										2377
 									]
 								}
 							]
@@ -21617,12 +21617,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2314,
+						"target": 2321,
 						"name": "RuleSettings.copilot_code_review"
 					}
 				},
 				{
-					"id": 2371,
+					"id": 2378,
 					"name": "commit_message_pattern",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21638,12 +21638,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2318,
+						"target": 2325,
 						"name": "RuleSettings.commit_message_pattern"
 					}
 				},
 				{
-					"id": 2372,
+					"id": 2379,
 					"name": "commit_author_email_pattern",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21659,12 +21659,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2319,
+						"target": 2326,
 						"name": "RuleSettings.commit_author_email_pattern"
 					}
 				},
 				{
-					"id": 2373,
+					"id": 2380,
 					"name": "committer_email_pattern",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21680,12 +21680,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2320,
+						"target": 2327,
 						"name": "RuleSettings.committer_email_pattern"
 					}
 				},
 				{
-					"id": 2374,
+					"id": 2381,
 					"name": "branch_name_pattern",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21701,12 +21701,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2321,
+						"target": 2328,
 						"name": "RuleSettings.branch_name_pattern"
 					}
 				},
 				{
-					"id": 2375,
+					"id": 2382,
 					"name": "tag_name_pattern",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21722,12 +21722,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2322,
+						"target": 2329,
 						"name": "RuleSettings.tag_name_pattern"
 					}
 				},
 				{
-					"id": 2376,
+					"id": 2383,
 					"name": "restricted_file_paths",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21744,12 +21744,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2323,
+						"target": 2330,
 						"name": "RuleSettings.restricted_file_paths"
 					}
 				},
 				{
-					"id": 2377,
+					"id": 2384,
 					"name": "restricted_file_extensions",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21766,12 +21766,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2324,
+						"target": 2331,
 						"name": "RuleSettings.restricted_file_extensions"
 					}
 				},
 				{
-					"id": 2378,
+					"id": 2385,
 					"name": "max_file_size",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21785,12 +21785,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2325,
+						"target": 2332,
 						"name": "RuleSettings.max_file_size"
 					}
 				},
 				{
-					"id": 2379,
+					"id": 2386,
 					"name": "max_file_path_length",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21804,12 +21804,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2326,
+						"target": 2333,
 						"name": "RuleSettings.max_file_path_length"
 					}
 				},
 				{
-					"id": 2380,
+					"id": 2387,
 					"name": "required_workflows",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21821,19 +21821,19 @@
 						"type": "array",
 						"elementType": {
 							"type": "reference",
-							"target": 2445,
+							"target": 2452,
 							"name": "WorkflowRequirement",
 							"package": "@hector21/octoform"
 						}
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2327,
+						"target": 2334,
 						"name": "RuleSettings.required_workflows"
 					}
 				},
 				{
-					"id": 2381,
+					"id": 2388,
 					"name": "workflows_not_enforced_on_create",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21855,12 +21855,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2328,
+						"target": 2335,
 						"name": "RuleSettings.workflows_not_enforced_on_create"
 					}
 				},
 				{
-					"id": 2339,
+					"id": 2346,
 					"name": "name",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21871,7 +21871,7 @@
 					}
 				},
 				{
-					"id": 2340,
+					"id": 2347,
 					"name": "target_branches",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21911,7 +21911,7 @@
 					}
 				},
 				{
-					"id": 2341,
+					"id": 2348,
 					"name": "target_tags",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21935,7 +21935,7 @@
 					}
 				},
 				{
-					"id": 2342,
+					"id": 2349,
 					"name": "target_pushes",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21956,7 +21956,7 @@
 					}
 				},
 				{
-					"id": 2343,
+					"id": 2350,
 					"name": "exclude",
 					"variant": "declaration",
 					"kind": 1024,
@@ -21980,7 +21980,7 @@
 					}
 				},
 				{
-					"id": 2344,
+					"id": 2351,
 					"name": "enforcement",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22005,13 +22005,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2337,
+						"target": 2344,
 						"name": "RulesetEnforcement",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2345,
+					"id": 2352,
 					"name": "bypass",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22030,7 +22030,7 @@
 						"type": "array",
 						"elementType": {
 							"type": "reference",
-							"target": 2329,
+							"target": 2336,
 							"name": "RulesetBypass",
 							"package": "@hector21/octoform"
 						}
@@ -22041,13 +22041,6 @@
 				{
 					"title": "Properties",
 					"children": [
-						2346,
-						2347,
-						2348,
-						2349,
-						2350,
-						2351,
-						2352,
 						2353,
 						2354,
 						2355,
@@ -22063,31 +22056,38 @@
 						2365,
 						2366,
 						2367,
+						2368,
+						2369,
+						2370,
 						2371,
 						2372,
 						2373,
 						2374,
-						2375,
-						2376,
-						2377,
 						2378,
 						2379,
 						2380,
 						2381,
-						2339,
-						2340,
-						2341,
-						2342,
-						2343,
-						2344,
-						2345
+						2382,
+						2383,
+						2384,
+						2385,
+						2386,
+						2387,
+						2388,
+						2346,
+						2347,
+						2348,
+						2349,
+						2350,
+						2351,
+						2352
 					]
 				}
 			],
 			"extendedTypes": [
 				{
 					"type": "reference",
-					"target": 2292,
+					"target": 2299,
 					"name": "RuleSettings",
 					"package": "@hector21/octoform"
 				}
@@ -22101,7 +22101,7 @@
 			]
 		},
 		{
-			"id": 2288,
+			"id": 2295,
 			"name": "RoleHolders",
 			"variant": "declaration",
 			"kind": 256,
@@ -22116,7 +22116,7 @@
 			},
 			"children": [
 				{
-					"id": 2289,
+					"id": 2296,
 					"name": "users",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22140,7 +22140,7 @@
 					}
 				},
 				{
-					"id": 2290,
+					"id": 2297,
 					"name": "teams",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22164,7 +22164,7 @@
 					}
 				},
 				{
-					"id": 2291,
+					"id": 2298,
 					"name": "authoritative",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22189,15 +22189,15 @@
 				{
 					"title": "Properties",
 					"children": [
-						2289,
-						2290,
-						2291
+						2296,
+						2297,
+						2298
 					]
 				}
 			]
 		},
 		{
-			"id": 2440,
+			"id": 2447,
 			"name": "TeamRole",
 			"variant": "declaration",
 			"kind": 2097152,
@@ -22225,7 +22225,7 @@
 			}
 		},
 		{
-			"id": 2426,
+			"id": 2433,
 			"name": "TeamMembership",
 			"variant": "declaration",
 			"kind": 256,
@@ -22240,7 +22240,7 @@
 			},
 			"children": [
 				{
-					"id": 2427,
+					"id": 2434,
 					"name": "maintainers",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22264,7 +22264,7 @@
 					}
 				},
 				{
-					"id": 2428,
+					"id": 2435,
 					"name": "members",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22288,7 +22288,7 @@
 					}
 				},
 				{
-					"id": 2429,
+					"id": 2436,
 					"name": "authoritative",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22313,15 +22313,15 @@
 				{
 					"title": "Properties",
 					"children": [
-						2427,
-						2428,
-						2429
+						2434,
+						2435,
+						2436
 					]
 				}
 			]
 		},
 		{
-			"id": 2430,
+			"id": 2437,
 			"name": "TeamPolicy",
 			"variant": "declaration",
 			"kind": 256,
@@ -22344,7 +22344,7 @@
 			},
 			"children": [
 				{
-					"id": 2431,
+					"id": 2438,
 					"name": "name",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22365,7 +22365,7 @@
 					}
 				},
 				{
-					"id": 2432,
+					"id": 2439,
 					"name": "description",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22378,7 +22378,7 @@
 					}
 				},
 				{
-					"id": 2433,
+					"id": 2440,
 					"name": "privacy",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22420,7 +22420,7 @@
 					}
 				},
 				{
-					"id": 2434,
+					"id": 2441,
 					"name": "notifications",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22441,7 +22441,7 @@
 					}
 				},
 				{
-					"id": 2435,
+					"id": 2442,
 					"name": "parent",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22462,7 +22462,7 @@
 					}
 				},
 				{
-					"id": 2436,
+					"id": 2443,
 					"name": "membership",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22471,13 +22471,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2426,
+						"target": 2433,
 						"name": "TeamMembership",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2437,
+					"id": 2444,
 					"name": "rename_from",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22501,7 +22501,7 @@
 					}
 				},
 				{
-					"id": 2438,
+					"id": 2445,
 					"name": "mode",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22520,20 +22520,20 @@
 				{
 					"title": "Properties",
 					"children": [
-						2431,
-						2432,
-						2433,
-						2434,
-						2435,
-						2436,
-						2437,
-						2438
+						2438,
+						2439,
+						2440,
+						2441,
+						2442,
+						2443,
+						2444,
+						2445
 					]
 				}
 			]
 		},
 		{
-			"id": 2382,
+			"id": 2389,
 			"name": "RulesetPropertyMatch",
 			"variant": "declaration",
 			"kind": 256,
@@ -22556,7 +22556,7 @@
 			},
 			"children": [
 				{
-					"id": 2383,
+					"id": 2390,
 					"name": "name",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22567,7 +22567,7 @@
 					}
 				},
 				{
-					"id": 2384,
+					"id": 2391,
 					"name": "values",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22589,7 +22589,7 @@
 					}
 				},
 				{
-					"id": 2385,
+					"id": 2392,
 					"name": "source",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22615,15 +22615,15 @@
 				{
 					"title": "Properties",
 					"children": [
-						2383,
-						2384,
-						2385
+						2390,
+						2391,
+						2392
 					]
 				}
 			]
 		},
 		{
-			"id": 2386,
+			"id": 2393,
 			"name": "RulesetRepositories",
 			"variant": "declaration",
 			"kind": 256,
@@ -22638,7 +22638,7 @@
 			},
 			"children": [
 				{
-					"id": 2387,
+					"id": 2394,
 					"name": "include",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22670,7 +22670,7 @@
 					}
 				},
 				{
-					"id": 2388,
+					"id": 2395,
 					"name": "exclude",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22694,7 +22694,7 @@
 					}
 				},
 				{
-					"id": 2389,
+					"id": 2396,
 					"name": "properties",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22713,14 +22713,14 @@
 						"type": "array",
 						"elementType": {
 							"type": "reference",
-							"target": 2382,
+							"target": 2389,
 							"name": "RulesetPropertyMatch",
 							"package": "@hector21/octoform"
 						}
 					}
 				},
 				{
-					"id": 2390,
+					"id": 2397,
 					"name": "exclude_properties",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22739,14 +22739,14 @@
 						"type": "array",
 						"elementType": {
 							"type": "reference",
-							"target": 2382,
+							"target": 2389,
 							"name": "RulesetPropertyMatch",
 							"package": "@hector21/octoform"
 						}
 					}
 				},
 				{
-					"id": 2391,
+					"id": 2398,
 					"name": "protected",
 					"variant": "declaration",
 					"kind": 1024,
@@ -22771,11 +22771,11 @@
 				{
 					"title": "Properties",
 					"children": [
-						2387,
-						2388,
-						2389,
-						2390,
-						2391
+						2394,
+						2395,
+						2396,
+						2397,
+						2398
 					]
 				}
 			]
@@ -22818,7 +22818,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2346,
+						"target": 2353,
 						"name": "RulesetPolicy.require_pull_request"
 					}
 				},
@@ -22837,7 +22837,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2347,
+						"target": 2354,
 						"name": "RulesetPolicy.required_approvals"
 					}
 				},
@@ -22856,7 +22856,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2348,
+						"target": 2355,
 						"name": "RulesetPolicy.dismiss_stale_reviews"
 					}
 				},
@@ -22875,7 +22875,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2349,
+						"target": 2356,
 						"name": "RulesetPolicy.require_code_owner_review"
 					}
 				},
@@ -22894,7 +22894,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2350,
+						"target": 2357,
 						"name": "RulesetPolicy.require_last_push_approval"
 					}
 				},
@@ -22913,7 +22913,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2351,
+						"target": 2358,
 						"name": "RulesetPolicy.require_thread_resolution"
 					}
 				},
@@ -22948,7 +22948,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2352,
+						"target": 2359,
 						"name": "RulesetPolicy.allowed_merge_methods"
 					}
 				},
@@ -22970,7 +22970,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2353,
+						"target": 2360,
 						"name": "RulesetPolicy.required_checks"
 					}
 				},
@@ -22989,7 +22989,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2354,
+						"target": 2361,
 						"name": "RulesetPolicy.strict_required_checks"
 					}
 				},
@@ -23016,7 +23016,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2355,
+						"target": 2362,
 						"name": "RulesetPolicy.checks_not_enforced_on_create"
 					}
 				},
@@ -23038,7 +23038,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2356,
+						"target": 2363,
 						"name": "RulesetPolicy.required_deployments"
 					}
 				},
@@ -23065,7 +23065,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2357,
+						"target": 2364,
 						"name": "RulesetPolicy.block_creation"
 					}
 				},
@@ -23092,7 +23092,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2358,
+						"target": 2365,
 						"name": "RulesetPolicy.block_update"
 					}
 				},
@@ -23119,7 +23119,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2359,
+						"target": 2366,
 						"name": "RulesetPolicy.allow_fetch_and_merge"
 					}
 				},
@@ -23138,7 +23138,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2360,
+						"target": 2367,
 						"name": "RulesetPolicy.block_deletion"
 					}
 				},
@@ -23157,7 +23157,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2361,
+						"target": 2368,
 						"name": "RulesetPolicy.block_force_push"
 					}
 				},
@@ -23176,7 +23176,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2362,
+						"target": 2369,
 						"name": "RulesetPolicy.require_linear_history"
 					}
 				},
@@ -23195,7 +23195,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2363,
+						"target": 2370,
 						"name": "RulesetPolicy.require_signatures"
 					}
 				},
@@ -23216,7 +23216,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2364,
+						"target": 2371,
 						"name": "RulesetPolicy.merge_queue"
 					}
 				},
@@ -23240,7 +23240,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2365,
+						"target": 2372,
 						"name": "RulesetPolicy.required_code_scanning"
 					}
 				},
@@ -23259,7 +23259,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2366,
+						"target": 2373,
 						"name": "RulesetPolicy.require_license_compliance_scanning"
 					}
 				},
@@ -23321,7 +23321,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2367,
+						"target": 2374,
 						"name": "RulesetPolicy.copilot_code_review"
 					}
 				},
@@ -23342,7 +23342,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2371,
+						"target": 2378,
 						"name": "RulesetPolicy.commit_message_pattern"
 					}
 				},
@@ -23363,7 +23363,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2372,
+						"target": 2379,
 						"name": "RulesetPolicy.commit_author_email_pattern"
 					}
 				},
@@ -23384,7 +23384,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2373,
+						"target": 2380,
 						"name": "RulesetPolicy.committer_email_pattern"
 					}
 				},
@@ -23405,7 +23405,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2374,
+						"target": 2381,
 						"name": "RulesetPolicy.branch_name_pattern"
 					}
 				},
@@ -23426,7 +23426,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2375,
+						"target": 2382,
 						"name": "RulesetPolicy.tag_name_pattern"
 					}
 				},
@@ -23448,7 +23448,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2376,
+						"target": 2383,
 						"name": "RulesetPolicy.restricted_file_paths"
 					}
 				},
@@ -23470,7 +23470,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2377,
+						"target": 2384,
 						"name": "RulesetPolicy.restricted_file_extensions"
 					}
 				},
@@ -23489,7 +23489,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2378,
+						"target": 2385,
 						"name": "RulesetPolicy.max_file_size"
 					}
 				},
@@ -23508,7 +23508,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2379,
+						"target": 2386,
 						"name": "RulesetPolicy.max_file_path_length"
 					}
 				},
@@ -23525,14 +23525,14 @@
 						"type": "array",
 						"elementType": {
 							"type": "reference",
-							"target": 2445,
+							"target": 2452,
 							"name": "WorkflowRequirement",
 							"package": "@hector21/octoform"
 						}
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2380,
+						"target": 2387,
 						"name": "RulesetPolicy.required_workflows"
 					}
 				},
@@ -23559,7 +23559,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2381,
+						"target": 2388,
 						"name": "RulesetPolicy.workflows_not_enforced_on_create"
 					}
 				},
@@ -23577,7 +23577,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2339,
+						"target": 2346,
 						"name": "RulesetPolicy.name"
 					}
 				},
@@ -23623,7 +23623,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2340,
+						"target": 2347,
 						"name": "RulesetPolicy.target_branches"
 					}
 				},
@@ -23653,7 +23653,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2341,
+						"target": 2348,
 						"name": "RulesetPolicy.target_tags"
 					}
 				},
@@ -23680,7 +23680,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2342,
+						"target": 2349,
 						"name": "RulesetPolicy.target_pushes"
 					}
 				},
@@ -23710,7 +23710,7 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2343,
+						"target": 2350,
 						"name": "RulesetPolicy.exclude"
 					}
 				},
@@ -23741,13 +23741,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2337,
+						"target": 2344,
 						"name": "RulesetEnforcement",
 						"package": "@hector21/octoform"
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2344,
+						"target": 2351,
 						"name": "RulesetPolicy.enforcement"
 					}
 				},
@@ -23772,14 +23772,14 @@
 						"type": "array",
 						"elementType": {
 							"type": "reference",
-							"target": 2329,
+							"target": 2336,
 							"name": "RulesetBypass",
 							"package": "@hector21/octoform"
 						}
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2345,
+						"target": 2352,
 						"name": "RulesetPolicy.bypass"
 					}
 				},
@@ -23791,7 +23791,7 @@
 					"flags": {},
 					"type": {
 						"type": "reference",
-						"target": 2386,
+						"target": 2393,
 						"name": "RulesetRepositories",
 						"package": "@hector21/octoform"
 					}
@@ -23848,7 +23848,7 @@
 			"extendedTypes": [
 				{
 					"type": "reference",
-					"target": 2338,
+					"target": 2345,
 					"name": "RulesetPolicy",
 					"package": "@hector21/octoform"
 				}
@@ -25318,7 +25318,7 @@
 			]
 		},
 		{
-			"id": 2168,
+			"id": 2175,
 			"name": "PropertyValue",
 			"variant": "declaration",
 			"kind": 2097152,
@@ -25357,7 +25357,7 @@
 			}
 		},
 		{
-			"id": 2169,
+			"id": 2176,
 			"name": "PropertyValueType",
 			"variant": "declaration",
 			"kind": 2097152,
@@ -25397,7 +25397,7 @@
 			}
 		},
 		{
-			"id": 2167,
+			"id": 2174,
 			"name": "PropertyEditors",
 			"variant": "declaration",
 			"kind": 2097152,
@@ -25433,7 +25433,7 @@
 			}
 		},
 		{
-			"id": 2158,
+			"id": 2165,
 			"name": "PropertyDefinition",
 			"variant": "declaration",
 			"kind": 256,
@@ -25448,20 +25448,20 @@
 			},
 			"children": [
 				{
-					"id": 2159,
+					"id": 2166,
 					"name": "value_type",
 					"variant": "declaration",
 					"kind": 1024,
 					"flags": {},
 					"type": {
 						"type": "reference",
-						"target": 2169,
+						"target": 2176,
 						"name": "PropertyValueType",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2160,
+					"id": 2167,
 					"name": "description",
 					"variant": "declaration",
 					"kind": 1024,
@@ -25482,7 +25482,7 @@
 					}
 				},
 				{
-					"id": 2161,
+					"id": 2168,
 					"name": "required",
 					"variant": "declaration",
 					"kind": 1024,
@@ -25503,7 +25503,7 @@
 					}
 				},
 				{
-					"id": 2162,
+					"id": 2169,
 					"name": "default_value",
 					"variant": "declaration",
 					"kind": 1024,
@@ -25528,13 +25528,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2168,
+						"target": 2175,
 						"name": "PropertyValue",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2163,
+					"id": 2170,
 					"name": "allowed_values",
 					"variant": "declaration",
 					"kind": 1024,
@@ -25558,7 +25558,7 @@
 					}
 				},
 				{
-					"id": 2164,
+					"id": 2171,
 					"name": "values_editable_by",
 					"variant": "declaration",
 					"kind": 1024,
@@ -25567,13 +25567,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2167,
+						"target": 2174,
 						"name": "PropertyEditors",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2165,
+					"id": 2172,
 					"name": "require_explicit_values",
 					"variant": "declaration",
 					"kind": 1024,
@@ -25594,7 +25594,7 @@
 					}
 				},
 				{
-					"id": 2166,
+					"id": 2173,
 					"name": "mode",
 					"variant": "declaration",
 					"kind": 1024,
@@ -25613,14 +25613,14 @@
 				{
 					"title": "Properties",
 					"children": [
-						2159,
-						2160,
-						2161,
-						2162,
-						2163,
-						2164,
-						2165,
-						2166
+						2166,
+						2167,
+						2168,
+						2169,
+						2170,
+						2171,
+						2172,
+						2173
 					]
 				}
 			]
@@ -25828,7 +25828,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -26200,6 +26200,139 @@
 			}
 		},
 		{
+			"id": 2156,
+			"name": "NonNegativeInteger",
+			"variant": "declaration",
+			"kind": 2097152,
+			"flags": {},
+			"comment": {
+				"summary": [
+					{
+						"kind": "text",
+						"text": "A whole number of at least zero."
+					}
+				]
+			},
+			"type": {
+				"type": "intrinsic",
+				"name": "number"
+			}
+		},
+		{
+			"id": 2157,
+			"name": "RulesetApprovals",
+			"variant": "declaration",
+			"kind": 2097152,
+			"flags": {},
+			"comment": {
+				"summary": [
+					{
+						"kind": "text",
+						"text": "Approving reviews a ruleset asks for, a whole number from 0 to 10."
+					}
+				]
+			},
+			"type": {
+				"type": "intrinsic",
+				"name": "number"
+			}
+		},
+		{
+			"id": 2158,
+			"name": "ProtectionApprovals",
+			"variant": "declaration",
+			"kind": 2097152,
+			"flags": {},
+			"comment": {
+				"summary": [
+					{
+						"kind": "text",
+						"text": "Approving reviews classic branch protection asks for, a whole number from 0 to 6."
+					}
+				]
+			},
+			"type": {
+				"type": "intrinsic",
+				"name": "number"
+			}
+		},
+		{
+			"id": 2159,
+			"name": "MergeQueueEntries",
+			"variant": "declaration",
+			"kind": 2097152,
+			"flags": {},
+			"comment": {
+				"summary": [
+					{
+						"kind": "text",
+						"text": "Entries of a merge queue, a whole number from 0 to 100."
+					}
+				]
+			},
+			"type": {
+				"type": "intrinsic",
+				"name": "number"
+			}
+		},
+		{
+			"id": 2160,
+			"name": "MergeQueueWaitMinutes",
+			"variant": "declaration",
+			"kind": 2097152,
+			"flags": {},
+			"comment": {
+				"summary": [
+					{
+						"kind": "text",
+						"text": "Minutes a merge queue waits for its group, a whole number from 0 to 360."
+					}
+				]
+			},
+			"type": {
+				"type": "intrinsic",
+				"name": "number"
+			}
+		},
+		{
+			"id": 2161,
+			"name": "CheckTimeoutMinutes",
+			"variant": "declaration",
+			"kind": 2097152,
+			"flags": {},
+			"comment": {
+				"summary": [
+					{
+						"kind": "text",
+						"text": "Minutes a required check has to report, a whole number from 1 to 360."
+					}
+				]
+			},
+			"type": {
+				"type": "intrinsic",
+				"name": "number"
+			}
+		},
+		{
+			"id": 2162,
+			"name": "FileSizeMegabytes",
+			"variant": "declaration",
+			"kind": 2097152,
+			"flags": {},
+			"comment": {
+				"summary": [
+					{
+						"kind": "text",
+						"text": "The largest file a push may hold, in megabytes, a whole number from 1 to 100."
+					}
+				]
+			},
+			"type": {
+				"type": "intrinsic",
+				"name": "number"
+			}
+		},
+		{
 			"id": 772,
 			"name": "AllowedActions",
 			"variant": "declaration",
@@ -26364,7 +26497,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -26387,7 +26520,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -26492,7 +26625,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -26533,7 +26666,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -26548,7 +26681,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -26563,7 +26696,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -26578,7 +26711,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -26761,7 +26894,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -26824,7 +26957,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -27105,7 +27238,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -27174,7 +27307,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -28925,7 +29058,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2393,
+						"target": 2400,
 						"name": "SecurityPolicy",
 						"package": "@hector21/octoform"
 					}
@@ -28940,7 +29073,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2210,
+						"target": 2217,
 						"name": "RepoPolicy",
 						"package": "@hector21/octoform"
 					}
@@ -29006,7 +29139,7 @@
 						"type": "array",
 						"elementType": {
 							"type": "reference",
-							"target": 2338,
+							"target": 2345,
 							"name": "RulesetPolicy",
 							"package": "@hector21/octoform"
 						}
@@ -29097,7 +29230,7 @@
 								"typeArguments": [
 									{
 										"type": "reference",
-										"target": 2168,
+										"target": 2175,
 										"name": "PropertyValue",
 										"package": "@hector21/octoform"
 									}
@@ -29650,7 +29783,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -29665,7 +29798,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -29680,7 +29813,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -29703,7 +29836,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -29726,7 +29859,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -29741,7 +29874,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -29756,7 +29889,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -29771,7 +29904,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -29794,7 +29927,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -29817,7 +29950,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -29832,7 +29965,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -29847,7 +29980,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -30092,7 +30225,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -30229,7 +30362,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -30821,7 +30954,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2441,
+						"target": 2448,
 						"name": "Toggle",
 						"package": "@hector21/octoform"
 					}
@@ -32707,7 +32840,7 @@
 								"typeArguments": [
 									{
 										"type": "reference",
-										"target": 2158,
+										"target": 2165,
 										"name": "PropertyDefinition",
 										"package": "@hector21/octoform"
 									}
@@ -32780,7 +32913,7 @@
 								"typeArguments": [
 									{
 										"type": "reference",
-										"target": 2430,
+										"target": 2437,
 										"name": "TeamPolicy",
 										"package": "@hector21/octoform"
 									}
@@ -32827,7 +32960,7 @@
 								"typeArguments": [
 									{
 										"type": "reference",
-										"target": 2288,
+										"target": 2295,
 										"name": "RoleHolders",
 										"package": "@hector21/octoform"
 									}
@@ -33230,7 +33363,7 @@
 			]
 		},
 		{
-			"id": 2204,
+			"id": 2211,
 			"name": "RepoEntry",
 			"variant": "declaration",
 			"kind": 2097152,
@@ -33255,14 +33388,14 @@
 					{
 						"type": "reflection",
 						"declaration": {
-							"id": 2205,
+							"id": 2212,
 							"name": "__type",
 							"variant": "declaration",
 							"kind": 65536,
 							"flags": {},
 							"children": [
 								{
-									"id": 2206,
+									"id": 2213,
 									"name": "type",
 									"variant": "declaration",
 									"kind": 1024,
@@ -33279,7 +33412,7 @@
 								{
 									"title": "Properties",
 									"children": [
-										2206
+										2213
 									]
 								}
 							]
@@ -33484,7 +33617,7 @@
 							},
 							{
 								"type": "reference",
-								"target": 2204,
+								"target": 2211,
 								"name": "RepoEntry",
 								"package": "@hector21/octoform"
 							}
@@ -33860,7 +33993,7 @@
 							},
 							{
 								"type": "reference",
-								"target": 2204,
+								"target": 2211,
 								"name": "RepoEntry",
 								"package": "@hector21/octoform"
 							}
@@ -34044,7 +34177,7 @@
 							},
 							{
 								"type": "reference",
-								"target": 2204,
+								"target": 2211,
 								"name": "RepoEntry",
 								"package": "@hector21/octoform"
 							}
@@ -34086,7 +34219,7 @@
 			]
 		},
 		{
-			"id": 2284,
+			"id": 2291,
 			"name": "ResolvedConfig",
 			"variant": "declaration",
 			"kind": 256,
@@ -34101,7 +34234,7 @@
 			},
 			"children": [
 				{
-					"id": 2285,
+					"id": 2292,
 					"name": "version",
 					"variant": "declaration",
 					"kind": 1024,
@@ -34112,7 +34245,7 @@
 					}
 				},
 				{
-					"id": 2286,
+					"id": 2293,
 					"name": "owners",
 					"variant": "declaration",
 					"kind": 1024,
@@ -34140,8 +34273,8 @@
 				{
 					"title": "Properties",
 					"children": [
-						2285,
-						2286
+						2292,
+						2293
 					]
 				}
 			]
@@ -34884,7 +35017,7 @@
 			}
 		},
 		{
-			"id": 2419,
+			"id": 2426,
 			"name": "StoredActor",
 			"variant": "declaration",
 			"kind": 256,
@@ -34899,7 +35032,7 @@
 			},
 			"children": [
 				{
-					"id": 2420,
+					"id": 2427,
 					"name": "actor_type",
 					"variant": "declaration",
 					"kind": 1024,
@@ -34912,7 +35045,7 @@
 					}
 				},
 				{
-					"id": 2421,
+					"id": 2428,
 					"name": "actor_id",
 					"variant": "declaration",
 					"kind": 1024,
@@ -34960,7 +35093,7 @@
 					}
 				},
 				{
-					"id": 2422,
+					"id": 2429,
 					"name": "bypass_mode",
 					"variant": "declaration",
 					"kind": 1024,
@@ -34977,15 +35110,15 @@
 				{
 					"title": "Properties",
 					"children": [
-						2420,
-						2421,
-						2422
+						2427,
+						2428,
+						2429
 					]
 				}
 			]
 		},
 		{
-			"id": 2281,
+			"id": 2288,
 			"name": "Resolvable",
 			"variant": "declaration",
 			"kind": 256,
@@ -35000,7 +35133,7 @@
 			},
 			"children": [
 				{
-					"id": 2282,
+					"id": 2289,
 					"name": "kind",
 					"variant": "declaration",
 					"kind": 1024,
@@ -35028,7 +35161,7 @@
 					}
 				},
 				{
-					"id": 2283,
+					"id": 2290,
 					"name": "name",
 					"variant": "declaration",
 					"kind": 1024,
@@ -35043,14 +35176,14 @@
 				{
 					"title": "Properties",
 					"children": [
-						2282,
-						2283
+						2289,
+						2290
 					]
 				}
 			]
 		},
 		{
-			"id": 2280,
+			"id": 2287,
 			"name": "Resolution",
 			"variant": "declaration",
 			"kind": 2097152,
@@ -35081,7 +35214,7 @@
 						"kind": "inline-tag",
 						"tag": "@link",
 						"text": "Resolvable",
-						"target": 2281
+						"target": 2288
 					},
 					{
 						"kind": "text",
@@ -35583,7 +35716,7 @@
 			]
 		},
 		{
-			"id": 2179,
+			"id": 2186,
 			"name": "RawInvitation",
 			"variant": "declaration",
 			"kind": 256,
@@ -35598,7 +35731,7 @@
 			},
 			"children": [
 				{
-					"id": 2180,
+					"id": 2187,
 					"name": "id",
 					"variant": "declaration",
 					"kind": 1024,
@@ -35611,7 +35744,7 @@
 					}
 				},
 				{
-					"id": 2181,
+					"id": 2188,
 					"name": "login",
 					"variant": "declaration",
 					"kind": 1024,
@@ -35633,7 +35766,7 @@
 					}
 				},
 				{
-					"id": 2182,
+					"id": 2189,
 					"name": "email",
 					"variant": "declaration",
 					"kind": 1024,
@@ -35655,7 +35788,7 @@
 					}
 				},
 				{
-					"id": 2183,
+					"id": 2190,
 					"name": "role",
 					"variant": "declaration",
 					"kind": 1024,
@@ -35668,7 +35801,7 @@
 					}
 				},
 				{
-					"id": 2184,
+					"id": 2191,
 					"name": "created_at",
 					"variant": "declaration",
 					"kind": 1024,
@@ -35681,7 +35814,7 @@
 					}
 				},
 				{
-					"id": 2185,
+					"id": 2192,
 					"name": "failed_at",
 					"variant": "declaration",
 					"kind": 1024,
@@ -35703,7 +35836,7 @@
 					}
 				},
 				{
-					"id": 2186,
+					"id": 2193,
 					"name": "failed_reason",
 					"variant": "declaration",
 					"kind": 1024,
@@ -35729,13 +35862,13 @@
 				{
 					"title": "Properties",
 					"children": [
-						2180,
-						2181,
-						2182,
-						2183,
-						2184,
-						2185,
-						2186
+						2187,
+						2188,
+						2189,
+						2190,
+						2191,
+						2192,
+						2193
 					]
 				}
 			]
@@ -35831,7 +35964,7 @@
 						"type": "array",
 						"elementType": {
 							"type": "reference",
-							"target": 2179,
+							"target": 2186,
 							"name": "RawInvitation",
 							"package": "@hector21/octoform"
 						}
@@ -35847,7 +35980,7 @@
 						"type": "array",
 						"elementType": {
 							"type": "reference",
-							"target": 2179,
+							"target": 2186,
 							"name": "RawInvitation",
 							"package": "@hector21/octoform"
 						}
@@ -47659,7 +47792,7 @@
 			}
 		},
 		{
-			"id": 2226,
+			"id": 2233,
 			"name": "RepoState",
 			"variant": "declaration",
 			"kind": 256,
@@ -47674,7 +47807,7 @@
 			},
 			"children": [
 				{
-					"id": 2227,
+					"id": 2234,
 					"name": "name",
 					"variant": "declaration",
 					"kind": 1024,
@@ -47685,7 +47818,7 @@
 					}
 				},
 				{
-					"id": 2228,
+					"id": 2235,
 					"name": "visibility",
 					"variant": "declaration",
 					"kind": 1024,
@@ -47709,7 +47842,7 @@
 					}
 				},
 				{
-					"id": 2229,
+					"id": 2236,
 					"name": "archived",
 					"variant": "declaration",
 					"kind": 1024,
@@ -47720,7 +47853,7 @@
 					}
 				},
 				{
-					"id": 2230,
+					"id": 2237,
 					"name": "default_branch",
 					"variant": "declaration",
 					"kind": 1024,
@@ -47731,7 +47864,7 @@
 					}
 				},
 				{
-					"id": 2231,
+					"id": 2238,
 					"name": "description",
 					"variant": "declaration",
 					"kind": 1024,
@@ -47751,7 +47884,7 @@
 					}
 				},
 				{
-					"id": 2232,
+					"id": 2239,
 					"name": "homepage",
 					"variant": "declaration",
 					"kind": 1024,
@@ -47771,7 +47904,7 @@
 					}
 				},
 				{
-					"id": 2233,
+					"id": 2240,
 					"name": "topics",
 					"variant": "declaration",
 					"kind": 1024,
@@ -47785,7 +47918,7 @@
 					}
 				},
 				{
-					"id": 2234,
+					"id": 2241,
 					"name": "has_pages",
 					"variant": "declaration",
 					"kind": 1024,
@@ -47806,7 +47939,7 @@
 					}
 				},
 				{
-					"id": 2235,
+					"id": 2242,
 					"name": "type",
 					"variant": "declaration",
 					"kind": 1024,
@@ -47839,28 +47972,28 @@
 				{
 					"title": "Properties",
 					"children": [
-						2227,
-						2228,
-						2229,
-						2230,
-						2231,
-						2232,
-						2233,
 						2234,
-						2235
+						2235,
+						2236,
+						2237,
+						2238,
+						2239,
+						2240,
+						2241,
+						2242
 					]
 				}
 			],
 			"extendedBy": [
 				{
 					"type": "reference",
-					"target": 2187,
+					"target": 2194,
 					"name": "RepoDetail"
 				}
 			]
 		},
 		{
-			"id": 2416,
+			"id": 2423,
 			"name": "SettingValue",
 			"variant": "declaration",
 			"kind": 2097152,
@@ -47960,7 +48093,7 @@
 					"flags": {},
 					"type": {
 						"type": "reference",
-						"target": 2392,
+						"target": 2399,
 						"name": "RulesetTarget",
 						"package": "@hector21/octoform"
 					}
@@ -47973,7 +48106,7 @@
 					"flags": {},
 					"type": {
 						"type": "reference",
-						"target": 2337,
+						"target": 2344,
 						"name": "RulesetEnforcement",
 						"package": "@hector21/octoform"
 					}
@@ -48024,7 +48157,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2386,
+						"target": 2393,
 						"name": "RulesetRepositories",
 						"package": "@hector21/octoform"
 					}
@@ -48055,7 +48188,7 @@
 						"type": "array",
 						"elementType": {
 							"type": "reference",
-							"target": 2419,
+							"target": 2426,
 							"name": "StoredActor",
 							"package": "@hector21/octoform"
 						}
@@ -48077,7 +48210,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2292,
+						"target": 2299,
 						"name": "RuleSettings",
 						"package": "@hector21/octoform"
 					}
@@ -50629,7 +50762,7 @@
 					"flags": {},
 					"type": {
 						"type": "reference",
-						"target": 2169,
+						"target": 2176,
 						"name": "PropertyValueType",
 						"package": "@hector21/octoform"
 					}
@@ -50676,7 +50809,7 @@
 						"types": [
 							{
 								"type": "reference",
-								"target": 2168,
+								"target": 2175,
 								"name": "PropertyValue",
 								"package": "@hector21/octoform"
 							},
@@ -50721,7 +50854,7 @@
 						"types": [
 							{
 								"type": "reference",
-								"target": 2167,
+								"target": 2174,
 								"name": "PropertyEditors",
 								"package": "@hector21/octoform"
 							},
@@ -50972,7 +51105,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2423,
+						"target": 2430,
 						"name": "TeamMembers",
 						"package": "@hector21/octoform"
 					}
@@ -50995,7 +51128,7 @@
 			]
 		},
 		{
-			"id": 2423,
+			"id": 2430,
 			"name": "TeamMembers",
 			"variant": "declaration",
 			"kind": 256,
@@ -51018,7 +51151,7 @@
 			},
 			"children": [
 				{
-					"id": 2424,
+					"id": 2431,
 					"name": "active",
 					"variant": "declaration",
 					"kind": 1024,
@@ -51045,7 +51178,7 @@
 							},
 							{
 								"type": "reference",
-								"target": 2440,
+								"target": 2447,
 								"name": "TeamRole",
 								"package": "@hector21/octoform"
 							}
@@ -51055,7 +51188,7 @@
 					}
 				},
 				{
-					"id": 2425,
+					"id": 2432,
 					"name": "pending",
 					"variant": "declaration",
 					"kind": 1024,
@@ -51090,7 +51223,7 @@
 							},
 							{
 								"type": "reference",
-								"target": 2440,
+								"target": 2447,
 								"name": "TeamRole",
 								"package": "@hector21/octoform"
 							}
@@ -51104,8 +51237,8 @@
 				{
 					"title": "Properties",
 					"children": [
-						2424,
-						2425
+						2431,
+						2432
 					]
 				}
 			]
@@ -51335,7 +51468,7 @@
 			]
 		},
 		{
-			"id": 2439,
+			"id": 2446,
 			"name": "TeamReach",
 			"variant": "declaration",
 			"kind": 2097152,
@@ -51391,7 +51524,7 @@
 			}
 		},
 		{
-			"id": 2409,
+			"id": 2416,
 			"name": "SeedFile",
 			"variant": "declaration",
 			"kind": 256,
@@ -51406,7 +51539,7 @@
 			},
 			"children": [
 				{
-					"id": 2410,
+					"id": 2417,
 					"name": "size",
 					"variant": "declaration",
 					"kind": 1024,
@@ -51417,7 +51550,7 @@
 					}
 				},
 				{
-					"id": 2411,
+					"id": 2418,
 					"name": "sha256",
 					"variant": "declaration",
 					"kind": 1024,
@@ -51432,8 +51565,8 @@
 				{
 					"title": "Properties",
 					"children": [
-						2410,
-						2411
+						2417,
+						2418
 					]
 				}
 			]
@@ -52527,7 +52660,7 @@
 							},
 							{
 								"type": "reference",
-								"target": 2416,
+								"target": 2423,
 								"name": "SettingValue",
 								"package": "@hector21/octoform"
 							}
@@ -52721,7 +52854,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2280,
+						"target": 2287,
 						"name": "Resolution",
 						"package": "@hector21/octoform"
 					}
@@ -55039,7 +55172,7 @@
 			]
 		},
 		{
-			"id": 2236,
+			"id": 2243,
 			"name": "RepoStructure",
 			"variant": "declaration",
 			"kind": 256,
@@ -55062,7 +55195,7 @@
 			},
 			"children": [
 				{
-					"id": 2237,
+					"id": 2244,
 					"name": "readFailures",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55085,7 +55218,7 @@
 					}
 				},
 				{
-					"id": 2238,
+					"id": 2245,
 					"name": "actionsPermissions",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55100,7 +55233,7 @@
 					}
 				},
 				{
-					"id": 2239,
+					"id": 2246,
 					"name": "actionsSelected",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55139,7 +55272,7 @@
 					}
 				},
 				{
-					"id": 2240,
+					"id": 2247,
 					"name": "actionsWorkflow",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55154,7 +55287,7 @@
 					}
 				},
 				{
-					"id": 2241,
+					"id": 2248,
 					"name": "actionsAccess",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55169,7 +55302,7 @@
 					}
 				},
 				{
-					"id": 2242,
+					"id": 2249,
 					"name": "actionsForkApproval",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55184,7 +55317,7 @@
 					}
 				},
 				{
-					"id": 2243,
+					"id": 2250,
 					"name": "actionsForkPrivate",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55199,7 +55332,7 @@
 					}
 				},
 				{
-					"id": 2244,
+					"id": 2251,
 					"name": "actionsRetention",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55214,7 +55347,7 @@
 					}
 				},
 				{
-					"id": 2245,
+					"id": 2252,
 					"name": "actionsCacheRetention",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55229,7 +55362,7 @@
 					}
 				},
 				{
-					"id": 2246,
+					"id": 2253,
 					"name": "actionsCacheStorage",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55244,7 +55377,7 @@
 					}
 				},
 				{
-					"id": 2247,
+					"id": 2254,
 					"name": "actionsOidc",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55259,7 +55392,7 @@
 					}
 				},
 				{
-					"id": 2248,
+					"id": 2255,
 					"name": "actionsVariables",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55277,7 +55410,7 @@
 					}
 				},
 				{
-					"id": 2249,
+					"id": 2256,
 					"name": "actionsSecrets",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55295,7 +55428,7 @@
 					}
 				},
 				{
-					"id": 2250,
+					"id": 2257,
 					"name": "dependabotSecrets",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55313,7 +55446,7 @@
 					}
 				},
 				{
-					"id": 2251,
+					"id": 2258,
 					"name": "codespacesSecrets",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55331,7 +55464,7 @@
 					}
 				},
 				{
-					"id": 2252,
+					"id": 2259,
 					"name": "copilotCodeReview",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55346,7 +55479,7 @@
 					}
 				},
 				{
-					"id": 2253,
+					"id": 2260,
 					"name": "pullRequestCap",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55382,7 +55515,7 @@
 					}
 				},
 				{
-					"id": 2254,
+					"id": 2261,
 					"name": "pullRequestCapBypass",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55423,7 +55556,7 @@
 					}
 				},
 				{
-					"id": 2255,
+					"id": 2262,
 					"name": "webhooks",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55441,7 +55574,7 @@
 					}
 				},
 				{
-					"id": 2256,
+					"id": 2263,
 					"name": "autolinks",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55467,7 +55600,7 @@
 					}
 				},
 				{
-					"id": 2257,
+					"id": 2264,
 					"name": "deployKeys",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55493,7 +55626,7 @@
 					}
 				},
 				{
-					"id": 2258,
+					"id": 2265,
 					"name": "pages",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55529,7 +55662,7 @@
 					}
 				},
 				{
-					"id": 2259,
+					"id": 2266,
 					"name": "bypassReviewerLookup",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55544,7 +55677,7 @@
 					}
 				},
 				{
-					"id": 2260,
+					"id": 2267,
 					"name": "environments",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55570,7 +55703,7 @@
 					}
 				},
 				{
-					"id": 2261,
+					"id": 2268,
 					"name": "environmentReferences",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55593,7 +55726,7 @@
 					}
 				},
 				{
-					"id": 2262,
+					"id": 2269,
 					"name": "rulesets",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55611,7 +55744,7 @@
 					}
 				},
 				{
-					"id": 2263,
+					"id": 2270,
 					"name": "branchProtection",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55667,7 +55800,7 @@
 					}
 				},
 				{
-					"id": 2264,
+					"id": 2271,
 					"name": "collaborators",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55718,7 +55851,7 @@
 					}
 				},
 				{
-					"id": 2265,
+					"id": 2272,
 					"name": "invitations",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55757,7 +55890,7 @@
 					}
 				},
 				{
-					"id": 2266,
+					"id": 2273,
 					"name": "teamAccess",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55808,7 +55941,7 @@
 					}
 				},
 				{
-					"id": 2267,
+					"id": 2274,
 					"name": "inheritedTeamAccess",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55825,7 +55958,7 @@
 								"kind": "inline-tag",
 								"tag": "@link",
 								"text": "RepoStructure.teamAccess",
-								"target": 2266
+								"target": 2273
 							},
 							{
 								"kind": "text",
@@ -55864,7 +55997,7 @@
 					}
 				},
 				{
-					"id": 2268,
+					"id": 2275,
 					"name": "teamReach",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55893,7 +56026,7 @@
 							},
 							{
 								"type": "reference",
-								"target": 2439,
+								"target": 2446,
 								"name": "TeamReach",
 								"package": "@hector21/octoform"
 							}
@@ -55903,7 +56036,7 @@
 					}
 				},
 				{
-					"id": 2269,
+					"id": 2276,
 					"name": "labels",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55942,7 +56075,7 @@
 					}
 				},
 				{
-					"id": 2270,
+					"id": 2277,
 					"name": "milestones",
 					"variant": "declaration",
 					"kind": 1024,
@@ -55981,7 +56114,7 @@
 					}
 				},
 				{
-					"id": 2271,
+					"id": 2278,
 					"name": "propertyValues",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56030,7 +56163,7 @@
 					}
 				},
 				{
-					"id": 2272,
+					"id": 2279,
 					"name": "files",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56075,7 +56208,7 @@
 					}
 				},
 				{
-					"id": 2273,
+					"id": 2280,
 					"name": "seedFiles",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56104,7 +56237,7 @@
 							},
 							{
 								"type": "reference",
-								"target": 2409,
+								"target": 2416,
 								"name": "SeedFile",
 								"package": "@hector21/octoform"
 							}
@@ -56114,7 +56247,7 @@
 					}
 				},
 				{
-					"id": 2274,
+					"id": 2281,
 					"name": "branches",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56159,7 +56292,7 @@
 					}
 				},
 				{
-					"id": 2275,
+					"id": 2282,
 					"name": "workflowsNamingDefaultBranch",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56183,7 +56316,7 @@
 					}
 				},
 				{
-					"id": 2276,
+					"id": 2283,
 					"name": "workflowsUploadingCodeScanning",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56215,7 +56348,7 @@
 					}
 				},
 				{
-					"id": 2277,
+					"id": 2284,
 					"name": "resolved",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56232,13 +56365,13 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2280,
+						"target": 2287,
 						"name": "Resolution",
 						"package": "@hector21/octoform"
 					}
 				},
 				{
-					"id": 2278,
+					"id": 2285,
 					"name": "movedRepositories",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56279,13 +56412,6 @@
 				{
 					"title": "Properties",
 					"children": [
-						2237,
-						2238,
-						2239,
-						2240,
-						2241,
-						2242,
-						2243,
 						2244,
 						2245,
 						2246,
@@ -56320,13 +56446,20 @@
 						2275,
 						2276,
 						2277,
-						2278
+						2278,
+						2279,
+						2280,
+						2281,
+						2282,
+						2283,
+						2284,
+						2285
 					]
 				}
 			]
 		},
 		{
-			"id": 2187,
+			"id": 2194,
 			"name": "RepoDetail",
 			"variant": "declaration",
 			"kind": 256,
@@ -56357,7 +56490,7 @@
 			},
 			"children": [
 				{
-					"id": 2195,
+					"id": 2202,
 					"name": "name",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56370,12 +56503,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2227,
+						"target": 2234,
 						"name": "RepoState.name"
 					}
 				},
 				{
-					"id": 2196,
+					"id": 2203,
 					"name": "visibility",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56401,12 +56534,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2228,
+						"target": 2235,
 						"name": "RepoState.visibility"
 					}
 				},
 				{
-					"id": 2197,
+					"id": 2204,
 					"name": "archived",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56419,12 +56552,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2229,
+						"target": 2236,
 						"name": "RepoState.archived"
 					}
 				},
 				{
-					"id": 2198,
+					"id": 2205,
 					"name": "default_branch",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56437,12 +56570,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2230,
+						"target": 2237,
 						"name": "RepoState.default_branch"
 					}
 				},
 				{
-					"id": 2199,
+					"id": 2206,
 					"name": "description",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56464,12 +56597,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2231,
+						"target": 2238,
 						"name": "RepoState.description"
 					}
 				},
 				{
-					"id": 2200,
+					"id": 2207,
 					"name": "homepage",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56491,12 +56624,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2232,
+						"target": 2239,
 						"name": "RepoState.homepage"
 					}
 				},
 				{
-					"id": 2201,
+					"id": 2208,
 					"name": "topics",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56512,12 +56645,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2233,
+						"target": 2240,
 						"name": "RepoState.topics"
 					}
 				},
 				{
-					"id": 2202,
+					"id": 2209,
 					"name": "has_pages",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56539,12 +56672,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2234,
+						"target": 2241,
 						"name": "RepoState.has_pages"
 					}
 				},
 				{
-					"id": 2203,
+					"id": 2210,
 					"name": "type",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56574,12 +56707,12 @@
 					},
 					"inheritedFrom": {
 						"type": "reference",
-						"target": 2235,
+						"target": 2242,
 						"name": "RepoState.type"
 					}
 				},
 				{
-					"id": 2188,
+					"id": 2195,
 					"name": "settings",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56598,7 +56731,7 @@
 							},
 							{
 								"type": "reference",
-								"target": 2416,
+								"target": 2423,
 								"name": "SettingValue",
 								"package": "@hector21/octoform"
 							}
@@ -56608,7 +56741,7 @@
 					}
 				},
 				{
-					"id": 2189,
+					"id": 2196,
 					"name": "readFailures",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56631,7 +56764,7 @@
 					}
 				},
 				{
-					"id": 2190,
+					"id": 2197,
 					"name": "nodeId",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56652,7 +56785,7 @@
 					}
 				},
 				{
-					"id": 2191,
+					"id": 2198,
 					"name": "enforced",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56669,7 +56802,7 @@
 								"kind": "inline-tag",
 								"tag": "@link",
 								"text": "RepoDetail.settings",
-								"target": 2188
+								"target": 2195
 							},
 							{
 								"kind": "text",
@@ -56707,7 +56840,7 @@
 					}
 				},
 				{
-					"id": 2192,
+					"id": 2199,
 					"name": "codeScanning",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56730,7 +56863,7 @@
 					}
 				},
 				{
-					"id": 2193,
+					"id": 2200,
 					"name": "bypassReviewers",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56756,7 +56889,7 @@
 					}
 				},
 				{
-					"id": 2194,
+					"id": 2201,
 					"name": "structure",
 					"variant": "declaration",
 					"kind": 1024,
@@ -56765,7 +56898,7 @@
 					},
 					"type": {
 						"type": "reference",
-						"target": 2236,
+						"target": 2243,
 						"name": "RepoStructure",
 						"package": "@hector21/octoform"
 					}
@@ -56775,29 +56908,29 @@
 				{
 					"title": "Properties",
 					"children": [
+						2202,
+						2203,
+						2204,
+						2205,
+						2206,
+						2207,
+						2208,
+						2209,
+						2210,
 						2195,
 						2196,
 						2197,
 						2198,
 						2199,
 						2200,
-						2201,
-						2202,
-						2203,
-						2188,
-						2189,
-						2190,
-						2191,
-						2192,
-						2193,
-						2194
+						2201
 					]
 				}
 			],
 			"extendedTypes": [
 				{
 					"type": "reference",
-					"target": 2226,
+					"target": 2233,
 					"name": "RepoState",
 					"package": "@hector21/octoform"
 				}
@@ -56868,7 +57001,7 @@
 			}
 		},
 		{
-			"id": 2287,
+			"id": 2294,
 			"name": "Risk",
 			"variant": "declaration",
 			"kind": 2097152,
@@ -57049,7 +57182,7 @@
 					"flags": {},
 					"type": {
 						"type": "reference",
-						"target": 2287,
+						"target": 2294,
 						"name": "Risk",
 						"package": "@hector21/octoform"
 					}
@@ -57472,7 +57605,7 @@
 			]
 		},
 		{
-			"id": 2223,
+			"id": 2230,
 			"name": "RepoSelector",
 			"variant": "declaration",
 			"kind": 256,
@@ -57495,7 +57628,7 @@
 			},
 			"children": [
 				{
-					"id": 2224,
+					"id": 2231,
 					"name": "owner",
 					"variant": "declaration",
 					"kind": 1024,
@@ -57524,7 +57657,7 @@
 					}
 				},
 				{
-					"id": 2225,
+					"id": 2232,
 					"name": "name",
 					"variant": "declaration",
 					"kind": 1024,
@@ -57539,8 +57672,8 @@
 				{
 					"title": "Properties",
 					"children": [
-						2224,
-						2225
+						2231,
+						2232
 					]
 				}
 			]
@@ -57628,7 +57761,7 @@
 			}
 		},
 		{
-			"id": 2412,
+			"id": 2419,
 			"name": "SemanticsEntry",
 			"variant": "declaration",
 			"kind": 256,
@@ -57643,7 +57776,7 @@
 			},
 			"children": [
 				{
-					"id": 2413,
+					"id": 2420,
 					"name": "shape",
 					"variant": "declaration",
 					"kind": 1024,
@@ -57670,7 +57803,7 @@
 					}
 				},
 				{
-					"id": 2414,
+					"id": 2421,
 					"name": "field",
 					"variant": "declaration",
 					"kind": 1024,
@@ -57681,7 +57814,7 @@
 					}
 				},
 				{
-					"id": 2415,
+					"id": 2422,
 					"name": "merge",
 					"variant": "declaration",
 					"kind": 1024,
@@ -57698,15 +57831,15 @@
 				{
 					"title": "Properties",
 					"children": [
-						2413,
-						2414,
-						2415
+						2420,
+						2421,
+						2422
 					]
 				}
 			]
 		},
 		{
-			"id": 2442,
+			"id": 2449,
 			"name": "TokenProvider",
 			"variant": "declaration",
 			"kind": 2097152,
@@ -57722,14 +57855,14 @@
 			"type": {
 				"type": "reflection",
 				"declaration": {
-					"id": 2443,
+					"id": 2450,
 					"name": "__type",
 					"variant": "declaration",
 					"kind": 65536,
 					"flags": {},
 					"signatures": [
 						{
-							"id": 2444,
+							"id": 2451,
 							"name": "__type",
 							"variant": "signature",
 							"kind": 4096,
@@ -57753,7 +57886,7 @@
 			}
 		},
 		{
-			"id": 2170,
+			"id": 2177,
 			"name": "ClientOptions",
 			"variant": "declaration",
 			"kind": 256,
@@ -57768,7 +57901,7 @@
 			},
 			"children": [
 				{
-					"id": 2171,
+					"id": 2178,
 					"name": "announce",
 					"variant": "declaration",
 					"kind": 1024,
@@ -57786,21 +57919,21 @@
 					"type": {
 						"type": "reflection",
 						"declaration": {
-							"id": 2172,
+							"id": 2179,
 							"name": "__type",
 							"variant": "declaration",
 							"kind": 65536,
 							"flags": {},
 							"signatures": [
 								{
-									"id": 2173,
+									"id": 2180,
 									"name": "__type",
 									"variant": "signature",
 									"kind": 4096,
 									"flags": {},
 									"parameters": [
 										{
-											"id": 2174,
+											"id": 2181,
 											"name": "message",
 											"variant": "param",
 											"kind": 32768,
@@ -57825,7 +57958,7 @@
 				{
 					"title": "Properties",
 					"children": [
-						2171
+						2178
 					]
 				}
 			]
@@ -57851,32 +57984,32 @@
 				1142,
 				706,
 				2047,
-				2175,
-				2207,
+				2182,
+				2214,
 				1168,
-				2156,
+				2163,
 				1598,
 				1595,
 				1338,
 				1583,
-				2393,
+				2400,
 				1043,
 				1046,
 				1051,
-				2210,
+				2217,
 				1198,
 				2062,
 				1178,
 				1573,
-				2292,
-				2445,
-				2329,
-				2338,
-				2288,
-				2426,
-				2430,
-				2382,
-				2386,
+				2299,
+				2452,
+				2336,
+				2345,
+				2295,
+				2433,
+				2437,
+				2389,
+				2393,
 				1655,
 				1136,
 				1116,
@@ -57884,7 +58017,7 @@
 				752,
 				1388,
 				1600,
-				2158,
+				2165,
 				1204,
 				1208,
 				1346,
@@ -57936,18 +58069,18 @@
 				2039,
 				1183,
 				2052,
-				2284,
+				2291,
 				1897,
 				1883,
 				1865,
 				1888,
 				2090,
-				2419,
-				2281,
+				2426,
+				2288,
 				1378,
 				1352,
 				1369,
-				2179,
+				2186,
 				1626,
 				1361,
 				1381,
@@ -58021,7 +58154,7 @@
 				2099,
 				2119,
 				2111,
-				2226,
+				2233,
 				1292,
 				1326,
 				1305,
@@ -58047,9 +58180,9 @@
 				1266,
 				1272,
 				1329,
-				2423,
+				2430,
 				1283,
-				2409,
+				2416,
 				862,
 				867,
 				878,
@@ -58076,12 +58209,12 @@
 				797,
 				909,
 				1258,
-				2236,
-				2187,
+				2243,
+				2194,
 				1149,
-				2223,
-				2412,
-				2170
+				2230,
+				2419,
+				2177
 			]
 		},
 		{
@@ -58090,28 +58223,35 @@
 				1148,
 				1147,
 				1394,
-				2441,
+				2448,
 				1197,
-				2418,
-				2417,
+				2425,
+				2424,
 				1582,
 				1581,
 				1042,
-				2279,
-				2337,
-				2392,
+				2286,
+				2344,
+				2399,
 				2061,
 				1141,
-				2440,
+				2447,
 				751,
 				1182,
-				2168,
-				2169,
-				2167,
+				2175,
+				2176,
+				2174,
 				1237,
 				1207,
 				1345,
 				2155,
+				2156,
+				2157,
+				2158,
+				2159,
+				2160,
+				2161,
+				2162,
 				772,
 				1084,
 				755,
@@ -58125,7 +58265,7 @@
 				1773,
 				1058,
 				993,
-				2204,
+				2211,
 				1196,
 				1894,
 				1895,
@@ -58133,7 +58273,7 @@
 				1900,
 				1901,
 				1140,
-				2280,
+				2287,
 				1523,
 				1522,
 				1893,
@@ -58146,14 +58286,14 @@
 				2098,
 				2122,
 				2051,
-				2416,
+				2423,
 				1230,
-				2439,
+				2446,
 				899,
 				1611,
-				2287,
+				2294,
 				1594,
-				2442
+				2449
 			]
 		},
 		{
@@ -69055,1475 +69195,1510 @@
 		},
 		"2156": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/classify.ts",
-			"qualifiedName": "PropertiesSyncOptions"
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "NonNegativeInteger"
 		},
 		"2157": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/classify.ts",
-			"qualifiedName": "PropertiesSyncOptions.yes"
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "RulesetApprovals"
 		},
 		"2158": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "PropertyDefinition"
+			"qualifiedName": "ProtectionApprovals"
 		},
 		"2159": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "PropertyDefinition.value_type"
+			"qualifiedName": "MergeQueueEntries"
 		},
 		"2160": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "PropertyDefinition.description"
+			"qualifiedName": "MergeQueueWaitMinutes"
 		},
 		"2161": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "PropertyDefinition.required"
+			"qualifiedName": "CheckTimeoutMinutes"
 		},
 		"2162": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "PropertyDefinition.default_value"
+			"qualifiedName": "FileSizeMegabytes"
 		},
 		"2163": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "PropertyDefinition.allowed_values"
+			"packagePath": "src/types/classify.ts",
+			"qualifiedName": "PropertiesSyncOptions"
 		},
 		"2164": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "PropertyDefinition.values_editable_by"
+			"packagePath": "src/types/classify.ts",
+			"qualifiedName": "PropertiesSyncOptions.yes"
 		},
 		"2165": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "PropertyDefinition.require_explicit_values"
+			"qualifiedName": "PropertyDefinition"
 		},
 		"2166": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "PropertyDefinition.mode"
+			"qualifiedName": "PropertyDefinition.value_type"
 		},
 		"2167": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "PropertyEditors"
+			"qualifiedName": "PropertyDefinition.description"
 		},
 		"2168": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "PropertyValue"
+			"qualifiedName": "PropertyDefinition.required"
 		},
 		"2169": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "PropertyValueType"
+			"qualifiedName": "PropertyDefinition.default_value"
 		},
 		"2170": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "PropertyDefinition.allowed_values"
+		},
+		"2171": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "PropertyDefinition.values_editable_by"
+		},
+		"2172": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "PropertyDefinition.require_explicit_values"
+		},
+		"2173": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "PropertyDefinition.mode"
+		},
+		"2174": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "PropertyEditors"
+		},
+		"2175": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "PropertyValue"
+		},
+		"2176": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "PropertyValueType"
+		},
+		"2177": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/transport.ts",
 			"qualifiedName": "ClientOptions"
 		},
-		"2171": {
+		"2178": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/transport.ts",
 			"qualifiedName": "ClientOptions.announce"
 		},
-		"2172": {
+		"2179": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/transport.ts",
 			"qualifiedName": "__type"
 		},
-		"2173": {
+		"2180": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/transport.ts",
 			"qualifiedName": "__type"
 		},
-		"2174": {
+		"2181": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/transport.ts",
 			"qualifiedName": "message"
 		},
-		"2175": {
+		"2182": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/capabilities.ts",
 			"qualifiedName": "RateLimitStatus"
 		},
-		"2176": {
+		"2183": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/capabilities.ts",
 			"qualifiedName": "RateLimitStatus.remaining"
 		},
-		"2177": {
+		"2184": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/capabilities.ts",
 			"qualifiedName": "RateLimitStatus.limit"
 		},
-		"2178": {
+		"2185": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/capabilities.ts",
 			"qualifiedName": "RateLimitStatus.reset"
 		},
-		"2179": {
+		"2186": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/inspect.ts",
 			"qualifiedName": "RawInvitation"
 		},
-		"2180": {
+		"2187": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/inspect.ts",
 			"qualifiedName": "RawInvitation.id"
 		},
-		"2181": {
+		"2188": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/inspect.ts",
 			"qualifiedName": "RawInvitation.login"
 		},
-		"2182": {
+		"2189": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/inspect.ts",
 			"qualifiedName": "RawInvitation.email"
 		},
-		"2183": {
+		"2190": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/inspect.ts",
 			"qualifiedName": "RawInvitation.role"
 		},
-		"2184": {
+		"2191": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/inspect.ts",
 			"qualifiedName": "RawInvitation.created_at"
 		},
-		"2185": {
+		"2192": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/inspect.ts",
 			"qualifiedName": "RawInvitation.failed_at"
 		},
-		"2186": {
+		"2193": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/inspect.ts",
 			"qualifiedName": "RawInvitation.failed_reason"
 		},
-		"2187": {
+		"2194": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "RepoDetail"
 		},
-		"2188": {
+		"2195": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "RepoDetail.settings"
 		},
-		"2189": {
+		"2196": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "RepoDetail.readFailures"
 		},
-		"2190": {
+		"2197": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "RepoDetail.nodeId"
 		},
-		"2191": {
+		"2198": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "RepoDetail.enforced"
 		},
-		"2192": {
+		"2199": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "RepoDetail.codeScanning"
 		},
-		"2193": {
+		"2200": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "RepoDetail.bypassReviewers"
 		},
-		"2194": {
+		"2201": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "RepoDetail.structure"
 		},
-		"2195": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoState.name"
-		},
-		"2196": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoState.visibility"
-		},
-		"2197": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoState.archived"
-		},
-		"2198": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoState.default_branch"
-		},
-		"2199": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoState.description"
-		},
-		"2200": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoState.homepage"
-		},
-		"2201": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoState.topics"
-		},
 		"2202": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoState.has_pages"
+			"qualifiedName": "RepoState.name"
 		},
 		"2203": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoState.type"
-		},
-		"2204": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RepoEntry"
-		},
-		"2205": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "__type"
-		},
-		"2206": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "__type.type"
-		},
-		"2207": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/classify.ts",
-			"qualifiedName": "RepoFacts"
-		},
-		"2208": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/classify.ts",
-			"qualifiedName": "RepoFacts.visibility"
-		},
-		"2209": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/classify.ts",
-			"qualifiedName": "RepoFacts.files"
-		},
-		"2210": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RepoPolicy"
-		},
-		"2211": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RepoPolicy.description"
-		},
-		"2212": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RepoPolicy.homepage"
-		},
-		"2213": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RepoPolicy.topics"
-		},
-		"2214": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RepoPolicy.allow_forking"
-		},
-		"2215": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RepoPolicy.web_commit_signoff_required"
-		},
-		"2216": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RepoPolicy.issue_creation"
-		},
-		"2217": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RepoPolicy.pull_request_creation"
-		},
-		"2218": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RepoPolicy.visibility"
-		},
-		"2219": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RepoPolicy.archived"
-		},
-		"2220": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RepoPolicy.template"
-		},
-		"2221": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RepoPolicy.name"
-		},
-		"2222": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RepoPolicy.rename_from"
-		},
-		"2223": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/selectors.ts",
-			"qualifiedName": "RepoSelector"
-		},
-		"2224": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/selectors.ts",
-			"qualifiedName": "RepoSelector.owner"
-		},
-		"2225": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/selectors.ts",
-			"qualifiedName": "RepoSelector.name"
-		},
-		"2226": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoState"
-		},
-		"2227": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoState.name"
-		},
-		"2228": {
-			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "RepoState.visibility"
 		},
-		"2229": {
+		"2204": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "RepoState.archived"
 		},
-		"2230": {
+		"2205": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "RepoState.default_branch"
 		},
-		"2231": {
+		"2206": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "RepoState.description"
 		},
-		"2232": {
+		"2207": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "RepoState.homepage"
 		},
-		"2233": {
+		"2208": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "RepoState.topics"
 		},
-		"2234": {
+		"2209": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "RepoState.has_pages"
 		},
-		"2235": {
+		"2210": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "RepoState.type"
 		},
+		"2211": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "RepoEntry"
+		},
+		"2212": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "__type"
+		},
+		"2213": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "__type.type"
+		},
+		"2214": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/classify.ts",
+			"qualifiedName": "RepoFacts"
+		},
+		"2215": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/classify.ts",
+			"qualifiedName": "RepoFacts.visibility"
+		},
+		"2216": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/classify.ts",
+			"qualifiedName": "RepoFacts.files"
+		},
+		"2217": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "RepoPolicy"
+		},
+		"2218": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "RepoPolicy.description"
+		},
+		"2219": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "RepoPolicy.homepage"
+		},
+		"2220": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "RepoPolicy.topics"
+		},
+		"2221": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "RepoPolicy.allow_forking"
+		},
+		"2222": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "RepoPolicy.web_commit_signoff_required"
+		},
+		"2223": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "RepoPolicy.issue_creation"
+		},
+		"2224": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "RepoPolicy.pull_request_creation"
+		},
+		"2225": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "RepoPolicy.visibility"
+		},
+		"2226": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "RepoPolicy.archived"
+		},
+		"2227": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "RepoPolicy.template"
+		},
+		"2228": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "RepoPolicy.name"
+		},
+		"2229": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "RepoPolicy.rename_from"
+		},
+		"2230": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/selectors.ts",
+			"qualifiedName": "RepoSelector"
+		},
+		"2231": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/selectors.ts",
+			"qualifiedName": "RepoSelector.owner"
+		},
+		"2232": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/selectors.ts",
+			"qualifiedName": "RepoSelector.name"
+		},
+		"2233": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/repository.ts",
+			"qualifiedName": "RepoState"
+		},
+		"2234": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/repository.ts",
+			"qualifiedName": "RepoState.name"
+		},
+		"2235": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/repository.ts",
+			"qualifiedName": "RepoState.visibility"
+		},
 		"2236": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure"
+			"qualifiedName": "RepoState.archived"
 		},
 		"2237": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.readFailures"
+			"qualifiedName": "RepoState.default_branch"
 		},
 		"2238": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.actionsPermissions"
+			"qualifiedName": "RepoState.description"
 		},
 		"2239": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.actionsSelected"
+			"qualifiedName": "RepoState.homepage"
 		},
 		"2240": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.actionsWorkflow"
+			"qualifiedName": "RepoState.topics"
 		},
 		"2241": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.actionsAccess"
+			"qualifiedName": "RepoState.has_pages"
 		},
 		"2242": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.actionsForkApproval"
+			"qualifiedName": "RepoState.type"
 		},
 		"2243": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.actionsForkPrivate"
+			"qualifiedName": "RepoStructure"
 		},
 		"2244": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.actionsRetention"
+			"qualifiedName": "RepoStructure.readFailures"
 		},
 		"2245": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.actionsCacheRetention"
+			"qualifiedName": "RepoStructure.actionsPermissions"
 		},
 		"2246": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.actionsCacheStorage"
+			"qualifiedName": "RepoStructure.actionsSelected"
 		},
 		"2247": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.actionsOidc"
+			"qualifiedName": "RepoStructure.actionsWorkflow"
 		},
 		"2248": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.actionsVariables"
+			"qualifiedName": "RepoStructure.actionsAccess"
 		},
 		"2249": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.actionsSecrets"
+			"qualifiedName": "RepoStructure.actionsForkApproval"
 		},
 		"2250": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.dependabotSecrets"
+			"qualifiedName": "RepoStructure.actionsForkPrivate"
 		},
 		"2251": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.codespacesSecrets"
+			"qualifiedName": "RepoStructure.actionsRetention"
 		},
 		"2252": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.copilotCodeReview"
+			"qualifiedName": "RepoStructure.actionsCacheRetention"
 		},
 		"2253": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.pullRequestCap"
+			"qualifiedName": "RepoStructure.actionsCacheStorage"
 		},
 		"2254": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.pullRequestCapBypass"
+			"qualifiedName": "RepoStructure.actionsOidc"
 		},
 		"2255": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.webhooks"
+			"qualifiedName": "RepoStructure.actionsVariables"
 		},
 		"2256": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.autolinks"
+			"qualifiedName": "RepoStructure.actionsSecrets"
 		},
 		"2257": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.deployKeys"
+			"qualifiedName": "RepoStructure.dependabotSecrets"
 		},
 		"2258": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.pages"
+			"qualifiedName": "RepoStructure.codespacesSecrets"
 		},
 		"2259": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.bypassReviewerLookup"
+			"qualifiedName": "RepoStructure.copilotCodeReview"
 		},
 		"2260": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.environments"
+			"qualifiedName": "RepoStructure.pullRequestCap"
 		},
 		"2261": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.environmentReferences"
+			"qualifiedName": "RepoStructure.pullRequestCapBypass"
 		},
 		"2262": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.rulesets"
+			"qualifiedName": "RepoStructure.webhooks"
 		},
 		"2263": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.branchProtection"
+			"qualifiedName": "RepoStructure.autolinks"
 		},
 		"2264": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.collaborators"
+			"qualifiedName": "RepoStructure.deployKeys"
 		},
 		"2265": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.invitations"
+			"qualifiedName": "RepoStructure.pages"
 		},
 		"2266": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.teamAccess"
+			"qualifiedName": "RepoStructure.bypassReviewerLookup"
 		},
 		"2267": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.inheritedTeamAccess"
+			"qualifiedName": "RepoStructure.environments"
 		},
 		"2268": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.teamReach"
+			"qualifiedName": "RepoStructure.environmentReferences"
 		},
 		"2269": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.labels"
+			"qualifiedName": "RepoStructure.rulesets"
 		},
 		"2270": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.milestones"
+			"qualifiedName": "RepoStructure.branchProtection"
 		},
 		"2271": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.propertyValues"
+			"qualifiedName": "RepoStructure.collaborators"
 		},
 		"2272": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.files"
+			"qualifiedName": "RepoStructure.invitations"
 		},
 		"2273": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.seedFiles"
+			"qualifiedName": "RepoStructure.teamAccess"
 		},
 		"2274": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.branches"
+			"qualifiedName": "RepoStructure.inheritedTeamAccess"
 		},
 		"2275": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.workflowsNamingDefaultBranch"
+			"qualifiedName": "RepoStructure.teamReach"
 		},
 		"2276": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.workflowsUploadingCodeScanning"
+			"qualifiedName": "RepoStructure.labels"
 		},
 		"2277": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.resolved"
+			"qualifiedName": "RepoStructure.milestones"
 		},
 		"2278": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "RepoStructure.movedRepositories"
+			"qualifiedName": "RepoStructure.propertyValues"
 		},
 		"2279": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RepositoryVisibility"
+			"packagePath": "src/types/repository.ts",
+			"qualifiedName": "RepoStructure.files"
 		},
 		"2280": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/identity.ts",
-			"qualifiedName": "Resolution"
+			"packagePath": "src/types/repository.ts",
+			"qualifiedName": "RepoStructure.seedFiles"
 		},
 		"2281": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/identity.ts",
-			"qualifiedName": "Resolvable"
+			"packagePath": "src/types/repository.ts",
+			"qualifiedName": "RepoStructure.branches"
 		},
 		"2282": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/identity.ts",
-			"qualifiedName": "Resolvable.kind"
+			"packagePath": "src/types/repository.ts",
+			"qualifiedName": "RepoStructure.workflowsNamingDefaultBranch"
 		},
 		"2283": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/identity.ts",
-			"qualifiedName": "Resolvable.name"
+			"packagePath": "src/types/repository.ts",
+			"qualifiedName": "RepoStructure.workflowsUploadingCodeScanning"
 		},
 		"2284": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "ResolvedConfig"
+			"packagePath": "src/types/repository.ts",
+			"qualifiedName": "RepoStructure.resolved"
 		},
 		"2285": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "ResolvedConfig.version"
+			"packagePath": "src/types/repository.ts",
+			"qualifiedName": "RepoStructure.movedRepositories"
 		},
 		"2286": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "ResolvedConfig.owners"
+			"qualifiedName": "RepositoryVisibility"
 		},
 		"2287": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "Risk"
+			"packagePath": "src/types/identity.ts",
+			"qualifiedName": "Resolution"
 		},
 		"2288": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RoleHolders"
+			"packagePath": "src/types/identity.ts",
+			"qualifiedName": "Resolvable"
 		},
 		"2289": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RoleHolders.users"
+			"packagePath": "src/types/identity.ts",
+			"qualifiedName": "Resolvable.kind"
 		},
 		"2290": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RoleHolders.teams"
+			"packagePath": "src/types/identity.ts",
+			"qualifiedName": "Resolvable.name"
 		},
 		"2291": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RoleHolders.authoritative"
+			"qualifiedName": "ResolvedConfig"
 		},
 		"2292": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings"
+			"qualifiedName": "ResolvedConfig.version"
 		},
 		"2293": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.require_pull_request"
+			"qualifiedName": "ResolvedConfig.owners"
 		},
 		"2294": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.required_approvals"
+			"packagePath": "src/types/repository.ts",
+			"qualifiedName": "Risk"
 		},
 		"2295": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.dismiss_stale_reviews"
+			"qualifiedName": "RoleHolders"
 		},
 		"2296": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.require_code_owner_review"
+			"qualifiedName": "RoleHolders.users"
 		},
 		"2297": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.require_last_push_approval"
+			"qualifiedName": "RoleHolders.teams"
 		},
 		"2298": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.require_thread_resolution"
+			"qualifiedName": "RoleHolders.authoritative"
 		},
 		"2299": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.allowed_merge_methods"
+			"qualifiedName": "RuleSettings"
 		},
 		"2300": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.required_checks"
+			"qualifiedName": "RuleSettings.require_pull_request"
 		},
 		"2301": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.strict_required_checks"
+			"qualifiedName": "RuleSettings.required_approvals"
 		},
 		"2302": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.checks_not_enforced_on_create"
+			"qualifiedName": "RuleSettings.dismiss_stale_reviews"
 		},
 		"2303": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.required_deployments"
+			"qualifiedName": "RuleSettings.require_code_owner_review"
 		},
 		"2304": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.block_creation"
+			"qualifiedName": "RuleSettings.require_last_push_approval"
 		},
 		"2305": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.block_update"
+			"qualifiedName": "RuleSettings.require_thread_resolution"
 		},
 		"2306": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.allow_fetch_and_merge"
+			"qualifiedName": "RuleSettings.allowed_merge_methods"
 		},
 		"2307": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.block_deletion"
+			"qualifiedName": "RuleSettings.required_checks"
 		},
 		"2308": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.block_force_push"
+			"qualifiedName": "RuleSettings.strict_required_checks"
 		},
 		"2309": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.require_linear_history"
+			"qualifiedName": "RuleSettings.checks_not_enforced_on_create"
 		},
 		"2310": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.require_signatures"
+			"qualifiedName": "RuleSettings.required_deployments"
 		},
 		"2311": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.merge_queue"
+			"qualifiedName": "RuleSettings.block_creation"
 		},
 		"2312": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.required_code_scanning"
+			"qualifiedName": "RuleSettings.block_update"
 		},
 		"2313": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.require_license_compliance_scanning"
+			"qualifiedName": "RuleSettings.allow_fetch_and_merge"
 		},
 		"2314": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.copilot_code_review"
+			"qualifiedName": "RuleSettings.block_deletion"
 		},
 		"2315": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "__type"
+			"qualifiedName": "RuleSettings.block_force_push"
 		},
 		"2316": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "__type.review_draft_pull_requests"
+			"qualifiedName": "RuleSettings.require_linear_history"
 		},
 		"2317": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "__type.review_on_push"
+			"qualifiedName": "RuleSettings.require_signatures"
 		},
 		"2318": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.commit_message_pattern"
+			"qualifiedName": "RuleSettings.merge_queue"
 		},
 		"2319": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.commit_author_email_pattern"
+			"qualifiedName": "RuleSettings.required_code_scanning"
 		},
 		"2320": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.committer_email_pattern"
+			"qualifiedName": "RuleSettings.require_license_compliance_scanning"
 		},
 		"2321": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.branch_name_pattern"
+			"qualifiedName": "RuleSettings.copilot_code_review"
 		},
 		"2322": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.tag_name_pattern"
+			"qualifiedName": "__type"
 		},
 		"2323": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.restricted_file_paths"
+			"qualifiedName": "__type.review_draft_pull_requests"
 		},
 		"2324": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.restricted_file_extensions"
+			"qualifiedName": "__type.review_on_push"
 		},
 		"2325": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.max_file_size"
+			"qualifiedName": "RuleSettings.commit_message_pattern"
 		},
 		"2326": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.max_file_path_length"
+			"qualifiedName": "RuleSettings.commit_author_email_pattern"
 		},
 		"2327": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.required_workflows"
+			"qualifiedName": "RuleSettings.committer_email_pattern"
 		},
 		"2328": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.workflows_not_enforced_on_create"
+			"qualifiedName": "RuleSettings.branch_name_pattern"
 		},
 		"2329": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetBypass"
+			"qualifiedName": "RuleSettings.tag_name_pattern"
 		},
 		"2330": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetBypass.mode"
+			"qualifiedName": "RuleSettings.restricted_file_paths"
 		},
 		"2331": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetBypass.users"
+			"qualifiedName": "RuleSettings.restricted_file_extensions"
 		},
 		"2332": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetBypass.teams"
+			"qualifiedName": "RuleSettings.max_file_size"
 		},
 		"2333": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetBypass.apps"
+			"qualifiedName": "RuleSettings.max_file_path_length"
 		},
 		"2334": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetBypass.roles"
+			"qualifiedName": "RuleSettings.required_workflows"
 		},
 		"2335": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetBypass.deploy_keys"
+			"qualifiedName": "RuleSettings.workflows_not_enforced_on_create"
 		},
 		"2336": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetBypass.organization_admins"
+			"qualifiedName": "RulesetBypass"
 		},
 		"2337": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetEnforcement"
+			"qualifiedName": "RulesetBypass.mode"
 		},
 		"2338": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetPolicy"
+			"qualifiedName": "RulesetBypass.users"
 		},
 		"2339": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetPolicy.name"
+			"qualifiedName": "RulesetBypass.teams"
 		},
 		"2340": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetPolicy.target_branches"
+			"qualifiedName": "RulesetBypass.apps"
 		},
 		"2341": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetPolicy.target_tags"
+			"qualifiedName": "RulesetBypass.roles"
 		},
 		"2342": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetPolicy.target_pushes"
+			"qualifiedName": "RulesetBypass.deploy_keys"
 		},
 		"2343": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetPolicy.exclude"
+			"qualifiedName": "RulesetBypass.organization_admins"
 		},
 		"2344": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetPolicy.enforcement"
+			"qualifiedName": "RulesetEnforcement"
 		},
 		"2345": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetPolicy.bypass"
+			"qualifiedName": "RulesetPolicy"
 		},
 		"2346": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.require_pull_request"
+			"qualifiedName": "RulesetPolicy.name"
 		},
 		"2347": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.required_approvals"
+			"qualifiedName": "RulesetPolicy.target_branches"
 		},
 		"2348": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.dismiss_stale_reviews"
+			"qualifiedName": "RulesetPolicy.target_tags"
 		},
 		"2349": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.require_code_owner_review"
+			"qualifiedName": "RulesetPolicy.target_pushes"
 		},
 		"2350": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.require_last_push_approval"
+			"qualifiedName": "RulesetPolicy.exclude"
 		},
 		"2351": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.require_thread_resolution"
+			"qualifiedName": "RulesetPolicy.enforcement"
 		},
 		"2352": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.allowed_merge_methods"
+			"qualifiedName": "RulesetPolicy.bypass"
 		},
 		"2353": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.required_checks"
+			"qualifiedName": "RuleSettings.require_pull_request"
 		},
 		"2354": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.strict_required_checks"
+			"qualifiedName": "RuleSettings.required_approvals"
 		},
 		"2355": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.checks_not_enforced_on_create"
+			"qualifiedName": "RuleSettings.dismiss_stale_reviews"
 		},
 		"2356": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.required_deployments"
+			"qualifiedName": "RuleSettings.require_code_owner_review"
 		},
 		"2357": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.block_creation"
+			"qualifiedName": "RuleSettings.require_last_push_approval"
 		},
 		"2358": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.block_update"
+			"qualifiedName": "RuleSettings.require_thread_resolution"
 		},
 		"2359": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.allow_fetch_and_merge"
+			"qualifiedName": "RuleSettings.allowed_merge_methods"
 		},
 		"2360": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.block_deletion"
+			"qualifiedName": "RuleSettings.required_checks"
 		},
 		"2361": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.block_force_push"
+			"qualifiedName": "RuleSettings.strict_required_checks"
 		},
 		"2362": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.require_linear_history"
+			"qualifiedName": "RuleSettings.checks_not_enforced_on_create"
 		},
 		"2363": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.require_signatures"
+			"qualifiedName": "RuleSettings.required_deployments"
 		},
 		"2364": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.merge_queue"
+			"qualifiedName": "RuleSettings.block_creation"
 		},
 		"2365": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.required_code_scanning"
+			"qualifiedName": "RuleSettings.block_update"
 		},
 		"2366": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.require_license_compliance_scanning"
+			"qualifiedName": "RuleSettings.allow_fetch_and_merge"
 		},
 		"2367": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.copilot_code_review"
+			"qualifiedName": "RuleSettings.block_deletion"
 		},
 		"2368": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "__type"
+			"qualifiedName": "RuleSettings.block_force_push"
 		},
 		"2369": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "__type.review_draft_pull_requests"
+			"qualifiedName": "RuleSettings.require_linear_history"
 		},
 		"2370": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "__type.review_on_push"
+			"qualifiedName": "RuleSettings.require_signatures"
 		},
 		"2371": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.commit_message_pattern"
+			"qualifiedName": "RuleSettings.merge_queue"
 		},
 		"2372": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.commit_author_email_pattern"
+			"qualifiedName": "RuleSettings.required_code_scanning"
 		},
 		"2373": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.committer_email_pattern"
+			"qualifiedName": "RuleSettings.require_license_compliance_scanning"
 		},
 		"2374": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.branch_name_pattern"
+			"qualifiedName": "RuleSettings.copilot_code_review"
 		},
 		"2375": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.tag_name_pattern"
+			"qualifiedName": "__type"
 		},
 		"2376": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.restricted_file_paths"
+			"qualifiedName": "__type.review_draft_pull_requests"
 		},
 		"2377": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.restricted_file_extensions"
+			"qualifiedName": "__type.review_on_push"
 		},
 		"2378": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.max_file_size"
+			"qualifiedName": "RuleSettings.commit_message_pattern"
 		},
 		"2379": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.max_file_path_length"
+			"qualifiedName": "RuleSettings.commit_author_email_pattern"
 		},
 		"2380": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.required_workflows"
+			"qualifiedName": "RuleSettings.committer_email_pattern"
 		},
 		"2381": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RuleSettings.workflows_not_enforced_on_create"
+			"qualifiedName": "RuleSettings.branch_name_pattern"
 		},
 		"2382": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetPropertyMatch"
+			"qualifiedName": "RuleSettings.tag_name_pattern"
 		},
 		"2383": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetPropertyMatch.name"
+			"qualifiedName": "RuleSettings.restricted_file_paths"
 		},
 		"2384": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetPropertyMatch.values"
+			"qualifiedName": "RuleSettings.restricted_file_extensions"
 		},
 		"2385": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetPropertyMatch.source"
+			"qualifiedName": "RuleSettings.max_file_size"
 		},
 		"2386": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetRepositories"
+			"qualifiedName": "RuleSettings.max_file_path_length"
 		},
 		"2387": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetRepositories.include"
+			"qualifiedName": "RuleSettings.required_workflows"
 		},
 		"2388": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetRepositories.exclude"
+			"qualifiedName": "RuleSettings.workflows_not_enforced_on_create"
 		},
 		"2389": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetRepositories.properties"
+			"qualifiedName": "RulesetPropertyMatch"
 		},
 		"2390": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetRepositories.exclude_properties"
+			"qualifiedName": "RulesetPropertyMatch.name"
 		},
 		"2391": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetRepositories.protected"
+			"qualifiedName": "RulesetPropertyMatch.values"
 		},
 		"2392": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "RulesetTarget"
+			"qualifiedName": "RulesetPropertyMatch.source"
 		},
 		"2393": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SecurityPolicy"
+			"qualifiedName": "RulesetRepositories"
 		},
 		"2394": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SecurityPolicy.vulnerability_alerts"
+			"qualifiedName": "RulesetRepositories.include"
 		},
 		"2395": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SecurityPolicy.automated_security_fixes"
+			"qualifiedName": "RulesetRepositories.exclude"
 		},
 		"2396": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SecurityPolicy.private_vulnerability_reporting"
+			"qualifiedName": "RulesetRepositories.properties"
 		},
 		"2397": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SecurityPolicy.secret_scanning"
+			"qualifiedName": "RulesetRepositories.exclude_properties"
 		},
 		"2398": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SecurityPolicy.secret_scanning_push_protection"
+			"qualifiedName": "RulesetRepositories.protected"
 		},
 		"2399": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SecurityPolicy.code_scanning_default_setup"
+			"qualifiedName": "RulesetTarget"
 		},
 		"2400": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SecurityPolicy.immutable_releases"
+			"qualifiedName": "SecurityPolicy"
 		},
 		"2401": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SecurityPolicy.code_scanning"
+			"qualifiedName": "SecurityPolicy.vulnerability_alerts"
 		},
 		"2402": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SecurityPolicy.code_security"
+			"qualifiedName": "SecurityPolicy.automated_security_fixes"
 		},
 		"2403": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SecurityPolicy.advanced_security"
+			"qualifiedName": "SecurityPolicy.private_vulnerability_reporting"
 		},
 		"2404": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SecurityPolicy.secret_scanning_non_provider_patterns"
+			"qualifiedName": "SecurityPolicy.secret_scanning"
 		},
 		"2405": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SecurityPolicy.secret_scanning_ai_detection"
+			"qualifiedName": "SecurityPolicy.secret_scanning_push_protection"
 		},
 		"2406": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SecurityPolicy.secret_scanning_delegated_alert_dismissal"
+			"qualifiedName": "SecurityPolicy.code_scanning_default_setup"
 		},
 		"2407": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SecurityPolicy.secret_scanning_delegated_bypass"
+			"qualifiedName": "SecurityPolicy.immutable_releases"
 		},
 		"2408": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SecurityPolicy.secret_scanning_bypass_reviewers"
+			"qualifiedName": "SecurityPolicy.code_scanning"
 		},
 		"2409": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "SeedFile"
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "SecurityPolicy.code_security"
 		},
 		"2410": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "SeedFile.size"
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "SecurityPolicy.advanced_security"
 		},
 		"2411": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "SeedFile.sha256"
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "SecurityPolicy.secret_scanning_non_provider_patterns"
 		},
 		"2412": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/shape.ts",
-			"qualifiedName": "SemanticsEntry"
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "SecurityPolicy.secret_scanning_ai_detection"
 		},
 		"2413": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/shape.ts",
-			"qualifiedName": "SemanticsEntry.shape"
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "SecurityPolicy.secret_scanning_delegated_alert_dismissal"
 		},
 		"2414": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/shape.ts",
-			"qualifiedName": "SemanticsEntry.field"
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "SecurityPolicy.secret_scanning_delegated_bypass"
 		},
 		"2415": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/shape.ts",
-			"qualifiedName": "SemanticsEntry.merge"
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "SecurityPolicy.secret_scanning_bypass_reviewers"
 		},
 		"2416": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "SettingValue"
+			"qualifiedName": "SeedFile"
 		},
 		"2417": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SquashCommitMessage"
+			"packagePath": "src/types/repository.ts",
+			"qualifiedName": "SeedFile.size"
 		},
 		"2418": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/config.ts",
-			"qualifiedName": "SquashCommitTitle"
+			"packagePath": "src/types/repository.ts",
+			"qualifiedName": "SeedFile.sha256"
 		},
 		"2419": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/identity.ts",
-			"qualifiedName": "StoredActor"
+			"packagePath": "src/types/shape.ts",
+			"qualifiedName": "SemanticsEntry"
 		},
 		"2420": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/identity.ts",
-			"qualifiedName": "StoredActor.actor_type"
+			"packagePath": "src/types/shape.ts",
+			"qualifiedName": "SemanticsEntry.shape"
 		},
 		"2421": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/identity.ts",
-			"qualifiedName": "StoredActor.actor_id"
+			"packagePath": "src/types/shape.ts",
+			"qualifiedName": "SemanticsEntry.field"
 		},
 		"2422": {
 			"packageName": "@hector21/octoform",
-			"packagePath": "src/types/identity.ts",
-			"qualifiedName": "StoredActor.bypass_mode"
+			"packagePath": "src/types/shape.ts",
+			"qualifiedName": "SemanticsEntry.merge"
 		},
 		"2423": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
-			"qualifiedName": "TeamMembers"
+			"qualifiedName": "SettingValue"
 		},
 		"2424": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "SquashCommitMessage"
+		},
+		"2425": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/config.ts",
+			"qualifiedName": "SquashCommitTitle"
+		},
+		"2426": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/identity.ts",
+			"qualifiedName": "StoredActor"
+		},
+		"2427": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/identity.ts",
+			"qualifiedName": "StoredActor.actor_type"
+		},
+		"2428": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/identity.ts",
+			"qualifiedName": "StoredActor.actor_id"
+		},
+		"2429": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/identity.ts",
+			"qualifiedName": "StoredActor.bypass_mode"
+		},
+		"2430": {
+			"packageName": "@hector21/octoform",
+			"packagePath": "src/types/repository.ts",
+			"qualifiedName": "TeamMembers"
+		},
+		"2431": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "TeamMembers.active"
 		},
-		"2425": {
+		"2432": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "TeamMembers.pending"
 		},
-		"2426": {
+		"2433": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "TeamMembership"
 		},
-		"2427": {
+		"2434": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "TeamMembership.maintainers"
 		},
-		"2428": {
+		"2435": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "TeamMembership.members"
 		},
-		"2429": {
+		"2436": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "TeamMembership.authoritative"
 		},
-		"2430": {
+		"2437": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "TeamPolicy"
 		},
-		"2431": {
+		"2438": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "TeamPolicy.name"
 		},
-		"2432": {
+		"2439": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "TeamPolicy.description"
 		},
-		"2433": {
+		"2440": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "TeamPolicy.privacy"
 		},
-		"2434": {
+		"2441": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "TeamPolicy.notifications"
 		},
-		"2435": {
+		"2442": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "TeamPolicy.parent"
 		},
-		"2436": {
+		"2443": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "TeamPolicy.membership"
 		},
-		"2437": {
+		"2444": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "TeamPolicy.rename_from"
 		},
-		"2438": {
+		"2445": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "TeamPolicy.mode"
 		},
-		"2439": {
+		"2446": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/repository.ts",
 			"qualifiedName": "TeamReach"
 		},
-		"2440": {
+		"2447": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "TeamRole"
 		},
-		"2441": {
+		"2448": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "Toggle"
 		},
-		"2442": {
+		"2449": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/token.ts",
 			"qualifiedName": "TokenProvider"
 		},
-		"2443": {
+		"2450": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/token.ts",
 			"qualifiedName": "__type"
 		},
-		"2444": {
+		"2451": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/token.ts",
 			"qualifiedName": "__type"
 		},
-		"2445": {
+		"2452": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "WorkflowRequirement"
 		},
-		"2446": {
+		"2453": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "WorkflowRequirement.path"
 		},
-		"2447": {
+		"2454": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "WorkflowRequirement.repository"
 		},
-		"2448": {
+		"2455": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "WorkflowRequirement.repository_id"
 		},
-		"2449": {
+		"2456": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "WorkflowRequirement.ref"
 		},
-		"2450": {
+		"2457": {
 			"packageName": "@hector21/octoform",
 			"packagePath": "src/types/config.ts",
 			"qualifiedName": "WorkflowRequirement.sha"

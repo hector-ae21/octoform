@@ -25,8 +25,11 @@ export type ValueShape =
   | {
       readonly kind: 'scalar';
       readonly values?: readonly string[];
-      /** The only type of value accepted, when one is. */
-      readonly type?: 'boolean' | 'integer';
+      /**
+       * The only type of value accepted. One without it is a closed set, or is
+       * checked where its TSDoc says.
+       */
+      readonly type?: 'boolean' | 'integer' | 'string';
       /** The smallest integer accepted. */
       readonly minimum?: number;
       /** The largest integer accepted. */
@@ -42,7 +45,15 @@ export type ValueShape =
     }
   /** Taken as written, unless `problem` says what is wrong with it. */
   | { readonly kind: 'any'; readonly problem?: (value: unknown) => string | undefined }
-  | { readonly kind: 'scalar-list' }
+  /** A list of single values, all of one type. */
+  | {
+      readonly kind: 'scalar-list';
+      readonly type: 'integer' | 'string';
+      /** The closed set each item may take. */
+      readonly values?: readonly string[];
+      /** The smallest integer accepted. */
+      readonly minimum?: number;
+    }
   | { readonly kind: 'object'; readonly of: () => ObjectShape }
   | { readonly kind: 'object-list'; readonly of: () => ObjectShape }
   /**

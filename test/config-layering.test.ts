@@ -83,6 +83,8 @@ function sample(shape: ValueShape, tag: string, key = '', references = false): u
     case 'scalar-list':
       /** Code scanning analyzes only the languages it knows. */
       if (key === 'languages') return [tag === 'over' ? 'python' : 'go'];
+      if (shape.type === 'integer') return [tag === 'over' ? 2 : 1];
+      if (shape.values) return [shape.values[tag === 'over' ? 1 : 0]];
       return [tag];
     case 'object':
       return sampleObject(shape.of(), tag, references);

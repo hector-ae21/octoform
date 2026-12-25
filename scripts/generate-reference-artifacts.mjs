@@ -162,6 +162,13 @@ function constrainIntegers(schema) {
     ['PositiveInteger', { minimum: 1 }],
     ['WaitMinutes', { minimum: 0, maximum: 43200 }],
     ['OpenPullRequestLimit', { minimum: 1, maximum: 1000 }],
+    ['NonNegativeInteger', { minimum: 0 }],
+    ['RulesetApprovals', { minimum: 0, maximum: 10 }],
+    ['ProtectionApprovals', { minimum: 0, maximum: 6 }],
+    ['MergeQueueEntries', { minimum: 0, maximum: 100 }],
+    ['MergeQueueWaitMinutes', { minimum: 0, maximum: 360 }],
+    ['CheckTimeoutMinutes', { minimum: 1, maximum: 360 }],
+    ['FileSizeMegabytes', { minimum: 1, maximum: 100 }],
   ]) {
     const integer = schema.definitions?.[name];
     if (integer) Object.assign(integer, { type: 'integer', ...bounds });

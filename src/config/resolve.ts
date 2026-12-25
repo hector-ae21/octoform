@@ -2,7 +2,7 @@ import { asWritten, external } from '../report/format.js';
 import { accessSync, constants, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, extname, isAbsolute, relative, resolve as resolvePath, sep } from 'node:path';
 import { parse } from 'yaml';
-import { CONFIG, OWNER_BLOCK, POLICY_SET, REPO_ENTRY } from './shape.js';
+import { CONFIG, OWNER_BLOCK, POLICY_SET, REPO_ENTRY, textProblem } from './shape.js';
 import { mergeByShape } from './merge.js';
 import { sourceDigest } from './digest.js';
 import { findCredentialShapedValue } from './credential-scan.js';
@@ -269,35 +269,13 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
           `${external(file)}: ${describe(path)} must be a single value, not a collection`,
         );
       }
-      if (shape.type === 'boolean' && typeof value !== 'boolean') {
-        throw new ConfigError(`${external(file)}: ${describe(path)} must be true or false.`);
-      }
-      if (
-        shape.type === 'integer' &&
-        !(
-          Number.isInteger(value) &&
-          (value as number) >= (shape.minimum ?? -Infinity) &&
-          (value as number) <= (shape.maximum ?? Infinity)
-        )
-      ) {
-        const least = shape.minimum === undefined ? '' : ` of at least ${shape.minimum}`;
-        const range =
-          shape.maximum === undefined ? least : ` from ${shape.minimum} to ${shape.maximum}`;
-        throw new ConfigError(
-          `${external(file)}: ${describe(path)} must be a whole number${range}.`,
-        );
-      }
+      if (!shape.values) requireType(value, shape, file, path);
       if (shape.form === 'owner/name' && !/^[^/\s]+\/[^/\s]+$/.test(String(value))) {
         throw new ConfigError(
           `${external(file)}: ${describe(path)} has to be owner/name, not "${external(String(value))}".`,
         );
       }
-      if (shape.values && !shape.values.includes(String(value))) {
-        throw new ConfigError(
-          `${external(file)}: ${describe(path)} is ${JSON.stringify(value)}, which is not one of ` +
-            `${shape.values.join(', ')}.`,
-        );
-      }
+      requireMember(value, shape.values, file, path);
       return;
     case 'value-or-object':
       if (isMapping(value)) {
@@ -312,11 +290,14 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
     case 'scalar-list':
       requireList(value, file, path);
       for (const [index, item] of (value as unknown[]).entries()) {
+        const at = `${path}[${index}]`;
         if (isMapping(item) || Array.isArray(item)) {
           throw new ConfigError(
             `${external(file)}: ${describe(`${external(path)}[${index}]`)} must be a single value`,
           );
         }
+        if (!shape.values) requireType(item, shape, file, at);
+        requireMember(item, shape.values, file, at);
       }
       return;
     case 'object':
@@ -344,6 +325,52 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
       }
       return;
   }
+}
+
+function requireMember(
+  value: unknown,
+  values: readonly string[] | undefined,
+  file: string,
+  path: string,
+): void {
+  if (!values || values.includes(String(value))) return;
+  throw new ConfigError(
+    `${external(file)}: ${describe(path)} is ${JSON.stringify(value)}, which is not one of ` +
+      `${values.join(', ')}.`,
+  );
+}
+
+/** The words YAML 1.2 reads as text where a boolean was probably meant. */
+const BOOLEAN_WORD = /^(yes|no|on|off|true|false|y|n)$/i;
+
+/** Refuse a value that is not of the declared type, saying how to write it. */
+function requireType(
+  value: unknown,
+  declared: { type?: 'boolean' | 'integer' | 'string'; minimum?: number; maximum?: number },
+  file: string,
+  path: string,
+): void {
+  const { type, minimum, maximum } = declared;
+  const refuse = (expected: string): never => {
+    throw new ConfigError(`${external(file)}: ${describe(path)} ${expected}.`);
+  };
+  if (type === 'string') refuseProblem(textProblem(value), file, path);
+  if (type === 'boolean' && typeof value !== 'boolean') {
+    refuse(
+      typeof value === 'string' && BOOLEAN_WORD.test(value)
+        ? `must be true or false. YAML reads "${value}" as text, so write true or false without quotes`
+        : 'must be true or false',
+    );
+  }
+  if (type !== 'integer') return;
+  const held = value as number;
+  if (Number.isInteger(value) && held >= (minimum ?? -Infinity) && held <= (maximum ?? Infinity)) {
+    return;
+  }
+  const least = minimum === undefined ? '' : ` of at least ${minimum}`;
+  const range = maximum === undefined ? least : ` from ${minimum} to ${maximum}`;
+  const quoted = typeof value === 'string' && /^\d+$/.test(value) ? ', written without quotes' : '';
+  refuse(`must be a whole number${range}${quoted}`);
 }
 
 /** Two keys of one map that GitHub would read as one name. */
