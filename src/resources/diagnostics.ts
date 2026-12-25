@@ -1,6 +1,11 @@
 /** Building the texts and codes of blocked and warned changes, and of failed reads. */
 
-import { RateLimitError, TokenRefusedError, errorStatus } from '../transports/errors.js';
+import {
+  MissingBodyError,
+  RateLimitError,
+  TokenRefusedError,
+  errorStatus,
+} from '../transports/errors.js';
 import type {
   Blocked,
   BlockedCode,
@@ -61,6 +66,9 @@ export function readFailure(error: unknown): ReadFailure {
   }
   if (error instanceof TokenRefusedError) {
     return { code: 'read.forbidden', reason: error.message };
+  }
+  if (error instanceof MissingBodyError) {
+    return { code: 'read.failed', reason: error.message };
   }
   const status = errorStatus(error);
   if (status === undefined) return { code: 'read.failed', reason: 'the request failed' };

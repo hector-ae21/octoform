@@ -48,6 +48,21 @@ export class TokenRefusedError extends StoppedError {
 }
 
 /**
+ * A read whose answer kept arriving without its body. It carries `500`, as a
+ * request that got no answer does.
+ */
+export class MissingBodyError extends Error {
+  readonly status = 500;
+
+  /** @param url - The route or the address requested; only its path is named. */
+  constructor(method: string, url: string) {
+    const route = url.replace(/^https?:\/\/[^/]+|\?.*$/g, '');
+    super(`GitHub answered ${method} ${route} without a body.`);
+    this.name = 'MissingBodyError';
+  }
+}
+
+/**
  * The HTTP status of a thrown Octokit error, or `undefined` for anything that
  * is not one — a network failure, for instance, has no status to classify by
  * and must not be mistaken for a `404`.
