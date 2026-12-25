@@ -45,7 +45,7 @@
     },
     "now": null,
     "changelog": {
-      "version": "Unreleased",
+      "version": "0.9.0",
       "entry": "`ensure_branches` naming the branch the default branch is renamed to no longer plans its creation"
     }
   },
