@@ -12,8 +12,8 @@ import type { Problem } from './types/index.js';
 export function noteSingleOwnerForm(singleOwnerForm: boolean): Problem | undefined {
   if (!singleOwnerForm) return undefined;
   const message =
-    'this configuration uses the single "owner" form. It keeps working in 0.x; ' +
-    "'octoform config migrate' converts it.";
+    'this configuration uses the single "owner" form. It keeps working; ' +
+    "'octoform config migrate' converts it for a configuration that manages several accounts.";
   complain(`Note: ${message}`);
   return { code: 'config.legacy-owner', message };
 }

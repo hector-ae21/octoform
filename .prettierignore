@@ -7,3 +7,4 @@ package-lock.json
 test/golden/
 test/fixtures/upgrades/*/plan.json
 test/fixtures/upgrades/*/policy.json
+test/fixtures/contract/

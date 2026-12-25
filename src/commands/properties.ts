@@ -22,6 +22,7 @@ import {
 } from '../cli-exit-codes.js';
 import { abortMessage, confirm } from '../cli-prompt.js';
 import { printable } from '../report/format.js';
+import { refusedToken } from '../transports/resilience.js';
 import { TEXT_IO, complain } from '../report/io.js';
 import { errorCode } from '../exit-status.js';
 import type {
@@ -110,6 +111,8 @@ export async function syncProperties(
    * edit the values are not this command's to change.
    */
   const definitions = await readPropertyDefinitions(octokit, scope.owner);
+  const refusal = refusedToken(octokit);
+  if (refusal) throw refusal;
   if (definitions === undefined) {
     return refuse(
       'github.error',

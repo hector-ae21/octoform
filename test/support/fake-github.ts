@@ -370,6 +370,16 @@ export interface FakeState {
    * further one is refused with this status until `reset`, in epoch seconds.
    */
   spentLimit?: { after: number; status: 403 | 429; reset: number };
+  /**
+   * A token GitHub stops accepting: once `after` requests have been recorded,
+   * every further one sent with it is answered 401.
+   */
+  revoked?: { token: string; after: number };
+  /**
+   * Requests, by `METHOD /path`, that are carried out and whose answer never
+   * arrives. Each entry is used once.
+   */
+  lostAnswers?: string[];
   /** Requests, by `METHOD /path`, whose every answer arrives without its body. */
   emptyAnswers?: string[];
   /** How far ahead of the real one the clock of the process is. */
@@ -2877,6 +2887,18 @@ export function serve(state: FakeState, unserved?: Answer): typeof fetch {
       });
     }
 
+    const revoked = state.revoked;
+    if (
+      revoked &&
+      state.requests.length > revoked.after &&
+      authorization?.endsWith(` ${revoked.token}`)
+    ) {
+      return new Response(JSON.stringify({ message: 'Bad credentials' }), {
+        status: 401,
+        headers: { 'content-type': 'application/json; charset=utf-8' },
+      });
+    }
+
     let answer: Answer | undefined;
     const failure = state.failures[line];
     if (failure === 0) throw new TypeError(state.messages?.[line] ?? 'fetch failed');
@@ -2898,6 +2920,13 @@ export function serve(state: FakeState, unserved?: Answer): typeof fetch {
     if (!answer) {
       process.stderr.write(`fake GitHub: unexpected route ${line}\n`);
       process.exit(UNEXPECTED_ROUTE);
+    }
+
+    const lost = state.lostAnswers?.indexOf(line) ?? -1;
+    if (lost >= 0) {
+      state.lostAnswers?.splice(lost, 1);
+      save(state);
+      throw new TypeError('fetch failed');
     }
 
     const { data, link } = paged(answer, url);

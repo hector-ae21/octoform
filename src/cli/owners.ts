@@ -4,7 +4,14 @@ import { complain } from '../report/io.js';
 import { EXIT_AUTH_ERROR, EXIT_FAILED, EXIT_SUCCESS, EXIT_USAGE_ERROR } from '../cli-exit-codes.js';
 import { errorCode, errorExitStatus, printedMessage, worstStatus } from '../exit-status.js';
 import { preflight } from './selection.js';
-import type { CliArguments, CommandOutcome, OwnerScope, Selection } from '../types/index.js';
+import { refusedToken } from '../transports/resilience.js';
+import type {
+  CliArguments,
+  CommandOutcome,
+  OwnerScope,
+  Problem,
+  Selection,
+} from '../types/index.js';
 import type { Octokit } from '@octokit/rest';
 import type { Run } from './run.js';
 
@@ -59,11 +66,12 @@ export async function forEachOwner(
     try {
       const outcome = await run(scope);
       ownerStatus = outcome.status;
+      const error = withRefusal(octokit, outcome);
       entries.push({
         owner: scope.owner,
         exitCode: outcome.status,
         ...(outcome.result === undefined ? {} : { result: outcome.result }),
-        ...(outcome.error === undefined ? {} : { error: outcome.error }),
+        ...(error === undefined ? {} : { error }),
       });
       if (outcome.summary) mergeInto(totals, outcome.summary);
     } catch (error) {
@@ -95,6 +103,17 @@ export async function forEachOwner(
 
   if (heading) printTotals(totals, ownerFailures, say);
   return status;
+}
+
+/**
+ * The error of an owner's run. When the run did not succeed because GitHub
+ * stopped accepting the token, it says so, before whatever the command said.
+ */
+function withRefusal(octokit: Octokit, { status, error }: CommandOutcome): Problem | undefined {
+  const refusal = status === EXIT_SUCCESS ? undefined : refusedToken(octokit);
+  if (!refusal) return error;
+  const said = error === undefined ? '' : ` ${error.message}`;
+  return { code: refusal.code, message: `${refusal.message}${said}` };
 }
 
 function mergeInto(totals: Record<string, number>, summary: Record<string, number>): void {

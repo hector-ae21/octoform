@@ -11,8 +11,6 @@ import type { ExistingRuleset, OnReadError } from '../../types/index.js';
  * for the same reason: the list endpoint returns summaries with no rules and
  * no conditions in them, and the conditions are the half that says which
  * repositories are affected.
- *
- * @deprecated Use {@link plan}, which reads what its policy declares.
  */
 export async function readOrganizationRulesets(
   octokit: Octokit,

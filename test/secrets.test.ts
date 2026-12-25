@@ -7,13 +7,14 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { loadConfig, resolvePolicy } from '../src/config/resolve.js';
 import { redact } from '../src/secrets/redaction.js';
+import { checkAvailability } from '../src/commands/availability.js';
 import { readSecret } from '../src/secrets/environment.js';
 import { fixture } from './support/cli-harness.js';
 import type { CliRun, Fixture } from './support/cli-harness.js';
 import type { FakeRepository, FakeSecret, FakeState } from './support/fake-github.js';
 import { REPOSITORY } from './support/resource-stubs.js';
 import { opened } from './support/secret-keys.js';
-import type { ResolvedConfig } from '../src/types/index.js';
+import type { Change, ResolvedConfig } from '../src/types/index.js';
 
 const VALUE = 'first-secret-value';
 const OTHER = 'other-secret-value';
@@ -40,6 +41,31 @@ const stored = (name: string, updated_at = '2019-01-01T00:00:00Z'): FakeSecret =
   updated_at,
   encrypted_value: 'untouched',
   key_id: 'old',
+});
+
+test('a change whose variable is not set is blocked and carries nothing to send', () => {
+  const planned: Change = {
+    id: 'acme/thing#actions.secrets.TOKEN',
+    owner: 'acme',
+    repo: 'thing',
+    key: 'actions.secrets.TOKEN',
+    operation: 'create',
+    risk: 'normal',
+    prerequisites: [],
+    from: null,
+    to: 'set',
+    valueFrom: 'OCTOFORM_SECRET_NEVER_SET',
+  };
+
+  const { ready, unavailable } = checkAvailability([
+    { ...planned, payload: { name: 'TOKEN' } } as Change,
+  ]);
+
+  assert.deepEqual(ready, []);
+  assert.deepEqual(
+    unavailable.map((change) => [change.id, change.blockedCode, 'payload' in change]),
+    [[planned.id, 'secret.unavailable', false]],
+  );
 });
 
 function account(config: string, repository: Partial<FakeRepository> = {}): Fixture {

@@ -1,6 +1,6 @@
 /** Writing an edited configuration file. */
 
-import { lstatSync } from 'node:fs';
+import { accessSync, constants, lstatSync } from 'node:fs';
 import { replaceFile } from '../replace-file.js';
 
 /**
@@ -15,6 +15,20 @@ export function writeProblem(path: string): string | undefined {
 }
 
 /**
+ * Whether the user is denied writing to a file, following it when it is a link.
+ * Replacing a file needs no permission on the file itself, so this is asked for
+ * on its own. The superuser is denied nothing.
+ */
+export function isReadOnly(path: string): boolean {
+  try {
+    accessSync(path, constants.W_OK);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/**
  * Replace a configuration file, keeping its permissions.
  *
  * @throws Error when the file cannot be written, or is no longer a regular file.
@@ -22,5 +36,6 @@ export function writeProblem(path: string): string | undefined {
 export function writeConfiguration(path: string, text: string): void {
   const problem = writeProblem(path);
   if (problem !== undefined) throw new Error(`${path} cannot be written: ${problem}`);
+  if (isReadOnly(path)) throw new Error(`${path} cannot be written: it is read-only`);
   replaceFile(path, text, lstatSync(path).mode & 0o777);
 }

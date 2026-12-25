@@ -1,0 +1,119 @@
+[
+  {
+    "owner": "acme",
+    "resolved": {
+      "owner": "acme",
+      "organization": {
+        "properties": {
+          "tier": {
+            "value_type": "multi_select",
+            "allowed_values": [
+              "true",
+              "2024"
+            ],
+            "default_value": [
+              "true"
+            ]
+          }
+        },
+        "rulesets": [
+          {
+            "name": "2024",
+            "target_branches": [
+              "main"
+            ],
+            "required_approvals": 10,
+            "allowed_merge_methods": [
+              "squash",
+              "rebase"
+            ],
+            "repositories": {
+              "include": [
+                "app"
+              ]
+            }
+          },
+          {
+            "name": "limits",
+            "target_pushes": true,
+            "max_file_size": 100,
+            "max_file_path_length": 32767,
+            "repositories": {
+              "include": [
+                "app"
+              ]
+            }
+          }
+        ]
+      },
+      "defaults": {
+        "default_branch": {
+          "name": "main",
+          "rename_from": [
+            "master"
+          ]
+        },
+        "ensure_branches": [
+          "main"
+        ],
+        "labels": [
+          {
+            "name": "2024",
+            "color": "000000"
+          },
+          {
+            "name": "obsolete",
+            "mode": "absent"
+          }
+        ],
+        "milestones": [
+          {
+            "title": "2025",
+            "state": "open"
+          }
+        ],
+        "environments": [
+          {
+            "name": "production",
+            "wait_minutes": 43200
+          }
+        ],
+        "files": [
+          {
+            "path": "seed.txt",
+            "from": "<dir>/seed.txt",
+            "mode": "create-if-missing"
+          }
+        ]
+      },
+      "repos": {
+        "app": {
+          "branch_protection": [
+            {
+              "branch": "master",
+              "required_approvals": 6
+            }
+          ],
+          "rulesets": [
+            {
+              "name": "queue",
+              "target_branches": [
+                "main"
+              ],
+              "merge_queue": {
+                "max_entries_to_build": 100,
+                "min_entries_to_merge_wait_minutes": 360,
+                "check_response_timeout_minutes": 360
+              }
+            }
+          ],
+          "properties": {
+            "tier": [
+              "2024"
+            ]
+          }
+        }
+      }
+    }
+  }
+]

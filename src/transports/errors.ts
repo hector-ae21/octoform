@@ -1,14 +1,49 @@
 /** How a failed request to GitHub is classified. */
 
+/**
+ * A request after which, for the rest of the work, GitHub is not asked anything
+ * more: what follows is refused without being sent.
+ */
+export abstract class StoppedError extends Error {
+  abstract readonly code: 'github.rate-limit' | 'auth.rejected';
+
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 /** A request GitHub refused for a rate limit that is not going to be waited for again. */
-export class RateLimitError extends Error {
-  readonly status: number;
+export class RateLimitError extends StoppedError {
   readonly code = 'github.rate-limit';
 
   constructor(status: number, resetsAt: number) {
-    super(`GitHub rate limit exceeded; it resets at ${new Date(resetsAt).toISOString()}.`);
+    super(`GitHub rate limit exceeded; it resets at ${new Date(resetsAt).toISOString()}.`, status);
     this.name = 'RateLimitError';
-    this.status = status;
+  }
+}
+
+/** GitHub stopped accepting a token it had accepted earlier in the run. */
+export class TokenRefusedError extends StoppedError {
+  readonly code = 'auth.rejected';
+
+  /**
+   * @param sent - Whether this request reached GitHub and was answered 401.
+   * @param wrote - Whether a request that writes had been sent with the token.
+   */
+  constructor(
+    sent: boolean,
+    readonly wrote: boolean,
+  ) {
+    super(
+      sent
+        ? 'GitHub stopped accepting the token during the run, so nothing more is sent.'
+        : 'Not attempted: GitHub stopped accepting the token during the run.',
+      401,
+    );
+    this.name = 'TokenRefusedError';
   }
 }
 

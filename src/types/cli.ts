@@ -11,6 +11,15 @@ export interface CliOptionContract {
   syntax: string;
   description: string;
   default?: string;
+  /** The only values it accepts, when the set is closed and every command shares it. */
+  values?: readonly string[];
+}
+
+/** The closed set of values one command accepts for an option. */
+export interface CliChoiceContract {
+  values: readonly string[];
+  /** The one taken when the option is not given. */
+  default?: string;
 }
 
 /** A supported command or command path. */
@@ -27,6 +36,8 @@ export interface CliCommandContract {
    * options that form uses.
    */
   forms?: Record<string, string[]>;
+  /** By option id, where commands accept different sets for the same option. */
+  choices?: Record<string, CliChoiceContract>;
   classicScopes: string[];
   mutationClassicScopes?: string[];
 }

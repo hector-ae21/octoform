@@ -14,6 +14,7 @@
  */
 
 import type { Octokit } from '@octokit/rest';
+import { DEFAULT_INVITATION_ROLE, INVITATION_ROLES } from '../cli-contract.js';
 import { abortMessage, confirm } from '../cli-prompt.js';
 import {
   EXIT_AUTH_ERROR,
@@ -44,7 +45,7 @@ import type {
 export type { MembershipOptions } from '../types/index.js';
 
 /** The roles GitHub's invitation endpoint accepts, in its own spelling. */
-export const INVITATION_ROLES = ['admin', 'direct_member', 'billing_manager'] as const;
+export { INVITATION_ROLES };
 
 /** The login as the organization spells it, when it knows the person at all. */
 function heldAs(people: OrganizationPeople, login: string): string {
@@ -152,7 +153,7 @@ export async function runInvite(
   options: MembershipOptions,
   io: Io,
 ): Promise<OwnerRun<MembersOutput>> {
-  const role = options.role ?? 'direct_member';
+  const role = options.role ?? DEFAULT_INVITATION_ROLE;
   if (!INVITATION_ROLES.includes(role as (typeof INVITATION_ROLES)[number])) {
     const message = (quote: (value: string) => string): string =>
       `"${quote(role)}" is not an invitation role. Use one of: ${INVITATION_ROLES.join(', ')}.`;

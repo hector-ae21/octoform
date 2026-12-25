@@ -48,7 +48,6 @@ import type {
 
 export { authenticatedLogin } from '../transports/identity.js';
 export { getOrganizationDetail } from '../resources/organization-settings/read.js';
-export { readOrganizationRulesets } from '../resources/organization-rulesets/read.js';
 export {
   propertyOf,
   readListedPropertyValues,
@@ -56,13 +55,10 @@ export {
 } from '../resources/properties/read.js';
 export { setPropertyValues } from '../resources/properties/values.js';
 export {
-  deletePropertySchema,
   putPropertySchema,
   readPropertyDefinitions,
 } from '../resources/property-definitions/schema.js';
-export { readOrganizationRoles } from '../resources/roles/read.js';
-export { resolveOwnerNames } from '../resources/rules/resolve.js';
-export { readTeamMembers, readTeams } from '../resources/teams/read.js';
+export { readTeams } from '../resources/teams/read.js';
 export type { CapabilityResult, OwnerDiscovery, PlanLimits } from '../types/index.js';
 
 const ownerDiscoveries = new WeakMap<Octokit, Map<string, Promise<OwnerDiscovery>>>();
@@ -433,8 +429,6 @@ const planLimits = new WeakMap<Octokit, Map<string, Promise<PlanLimits>>>();
  * `audit` and a future `inspect capabilities` command both ask about the same
  * owner, and the probes behind this call cost a request each — there is no
  * reason a second question in the same run should pay for them again.
- *
- * @deprecated Use {@link inspectCapabilities}.
  */
 export async function detectLimits(
   octokit: Octokit,

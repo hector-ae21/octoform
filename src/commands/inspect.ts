@@ -14,6 +14,7 @@ import {
 import { EXIT_AUTH_ERROR } from '../cli-exit-codes.js';
 import { errorExitStatus } from '../exit-status.js';
 import { errorStatus } from '../transports/errors.js';
+import { stoppedRequests } from '../transports/resilience.js';
 import { paginateAll } from '../transports/rest.js';
 import { capability } from '../github/capabilities.js';
 import { describeNotApplicable, notApplicable } from '../config/applicability.js';
@@ -45,6 +46,10 @@ export function inspectConfig(scopes: OwnerScope[]): InspectedOwner[] {
  * What octoform determined this owner supports, and the evidence behind it —
  * the same discovery and applicability checks every command already runs,
  * surfaced directly instead of inferred from a plan's side effects.
+ *
+ * @throws When the token stopped being accepted or the rate limit was spent
+ *   before the report was complete, since what was not read would otherwise
+ *   pass for unknown.
  */
 export async function inspectCapabilities(
   octokit: Octokit,
@@ -58,14 +63,17 @@ export async function inspectCapabilities(
     reason: describeNotApplicable(finding, discovery.kind),
   }));
 
+  const repository =
+    repo === undefined ? undefined : await inspectRepository(octokit, scope.owner, repo);
+  const stopped = stoppedRequests(octokit);
+  if (stopped) throw stopped;
+
   return {
     discovery,
     plan: limits.plan,
     organizationRulesets: limits.orgRulesets,
     notApplicable: findings,
-    ...(repo === undefined
-      ? {}
-      : { repository: await inspectRepository(octokit, scope.owner, repo) }),
+    ...(repository === undefined ? {} : { repository }),
   };
 }
 

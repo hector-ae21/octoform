@@ -234,7 +234,16 @@
       "classicScopes": [
         "repo",
         "admin:org"
-      ]
+      ],
+      "choices": {
+        "role": {
+          "values": [
+            "member",
+            "maintainer"
+          ],
+          "default": "member"
+        }
+      }
     },
     {
       "path": [
@@ -693,7 +702,17 @@
       ],
       "classicScopes": [
         "admin:org"
-      ]
+      ],
+      "choices": {
+        "role": {
+          "values": [
+            "admin",
+            "direct_member",
+            "billing_manager"
+          ],
+          "default": "direct_member"
+        }
+      }
     },
     {
       "path": [
@@ -763,7 +782,17 @@
       ],
       "classicScopes": [
         "admin:org"
-      ]
+      ],
+      "choices": {
+        "role": {
+          "values": [
+            "admin",
+            "direct_member",
+            "billing_manager"
+          ],
+          "default": "direct_member"
+        }
+      }
     },
     {
       "path": [
@@ -1188,11 +1217,23 @@
     {
       "id": "to",
       "syntax": "--to <group>",
+      "values": [
+        "existing_users",
+        "contributors_only",
+        "collaborators_only"
+      ],
       "description": "ops interactions limit: existing_users, contributors_only or collaborators_only"
     },
     {
       "id": "for",
       "syntax": "--for <duration>",
+      "values": [
+        "one_day",
+        "three_days",
+        "one_week",
+        "one_month",
+        "six_months"
+      ],
       "description": "ops interactions limit: one_day, three_days, one_week, one_month or six_months"
     },
     {
@@ -1233,6 +1274,10 @@
     {
       "id": "privacy",
       "syntax": "--privacy <secret|closed>",
+      "values": [
+        "secret",
+        "closed"
+      ],
       "description": "edit team: who sees the team"
     },
     {
@@ -1305,6 +1350,10 @@
     {
       "id": "format",
       "syntax": "--format <text|json>",
+      "values": [
+        "text",
+        "json"
+      ],
       "description": "Output format; json writes one document to stdout",
       "default": "text"
     },
@@ -1601,5 +1650,5 @@
     "Exit codes are frozen for the v0 line: their meaning never changes once published here.",
     "--format json writes exactly one document to stdout, also when the run fails, and everything meant for people, questions included, to stderr. Its owners array has one entry per owner, in run order. --help stays text."
   ],
-  "productVersion": "0.9.1"
+  "productVersion": "1.0.0"
 }

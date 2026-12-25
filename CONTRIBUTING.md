@@ -158,6 +158,12 @@ reference/    generated and reviewed machine-readable project artifacts
 Tests live in `test/`, not next to the source files. `src/` is what gets
 published; test files have no business shipping inside it.
 
+`test/contract.test.ts` compares the generated references and the codes with what
+`test/fixtures/contract/1.0/` records, and fails on a change that would break
+someone who depends on them. After a compatible addition, record it again with
+`UPDATE_CONTRACT=1 npm run test:unit`; a breaking change that is meant goes in
+`accepted.json` there, with its path and the reason.
+
 ## Source documentation policy
 
 Authored comments in `src/`, `bin/`, and `scripts/` must be valid TSDoc blocks
@@ -207,8 +213,10 @@ absolute filesystem paths, and recognizable credential material.
    names with placeholders before proposing it. Changes to behavior must update
    the application and documentation in coordinated pull requests.
 5. Update [CHANGELOG.md](CHANGELOG.md) under `[Unreleased]` if the change is
-   visible to a user of the CLI or the library.
-6. Open a pull request against the highest `vMAJOR.x` branch — `v0.x` today,
+   visible to a user of the CLI or the library. A change that breaks something
+   listed in [what stays the same in `1.x`](docs/compatibility.md) waits for the
+   next major version.
+6. Open a pull request against the highest `vMAJOR.x` branch — `v1.x` today,
    which is also the default branch, so the pre-filled base is already the
    right one. There is no `develop`. While a version made of several changes is
    being prepared, a `release/X.Y.Z` branch collects them instead, and one pull

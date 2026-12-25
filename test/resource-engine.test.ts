@@ -200,6 +200,21 @@ describe('the order of an apply', () => {
     assert.deepEqual(sent, [['a.first'], ['b.one'], ['a.last']]);
   });
 
+  test('holds a change back for as many rounds as its prerequisites take', async () => {
+    sent.length = 0;
+    await apply(
+      [recording('a'), recording('b'), recording('c'), recording('d')],
+      [
+        change('a.one', ['b.one']),
+        change('b.one', ['c.one']),
+        change('c.one', ['d.one']),
+        change('d.one'),
+      ],
+    );
+
+    assert.deepEqual(sent, [['d.one'], ['c.one'], ['b.one'], ['a.one']]);
+  });
+
   test('gives later families the name an earlier one renamed the repository to', async () => {
     let seen = '';
     await apply(

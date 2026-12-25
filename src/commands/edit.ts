@@ -24,7 +24,7 @@ import { checkEffect } from '../config/edit/effect.js';
 import { parseEditKey } from '../config/edit/key.js';
 import { locateEdit } from '../config/edit/locate.js';
 import { editYaml } from '../config/edit/text.js';
-import { writeConfiguration, writeProblem } from '../config/edit/write.js';
+import { isReadOnly, writeConfiguration, writeProblem } from '../config/edit/write.js';
 import {
   ConfigError,
   isConfigurationFile,
@@ -44,6 +44,7 @@ import { reportSkipped } from '../report/plan.js';
 import { openRepository } from '../shared/target.js';
 import { holdsSecret } from '../secrets/redaction.js';
 import { rememberReads } from '../transports/remember.js';
+import { refusedToken } from '../transports/resilience.js';
 import { checkAvailability } from './availability.js';
 import {
   confirmChanges,
@@ -509,6 +510,15 @@ export async function editOwner(
   if (imported) output.imported = true;
 
   const fileChanges = written !== text;
+  const notWritten = (reason: string): Stop => ({
+    ...refusal(
+      'config.not-written',
+      `${external(file)} could not be written, so nothing was applied: ${external(reason)}`,
+      EXIT_FAILED,
+    ),
+    outcome: 'failed',
+  });
+  if (sync && fileChanges && isReadOnly(file)) return stop(notWritten('it is read-only.'));
   const after = ownerIn(loadConfigWithOverrides(root, new Map([[file, written]])).config, owner);
 
   let repo: RepoState | undefined;
@@ -553,6 +563,9 @@ export async function editOwner(
     } finally {
       forget();
     }
+    /** A reading cut short by a refused token says nothing about the edit. */
+    const cutShort = refusedToken(octokit);
+    if (cutShort) throw cutShort;
     const [next, was, bare] = plans as [PlanResult, PlanResult, PlanResult];
     const [unread] = plans.flatMap((result) => result.errors);
     if (unread) {
@@ -731,8 +744,7 @@ export async function editOwner(
     try {
       writeConfiguration(file, written);
     } catch (error) {
-      const message = `${external(file)} could not be written, so nothing was applied: ${external((error as Error).message)}`;
-      return stop({ ...refusal('config.not-written', message, EXIT_FAILED), outcome: 'failed' });
+      return stop(notWritten((error as Error).message));
     }
     output.fileChanged = true;
     gap();

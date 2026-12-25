@@ -131,3 +131,119 @@ test('two layers that name one entry stay valid', () => {
   );
   assert.deepEqual(config.owners[0]?.defaults?.labels, [{ name: 'bug' }]);
 });
+
+/** Every other list matched against GitHub by one field, with an entry written twice. */
+for (const [path, body] of [
+  [
+    'defaults.webhooks',
+    'defaults: { webhooks: [{ url: "https://a.example/h" }, { url: "https://a.example/h" }] }',
+  ],
+  [
+    'defaults.autolinks',
+    'defaults: { autolinks: [{ prefix: A-, url: "https://a.example/<num>" }, { prefix: A-, url: "https://a.example/<num>" }] }',
+  ],
+  [
+    'defaults.environments[0].team_reviewers',
+    'defaults: { environments: [{ name: prod, team_reviewers: [core, core] }] }',
+  ],
+  [
+    'defaults.environments[0].protection_apps',
+    'defaults: { environments: [{ name: prod, protection_apps: [gate, gate] }] }',
+  ],
+  [
+    'defaults.environments[0].deploy_from.branches',
+    'defaults: { environments: [{ name: prod, deploy_from: { branches: [main, main] } }] }',
+  ],
+  [
+    'defaults.environments[0].deploy_from.tags',
+    'defaults: { environments: [{ name: prod, deploy_from: { tags: [v1, v1] } }] }',
+  ],
+  [
+    'defaults.security.code_scanning.languages',
+    'defaults: { security: { code_scanning: { languages: [python, python] } } }',
+  ],
+  [
+    'defaults.security.secret_scanning_bypass_reviewers',
+    'defaults: { security: { secret_scanning_bypass_reviewers: [{ team: core }, { team: core }] } }',
+  ],
+  [
+    'defaults.actions.selected_actions.patterns',
+    'defaults: { actions: { selected_actions: { patterns: ["a/*", "a/*"] } } }',
+  ],
+  [
+    'defaults.actions.oidc_subject.claims',
+    'defaults: { actions: { oidc_subject: { use_default: false, claims: [repo, repo] } } }',
+  ],
+  [
+    'defaults.interactions.pull_request_cap.bypass',
+    'defaults: { interactions: { pull_request_cap: { bypass: [ana, ana] } } }',
+  ],
+  [
+    'organization.webhooks',
+    'organization: { webhooks: [{ url: "https://a.example/h" }, { url: "https://a.example/h" }] }',
+  ],
+  [
+    'organization.actions.repositories',
+    'organization: { actions: { repositories: [site, site] } }',
+  ],
+  [
+    'organization.actions.self_hosted_runners.repositories',
+    'organization: { actions: { self_hosted_runners: { repositories: [site, site] } } }',
+  ],
+  [
+    'organization.actions.selected_actions.patterns',
+    'organization: { actions: { selected_actions: { patterns: ["a/*", "a/*"] } } }',
+  ],
+  [
+    'organization.actions.oidc_subject.claims',
+    'organization: { actions: { oidc_subject: { claims: [repo, repo] } } }',
+  ],
+  [
+    'organization.actions.oidc_subject.properties',
+    'organization: { actions: { oidc_subject: { properties: [kind, kind] } } }',
+  ],
+  [
+    'organization.actions.runner_groups.build.repositories',
+    'organization: { actions: { runner_groups: { build: { repositories: [site, site] } } } }',
+  ],
+  [
+    'organization.actions.runner_groups.build.workflows',
+    'organization: { actions: { runner_groups: { build: { workflows: [a, a] } } } }',
+  ],
+  [
+    'organization.actions.variables.NAME.repositories',
+    'organization: { actions: { variables: { NAME: { value: v, visibility: selected, repositories: [site, site] } } } }',
+  ],
+  [
+    'organization.actions.secrets.NAME.repositories',
+    'organization: { actions: { secrets: { NAME: { from_env: OCTOFORM_SECRET_A, visibility: selected, repositories: [site, site] } } } }',
+  ],
+  [
+    'organization.security.configurations[0].repositories',
+    'organization: { security: { configurations: [{ name: base, repositories: [site, site] }] } }',
+  ],
+  [
+    'organization.security.immutable_releases.repositories',
+    'organization: { security: { immutable_releases: { repositories: [site, site] } } }',
+  ],
+  [
+    'organization.dependabot.repositories',
+    'organization: { dependabot: { repositories: [site, site] } }',
+  ],
+  [
+    'organization.dependabot.secrets.NAME.repositories',
+    'organization: { dependabot: { secrets: { NAME: { from_env: OCTOFORM_SECRET_A, visibility: selected, repositories: [site, site] } } } }',
+  ],
+  [
+    'organization.codespaces.secrets.NAME.repositories',
+    'organization: { codespaces: { secrets: { NAME: { from_env: OCTOFORM_SECRET_A, visibility: selected, repositories: [site, site] } } } }',
+  ],
+  [
+    'organization.copilot.code_review.runner.labels',
+    'organization: { copilot: { code_review: { runner: { type: labeled, labels: [a, a] } } } }',
+  ],
+] as const) {
+  test(`${path} with an entry twice is refused`, () => {
+    refused(file(body), new RegExp(`"${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" declares`));
+  });
+}
