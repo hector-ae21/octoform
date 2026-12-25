@@ -1,7 +1,8 @@
 /**
  * Which requests are sent again, and how long to wait first.
  *
- * A read can be repeated after any passing failure. A mutation is repeated only
+ * A read can be repeated after any passing failure, and one whose answer still
+ * has no body after the last repetition fails. A mutation is repeated only
  * when GitHub refused it for a rate limit, which means it was not executed:
  * after a network failure, a timeout or a server error it may have taken
  * effect, so it is never sent twice.
@@ -13,7 +14,7 @@
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Octokit } from '@octokit/rest';
-import { RateLimitError, TokenRefusedError, errorStatus } from './errors.js';
+import { MissingBodyError, RateLimitError, TokenRefusedError, errorStatus } from './errors.js';
 import type { StoppedError } from './errors.js';
 import type { ResilienceOptions } from '../types/index.js';
 import { redact } from '../secrets/redaction.js';
@@ -156,12 +157,10 @@ export function applyResilience(
       try {
         const response = await request(options);
         token.accepted = true;
-        if (
-          read &&
-          options.method !== 'HEAD' &&
-          failures < settings.failureRetries &&
-          isCutShort(response)
-        ) {
+        if (read && options.method !== 'HEAD' && isCutShort(response)) {
+          if (failures >= settings.failureRetries) {
+            throw new MissingBodyError(options.method, options.url);
+          }
           await settings.sleep(backoff(failures, settings));
           failures += 1;
           continue;

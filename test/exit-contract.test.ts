@@ -158,6 +158,32 @@ describe('exit classes', { concurrency: true }, () => {
     status(await failing(one(typed), refused, ['classify']), 4);
   });
 
+  test('a lost property values page stops classify before it writes anything', async () => {
+    const target = one(typed);
+    target.edit((state) => {
+      state.emptyAnswers = [PROPERTY_VALUES];
+    });
+
+    const run = await target.run(['classify', '--apply', '--yes']);
+
+    status(run, 5);
+    assert.match(run.stderr, /without a body/);
+    assert.deepEqual(run.writes, []);
+  });
+
+  test('a lost repository listing is a failure, not an owner without repositories', async () => {
+    const target = one();
+    target.edit((state) => {
+      state.emptyAnswers = ['GET /orgs/acme/repos'];
+    });
+
+    const run = await target.run(['plan']);
+
+    status(run, 5);
+    assert.match(run.stderr, /without a body/);
+    assert.doesNotMatch(run.stdout, /No repositories/);
+  });
+
   test('a declined confirmation is changes pending, also when stdin just ends', async () => {
     const run = await one().run(['apply']);
     status(run, 1);

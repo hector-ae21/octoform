@@ -33,6 +33,16 @@ first. Security fixes are always a patch bump. See
 - `edit` refuses a configuration file that its user cannot write, with
   `config.not-written`, before it asks anything. It used to replace the file on
   Linux and macOS.
+- A read whose answer still arrives without its body after it has been repeated
+  fails. It used to be taken as an answer, so that a listing could read as empty.
+- `inspect capabilities` fails, as the other commands do, when the token stops
+  being accepted or the rate limit is spent while it reads. It used to report
+  what it could not read as unknown and end with status 0.
+
+### Security
+
+- On Windows, `config migrate --write` runs the `git` found in `PATH`. A
+  `git.exe` beside the configuration file could run in its place.
 
 ### Removed
 

@@ -380,6 +380,8 @@ export interface FakeState {
    * arrives. Each entry is used once.
    */
   lostAnswers?: string[];
+  /** Requests, by `METHOD /path`, whose every answer arrives without its body. */
+  emptyAnswers?: string[];
   /** How far ahead of the real one the clock of the process is. */
   minutesLater?: number;
   /** Keep repository requests open for a turn, and count how many coincide. */
@@ -2929,26 +2931,24 @@ export function serve(state: FakeState, unserved?: Answer): typeof fetch {
 
     const { data, link } = paged(answer, url);
 
-    const response = new Response(
-      answer.status === 204 ? null : (answer.text ?? JSON.stringify(data)),
-      {
-        status: answer.status,
-        headers: {
-          ...(answer.status === 204 ? {} : { 'content-type': 'application/json; charset=utf-8' }),
-          ...(link === undefined ? {} : { link }),
-          ...(state.noScopes
-            ? {}
-            : { 'x-oauth-scopes': state.scopes ?? 'repo, admin:org, read:org' }),
-          ...(state.rateLimit === undefined
-            ? {}
-            : {
-                'x-ratelimit-remaining': String(state.rateLimit.remaining),
-                'x-ratelimit-limit': String(state.rateLimit.limit),
-                'x-ratelimit-reset': String(state.rateLimit.reset),
-              }),
-        },
+    const sent = state.emptyAnswers?.includes(line) ? '' : (answer.text ?? JSON.stringify(data));
+    const response = new Response(answer.status === 204 ? null : sent, {
+      status: answer.status,
+      headers: {
+        ...(answer.status === 204 ? {} : { 'content-type': 'application/json; charset=utf-8' }),
+        ...(link === undefined ? {} : { link }),
+        ...(state.noScopes
+          ? {}
+          : { 'x-oauth-scopes': state.scopes ?? 'repo, admin:org, read:org' }),
+        ...(state.rateLimit === undefined
+          ? {}
+          : {
+              'x-ratelimit-remaining': String(state.rateLimit.remaining),
+              'x-ratelimit-limit': String(state.rateLimit.limit),
+              'x-ratelimit-reset': String(state.rateLimit.reset),
+            }),
       },
-    );
+    });
     return Object.defineProperty(response, 'url', { value: url.href });
   };
 }
