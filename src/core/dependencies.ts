@@ -48,7 +48,21 @@ const PUBLIC_ONCE_ON: ReadonlySet<string> = new Set([
   'security.secret_scanning_push_protection',
   'security.private_vulnerability_reporting',
   'security.code_scanning_default_setup',
+  'security.secret_scanning_non_provider_patterns',
+  'security.secret_scanning_ai_detection',
+  'security.secret_scanning_delegated_alert_dismissal',
+  'security.secret_scanning_delegated_bypass',
 ]);
+
+/** What is written to a public repository as a value, once it is public. */
+const PUBLIC_ONCE_WRITTEN = [
+  'security.code_scanning.',
+  'security.secret_scanning_bypass_reviewers',
+  'pages.',
+];
+
+/** The site of a repository, which creating waits for publication and removing does not. */
+const SITE_KEY = 'pages';
 
 /** The approval asked of fork pull requests, which only a public repository has. */
 const FORK_APPROVAL_KEY = 'actions.fork_pull_requests.approval';
@@ -79,16 +93,20 @@ const WOULD_PUBLISH_UNPROTECTED =
  *
  * Making a repository public also depends on the value: it waits for the
  * changes to what protects it, so that it is never public before them. It does
- * not wait for a blocked one, since some protections exist only on a public
- * repository. What GitHub takes only on a public repository waits in turn for
- * a publication that is not blocked.
+ * not wait for one said to protect nothing, such as a secret of an environment,
+ * nor for a blocked one, since some protections exist only on a public
+ * repository.
+ * What GitHub takes only on a public repository, its Pages site included,
+ * waits in turn for a publication that is not blocked.
  *
  * @param changes - Every change planned for one repository.
  * @param rules - The edges to draw between them.
+ * @param unprotecting - Ids of changes that protect nothing.
  */
 export function withPrerequisites(
   changes: readonly Change[],
   rules: readonly DependencyRule[] = DEPENDENCY_RULES,
+  unprotecting: ReadonlySet<string> = new Set(),
 ): Change[] {
   const byKey = new Map(changes.map((change) => [change.key, change.id]));
   const archive = changes.find((change) => change.key === ARCHIVE_KEY);
@@ -97,6 +115,7 @@ export function withPrerequisites(
   const protections = changes
     .filter((change) => change.blocked === undefined)
     .filter((change) => PROTECTIONS.some((claim) => matches(change.key, claim)))
+    .filter((change) => !unprotecting.has(change.id))
     .map((change) => change.id);
 
   const publication = changes.find((change) => publishes(change) && change.blocked === undefined);
@@ -104,6 +123,8 @@ export function withPrerequisites(
   const needsPublic = ({ key, to, blocked }: Change): boolean =>
     blocked === undefined &&
     ((PUBLIC_ONCE_ON.has(key) && to === true) ||
+      PUBLIC_ONCE_WRITTEN.some((claim) => matches(key, claim)) ||
+      (key === SITE_KEY && to !== null) ||
       key === FORK_APPROVAL_KEY ||
       (patterns && key.startsWith(SELECTION)));
 

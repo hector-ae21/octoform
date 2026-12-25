@@ -51,7 +51,7 @@ export interface AppliedChange extends Change {
 export interface ApplySummary {
   applied: number;
   failed: number;
-  /** Carried over from planning; never attempted. */
+  /** Blocked before anything was sent; never attempted. */
   blocked: number;
   /** Repositories planning could not examine. Absent when none. */
   unread?: number;
@@ -65,7 +65,7 @@ export interface ApplyRunResult {
   summary: ApplySummary;
   /** What became of each change that was attempted. */
   outcomes: AppliedChange[];
-  /** What planning refused to hand over. */
+  /** What planning refused to hand over, and what lacks the value it sends. */
   blocked: Change[];
   /** Repositories planning could not examine. */
   errors: PlanError[];

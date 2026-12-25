@@ -17,3 +17,6 @@ export const APPS_PATH = `${RULES_PATH}/apps`;
 
 /** The variables of an environment. */
 export const ENVIRONMENT_VARIABLES_PATH = `${ENVIRONMENT_PATH}/variables`;
+
+/** The secrets of an environment. */
+export const ENVIRONMENT_SECRETS_PATH = `${ENVIRONMENT_PATH}/secrets`;

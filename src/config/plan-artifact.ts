@@ -352,6 +352,7 @@ function isPlanArtifact(value: unknown): value is PlanArtifact {
   const isChange = (held: unknown): boolean =>
     isPlainObject(held) &&
     [held.id, held.owner, held.key].every(isString) &&
+    (held.valueFrom === undefined || isString(held.valueFrom)) &&
     Array.isArray(held.prerequisites) &&
     held.prerequisites.every(isString);
   const isOwner = (held: unknown): boolean =>

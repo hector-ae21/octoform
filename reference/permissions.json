@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "productVersion": "0.6.0",
+  "productVersion": "0.7.0",
   "sources": {
     "githubRestApiVersion": "2026-03-10",
     "apiSurface": "github-api-surface.json",
@@ -40,17 +40,35 @@
       "description": "Additional classic scope required before organization custom-property writes.",
       "capabilityIds": [
         "organization-actions",
+        "organization-actions-secrets",
         "organization-actions-variables",
         "organization-custom-properties",
+        "organization-dependabot-repository-access",
+        "organization-dependabot-secrets",
+        "organization-immutable-releases",
         "organization-member-policies",
         "organization-membership-commands",
         "organization-profile",
         "organization-property-definitions",
+        "organization-push-protection-patterns",
         "organization-role-assignment",
         "organization-rulesets",
         "organization-runner-groups",
+        "organization-security-configurations",
         "organization-teams",
+        "secret-scanning-settings",
         "team-membership"
+      ]
+    },
+    {
+      "id": "classic-admin-org-hook",
+      "tokenType": "classic-pat",
+      "scope": "organization",
+      "name": "admin:org_hook",
+      "access": "write",
+      "description": "Additional classic scope required to read and write the webhooks of an organization.",
+      "capabilityIds": [
+        "organization-webhooks"
       ]
     },
     {
@@ -62,7 +80,8 @@
       "description": "Classic scope for reading the organization's members, outside collaborators and invitations.",
       "capabilityIds": [
         "deployment-environment-team-reviewers",
-        "organization-member-inventory"
+        "organization-member-inventory",
+        "secret-scanning-settings"
       ]
     },
     {
@@ -80,6 +99,7 @@
         "code-scanning-default-setup",
         "create-if-missing-files",
         "default-branch-rename",
+        "deployment-environment-secrets",
         "deployment-environment-team-reviewers",
         "deployment-environment-variables",
         "deployment-environments",
@@ -92,9 +112,13 @@
         "repository-actions",
         "repository-actions-cache-storage",
         "repository-actions-oidc",
+        "repository-actions-secrets",
         "repository-actions-variables",
+        "repository-autolinks",
         "repository-classification",
         "repository-collaborators",
+        "repository-dependabot-secrets",
+        "repository-deploy-keys",
         "repository-discussions",
         "repository-features",
         "repository-graphql-settings",
@@ -103,9 +127,11 @@
         "repository-labels",
         "repository-metadata",
         "repository-milestones",
+        "repository-pages",
         "repository-property-values",
         "repository-rulesets",
         "repository-topics",
+        "repository-webhooks",
         "ruleset-bypass-actors",
         "ruleset-required-workflows",
         "secret-scanning-settings",
@@ -120,11 +146,15 @@
       "scope": "organization",
       "name": "Administration",
       "access": "read",
-      "description": "Reading the organization's own profile and member policies.",
+      "description": "Reading the organization's own profile, member policies and security settings, and what Dependabot may read.",
       "capabilityIds": [
         "organization-actions",
+        "organization-dependabot-repository-access",
+        "organization-immutable-releases",
         "organization-member-policies",
         "organization-profile",
+        "organization-push-protection-patterns",
+        "organization-security-configurations",
         "owner-kind"
       ]
     },
@@ -135,12 +165,16 @@
       "scope": "organization",
       "name": "Administration",
       "access": "write",
-      "description": "Organization ruleset capability discovery, and writing the organization's own profile and member policies.",
+      "description": "Organization ruleset capability discovery, and writing the organization's own profile, member policies, security settings and what Dependabot may read.",
       "capabilityIds": [
         "organization-actions",
+        "organization-dependabot-repository-access",
+        "organization-immutable-releases",
         "organization-member-policies",
         "organization-profile",
+        "organization-push-protection-patterns",
         "organization-rulesets",
+        "organization-security-configurations",
         "repository-rulesets"
       ]
     },
@@ -192,7 +226,32 @@
       "access": "read",
       "description": "Reading the organization roles of an organization.",
       "capabilityIds": [
-        "organization-role-assignment"
+        "organization-role-assignment",
+        "secret-scanning-settings"
+      ]
+    },
+    {
+      "id": "organization-dependabot-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_dependabot_secrets",
+      "scope": "organization",
+      "name": "Dependabot secrets",
+      "access": "read",
+      "description": "Reading the names of the Dependabot secrets of an organization, their repositories and its public key.",
+      "capabilityIds": [
+        "organization-dependabot-secrets"
+      ]
+    },
+    {
+      "id": "organization-dependabot-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_dependabot_secrets",
+      "scope": "organization",
+      "name": "Dependabot secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Dependabot secrets of an organization.",
+      "capabilityIds": [
+        "organization-dependabot-secrets"
       ]
     },
     {
@@ -210,6 +269,7 @@
         "organization-role-assignment",
         "organization-teams",
         "ruleset-bypass-actors",
+        "secret-scanning-settings",
         "team-membership",
         "team-repository-access"
       ]
@@ -254,6 +314,30 @@
       ]
     },
     {
+      "id": "organization-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_secrets",
+      "scope": "organization",
+      "name": "Secrets",
+      "access": "read",
+      "description": "Reading the names of the Actions secrets of an organization, their repositories and its public key.",
+      "capabilityIds": [
+        "organization-actions-secrets"
+      ]
+    },
+    {
+      "id": "organization-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_secrets",
+      "scope": "organization",
+      "name": "Secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Actions secrets of an organization.",
+      "capabilityIds": [
+        "organization-actions-secrets"
+      ]
+    },
+    {
       "id": "organization-variables-read",
       "tokenType": "fine-grained",
       "githubPermission": "organization_actions_variables",
@@ -275,6 +359,30 @@
       "description": "Creating, changing and removing the Actions variables of an organization.",
       "capabilityIds": [
         "organization-actions-variables"
+      ]
+    },
+    {
+      "id": "organization-webhooks-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_hooks",
+      "scope": "organization",
+      "name": "Webhooks",
+      "access": "read",
+      "description": "Reading the webhooks of an organization.",
+      "capabilityIds": [
+        "organization-webhooks"
+      ]
+    },
+    {
+      "id": "organization-webhooks-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_hooks",
+      "scope": "organization",
+      "name": "Webhooks",
+      "access": "write",
+      "description": "Creating, changing and removing the webhooks of an organization.",
+      "capabilityIds": [
+        "organization-webhooks"
       ]
     },
     {
@@ -318,7 +426,9 @@
         "deployment-environments",
         "immutable-releases",
         "repository-actions",
+        "repository-autolinks",
         "repository-collaborators",
+        "repository-deploy-keys",
         "repository-graphql-settings",
         "repository-rulesets",
         "ruleset-bypass-actors",
@@ -346,12 +456,15 @@
         "private-vulnerability-reporting",
         "repository-actions",
         "repository-actions-cache-storage",
+        "repository-autolinks",
         "repository-collaborators",
+        "repository-deploy-keys",
         "repository-discussions",
         "repository-features",
         "repository-graphql-settings",
         "repository-guarded-changes",
         "repository-metadata",
+        "repository-pages",
         "repository-rulesets",
         "repository-topics",
         "ruleset-bypass-actors",
@@ -404,14 +517,39 @@
       ]
     },
     {
+      "id": "repository-dependabot-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "dependabot_secrets",
+      "scope": "repository",
+      "name": "Dependabot secrets",
+      "access": "read",
+      "description": "Reading the names of the Dependabot secrets of one repository and its public key.",
+      "capabilityIds": [
+        "repository-dependabot-secrets"
+      ]
+    },
+    {
+      "id": "repository-dependabot-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "dependabot_secrets",
+      "scope": "repository",
+      "name": "Dependabot secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Dependabot secrets of one repository.",
+      "capabilityIds": [
+        "repository-dependabot-secrets"
+      ]
+    },
+    {
       "id": "repository-environments-read",
       "tokenType": "fine-grained",
       "githubPermission": "environments",
       "scope": "repository",
       "name": "Environments",
       "access": "read",
-      "description": "Reading the variables of the environments of one repository.",
+      "description": "Reading the variables and secrets of the environments of one repository.",
       "capabilityIds": [
+        "deployment-environment-secrets",
         "deployment-environment-variables"
       ]
     },
@@ -422,8 +560,9 @@
       "scope": "repository",
       "name": "Environments",
       "access": "write",
-      "description": "Creating, changing and removing the variables of the environments of one repository.",
+      "description": "Creating, changing and removing the variables and secrets of the environments of one repository.",
       "capabilityIds": [
+        "deployment-environment-secrets",
         "deployment-environment-variables"
       ]
     },
@@ -463,9 +602,12 @@
       "description": "Repository discovery and public repository metadata.",
       "capabilityIds": [
         "audit-expectations",
+        "code-scanning-default-setup",
         "default-branch-rename",
         "merge-settings",
         "organization-actions",
+        "organization-immutable-releases",
+        "organization-security-configurations",
         "private-vulnerability-reporting",
         "repository-collaborators",
         "repository-discussions",
@@ -478,6 +620,30 @@
         "ruleset-required-workflows",
         "secret-scanning-settings",
         "team-repository-access"
+      ]
+    },
+    {
+      "id": "repository-pages-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "pages",
+      "scope": "repository",
+      "name": "Pages",
+      "access": "read",
+      "description": "Reading the Pages site of one repository.",
+      "capabilityIds": [
+        "repository-pages"
+      ]
+    },
+    {
+      "id": "repository-pages-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "pages",
+      "scope": "repository",
+      "name": "Pages",
+      "access": "write",
+      "description": "Creating, changing and removing the Pages site of one repository.",
+      "capabilityIds": [
+        "repository-pages"
       ]
     },
     {
@@ -507,6 +673,30 @@
       ]
     },
     {
+      "id": "repository-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "secrets",
+      "scope": "repository",
+      "name": "Secrets",
+      "access": "read",
+      "description": "Reading the names of the Actions secrets of one repository and its public key.",
+      "capabilityIds": [
+        "repository-actions-secrets"
+      ]
+    },
+    {
+      "id": "repository-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "secrets",
+      "scope": "repository",
+      "name": "Secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Actions secrets of one repository.",
+      "capabilityIds": [
+        "repository-actions-secrets"
+      ]
+    },
+    {
       "id": "repository-variables-read",
       "tokenType": "fine-grained",
       "githubPermission": "actions_variables",
@@ -528,6 +718,30 @@
       "description": "Creating, changing and removing the Actions variables of one repository.",
       "capabilityIds": [
         "repository-actions-variables"
+      ]
+    },
+    {
+      "id": "repository-webhooks-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "repository_hooks",
+      "scope": "repository",
+      "name": "Webhooks",
+      "access": "read",
+      "description": "Reading the webhooks of one repository.",
+      "capabilityIds": [
+        "repository-webhooks"
+      ]
+    },
+    {
+      "id": "repository-webhooks-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "repository_hooks",
+      "scope": "repository",
+      "name": "Webhooks",
+      "access": "write",
+      "description": "Creating, changing and removing the webhooks of one repository.",
+      "capabilityIds": [
+        "repository-webhooks"
       ]
     },
     {
@@ -568,6 +782,17 @@
       ]
     },
     {
+      "route": "DELETE /orgs/{org}/actions/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-secrets-write"
+      ]
+    },
+    {
       "route": "DELETE /orgs/{org}/actions/variables/{name}",
       "access": "write",
       "capabilityIds": [
@@ -576,6 +801,50 @@
       "permissionProfiles": [
         "classic-admin-org",
         "organization-variables-write"
+      ]
+    },
+    {
+      "route": "DELETE /orgs/{org}/code-security/configurations/detach",
+      "access": "write",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "DELETE /orgs/{org}/code-security/configurations/{configuration_id}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "DELETE /orgs/{org}/dependabot/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-write"
+      ]
+    },
+    {
+      "route": "DELETE /orgs/{org}/hooks/{hook_id}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org-hook",
+        "organization-webhooks-write"
       ]
     },
     {
@@ -659,6 +928,17 @@
       "additionalPermissions": true
     },
     {
+      "route": "DELETE /repos/{owner}/{repo}/actions/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-secrets-write"
+      ]
+    },
+    {
       "route": "DELETE /repos/{owner}/{repo}/actions/variables/{name}",
       "access": "write",
       "capabilityIds": [
@@ -667,6 +947,17 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-variables-write"
+      ]
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/autolinks/{autolink_id}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-autolinks"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
       ]
     },
     {
@@ -703,6 +994,17 @@
       ]
     },
     {
+      "route": "DELETE /repos/{owner}/{repo}/dependabot/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-dependabot-secrets-write"
+      ]
+    },
+    {
       "route": "DELETE /repos/{owner}/{repo}/environments/{environment_name}",
       "access": "write",
       "capabilityIds": [
@@ -736,6 +1038,17 @@
       ]
     },
     {
+      "route": "DELETE /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environment-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-environments-write"
+      ]
+    },
+    {
       "route": "DELETE /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}",
       "access": "write",
       "capabilityIds": [
@@ -744,6 +1057,17 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-environments-write"
+      ]
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/hooks/{hook_id}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-webhooks-write"
       ]
     },
     {
@@ -762,6 +1086,17 @@
       "access": "write",
       "capabilityIds": [
         "repository-collaborators"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/keys/{key_id}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-deploy-keys"
       ],
       "permissionProfiles": [
         "classic-repo",
@@ -801,6 +1136,19 @@
         "repository-issues-write",
         "repository-pull-requests-write"
       ]
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/pages",
+      "access": "write",
+      "capabilityIds": [
+        "repository-pages"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write",
+        "repository-pages-write"
+      ],
+      "additionalPermissions": true
     },
     {
       "route": "DELETE /repos/{owner}/{repo}/private-vulnerability-reporting",
@@ -1006,6 +1354,39 @@
       ]
     },
     {
+      "route": "GET /orgs/{org}/actions/secrets",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-secrets-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/secrets/public-key",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-secrets-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/actions/secrets/{secret_name}/repositories",
+      "access": "read",
+      "capabilityIds": [
+        "organization-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-secrets-read"
+      ]
+    },
+    {
       "route": "GET /orgs/{org}/actions/variables",
       "access": "read",
       "capabilityIds": [
@@ -1028,6 +1409,83 @@
       ]
     },
     {
+      "route": "GET /orgs/{org}/code-security/configurations",
+      "access": "read",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/code-security/configurations/defaults",
+      "access": "read",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/code-security/configurations/{configuration_id}/repositories",
+      "access": "read",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/dependabot/repository-access",
+      "access": "read",
+      "capabilityIds": [
+        "organization-dependabot-repository-access"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/dependabot/secrets",
+      "access": "read",
+      "capabilityIds": [
+        "organization-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/dependabot/secrets/public-key",
+      "access": "read",
+      "capabilityIds": [
+        "organization-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/dependabot/secrets/{secret_name}/repositories",
+      "access": "read",
+      "capabilityIds": [
+        "organization-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-read"
+      ]
+    },
+    {
       "route": "GET /orgs/{org}/failed_invitations",
       "access": "read",
       "capabilityIds": [
@@ -1036,6 +1494,17 @@
       "permissionProfiles": [
         "classic-read-org",
         "organization-members-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/hooks",
+      "access": "read",
+      "capabilityIds": [
+        "organization-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org-hook",
+        "organization-webhooks-read"
       ]
     },
     {
@@ -1079,7 +1548,8 @@
       "route": "GET /orgs/{org}/organization-roles",
       "access": "read",
       "capabilityIds": [
-        "organization-role-assignment"
+        "organization-role-assignment",
+        "secret-scanning-settings"
       ],
       "permissionProfiles": [
         "classic-admin-org",
@@ -1182,6 +1652,39 @@
       "additionalPermissions": true
     },
     {
+      "route": "GET /orgs/{org}/secret-scanning/pattern-configurations",
+      "access": "read",
+      "capabilityIds": [
+        "organization-push-protection-patterns"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/settings/immutable-releases",
+      "access": "read",
+      "capabilityIds": [
+        "organization-immutable-releases"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/settings/immutable-releases/repositories",
+      "access": "read",
+      "capabilityIds": [
+        "organization-immutable-releases"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
       "route": "GET /orgs/{org}/teams",
       "access": "read",
       "capabilityIds": [
@@ -1197,7 +1700,8 @@
       "access": "read",
       "capabilityIds": [
         "deployment-environment-team-reviewers",
-        "ruleset-bypass-actors"
+        "ruleset-bypass-actors",
+        "secret-scanning-settings"
       ],
       "permissionProfiles": [
         "classic-read-org",
@@ -1245,9 +1749,12 @@
       "access": "read",
       "capabilityIds": [
         "audit-expectations",
+        "code-scanning-default-setup",
         "default-branch-rename",
         "merge-settings",
         "organization-actions",
+        "organization-immutable-releases",
+        "organization-security-configurations",
         "repository-discussions",
         "repository-features",
         "repository-guarded-changes",
@@ -1373,6 +1880,28 @@
       ]
     },
     {
+      "route": "GET /repos/{owner}/{repo}/actions/secrets",
+      "access": "read",
+      "capabilityIds": [
+        "repository-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-secrets-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/actions/secrets/public-key",
+      "access": "read",
+      "capabilityIds": [
+        "repository-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-secrets-read"
+      ]
+    },
+    {
       "route": "GET /repos/{owner}/{repo}/actions/variables",
       "access": "read",
       "capabilityIds": [
@@ -1381,6 +1910,17 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-variables-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/autolinks",
+      "access": "read",
+      "capabilityIds": [
+        "repository-autolinks"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-read"
       ]
     },
     {
@@ -1455,6 +1995,28 @@
       ]
     },
     {
+      "route": "GET /repos/{owner}/{repo}/dependabot/secrets",
+      "access": "read",
+      "capabilityIds": [
+        "repository-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-dependabot-secrets-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/dependabot/secrets/public-key",
+      "access": "read",
+      "capabilityIds": [
+        "repository-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-dependabot-secrets-read"
+      ]
+    },
+    {
       "route": "GET /repos/{owner}/{repo}/environments",
       "access": "read",
       "capabilityIds": [
@@ -1499,6 +2061,28 @@
       ]
     },
     {
+      "route": "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets",
+      "access": "read",
+      "capabilityIds": [
+        "deployment-environment-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-environments-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key",
+      "access": "read",
+      "capabilityIds": [
+        "deployment-environment-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-environments-read"
+      ]
+    },
+    {
       "route": "GET /repos/{owner}/{repo}/environments/{environment_name}/variables",
       "access": "read",
       "capabilityIds": [
@@ -1518,6 +2102,17 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-contents-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/hooks",
+      "access": "read",
+      "capabilityIds": [
+        "repository-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-webhooks-read"
       ]
     },
     {
@@ -1543,6 +2138,17 @@
         "repository-administration-read"
       ],
       "additionalPermissions": true
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/keys",
+      "access": "read",
+      "capabilityIds": [
+        "repository-deploy-keys"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-read"
+      ]
     },
     {
       "route": "GET /repos/{owner}/{repo}/labels",
@@ -1576,6 +2182,17 @@
       "alternativeProfiles": [
         "repository-issues-read",
         "repository-pull-requests-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/pages",
+      "access": "read",
+      "capabilityIds": [
+        "repository-pages"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-pages-read"
       ]
     },
     {
@@ -1731,6 +2348,50 @@
       ]
     },
     {
+      "route": "PATCH /orgs/{org}/code-security/configurations/{configuration_id}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PATCH /orgs/{org}/dependabot/repository-access",
+      "access": "write",
+      "capabilityIds": [
+        "organization-dependabot-repository-access"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PATCH /orgs/{org}/hooks/{hook_id}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org-hook",
+        "organization-webhooks-write"
+      ]
+    },
+    {
+      "route": "PATCH /orgs/{org}/hooks/{hook_id}/config",
+      "access": "write",
+      "capabilityIds": [
+        "organization-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org-hook",
+        "organization-webhooks-write"
+      ]
+    },
+    {
       "route": "PATCH /orgs/{org}/properties/values",
       "access": "write",
       "capabilityIds": [
@@ -1741,6 +2402,17 @@
         "classic-admin-org",
         "classic-repo",
         "organization-custom-properties-write"
+      ]
+    },
+    {
+      "route": "PATCH /orgs/{org}/secret-scanning/pattern-configurations",
+      "access": "write",
+      "capabilityIds": [
+        "organization-push-protection-patterns"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
       ]
     },
     {
@@ -1758,6 +2430,7 @@
       "route": "PATCH /repos/{owner}/{repo}",
       "access": "write",
       "capabilityIds": [
+        "code-scanning-default-setup",
         "merge-settings",
         "repository-features",
         "repository-guarded-changes",
@@ -1800,6 +2473,28 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-environments-write"
+      ]
+    },
+    {
+      "route": "PATCH /repos/{owner}/{repo}/hooks/{hook_id}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-webhooks-write"
+      ]
+    },
+    {
+      "route": "PATCH /repos/{owner}/{repo}/hooks/{hook_id}/config",
+      "access": "write",
+      "capabilityIds": [
+        "repository-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-webhooks-write"
       ]
     },
     {
@@ -1892,6 +2587,39 @@
       ]
     },
     {
+      "route": "POST /orgs/{org}/code-security/configurations",
+      "access": "write",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "POST /orgs/{org}/code-security/configurations/{configuration_id}/attach",
+      "access": "write",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "POST /orgs/{org}/hooks",
+      "access": "write",
+      "capabilityIds": [
+        "organization-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org-hook",
+        "organization-webhooks-write"
+      ]
+    },
+    {
       "route": "POST /orgs/{org}/invitations",
       "access": "write",
       "capabilityIds": [
@@ -1934,6 +2662,17 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-variables-write"
+      ]
+    },
+    {
+      "route": "POST /repos/{owner}/{repo}/autolinks",
+      "access": "write",
+      "capabilityIds": [
+        "repository-autolinks"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
       ]
     },
     {
@@ -2005,6 +2744,28 @@
       "additionalPermissions": true
     },
     {
+      "route": "POST /repos/{owner}/{repo}/hooks",
+      "access": "write",
+      "capabilityIds": [
+        "repository-webhooks"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-webhooks-write"
+      ]
+    },
+    {
+      "route": "POST /repos/{owner}/{repo}/keys",
+      "access": "write",
+      "capabilityIds": [
+        "repository-deploy-keys"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
       "route": "POST /repos/{owner}/{repo}/labels",
       "access": "write",
       "capabilityIds": [
@@ -2037,6 +2798,19 @@
         "repository-issues-write",
         "repository-pull-requests-write"
       ]
+    },
+    {
+      "route": "POST /repos/{owner}/{repo}/pages",
+      "access": "write",
+      "capabilityIds": [
+        "repository-pages"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write",
+        "repository-pages-write"
+      ],
+      "additionalPermissions": true
     },
     {
       "route": "POST /repos/{owner}/{repo}/rulesets",
@@ -2173,6 +2947,28 @@
       ]
     },
     {
+      "route": "PUT /orgs/{org}/actions/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-secrets-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/actions/secrets/{secret_name}/repositories",
+      "access": "write",
+      "capabilityIds": [
+        "organization-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-secrets-write"
+      ]
+    },
+    {
       "route": "PUT /orgs/{org}/actions/variables/{name}/repositories",
       "access": "write",
       "capabilityIds": [
@@ -2181,6 +2977,50 @@
       "permissionProfiles": [
         "classic-admin-org",
         "organization-variables-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/code-security/configurations/{configuration_id}/defaults",
+      "access": "write",
+      "capabilityIds": [
+        "organization-security-configurations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/dependabot/repository-access/default-level",
+      "access": "write",
+      "capabilityIds": [
+        "organization-dependabot-repository-access"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/dependabot/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/dependabot/secrets/{secret_name}/repositories",
+      "access": "write",
+      "capabilityIds": [
+        "organization-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-write"
       ]
     },
     {
@@ -2240,6 +3080,29 @@
         "classic-repo",
         "organization-administration-write"
       ]
+    },
+    {
+      "route": "PUT /orgs/{org}/settings/immutable-releases",
+      "access": "write",
+      "capabilityIds": [
+        "organization-immutable-releases"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /orgs/{org}/settings/immutable-releases/repositories",
+      "access": "write",
+      "capabilityIds": [
+        "organization-immutable-releases"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "additionalPermissions": true
     },
     {
       "route": "PUT /orgs/{org}/teams/{team_slug}/memberships/{username}",
@@ -2376,6 +3239,17 @@
       ]
     },
     {
+      "route": "PUT /repos/{owner}/{repo}/actions/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-actions-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-secrets-write"
+      ]
+    },
+    {
       "route": "PUT /repos/{owner}/{repo}/automated-security-fixes",
       "access": "write",
       "capabilityIds": [
@@ -2422,6 +3296,17 @@
       "additionalPermissions": true
     },
     {
+      "route": "PUT /repos/{owner}/{repo}/dependabot/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "repository-dependabot-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-dependabot-secrets-write"
+      ]
+    },
+    {
       "route": "PUT /repos/{owner}/{repo}/environments/{environment_name}",
       "access": "write",
       "capabilityIds": [
@@ -2434,6 +3319,17 @@
       ]
     },
     {
+      "route": "PUT /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}",
+      "access": "write",
+      "capabilityIds": [
+        "deployment-environment-secrets"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-environments-write"
+      ]
+    },
+    {
       "route": "PUT /repos/{owner}/{repo}/immutable-releases",
       "access": "write",
       "capabilityIds": [
@@ -2443,6 +3339,19 @@
         "classic-repo",
         "repository-administration-write"
       ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/pages",
+      "access": "write",
+      "capabilityIds": [
+        "repository-pages"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write",
+        "repository-pages-write"
+      ],
+      "additionalPermissions": true
     },
     {
       "route": "PUT /repos/{owner}/{repo}/private-vulnerability-reporting",

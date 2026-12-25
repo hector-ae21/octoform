@@ -12,6 +12,7 @@ import {
 } from '../core/dependencies.js';
 import { groupByRepo } from '../report/format.js';
 import { claims } from './registry.js';
+import { redact } from '../secrets/redaction.js';
 import { describeError, oneOutcomeEach } from './outcomes.js';
 import { blockedBy, readFailure } from './diagnostics.js';
 import type {
@@ -21,6 +22,7 @@ import type {
   Change,
   ChangeProposal,
   DependencyRule,
+  PlannedChange,
   PlanSubject,
   ReadFailure,
   ReadFailures,
@@ -130,9 +132,13 @@ export function planResources<S extends ResourceScope>(
   const idOf = (repository: string | undefined, key: string): string =>
     repository === undefined ? `${owner}#${key}` : `${owner}/${repository}#${key}`;
   const waits = new Map<string, string[]>();
+  const guarded = new Map<string, readonly string[]>();
+  const unprotecting = new Set<string>();
   const changes = proposals.map((proposal): Change => {
-    const { operation, risk, waitsFor, ...change } = proposal;
+    const { operation, risk, waitsFor, guardedBy, protectsNothing, ...change } = proposal;
     const id = idOf(change.repo, change.key);
+    if (guardedBy !== undefined) guarded.set(id, guardedBy);
+    if (protectsNothing) unprotecting.add(id);
     if (waitsFor !== undefined) {
       waits.set(
         id,
@@ -164,11 +170,28 @@ export function planResources<S extends ResourceScope>(
   });
 
   const planned = new Set(changes.map((change) => change.id));
-  const linked = withPrerequisites(changes, registry.requires).map((change) => {
+  const linked = withPrerequisites(changes, registry.requires, unprotecting).map((change) => {
     const own = (waits.get(change.id) ?? []).filter((id) => planned.has(id));
-    return own.length === 0
-      ? change
-      : { ...change, prerequisites: [...new Set([...change.prerequisites, ...own])] };
+    const guards = changes.filter(
+      (other) =>
+        other.repo === change.repo &&
+        (guarded.get(change.id) ?? []).some((prefix) => other.key.startsWith(prefix)),
+    );
+    const prerequisites = [
+      ...new Set([...change.prerequisites, ...own, ...guards.map(({ id }) => id)]),
+    ];
+    const refused = guards.find(({ blocked }) => blocked !== undefined);
+    if (refused === undefined || change.blocked !== undefined) {
+      return prerequisites.length === change.prerequisites.length
+        ? change
+        : { ...change, prerequisites };
+    }
+    const { payload: _, valueFrom: _source, ...rest } = change as PlannedChange<unknown>;
+    return {
+      ...rest,
+      prerequisites,
+      ...blockedBy('dependency.blocked', `it waits for ${refused.key}, which is blocked`),
+    };
   });
   return scope === 'organization' ? blockedByRefusals(linked) : linked;
 }
@@ -384,13 +407,23 @@ function sharingAdapters(registry: ResourceRegistry): Array<RegisteredAdapter<'r
   );
 }
 
-/** Apply the changes of one organization. */
+/**
+ * Apply the changes of one organization.
+ *
+ * @param failed - Ids of changes of the owner that were not applied.
+ */
 export function applyOrganization(
   registry: ResourceRegistry,
   context: ResourceScopes['organization']['write'],
   changes: readonly Change[],
+  failed?: ReadonlySet<string>,
 ): Promise<AppliedChange[]> {
-  return applyResources(registry, 'organization', { write: () => context }, changes);
+  return applyResources(
+    registry,
+    'organization',
+    { ...(failed === undefined ? {} : { failed }), write: () => context },
+    changes,
+  );
 }
 
 /**
@@ -426,21 +459,24 @@ export function applyRepository(
  * Never rejects on a failed request: every change ends with exactly one
  * outcome.
  *
- * @param options - How many repositories to apply to at once.
+ * @param options - How many repositories to apply to at once, and the ids of
+ *   planned changes that are not attempted, which whatever depends on them
+ *   counts as not applied.
  */
 export async function applyOwner(
   registry: ResourceRegistry,
   context: ResourceScopes['organization']['write'],
   changes: readonly Change[],
-  options: { concurrency?: number } = {},
+  options: { concurrency?: number; failed?: ReadonlySet<string> } = {},
 ): Promise<AppliedChange[]> {
   const organization = changes.filter((change) => change.repo === undefined);
   const organizationResults = await attemptStage(organization, () =>
-    applyOrganization(registry, context, organization),
+    applyOrganization(registry, context, organization, options.failed),
   );
-  const failed = new Set(
-    organizationResults.filter((result) => result.outcome !== 'applied').map((result) => result.id),
-  );
+  const failed = new Set([
+    ...(options.failed ?? []),
+    ...organizationResults.filter(({ outcome }) => outcome !== 'applied').map(({ id }) => id),
+  ]);
 
   const { shared, sequential } = separateShared(
     registry,
@@ -483,7 +519,7 @@ async function attemptStage(
   try {
     return await run();
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = redact(error instanceof Error ? error.message : String(error));
     return changes.map((change) => ({ ...change, outcome: 'failed', error: message }));
   }
 }

@@ -1,0 +1,26 @@
+{
+  "writes": [
+    "DELETE /repos/acme/alpha/autolinks/2",
+    "DELETE /repos/acme/alpha/autolinks/1",
+    "POST /repos/acme/alpha/autolinks {\"key_prefix\":\"TICKET-\",\"url_template\":\"https://tickets.example.com/browse/TICKET-<num>\",\"is_alphanumeric\":false}",
+    "POST /repos/acme/alpha/autolinks {\"key_prefix\":\"BUG-\",\"url_template\":\"https://bugs.example.com/<num>\"}",
+    "DELETE /repos/acme/alpha/keys/4",
+    "DELETE /repos/acme/alpha/keys/3",
+    "POST /repos/acme/alpha/keys {\"title\":\"Build server\",\"key\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB build@example\",\"read_only\":true}",
+    "POST /repos/acme/alpha/keys {\"title\":\"Publisher\",\"key\":\"ssh-rsa AAAAB3NzaC1yc2EAAAAgAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=\",\"read_only\":false}"
+  ],
+  "reads": [
+    "GET /orgs/acme",
+    "GET /orgs/acme/repos?per_page=100&type=all",
+    "GET /repos/acme/alpha",
+    "GET /repos/acme/alpha/autolinks?per_page=100",
+    "GET /repos/acme/alpha/automated-security-fixes",
+    "GET /repos/acme/alpha/code-scanning/default-setup",
+    "GET /repos/acme/alpha/immutable-releases",
+    "GET /repos/acme/alpha/keys?per_page=100",
+    "GET /repos/acme/alpha/private-vulnerability-reporting",
+    "GET /repos/acme/alpha/vulnerability-alerts",
+    "GET /user",
+    "GET /user"
+  ]
+}

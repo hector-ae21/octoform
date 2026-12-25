@@ -6,6 +6,7 @@
 import { noteSingleOwnerForm } from '../cli-notes.js';
 import { EXIT_FAILED } from '../cli-exit-codes.js';
 import { TEXT_IO, complain } from '../report/io.js';
+import { redact } from '../secrets/redaction.js';
 import { createClient, rateLimitWarning } from '../transports/rest.js';
 import type {
   CliOutput,
@@ -98,13 +99,13 @@ export class Run {
   finish(status: number): number {
     if (!this.json) return status;
     try {
-      console.log(JSON.stringify(this.document(status), null, 2));
+      console.log(serialized(this.document(status)));
       return status;
     } catch (error) {
       this.owners = undefined;
       this.result = undefined;
       this.fail('run.unexpected', (error as Error).message);
-      console.log(JSON.stringify(this.document(EXIT_FAILED), null, 2));
+      console.log(serialized(this.document(EXIT_FAILED)));
       return EXIT_FAILED;
     }
   }
@@ -130,4 +131,13 @@ export class Run {
       ...(this.result === undefined ? {} : { result: this.result }),
     } as CliOutput;
   }
+}
+
+/** The document as printed, with the secrets removed from each of its strings. */
+function serialized(document: CliOutput): string {
+  return JSON.stringify(
+    document,
+    (_key, value: unknown) => (typeof value === 'string' ? redact(value) : value),
+    2,
+  );
 }

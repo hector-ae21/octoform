@@ -104,6 +104,56 @@ export interface SecurityPolicy {
    * turn it off and octoform reports that instead of attempting it.
    */
   immutable_releases?: Toggle;
+  /** Options of the default setup, which has to be on. */
+  code_scanning?: CodeScanningPolicy;
+  /** Not to be declared together with `advanced_security`. */
+  code_security?: Toggle;
+  /** Not to be declared together with `code_security`. */
+  advanced_security?: Toggle;
+  secret_scanning_non_provider_patterns?: Toggle;
+  secret_scanning_ai_detection?: Toggle;
+  secret_scanning_delegated_alert_dismissal?: Toggle;
+  secret_scanning_delegated_bypass?: Toggle;
+  /** The complete list, which needs the delegated bypass on. */
+  secret_scanning_bypass_reviewers?: Managed<BypassReviewerPolicy[]>;
+}
+
+/** A language the default setup of code scanning analyzes. */
+export type CodeScanningLanguage =
+  | 'actions'
+  | 'c-cpp'
+  | 'csharp'
+  | 'go'
+  | 'java-kotlin'
+  | 'javascript-typescript'
+  | 'python'
+  | 'ruby'
+  | 'swift';
+
+/** Where the default setup of code scanning runs. */
+export interface CodeScanningRunnerPolicy {
+  type: 'standard' | 'labeled';
+  /** Needed by `labeled`, and only by it. */
+  label?: string;
+}
+
+/** Options of the code scanning default setup. */
+export interface CodeScanningPolicy {
+  /** The complete set, never empty. */
+  languages?: CodeScanningLanguage[];
+  query_suite?: 'default' | 'extended';
+  threat_model?: 'remote' | 'remote_and_local';
+  runner?: CodeScanningRunnerPolicy;
+}
+
+/** A team or an organization role that reviews requests to bypass push protection. */
+export interface BypassReviewerPolicy {
+  /** The slug of a team. */
+  team?: string;
+  /** The name of an organization role. */
+  role?: string;
+  /** `always` when left out. */
+  mode?: 'always' | 'exempt';
 }
 
 /**
@@ -679,6 +729,8 @@ export interface EnvironmentPolicy {
   protection_apps?: string[];
   /** Variables by name, which GitHub compares without case. */
   variables?: Record<string, Managed<VariableDeclaration>>;
+  /** Secrets by name, which GitHub compares without case. */
+  secrets?: Record<string, Managed<SecretDeclaration>>;
   /** `absent` removes the environment, with its secrets and variables. */
   mode?: CollectionMode;
 }
@@ -796,6 +848,25 @@ export interface VariableSetting {
 /** A variable's value, alone or in a mapping. Variables are not secrets. */
 export type VariableDeclaration = string | VariableSetting;
 
+/**
+ * A secret of a repository or an environment. GitHub never gives a value back,
+ * so the configuration names where it comes from and never holds it.
+ */
+export interface SecretDeclaration {
+  /**
+   * The environment variable that holds the value, named
+   * `OCTOFORM_SECRET_*`. Required unless `mode` is `absent`.
+   */
+  from_env?: string;
+  /**
+   * Send the value again when the secret was last updated before this moment:
+   * `YYYY-MM-DD`, meaning midnight UTC, or `YYYY-MM-DDTHH:MM:SSZ`.
+   */
+  updated_since?: string;
+  /** `absent` removes the secret. */
+  mode?: CollectionMode;
+}
+
 /** Desired GitHub Actions configuration of a repository. */
 export interface ActionsPolicy {
   enabled?: Toggle;
@@ -813,6 +884,73 @@ export interface ActionsPolicy {
   oidc_subject?: OidcSubjectPolicy;
   /** Variables by name, which GitHub compares without case. */
   variables?: Record<string, Managed<VariableDeclaration>>;
+  /** Secrets by name, which GitHub compares without case. */
+  secrets?: Record<string, Managed<SecretDeclaration>>;
+}
+
+/** Desired Dependabot configuration of a repository. */
+export interface DependabotPolicy {
+  /** Secrets by name, which GitHub compares without case. */
+  secrets?: Record<string, Managed<SecretDeclaration>>;
+}
+
+/** A webhook of a repository or an organization, identified by its URL. */
+export interface WebhookPolicy {
+  /** An absolute `http` or `https` URL without user information. */
+  url: string;
+  /** URLs the hook may still have. */
+  rename_from?: string[];
+  /** Needed to create the hook. `*` stands alone. */
+  events?: string[];
+  active?: boolean;
+  content_type?: 'json' | 'form';
+  insecure_ssl?: boolean;
+  secret?: SecretDeclaration;
+  /** `absent` removes the hook, and takes no other key but `url`. */
+  mode?: CollectionMode;
+}
+
+/** A reference in a repository that links elsewhere, identified by its prefix. */
+export interface AutolinkPolicy {
+  prefix: string;
+  /** An `http` or `https` URL holding `<num>`. Needed unless `mode` is `absent`. */
+  url?: string;
+  /** Whether the reference may hold letters. GitHub creates one with `true`. */
+  alphanumeric?: boolean;
+  /** `absent` removes the autolink, and takes no other key but `prefix`. */
+  mode?: CollectionMode;
+}
+
+/** A public key that reaches one repository, identified by its type and material. */
+export interface DeployKeyPolicy {
+  /** Needed unless `mode` is `absent`. */
+  title?: string;
+  /** One line of an SSH public key. */
+  key: string;
+  /** `true` when left out. */
+  read_only?: boolean;
+  /** `absent` removes the key, and takes no other key but `key`. */
+  mode?: CollectionMode;
+}
+
+/** The branch and directory a site is published from. */
+export interface PagesSourcePolicy {
+  branch?: string;
+  /** `/` when left out. */
+  path?: '/' | '/docs';
+}
+
+/** The GitHub Pages site of a repository. */
+export interface PagesPolicy {
+  /** Needed to create a site. */
+  build?: 'workflow' | 'branch';
+  /** Belongs to `build: branch`, which needs it. */
+  source?: PagesSourcePolicy | null;
+  /** The custom domain, a host name. An empty string removes it. */
+  domain?: string;
+  https_enforced?: boolean;
+  /** `absent` removes the site, and takes no other key. */
+  mode?: CollectionMode;
 }
 
 /** Everything that can be declared at any level of the precedence chain. */
@@ -847,6 +985,11 @@ export interface PolicySet {
   properties?: Record<string, Managed<PropertyValue>>;
   environments?: EnvironmentPolicy[];
   actions?: ActionsPolicy;
+  dependabot?: DependabotPolicy;
+  webhooks?: WebhookPolicy[];
+  autolinks?: AutolinkPolicy[];
+  deploy_keys?: DeployKeyPolicy[];
+  pages?: PagesPolicy;
   files?: FilePolicy[];
 }
 
@@ -952,6 +1095,14 @@ export interface OrganizationVariableSetting {
 /** An organization variable's value, alone or in a mapping. */
 export type OrganizationVariableDeclaration = string | OrganizationVariableSetting;
 
+/** A secret of an organization. */
+export interface OrganizationSecretDeclaration extends SecretDeclaration {
+  /** Needed to create the secret. A change sends the value again. */
+  visibility?: OrganizationVisibility;
+  /** Complete. Needs `visibility: selected`, which needs it too. */
+  repositories?: string[];
+}
+
 /** Desired GitHub Actions configuration of an organization. */
 export interface OrganizationActionsPolicy {
   enabled_repositories?: Managed<RepositorySelection>;
@@ -971,6 +1122,86 @@ export interface OrganizationActionsPolicy {
   runner_groups?: Record<string, Managed<RunnerGroupPolicy>>;
   /** Variables by name, which GitHub compares without case. */
   variables?: Record<string, Managed<OrganizationVariableDeclaration>>;
+  /** Secrets by name, which GitHub compares without case. */
+  secrets?: Record<string, Managed<OrganizationSecretDeclaration>>;
+}
+
+/** What Dependabot may read of an organization without a repository listed. */
+export type DependabotDefaultLevel = 'public' | 'internal';
+
+/** Desired Dependabot configuration of an organization. */
+export interface OrganizationDependabotPolicy {
+  /** GitHub has no way to clear it once set. */
+  default_level?: Managed<DependabotDefaultLevel>;
+  /** The private or internal repositories Dependabot may read for updates. Complete. */
+  repositories?: Managed<string[]>;
+  /** Secrets by name, which GitHub compares without case. */
+  secrets?: Record<string, Managed<OrganizationSecretDeclaration>>;
+}
+
+/** A setting of a security configuration, as GitHub spells it. */
+export type SecurityConfigurationValue = 'enabled' | 'disabled' | 'not_set';
+
+/** The settings of a security configuration, by GitHub's own names. */
+export interface SecurityConfigurationSettings {
+  advanced_security?: 'enabled' | 'disabled' | 'code_security' | 'secret_protection';
+  dependency_graph?: SecurityConfigurationValue;
+  dependency_graph_autosubmit_action?: SecurityConfigurationValue;
+  dependabot_alerts?: SecurityConfigurationValue;
+  dependabot_reachability?: SecurityConfigurationValue;
+  dependabot_security_updates?: SecurityConfigurationValue;
+  dependabot_delegated_alert_dismissal?: SecurityConfigurationValue;
+  code_security?: SecurityConfigurationValue;
+  code_scanning_default_setup?: SecurityConfigurationValue;
+  code_scanning_delegated_alert_dismissal?: SecurityConfigurationValue;
+  secret_protection?: SecurityConfigurationValue;
+  secret_scanning?: SecurityConfigurationValue;
+  secret_scanning_push_protection?: SecurityConfigurationValue;
+  secret_scanning_delegated_bypass?: SecurityConfigurationValue;
+  secret_scanning_validity_checks?: SecurityConfigurationValue;
+  secret_scanning_non_provider_patterns?: SecurityConfigurationValue;
+  secret_scanning_generic_secrets?: SecurityConfigurationValue;
+  secret_scanning_generic_secrets_push_protection?: SecurityConfigurationValue;
+  secret_scanning_delegated_alert_dismissal?: SecurityConfigurationValue;
+  secret_scanning_extended_metadata?: SecurityConfigurationValue;
+  private_vulnerability_reporting?: SecurityConfigurationValue;
+  dependency_graph_autosubmit_action_options?: { labeled_runners?: boolean };
+  code_scanning_options?: { allow_advanced?: boolean };
+  code_scanning_default_setup_options?: {
+    runner_type?: 'standard' | 'labeled' | 'not_set';
+    runner_label?: string;
+  };
+}
+
+/** A code security configuration of an organization, matched by its name. */
+export interface SecurityConfigurationPolicy {
+  name: string;
+  /** Former names of the same configuration. */
+  rename_from?: string[];
+  description?: string;
+  settings?: SecurityConfigurationSettings;
+  enforcement?: 'enforced' | 'unenforced';
+  /** Which new repositories get it. `none` clears it. */
+  default_for?: 'all' | 'none' | 'public' | 'private_and_internal';
+  /** The complete list of repositories attached to it. */
+  repositories?: string[];
+  /** `absent` removes it, and takes no other key but `name`. */
+  mode?: CollectionMode;
+}
+
+/** The repositories whose releases the organization makes immutable. */
+export interface ImmutableReleasesPolicy {
+  enforced_repositories?: 'all' | 'none' | 'selected';
+  /** The complete list, which needs `enforced_repositories: selected`. */
+  repositories?: string[];
+}
+
+/** The security settings an organization holds for itself. */
+export interface OrganizationSecurityPolicy {
+  configurations?: SecurityConfigurationPolicy[];
+  immutable_releases?: ImmutableReleasesPolicy;
+  /** Whether push protection blocks each pattern, by GitHub's token type. */
+  push_protection_patterns?: Record<string, 'enabled' | 'disabled' | 'not-set'>;
 }
 
 /**
@@ -982,7 +1213,10 @@ export interface OrganizationActionsPolicy {
  * a setting whose own API says to stop using it.
  */
 export interface OrganizationPolicy {
+  security?: OrganizationSecurityPolicy;
   actions?: OrganizationActionsPolicy;
+  dependabot?: OrganizationDependabotPolicy;
+  webhooks?: WebhookPolicy[];
   profile?: OrganizationProfile;
   members?: OrganizationMemberPolicy;
   /**

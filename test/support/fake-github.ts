@@ -9,6 +9,7 @@
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
+import { KEY_ID, PUBLIC_KEY } from './secret-public-key.js';
 
 /** Exit status of a process that asked for something this fake does not serve. */
 export const UNEXPECTED_ROUTE = 99;
@@ -38,6 +39,20 @@ export interface FakeRepository {
   properties: Record<string, unknown>;
   rulesets: Array<Record<string, unknown>>;
   environments?: Array<Record<string, unknown>>;
+  /** Actions secrets. An environment keeps its own under the same member. */
+  secrets?: FakeSecret[];
+  dependabotSecrets?: FakeSecret[];
+  hooks?: FakeHook[];
+  /** The Pages site, when there is one. */
+  pages?: FakeSite;
+  /** The repository says it has a site, and reading it answers 404. */
+  pagesHidden?: boolean;
+  autolinks?: FakeEntry[];
+  deployKeys?: FakeEntry[];
+  /** Text that makes a new autolink or deploy key refused. */
+  refusedEntries?: string[];
+  /** Text of a new autolink or deploy key that is stored and answered with a gateway error. */
+  unansweredEntries?: string[];
   /** Text files by path. */
   files?: Record<string, string>;
   /** Branches besides the default one. */
@@ -56,6 +71,16 @@ export interface FakeRepository {
   /** Security features that are on, by endpoint name. */
   toggles?: Record<string, boolean>;
   codeScanning?: boolean;
+  /** The first analysis of the default setup has not ended. */
+  firstAnalysisPending?: boolean;
+  /** Fields of `security_and_analysis` the plan does not include. */
+  unofferedAnalysis?: string[];
+  /** The answer to an update carries no `security_and_analysis`. */
+  unansweredAnalysis?: boolean;
+  /** An organization setting turns deploy keys off. */
+  deployKeysDisabled?: boolean;
+  /** What a configured default setup was given. */
+  codeScanningOptions?: Record<string, unknown>;
   /** Actions settings that are not GitHub's defaults, by path under `actions/`. */
   actions?: Record<string, Record<string, unknown>>;
   variables?: Array<{ name: string; value: string }>;
@@ -85,6 +110,41 @@ export interface FakeVariable {
   repositories?: number[];
 }
 
+/** A secret as it was sent: the box is kept, and nothing opens it here. */
+export interface FakeSecret {
+  name: string;
+  updated_at: string;
+  encrypted_value: string;
+  key_id: string;
+}
+
+export interface FakeOrganizationSecret extends FakeSecret {
+  visibility: string;
+  /** Ids of the repositories that may use it. */
+  repositories?: number[];
+}
+
+/** A Pages site as GitHub answers it. */
+export interface FakeSite {
+  build_type: string;
+  source?: { branch: string; path: string };
+  cname: string | null;
+  https_enforced: boolean;
+  https_certificate?: { state: string };
+}
+
+/** An autolink or a deploy key. */
+export type FakeEntry = { id: number } & Record<string, unknown>;
+
+/** A webhook, holding its secret as it was sent so that losing it can be seen. */
+export interface FakeHook {
+  id: number;
+  active: boolean;
+  events: string[];
+  updated_at: string;
+  config: { url: string; content_type?: string; insecure_ssl?: string; secret?: string };
+}
+
 export interface FakeInvitation {
   login?: string | null;
   email?: string;
@@ -93,7 +153,28 @@ export interface FakeInvitation {
   failed_reason?: string;
 }
 
+/** A security configuration and what it is attached to. */
+export interface FakeConfiguration {
+  id: number;
+  name: string;
+  target_type: 'global' | 'organization' | 'enterprise';
+  /** Its description, enforcement and settings. */
+  held: Record<string, unknown>;
+  default_for?: 'all' | 'public' | 'private_and_internal';
+  /** The status of each attached repository, by name. */
+  attached?: Record<string, string>;
+}
+
 export interface FakeOwner {
+  /** Where GitHub sends a request for a repository that moved, by its old name. */
+  redirects?: Record<string, string>;
+  securityConfigurations?: FakeConfiguration[];
+  immutableReleases?: { enforced_repositories: string; repositories?: number[] };
+  patterns?: {
+    pattern_config_version: string | null;
+    provider_pattern_overrides: Array<Record<string, unknown>>;
+    custom_pattern_overrides: Array<Record<string, unknown>>;
+  };
   outsideCollaborators?: string[];
   /** Invitations to the organization nobody has answered. */
   invitations?: FakeInvitation[];
@@ -106,6 +187,18 @@ export interface FakeOwner {
   actions?: Record<string, Record<string, unknown>>;
   runnerGroups?: FakeRunnerGroup[];
   variables?: FakeVariable[];
+  secrets?: FakeOrganizationSecret[];
+  dependabotSecrets?: FakeOrganizationSecret[];
+  hooks?: FakeHook[];
+  /** A change of events or activity drops the secret of a webhook. */
+  dropsHookSecrets?: boolean;
+  /** The default level, and the ids of the repositories Dependabot may read. */
+  dependabotAccess?: {
+    default_level?: string | null;
+    repositories?: number[];
+    /** Every page number is answered with the first page. */
+    ignoresPage?: boolean;
+  };
   /** Custom properties added to the OpenID Connect token. */
   oidcProperties?: Array<{ custom_property_name: string; inclusion_source: string }>;
   id: number;
@@ -144,7 +237,10 @@ export interface FakeState {
   users?: Record<string, number>;
   /** App ids by slug. */
   apps?: Record<string, number>;
-  /** Status to answer with, by `METHOD /path`. */
+  /**
+   * Status to answer with, by `METHOD /path`. `0` gets no answer at all, as
+   * when the network fails.
+   */
   failures: Record<string, number>;
   /** What a forced failure says, by route, in place of its status. */
   messages?: Record<string, string>;
@@ -206,10 +302,12 @@ function routes(state: FakeState): Array<[string, Handler]> {
     id: repositoryId(login, name),
     name,
     owner: { login },
+    full_name: `${login}/${keyOf(owner(login)?.repos, name) ?? name}`,
     visibility: 'public',
     private: false,
     archived: false,
     default_branch: 'main',
+    has_pages: repo.pages !== undefined || repo.pagesHidden === true,
     description: null,
     homepage: null,
     topics: [],
@@ -316,6 +414,170 @@ function routes(state: FakeState): Array<[string, Handler]> {
       return found ? answer(found) : missing;
     });
   const listOf = <T>(held: Record<string, unknown>, key: string): T[] => (held[key] ??= []) as T[];
+  /** Neither the list nor the single answer of GitHub holds a value. */
+  const secretStores = [
+    ['actions', 'secrets'],
+    ['dependabot', 'dependabotSecrets'],
+  ] as const;
+  /** The secret is masked in every answer. */
+  const shown = ({ config, ...hook }: FakeHook) => ({
+    ...hook,
+    config: { ...config, ...(config.secret === undefined ? {} : { secret: '********' }) },
+  });
+  const now = (): string => new Date(Date.now()).toISOString().replace(/\.\d+Z$/, 'Z');
+
+  /**
+   * The routes of one scope's webhooks. A `config` sent to the hook replaces
+   * the stored one whole, while its own route changes single properties.
+   */
+  const hookRoutes = (
+    base: string,
+    parts: number,
+    holding: (
+      match: string[],
+      answer: (held: { hooks?: FakeHook[]; dropsHookSecrets?: boolean }) => Answer,
+    ) => Answer,
+  ): Array<[string, Handler]> => {
+    const withHook = (
+      match: string[],
+      answer: (held: { dropsHookSecrets?: boolean }, hook: FakeHook, list: FakeHook[]) => Answer,
+    ): Answer =>
+      holding(match, (held) => {
+        const list = (held.hooks ??= []);
+        const found = list.find((hook) => hook.id === Number(match[parts]));
+        return found ? answer(held, found, list) : missing;
+      });
+    return [
+      [`GET ${base}/hooks`, (match) => holding(match, (held) => ok((held.hooks ?? []).map(shown)))],
+      [
+        `POST ${base}/hooks`,
+        (match, body) =>
+          holding(match, (held) => {
+            const list = (held.hooks ??= []);
+            const hook: FakeHook = {
+              id: (state.nextId += 1),
+              active: (body.active as boolean | undefined) ?? true,
+              events: (body.events as string[] | undefined) ?? ['push'],
+              updated_at: now(),
+              config: body.config as FakeHook['config'],
+            };
+            list.push(hook);
+            return { status: 201, data: shown(hook) };
+          }),
+      ],
+      [
+        `PATCH ${base}/hooks/(\\d+)`,
+        (match, body) =>
+          withHook(match, (held, hook) => {
+            if (body.config) hook.config = body.config as FakeHook['config'];
+            if (body.events) hook.events = body.events as string[];
+            if (body.active !== undefined) hook.active = body.active as boolean;
+            if (held.dropsHookSecrets) delete hook.config.secret;
+            hook.updated_at = now();
+            return ok(shown(hook));
+          }),
+      ],
+      [
+        `PATCH ${base}/hooks/(\\d+)/config`,
+        (match, body) =>
+          withHook(match, (_held, hook) => {
+            Object.assign(hook.config, body);
+            hook.updated_at = now();
+            return ok(shown(hook).config);
+          }),
+      ],
+      [
+        `DELETE ${base}/hooks/(\\d+)`,
+        (match) =>
+          withHook(match, (_held, hook, list) => {
+            list.splice(list.indexOf(hook), 1);
+            return empty;
+          }),
+      ],
+    ];
+  };
+
+  /** The routes of entries that can be created and removed but not updated. */
+  const entryRoutes = (
+    route: string,
+    member: 'autolinks' | 'deployKeys',
+    unique: string,
+    shown: (body: Record<string, unknown>) => Record<string, unknown>,
+  ): Array<[string, Handler]> => [
+    [`GET ${route}`, ([o = '', r = '']) => withRepo(o, r, (held) => ok(held[member] ?? []))],
+    [
+      `POST ${route}`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          if (member === 'deployKeys' && held.deployKeysDisabled) {
+            return {
+              status: 422,
+              data: { message: 'Deploy keys are disabled for this repository' },
+            };
+          }
+          const sent = JSON.stringify(body);
+          const list = (held[member] ??= []);
+          const entry = shown(body);
+          const taken =
+            member === 'autolinks'
+              ? list
+              : Object.values(owner(o)?.repos ?? {}).flatMap((repo) => repo.deployKeys ?? []);
+          if (
+            held.refusedEntries?.some((text) => sent.includes(text)) ||
+            taken.some((other) => other[unique] === entry[unique])
+          ) {
+            return { status: 422, data: { message: `${unique} is already in use` } };
+          }
+          const created = { id: (state.nextId += 1), ...entry };
+          list.push(created);
+          return held.unansweredEntries?.some((text) => sent.includes(text))
+            ? { status: 502, data: { message: 'bad gateway' } }
+            : { status: 201, data: created };
+        }),
+    ],
+    [
+      `DELETE ${route}/(\\d+)`,
+      ([o = '', r = '', id = '']) =>
+        withRepo(o, r, (held) => {
+          const list = held[member] ?? [];
+          const at = list.findIndex((entry) => entry.id === Number(id));
+          if (at < 0) return missing;
+          list.splice(at, 1);
+          return empty;
+        }),
+    ],
+  ];
+
+  const listedSecrets = (held: FakeSecret[] = []): Answer => {
+    const secrets = held.map(({ name, updated_at }) => ({ name, updated_at }));
+    return ok({ total_count: secrets.length, secrets });
+  };
+  const publicKey = (): Answer => ok({ key_id: KEY_ID, key: PUBLIC_KEY });
+  const writtenSecret = (
+    held: FakeSecret[],
+    method: string,
+    name: string,
+    body: Record<string, unknown>,
+  ): Answer => {
+    const at = held.findIndex((entry) => entry.name === name.toUpperCase());
+    if (method === 'DELETE') {
+      if (at < 0) return missing;
+      held.splice(at, 1);
+      return empty;
+    }
+    if (body.key_id !== KEY_ID || typeof body.encrypted_value !== 'string') {
+      return { status: 422, data: { message: 'Bad key' } };
+    }
+    const stored = {
+      name: name.toUpperCase(),
+      updated_at: new Date(Date.now()).toISOString().replace(/\.\d+Z$/, 'Z'),
+      encrypted_value: body.encrypted_value,
+      key_id: body.key_id,
+    };
+    if (at < 0) held.push(stored);
+    else held[at] = stored;
+    return at < 0 ? { status: 201, data: {} } : empty;
+  };
   const slugOf = (name: string): string => name.toLowerCase().replace(/[^\w.-]+/g, '-');
   const without = (list: string[], name: string): string[] =>
     list.filter((entry) => entry.toLowerCase() !== name.toLowerCase());
@@ -433,6 +695,227 @@ function routes(state: FakeState): Array<[string, Handler]> {
   const repo = '/repos/([^/]+)/([^/]+)';
   const org = '/orgs/([^/]+)';
 
+  /** What a configuration answers for the settings it was not given. */
+  const unsetSettings = Object.fromEntries(
+    [
+      'advanced_security',
+      'dependabot_alerts',
+      'dependabot_security_updates',
+      'code_scanning_default_setup',
+      'code_scanning_delegated_alert_dismissal',
+      'secret_scanning',
+      'secret_scanning_push_protection',
+      'private_vulnerability_reporting',
+    ].map((name) => [name, 'disabled']),
+  );
+  /** Why an organization without the products refuses a configuration. */
+  const refusedSettings = (body: Record<string, unknown>): Answer | undefined => {
+    if ('code_security' in body || 'secret_protection' in body) {
+      const message =
+        'code_security or secret_protection options are only available on an unbundled Advanced Security plan.';
+      return { status: 400, data: { message } };
+    }
+    if ('code_scanning_delegated_alert_dismissal' in body && body.advanced_security === undefined) {
+      const message =
+        'Invalid configuration: GitHub advanced security must be enabled when any GHAS feature is set to enabled';
+      return { status: 422, data: { message } };
+    }
+    return undefined;
+  };
+  const configurations = (held: FakeOwner): FakeConfiguration[] =>
+    (held.securityConfigurations ??= []);
+  const configured = (
+    o: string,
+    id: string,
+    answer: (held: FakeOwner, found: FakeConfiguration) => Answer,
+  ): Answer =>
+    withOrg(o, (held) => {
+      const found = configurations(held).find((entry) => entry.id === Number(id));
+      return found ? answer(held, found) : missing;
+    });
+  const namesById = (held: FakeOwner, login: string, ids: unknown): string[] =>
+    Object.keys(held.repos).filter((name) => (ids as number[]).includes(repositoryId(login, name)));
+  const forget = (held: FakeOwner, names: readonly string[]): void => {
+    for (const { attached } of configurations(held)) {
+      for (const name of names) delete attached?.[name];
+    }
+  };
+  const securityRoutes = (): Array<
+    [string, (match: string[], body: Record<string, unknown>) => Answer]
+  > => {
+    const base = `${org}/code-security/configurations`;
+    const immutable = `${org}/settings/immutable-releases`;
+    const patterns = `${org}/secret-scanning/pattern-configurations`;
+    return [
+      [
+        `GET ${base}`,
+        ([o = '']) =>
+          withOrg(o, (held) =>
+            ok(
+              configurations(held).map(({ id, name, target_type, held: stored }) => ({
+                id,
+                name,
+                target_type,
+                ...stored,
+              })),
+            ),
+          ),
+      ],
+      [
+        `POST ${base}`,
+        ([o = ''], body) =>
+          withOrg(o, (held) => {
+            const refusal = refusedSettings(body);
+            if (refusal) return refusal;
+            const { name, ...stored } = body;
+            const id = state.nextId++;
+            configurations(held).push({
+              id,
+              name: String(name),
+              target_type: 'organization',
+              held: {
+                enforcement: 'enforced',
+                dependency_graph: 'enabled',
+                ...unsetSettings,
+                ...stored,
+              },
+            });
+            return { status: 201, data: { id, name } };
+          }),
+      ],
+      [
+        `GET ${base}/defaults`,
+        ([o = '']) =>
+          withOrg(o, (held) =>
+            ok(
+              configurations(held).flatMap(({ id, default_for: kind }) =>
+                kind ? [{ default_for_new_repos: kind, configuration: { id } }] : [],
+              ),
+            ),
+          ),
+      ],
+      [
+        `DELETE ${base}/detach`,
+        ([o = ''], body) =>
+          withOrg(o, (held) => {
+            forget(held, namesById(held, o, body.selected_repository_ids));
+            return empty;
+          }),
+      ],
+      [
+        `PATCH ${base}/(\\d+)`,
+        ([o = '', id = ''], body) =>
+          configured(o, id, (_held, found) => {
+            const refusal = refusedSettings(body);
+            if (refusal) return refusal;
+            const { name, ...stored } = body;
+            if (typeof name === 'string') found.name = name;
+            Object.assign(found.held, stored);
+            return ok();
+          }),
+      ],
+      [
+        `DELETE ${base}/(\\d+)`,
+        ([o = '', id = '']) =>
+          configured(o, id, (held, found) => {
+            held.securityConfigurations = configurations(held).filter((entry) => entry !== found);
+            return empty;
+          }),
+      ],
+      [
+        `PUT ${base}/(\\d+)/defaults`,
+        ([o = '', id = ''], body) =>
+          configured(o, id, (_held, found) => {
+            const kind = String(body.default_for_new_repos);
+            if (kind === 'none') delete found.default_for;
+            else found.default_for = kind as NonNullable<FakeConfiguration['default_for']>;
+            return ok();
+          }),
+      ],
+      [
+        `GET ${base}/(\\d+)/repositories`,
+        ([o = '', id = '']) =>
+          configured(o, id, (_held, found) =>
+            ok(
+              Object.entries(found.attached ?? {}).map(([name, status]) => ({
+                status,
+                repository: { id: repositoryId(o, name), name },
+              })),
+            ),
+          ),
+      ],
+      [
+        `POST ${base}/(\\d+)/attach`,
+        ([o = '', id = ''], body) =>
+          configured(o, id, (held, found) => {
+            const names = namesById(held, o, body.selected_repository_ids);
+            forget(held, names);
+            found.attached ??= {};
+            const status = found.held.enforcement === 'unenforced' ? 'attached' : 'enforced';
+            for (const name of names) found.attached[name] = status;
+            return { status: 202, data: {} };
+          }),
+      ],
+      [
+        `GET ${immutable}`,
+        ([o = '']) =>
+          withOrg(o, (held) =>
+            ok({
+              enforced_repositories: held.immutableReleases?.enforced_repositories ?? 'none',
+            }),
+          ),
+      ],
+      [
+        `PUT ${immutable}`,
+        ([o = ''], body) =>
+          withOrg(o, (held) => {
+            const policy = (held.immutableReleases ??= { enforced_repositories: 'none' });
+            policy.enforced_repositories = String(body.enforced_repositories);
+            if (body.selected_repository_ids) {
+              policy.repositories = body.selected_repository_ids as number[];
+            }
+            return empty;
+          }),
+      ],
+      [
+        `(GET|PUT) ${immutable}/repositories`,
+        ([method = '', o = ''], body) =>
+          withOrg(o, (held) => {
+            const policy = held.immutableReleases;
+            if (policy?.enforced_repositories !== 'selected') {
+              return { status: 409, data: { message: 'Conflict' } };
+            }
+            if (method === 'GET') return selection(held, o, policy.repositories);
+            policy.repositories = body.selected_repository_ids as number[];
+            return empty;
+          }),
+      ],
+      [`GET ${patterns}`, ([o = '']) => withOrg(o, (held) => ok(held.patterns ?? {}))],
+      [
+        `PATCH ${patterns}`,
+        ([o = ''], body) =>
+          withOrg(o, (held) => {
+            const stored = held.patterns;
+            if (!stored) return missing;
+            if ((body.pattern_config_version ?? null) !== stored.pattern_config_version) {
+              return { status: 409, data: { message: 'Version mismatch' } };
+            }
+            for (const [list, field] of [
+              [stored.provider_pattern_overrides, 'provider_pattern_settings'],
+              [stored.custom_pattern_overrides, 'custom_pattern_settings'],
+            ] as const) {
+              for (const sent of (body[field] ?? []) as Array<Record<string, unknown>>) {
+                const found = list.find((entry) => entry.token_type === sent.token_type);
+                if (found) found.setting = sent.push_protection_setting;
+              }
+            }
+            stored.pattern_config_version = `${String(stored.pattern_config_version)}+`;
+            return ok();
+          }),
+      ],
+    ];
+  };
+
   return [
     [
       'GET /user',
@@ -477,7 +960,15 @@ function routes(state: FakeState): Array<[string, Handler]> {
         }),
     ],
     [`GET ${org}/repos`, ([o = '']) => listed(o)],
-    [`GET ${repo}`, ([o = '', r = '']) => withRepo(o, r, (held) => ok(repository(o, r, held)))],
+    [
+      `GET ${repo}`,
+      ([o = '', r = '']) => {
+        const moved = named(owner(o)?.redirects, r);
+        return moved === undefined
+          ? withRepo(o, r, (held) => ok(repository(o, r, held)))
+          : ok({ id: 1, name: moved.slice(moved.indexOf('/') + 1), full_name: moved });
+      },
+    ],
     [
       `PATCH ${repo}`,
       ([o = '', r = ''], body) =>
@@ -485,20 +976,27 @@ function routes(state: FakeState): Array<[string, Handler]> {
           const { name, security_and_analysis: analysis, ...settings } = body;
           Object.assign(held.settings, settings);
           if (analysis) {
+            const taken = Object.entries(analysis as object).filter(
+              ([field]) => !held.unofferedAnalysis?.includes(field),
+            );
             held.settings.security_and_analysis = {
               ...(held.settings.security_and_analysis as object | undefined),
-              ...(analysis as object),
+              ...Object.fromEntries(taken),
             };
           }
+          const answered =
+            analysis && !held.unansweredAnalysis
+              ? { security_and_analysis: held.settings.security_and_analysis }
+              : {};
           const repos = owner(o)?.repos;
           if (repos && typeof name === 'string') {
             /** GitHub replaces what a repository name cannot hold. */
             const given = name.replace(/[^\w.-]+/g, '-');
             delete repos[keyOf(repos, r) ?? r];
             repos[given] = held;
-            return ok({ name: given });
+            return ok({ name: given, ...answered });
           }
-          return ok();
+          return ok(answered);
         }),
     ],
     [
@@ -650,6 +1148,34 @@ function routes(state: FakeState): Array<[string, Handler]> {
           return empty;
         }),
     ],
+    ...secretStores.flatMap(([product, member]): Array<[string, Handler]> => [
+      [
+        `GET ${repo}/${product}/secrets`,
+        ([o = '', r = '']) => withRepo(o, r, (held) => listedSecrets(held[member])),
+      ],
+      [`GET ${repo}/${product}/secrets/public-key`, publicKey],
+      [
+        `(PUT|DELETE) ${repo}/${product}/secrets/([^/]+)`,
+        ([method = '', o = '', r = '', name = ''], body) =>
+          withRepo(o, r, (held) => writtenSecret((held[member] ??= []), method, name, body)),
+      ],
+    ]),
+    [
+      `GET ${repo}/environments/(.+)/secrets`,
+      ([o = '', r = '', e = '']) =>
+        environmentOf(o, r, e, (held) => listedSecrets(listOf(held, 'secrets'))),
+    ],
+    [
+      `GET ${repo}/environments/(.+)/secrets/public-key`,
+      ([o = '', r = '', e = '']) => environmentOf(o, r, e, publicKey),
+    ],
+    [
+      `(PUT|DELETE) ${repo}/environments/(.+)/secrets/([^/]+)`,
+      ([method = '', o = '', r = '', e = '', name = ''], body) =>
+        environmentOf(o, r, e, (held) =>
+          writtenSecret(listOf(held, 'secrets'), method, name, body),
+        ),
+    ],
     [
       `DELETE ${repo}/environments/(.+)`,
       ([o = '', r = '', e = '']) =>
@@ -666,13 +1192,14 @@ function routes(state: FakeState): Array<[string, Handler]> {
         withRepo(o, r, (held) => {
           const list = (held.environments ??= []);
           const at = list.findIndex((entry) => sameLabel(entry.name, name));
-          const { branch_policies, protection_apps, variables } = list[at] ?? {};
+          const { branch_policies, protection_apps, variables, secrets } = list[at] ?? {};
           const stored = {
             name: list[at]?.name ?? name,
             ...body,
             branch_policies,
             protection_apps,
             variables,
+            secrets,
           };
           if (at < 0) list.push(stored);
           else list[at] = stored;
@@ -1068,14 +1595,22 @@ function routes(state: FakeState): Array<[string, Handler]> {
       `GET ${repo}/code-scanning/default-setup`,
       ([o = '', r = '']) =>
         withRepo(o, r, (held) =>
-          ok({ state: held.codeScanning ? 'configured' : 'not-configured' }),
+          ok({
+            state: held.codeScanning ? 'configured' : 'not-configured',
+            ...(held.codeScanning ? analyzed(held) : {}),
+          }),
         ),
     ],
     [
       `PATCH ${repo}/code-scanning/default-setup`,
       ([o = '', r = ''], body) =>
         withRepo(o, r, (held) => {
-          held.codeScanning = body.state === 'configured';
+          const { state: wanted, ...options } = body;
+          held.codeScanning = wanted === 'configured';
+          if (Object.keys(options).length > 0) {
+            held.codeScanningOptions = { ...held.codeScanningOptions, ...options };
+            if (options.runner_label === null) delete held.codeScanningOptions.runner_label;
+          }
           return ok();
         }),
     ],
@@ -1277,6 +1812,155 @@ function routes(state: FakeState): Array<[string, Handler]> {
           return empty;
         }),
     ],
+    ...secretStores.flatMap(([product, member]): Array<[string, Handler]> => [
+      [
+        `GET ${org}/${product}/secrets`,
+        ([o = '']) =>
+          withOrg(o, (held) => {
+            const secrets = (held[member] ?? []).map(({ name, updated_at, visibility }) => ({
+              name,
+              updated_at,
+              visibility,
+            }));
+            return ok({ total_count: secrets.length, secrets });
+          }),
+      ],
+      [`GET ${org}/${product}/secrets/public-key`, ([o = '']) => withOrg(o, publicKey)],
+      [
+        `(PUT|DELETE) ${org}/${product}/secrets/([^/]+)`,
+        ([method = '', o = '', name = ''], body) =>
+          withOrg(o, (held) => {
+            const list = (held[member] ??= []);
+            if (
+              method === 'PUT' &&
+              !['all', 'private', 'selected'].includes(String(body.visibility))
+            ) {
+              return { status: 422, data: { message: 'visibility is required' } };
+            }
+            const answer = writtenSecret(list, method, name, body);
+            const written = list.find((entry) => entry.name === name.toUpperCase());
+            if (method === 'PUT' && written && answer.status < 300) {
+              written.visibility = String(body.visibility);
+              delete written.repositories;
+              if (body.selected_repository_ids) {
+                written.repositories = body.selected_repository_ids as number[];
+              }
+            }
+            return answer;
+          }),
+      ],
+      [
+        `(GET|PUT) ${org}/${product}/secrets/([^/]+)/repositories`,
+        ([method = '', o = '', name = ''], body) =>
+          withOrg(o, (held) => {
+            const found = held[member]?.find((entry) => entry.name === name.toUpperCase());
+            if (!found) return missing;
+            if (found.visibility !== 'selected') {
+              return { status: 409, data: { message: 'Conflict' } };
+            }
+            if (method === 'GET') return selection(held, o, found.repositories);
+            found.repositories = body.selected_repository_ids as number[];
+            return empty;
+          }),
+      ],
+    ]),
+    [
+      `GET ${org}/dependabot/repository-access`,
+      ([o = ''], _body, query) =>
+        withOrg(o, (held) => {
+          const access = held.dependabotAccess;
+          const size = Math.min(Number(query.get('per_page') ?? 30), 100);
+          const page = access?.ignoresPage ? 1 : Number(query.get('page') ?? 1);
+          const ids = (access?.repositories ?? []).slice((page - 1) * size, page * size);
+          const { repositories } = selection(held, o, ids).data as { repositories: unknown[] };
+          return ok({
+            default_level: access?.default_level ?? null,
+            accessible_repositories: repositories,
+          });
+        }),
+    ],
+    [
+      `PUT ${org}/dependabot/repository-access/default-level`,
+      ([o = ''], body) =>
+        withOrg(o, (held) => {
+          (held.dependabotAccess ??= {}).default_level = String(body.default_level);
+          return empty;
+        }),
+    ],
+    [
+      `PATCH ${org}/dependabot/repository-access`,
+      ([o = ''], body) =>
+        withOrg(o, (held) => {
+          const access = (held.dependabotAccess ??= {});
+          const removed = body.repository_ids_to_remove as number[];
+          /** A public repository is accepted and not kept. */
+          const open = new Set(
+            Object.entries(held.repos)
+              .filter(([, repo]) => (repo.settings.visibility ?? 'public') === 'public')
+              .map(([name]) => repositoryId(o, name)),
+          );
+          access.repositories = [
+            ...(access.repositories ?? []).filter((id) => !removed.includes(id)),
+            ...(body.repository_ids_to_add as number[]).filter((id) => !open.has(id)),
+          ];
+          return empty;
+        }),
+    ],
+    ...securityRoutes(),
+    [
+      `GET ${repo}/pages`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) => (held.pages && !held.pagesHidden ? ok(held.pages) : missing)),
+    ],
+    [
+      `POST ${repo}/pages`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          if (held.pages) return { status: 409, data: { message: 'Pages is already enabled' } };
+          held.pages = {
+            ...(body as unknown as Pick<FakeSite, 'build_type' | 'source'>),
+            cname: null,
+            https_enforced: false,
+          };
+          return { status: 201, data: held.pages };
+        }),
+    ],
+    [
+      `PUT ${repo}/pages`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          const site = held.pages;
+          if (!site) return missing;
+          if (body.https_enforced === true && site.cname) {
+            const state = site.https_certificate?.state;
+            if (state !== 'approved') {
+              return { status: 404, data: { message: 'The certificate does not exist yet' } };
+            }
+          }
+          if (body.cname !== undefined && body.cname !== site.cname) delete site.https_certificate;
+          Object.assign(site, body);
+          return empty;
+        }),
+    ],
+    [
+      `DELETE ${repo}/pages`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) => {
+          if (!held.pages) return missing;
+          delete held.pages;
+          return empty;
+        }),
+    ],
+    ...entryRoutes(`${repo}/autolinks`, 'autolinks', 'key_prefix', (body) => ({
+      is_alphanumeric: true,
+      ...body,
+    })),
+    ...entryRoutes(`${repo}/keys`, 'deployKeys', 'key', (body) => ({
+      ...body,
+      key: String(body.key).split(' ').slice(0, 2).join(' '),
+    })),
+    ...hookRoutes(repo, 2, ([o = '', r = ''], answer) => withRepo(o, r, (held) => answer(held))),
+    ...hookRoutes(org, 1, ([o = ''], answer) => withOrg(o, answer)),
     [
       'POST /graphql',
       (_match, body) => {
@@ -1621,6 +2305,20 @@ function sameLabel(held: unknown, name: string): boolean {
 }
 
 /** The key of a record GitHub would treat as this name. */
+/** The names GitHub lists beside one language it was given. */
+const LISTED_AS: Readonly<Record<string, readonly string[]>> = {
+  'javascript-typescript': ['javascript', 'javascript-typescript', 'typescript'],
+};
+
+/** The options of a configured default setup, as GitHub answers them. */
+function analyzed({ codeScanningOptions: options, firstAnalysisPending }: FakeRepository): object {
+  if (firstAnalysisPending) return { ...options, languages: [], updated_at: null };
+  const languages = options?.languages as string[] | undefined;
+  return languages
+    ? { ...options, languages: languages.flatMap((name) => LISTED_AS[name] ?? [name]) }
+    : { ...options };
+}
+
 function keyOf(record: Record<string, unknown> | undefined, name: string): string | undefined {
   return Object.keys(record ?? {}).find((key) => key.toLowerCase() === name.toLowerCase());
 }
@@ -1635,6 +2333,7 @@ const PAGE_SIZES: Readonly<Record<string, readonly [number, number]>> = {
   environments: [30, 100],
   repositories: [30, 100],
   variables: [10, 30],
+  secrets: [30, 100],
   branch_policies: [30, 100],
   runner_groups: [30, 100],
   available_custom_deployment_protection_rule_integrations: [30, 100],
@@ -1738,6 +2437,7 @@ export function serve(state: FakeState, unserved?: Answer): typeof fetch {
     const line = `${method} ${path}`;
     let answer: Answer | undefined;
     const failure = state.failures[line];
+    if (failure === 0) throw new TypeError(state.messages?.[line] ?? 'fetch failed');
     if (failure !== undefined) {
       answer = {
         status: failure,

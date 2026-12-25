@@ -2,20 +2,19 @@
 
 import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
-import { findName, includesName, nameKey, sameName } from '../../core/names.js';
-import { external } from '../../report/format.js';
+import { findName, includesName, sameName } from '../../core/names.js';
 import { declaredAt, storedFields } from '../actions/endpoints.js';
-import { allOf, blockedBy } from '../diagnostics.js';
+import { blockedBy } from '../diagnostics.js';
 import { drafted } from '../drafts.js';
+import { ACTIONS_SECRETS, planOrganizationSecrets } from '../organization-secrets.js';
+import { planRepositories, resolvedRepositories } from '../selected-repositories.js';
 import { ENDPOINTS, PERMISSIONS, RETENTION, SELECTED_ACTIONS, SELECTIONS } from './endpoints.js';
 import type { OrganizationActionsPayload } from './apply.js';
 import type { OrganizationEndpoint } from './endpoints.js';
 import type { Draft } from '../drafts.js';
 import type {
-  Blocked,
   BlockedCode,
   ExistingOrganizationVariable,
-  ExistingRepositoryRef,
   ExistingRunnerGroup,
   OrganizationActionsPolicy,
   OrganizationState,
@@ -44,6 +43,13 @@ export function planOrganizationActions(
     planOidcProperties(declared, observed, properties, draft);
     planRunnerGroups(declared, observed, draft);
     planVariables(declared, observed, draft);
+    planOrganizationSecrets(
+      declared.secrets,
+      observed.actionsSecrets,
+      observed.actionsRepositoryIds,
+      ACTIONS_SECRETS,
+      draft,
+    );
   });
 }
 
@@ -113,84 +119,6 @@ function planEndpoint(
   }
 }
 
-/** The ids of the declared repositories, or why they cannot be told. */
-function resolved(
-  names: readonly string[],
-  observed: Held,
-): { ids: number[] } | { refused: Blocked } {
-  const ids: number[] = [];
-  const problems: Blocked[] = [];
-  for (const name of names) {
-    const found = observed.actionsRepositoryIds?.[nameKey(name)];
-    if (!found) {
-      problems.push(blockedBy('read.incomplete', `could not read repository "${external(name)}"`));
-    } else if ('problem' in found) {
-      problems.push(blockedBy(found.code ?? 'reference.not-found', found.problem));
-    } else ids.push(found.id);
-  }
-  const refused = allOf(problems);
-  return refused ? { refused } : { ids };
-}
-
-const namesOf = (repositories: readonly ExistingRepositoryRef[]): string[] =>
-  repositories.map((repository) => repository.name);
-
-/**
- * One change for a complete list of repositories.
- *
- * @param stored - What is selected, `UNREADABLE`, or `null` when GitHub holds no
- *   selection to read yet.
- */
-function planRepositories(
-  key: string,
-  names: readonly string[],
-  stored: readonly ExistingRepositoryRef[] | null | typeof UNREADABLE,
-  observed: Held,
-  payload: (ids: number[]) => OrganizationActionsPayload,
-  draft: Draft,
-  extra: { refused?: Blocked; waitsFor?: string[] } = {},
-): void {
-  const risk = 'sensitive' as const;
-  const shown = [...names];
-  if (extra.refused !== undefined || stored === UNREADABLE) {
-    draft(key, UNREADABLE, shown, {
-      risk,
-      operation: 'update',
-      ...(extra.refused ??
-        blockedBy('read.incomplete', 'could not read the selected repositories')),
-    });
-    return;
-  }
-  const found = resolved(names, observed);
-  if ('refused' in found) {
-    draft(key, stored ? namesOf(stored) : null, shown, {
-      risk,
-      operation: 'update',
-      ...found.refused,
-    });
-    return;
-  }
-  if (
-    stored &&
-    sameIds(
-      stored.map(({ id }) => id),
-      found.ids,
-    )
-  )
-    return;
-  draft<OrganizationActionsPayload>(key, stored ? namesOf(stored) : null, shown, {
-    risk,
-    operation: 'update',
-    payload: payload(found.ids),
-    ...(extra.waitsFor ? { waitsFor: extra.waitsFor } : {}),
-  });
-}
-
-function sameIds(first: readonly number[], second: readonly number[]): boolean {
-  const form = (ids: readonly number[]): string => [...ids].sort((a, b) => a - b).join();
-  return form(first) === form(second);
-}
-
 function planSelections(declared: OrganizationActionsPolicy, observed: Held, draft: Draft): void {
   for (const selection of SELECTIONS) {
     const names = declaredAt(declared, selection.path) as string[] | undefined;
@@ -205,7 +133,7 @@ function planSelections(declared: OrganizationActionsPolicy, observed: Held, dra
       `${KEY}${selection.path}`,
       names,
       stored,
-      observed,
+      observed.actionsRepositoryIds,
       (ids) => ({ kind: 'repositories', path: selection.route, ids }),
       draft,
     );
@@ -330,7 +258,9 @@ function planGroupCreation(
     ...(repositories ? { repositories } : {}),
     ...(workflows ? { workflows } : {}),
   });
-  const found = repositories ? resolved(repositories, observed) : undefined;
+  const found = repositories
+    ? resolvedRepositories(repositories, observed.actionsRepositoryIds)
+    : undefined;
   const refused =
     repositories && wanted.visibility !== 'selected'
       ? blockedBy(
@@ -436,7 +366,7 @@ function planGroupUpdate(
     `${key}.repositories`,
     repositories,
     current.visibility === 'selected' ? (current.repositories ?? UNREADABLE) : null,
-    observed,
+    observed.actionsRepositoryIds,
     (ids) => ({ kind: 'groupRepositories', id: current.id, ids }),
     draft,
     visibility === 'selected'
@@ -493,7 +423,9 @@ function planVariableCreation(
   draft: Draft,
 ): void {
   const { value, visibility, repositories } = wanted;
-  const found = repositories ? resolved(repositories, observed) : undefined;
+  const found = repositories
+    ? resolvedRepositories(repositories, observed.actionsRepositoryIds)
+    : undefined;
   const shown = describeVariable(value, visibility);
   const refused =
     value === undefined
@@ -542,7 +474,7 @@ function planVariableUpdate(
     /** A variable that starts selecting repositories is sent them in the same request. */
     const found =
       newVisibility && visibility === 'selected'
-        ? resolved(repositories ?? [], observed)
+        ? resolvedRepositories(repositories ?? [], observed.actionsRepositoryIds)
         : undefined;
     draft<OrganizationActionsPayload>(
       key,
@@ -578,7 +510,7 @@ function planVariableUpdate(
     `${key}.repositories`,
     repositories,
     current.visibility === 'selected' ? (current.repositories ?? UNREADABLE) : null,
-    observed,
+    observed.actionsRepositoryIds,
     (ids) => ({ kind: 'variableRepositories', name: current.name, ids }),
     draft,
     (visibility ?? current.visibility) === 'selected'

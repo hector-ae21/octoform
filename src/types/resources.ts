@@ -3,10 +3,17 @@
 import type { Octokit } from '@octokit/rest';
 import type { UNREADABLE } from '../config/sentinels.js';
 import type { AppliedChange } from './apply.js';
-import type { OrganizationPolicy, PolicySet } from './config.js';
-import type { BlockedCode, BlockedState, OnReadError, WarnedState } from './diagnostics.js';
+import type { OrganizationPolicy, PolicySet, CodeScanningLanguage } from './config.js';
+import type { BlockedCode, BlockedState, OnReadError, Warned, WarnedState } from './diagnostics.js';
 import type { PlanOptions } from './plan.js';
-import type { Change, OwnerKind, RepoDetail, RepoState } from './repository.js';
+import type {
+  Change,
+  OwnerKind,
+  RepoDetail,
+  RepoState,
+  Risk,
+  BypassReviewer,
+} from './repository.js';
 
 /**
  * The account a run is authenticated as, asked about when an adapter has to
@@ -122,12 +129,24 @@ export interface ProposalValues {
 /** What a proposal says about how it is applied. */
 export interface ProposalDetails<Payload = unknown> {
   payload?: Payload;
+  /** The environment variable whose value the change sends. */
+  valueFrom?: string;
   /** Defaults to `create` when `from` is absent and `update` otherwise. */
   operation?: Change['operation'];
   /** Defaults to `normal`. */
   risk?: Change['risk'];
   /** Keys of changes in the same plan that this one cannot be applied before. */
   waitsFor?: readonly string[];
+  /**
+   * Key prefixes of the same target. This change waits for every planned change
+   * under one of them, and is blocked when one of those is.
+   */
+  guardedBy?: readonly string[];
+  /**
+   * The change is of what something holds and protects nothing, so publishing
+   * the repository does not wait for it.
+   */
+  protectsNothing?: boolean;
 }
 
 /** A change handed back to the adapter that proposed it. */
@@ -139,6 +158,13 @@ export type ChangeOutcome = Pick<AppliedChange, 'id'> &
     | { outcome: 'applied' | 'failed'; error?: string }
     | { outcome: 'blocked'; error: string; blockedCode: BlockedCode }
   );
+
+/** An outcome still to be given the id of its change. */
+export type UnattributedOutcome = ChangeOutcome extends infer Outcome
+  ? Outcome extends unknown
+    ? Omit<Outcome, 'id'>
+    : never
+  : never;
 
 /** One reason a change cannot be attempted before another. */
 export interface DependencyRule {
@@ -266,3 +292,83 @@ export interface ApplySubject<S extends ResourceScope> {
   /** Build what an adapter writes with, from the run as it stands. */
   write(run: ApplyRun): ResourceScopes[S]['write'];
 }
+
+/** One family of entries that are replaced because they cannot be updated. */
+export interface ReplaceableFamily<Body> {
+  /** The route of the collection. */
+  path: string;
+  /** The name of the parameter that holds an entry's id. */
+  idName: string;
+  /** What the entries are called in a message. */
+  named: string;
+  /** The risk of adding or replacing one. */
+  risk: Risk;
+  /** What is kept of a listed entry. */
+  listed: (raw: unknown) => Body;
+  /** What no two entries share. */
+  identity: (body: Body) => string;
+  /** Whether a stored entry already is as wanted. */
+  same: (wanted: Body, held: Body) => boolean;
+  describe: (body: Body) => string;
+  warning?: (next: Body, previous?: Body) => Warned | undefined;
+}
+
+/** One declared entry of a {@link ReplaceableFamily}. */
+export interface ReplaceableWanted<Body> {
+  /** The plan key. */
+  key: string;
+  identity: string;
+  absent: boolean;
+  /** The body to create, given what is stored under the identity. */
+  body: (held?: Body) => Body;
+}
+
+/** What a change of an entry that cannot be updated carries. */
+export type ReplacementPayload<Body> =
+  | { op: 'remove'; id: number }
+  | { op: 'create'; next: Body }
+  | { op: 'replace'; id: number; next: Body; previous: Body };
+
+/** The members a Pages request can send. */
+export interface PagesBody {
+  build_type?: 'legacy' | 'workflow';
+  source?: { branch: string; path: string };
+  cname?: string | null;
+  https_enforced?: boolean;
+}
+
+/** What a change of a Pages site carries. */
+export type PagesPayload =
+  { kind: 'remove' } | { kind: 'create' | 'source' | 'domain' | 'https'; body: PagesBody };
+
+/** The members a request to the code scanning default setup can send. */
+export interface CodeScanningBody {
+  state?: 'configured' | 'not-configured';
+  languages?: CodeScanningLanguage[];
+  query_suite?: 'default' | 'extended';
+  threat_model?: 'remote' | 'remote_and_local';
+  runner_type?: 'standard' | 'labeled';
+  runner_label?: string | null;
+}
+
+/** What a settings change carries besides the value it sets. */
+export interface SettingsPayload {
+  /** The node identity a mutation is addressed to. */
+  repositoryId?: string;
+  /** Settings that have to travel with this one, by plan key. */
+  requires?: Record<string, unknown>;
+  /** The part of the default setup request this option is. */
+  codeScanning?: CodeScanningBody;
+  reviewers?: BypassReviewer[];
+}
+
+/** Where a change to the security settings of an organization is written. */
+export type OrganizationSecurityPayload =
+  | { kind: 'create'; body: Record<string, unknown> }
+  | { kind: 'update'; id: number; body: Record<string, unknown> }
+  | { kind: 'default'; id?: number; name: string; for: string }
+  | { kind: 'attach'; id?: number; name: string; attach: number[]; detach: number[] }
+  | { kind: 'delete'; id: number }
+  | { kind: 'immutable'; enforced: 'all' | 'none' | 'selected' }
+  | { kind: 'immutableRepositories'; ids: number[] }
+  | { kind: 'pattern'; token: string; custom: boolean; setting: string };

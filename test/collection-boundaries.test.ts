@@ -21,7 +21,10 @@ import type {
   RepoDetail,
   RepoStructure,
 } from '../src/types/index.js';
+import { publicKeyLine } from './support/public-keys.js';
+import { fingerprint } from '../src/core/fingerprint.js';
 
+const DECLARED_KEY = publicKeyLine('ssh-ed25519', 6);
 const OPTIONS: PlanOptions = {
   rulesetCapability: capability('supported', 'assumed in this suite', 'permission'),
   ownerKind: 'org',
@@ -53,6 +56,8 @@ interface Family {
   stray?: string;
   /** A policy asking for the named entry to go, where the family allows it. */
   removes?: PolicySet;
+  /** How the key names the entry, when it is not `declared`. */
+  entry?: string;
   /** What that removal is classified as. */
   operation?: OperationKind;
 }
@@ -119,6 +124,53 @@ const FAMILIES: readonly Family[] = [
     operation: 'detach',
   },
   {
+    key: 'webhooks',
+    names: { webhooks: [{ url: 'https://declared.example.com/', events: ['push'] }] },
+    structure: {
+      webhooks: ['declared', 'stray'].map((name, id) => ({
+        id,
+        url: `https://${name}.example.com/`,
+        events: ['push'],
+        active: true,
+        content_type: 'form',
+        insecure_ssl: false,
+        has_secret: false,
+        updated_at: '2020-01-01T00:00:00Z',
+      })),
+    },
+    stray: 'stray',
+    entry: 'https://declared.example.com/',
+    removes: { webhooks: [{ url: 'https://declared.example.com/', mode: 'absent' }] },
+    operation: 'delete',
+  },
+  {
+    key: 'autolinks',
+    names: { autolinks: [{ prefix: 'declared', url: 'https://declared.example.com/<num>' }] },
+    structure: {
+      autolinks: ['declared', 'stray'].map((name, id) => ({
+        id,
+        body: { key_prefix: name, url_template: 'https://declared.example.com/<num>' },
+      })),
+    },
+    stray: 'stray',
+    removes: { autolinks: [{ prefix: 'declared', mode: 'absent' }] },
+    operation: 'delete',
+  },
+  {
+    key: 'deploy_keys',
+    names: { deploy_keys: [{ title: 'declared', key: DECLARED_KEY }] },
+    structure: {
+      deployKeys: [DECLARED_KEY, publicKeyLine('ssh-ed25519', 7)].map((key, id) => ({
+        id,
+        body: { title: id === 0 ? 'declared' : 'stray', key, read_only: true },
+      })),
+    },
+    stray: 'stray',
+    entry: fingerprint(DECLARED_KEY),
+    removes: { deploy_keys: [{ key: DECLARED_KEY, mode: 'absent' }] },
+    operation: 'delete',
+  },
+  {
     key: 'labels',
     names: { labels: [{ name: 'declared', color: 'ffffff' }] },
     structure: {
@@ -177,6 +229,32 @@ const FAMILIES: readonly Family[] = [
     operation: 'delete',
   },
   {
+    key: 'actions.secrets',
+    names: { actions: { secrets: { declared: { from_env: 'OCTOFORM_SECRET_DECLARED' } } } },
+    structure: {
+      actionsSecrets: [
+        { name: 'declared', updated_at: '2020-01-01T00:00:00Z' },
+        { name: 'stray', updated_at: '2020-01-01T00:00:00Z' },
+      ],
+    },
+    stray: 'stray',
+    removes: { actions: { secrets: { declared: { mode: 'absent' } } } },
+    operation: 'delete',
+  },
+  {
+    key: 'dependabot.secrets',
+    names: { dependabot: { secrets: { declared: { from_env: 'OCTOFORM_SECRET_DECLARED' } } } },
+    structure: {
+      dependabotSecrets: [
+        { name: 'declared', updated_at: '2020-01-01T00:00:00Z' },
+        { name: 'stray', updated_at: '2020-01-01T00:00:00Z' },
+      ],
+    },
+    stray: 'stray',
+    removes: { dependabot: { secrets: { declared: { mode: 'absent' } } } },
+    operation: 'delete',
+  },
+  {
     key: 'files',
     names: { files: [{ path: 'declared', from: '/tmp/declared', mode: 'create-if-missing' }] },
     structure: { files: { declared: true } },
@@ -211,7 +289,7 @@ for (const family of FAMILIES) {
       const changes = planRepo('account', repo(family.structure), removes, OPTIONS);
 
       assert.equal(changes.length, 1, 'and only for the entry that asked');
-      assert.equal(changes[0]?.key, `${family.key}.declared`);
+      assert.equal(changes[0]?.key, `${family.key}.${family.entry ?? 'declared'}`);
       assert.equal(changes[0]?.operation, family.operation);
     });
   }

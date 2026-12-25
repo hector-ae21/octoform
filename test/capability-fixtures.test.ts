@@ -28,7 +28,10 @@ import type {
   RepoDetail,
   RepoStructure,
 } from '../src/types/index.js';
+import { publicKeyLine } from './support/public-keys.js';
+import { fingerprint } from '../src/core/fingerprint.js';
 
+const BUILD_KEY = publicKeyLine('ssh-ed25519', 8);
 interface RegisterCapability {
   id: string;
   support: string;
@@ -62,6 +65,12 @@ const STRUCTURE: RepoStructure = {
   actionsOidc: { use_default: true },
   actionsCacheStorage: { max_cache_size_gb: 10 },
   actionsVariables: [],
+  actionsSecrets: [],
+  dependabotSecrets: [],
+  webhooks: [],
+  autolinks: [],
+  pages: false,
+  deployKeys: [],
   files: { '.github/x.yml': true },
   seedFiles: { '/tmp/new.yml': { size: 1, sha256: '0'.repeat(64) } },
   resolved: new Map([['user:hector', 1]]),
@@ -208,6 +217,12 @@ const EXERCISES: Readonly<Record<string, { policy: PolicySet; key: string }>> = 
     policy: { environments: [{ name: 'prod', variables: { REGION: 'eu' } }] },
     key: 'environments.prod.variables.REGION',
   },
+  'deployment-environment-secrets': {
+    policy: {
+      environments: [{ name: 'prod', secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_TOKEN' } } }],
+    },
+    key: 'environments.prod.secrets.TOKEN',
+  },
   'repository-actions': {
     policy: { actions: { sha_pinning_required: true } },
     key: 'actions.sha_pinning_required',
@@ -224,6 +239,27 @@ const EXERCISES: Readonly<Record<string, { policy: PolicySet; key: string }>> = 
     policy: { actions: { variables: { REGION: 'eu' } } },
     key: 'actions.variables.REGION',
   },
+  'repository-actions-secrets': {
+    policy: { actions: { secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_TOKEN' } } } },
+    key: 'actions.secrets.TOKEN',
+  },
+  'repository-dependabot-secrets': {
+    policy: { dependabot: { secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_TOKEN' } } } },
+    key: 'dependabot.secrets.TOKEN',
+  },
+  'repository-webhooks': {
+    policy: { webhooks: [{ url: 'https://hook.example.com/', events: ['push'] }] },
+    key: 'webhooks.https://hook.example.com/',
+  },
+  'repository-autolinks': {
+    policy: { autolinks: [{ prefix: 'TICKET-', url: 'https://tickets.example.com/<num>' }] },
+    key: 'autolinks.TICKET-',
+  },
+  'repository-deploy-keys': {
+    policy: { deploy_keys: [{ title: 'Build', key: BUILD_KEY }] },
+    key: `deploy_keys.${fingerprint(BUILD_KEY)}`,
+  },
+  'repository-pages': { policy: { pages: { build: 'workflow' } }, key: 'pages' },
   'create-if-missing-files': {
     policy: { files: [{ path: 'new.yml', from: '/tmp/new.yml', mode: 'create-if-missing' }] },
     key: 'files.new.yml',
@@ -240,11 +276,19 @@ const NOT_PLANNED_PER_REPOSITORY: ReadonlySet<string> = new Set([
    * Planned against the owner rather than a repository, so there is no
    * repository to plan them on. Their own cases live in organization.test.ts,
    * properties.definitions.test.ts, organization-rulesets.test.ts and
-   * organization-actions.test.ts.
+   * organization-actions.test.ts, organization-secrets.test.ts, dependabot.test.ts, webhooks.test.ts
+   * and organization-security.test.ts.
    */
   'organization-actions',
   'organization-runner-groups',
   'organization-actions-variables',
+  'organization-actions-secrets',
+  'organization-dependabot-secrets',
+  'organization-dependabot-repository-access',
+  'organization-webhooks',
+  'organization-security-configurations',
+  'organization-immutable-releases',
+  'organization-push-protection-patterns',
   'organization-profile',
   'organization-member-policies',
   'organization-property-definitions',

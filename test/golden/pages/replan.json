@@ -1,0 +1,42 @@
+{
+  "exit": 1,
+  "document": {
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
+    "command": "plan",
+    "exitCode": 1,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 1,
+        "result": {
+          "changes": [
+            {
+              "repo": "alpha",
+              "key": "pages.https_enforced",
+              "from": false,
+              "to": true,
+              "warning": "GitHub refuses to enforce HTTPS until the certificate of the domain exists",
+              "warningCode": "pages.no-certificate",
+              "payload": {
+                "kind": "https",
+                "body": {
+                  "https_enforced": true
+                }
+              },
+              "id": "acme/alpha#pages.https_enforced",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            }
+          ],
+          "blocked": [],
+          "errors": [],
+          "scanned": 4
+        }
+      }
+    ]
+  },
+  "stderr": ""
+}

@@ -37,6 +37,11 @@
     },
     {
       "shape": "ActionsPolicy",
+      "field": "secrets",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "ActionsPolicy",
       "field": "selected_actions",
       "merge": "merge-by-key"
     },
@@ -111,6 +116,16 @@
       "merge": "merge-by-key"
     },
     {
+      "shape": "CodeScanningPolicy",
+      "field": "languages",
+      "merge": "replace"
+    },
+    {
+      "shape": "CodeScanningPolicy",
+      "field": "runner",
+      "merge": "replace"
+    },
+    {
       "shape": "Config",
       "field": "audit",
       "merge": "merge-by-key"
@@ -166,6 +181,11 @@
       "merge": "replace"
     },
     {
+      "shape": "DependabotPolicy",
+      "field": "secrets",
+      "merge": "merge-by-key"
+    },
+    {
       "shape": "EnvironmentPolicy",
       "field": "protection_apps",
       "merge": "replace"
@@ -174,6 +194,11 @@
       "shape": "EnvironmentPolicy",
       "field": "reviewers",
       "merge": "replace"
+    },
+    {
+      "shape": "EnvironmentPolicy",
+      "field": "secrets",
+      "merge": "merge-by-key"
     },
     {
       "shape": "EnvironmentPolicy",
@@ -194,6 +219,11 @@
       "shape": "ForkPullRequestsPolicy",
       "field": "private",
       "merge": "merge-by-key"
+    },
+    {
+      "shape": "ImmutableReleasesPolicy",
+      "field": "repositories",
+      "merge": "replace"
     },
     {
       "shape": "LabelPolicy",
@@ -232,6 +262,11 @@
     },
     {
       "shape": "OrganizationActionsPolicy",
+      "field": "secrets",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationActionsPolicy",
       "field": "selected_actions",
       "merge": "merge-by-key"
     },
@@ -251,6 +286,16 @@
       "merge": "merge-by-key"
     },
     {
+      "shape": "OrganizationDependabotPolicy",
+      "field": "repositories",
+      "merge": "replace"
+    },
+    {
+      "shape": "OrganizationDependabotPolicy",
+      "field": "secrets",
+      "merge": "merge-by-key"
+    },
+    {
       "shape": "OrganizationOidcSubjectPolicy",
       "field": "claims",
       "merge": "replace"
@@ -263,6 +308,11 @@
     {
       "shape": "OrganizationPolicy",
       "field": "actions",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationPolicy",
+      "field": "dependabot",
       "merge": "merge-by-key"
     },
     {
@@ -292,8 +342,18 @@
     },
     {
       "shape": "OrganizationPolicy",
+      "field": "security",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationPolicy",
       "field": "teams",
       "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationPolicy",
+      "field": "webhooks",
+      "merge": "replace"
     },
     {
       "shape": "OrganizationRulesetPolicy",
@@ -391,6 +451,21 @@
       "merge": "replace"
     },
     {
+      "shape": "OrganizationSecurityPolicy",
+      "field": "configurations",
+      "merge": "replace"
+    },
+    {
+      "shape": "OrganizationSecurityPolicy",
+      "field": "immutable_releases",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationSecurityPolicy",
+      "field": "push_protection_patterns",
+      "merge": "merge-by-key"
+    },
+    {
       "shape": "OwnerBlock",
       "field": "audit",
       "merge": "merge-by-key"
@@ -426,6 +501,11 @@
       "merge": "merge-by-key"
     },
     {
+      "shape": "PagesPolicy",
+      "field": "source",
+      "merge": "replace"
+    },
+    {
       "shape": "PolicySet",
       "field": "access",
       "merge": "merge-by-key"
@@ -437,6 +517,11 @@
     },
     {
       "shape": "PolicySet",
+      "field": "autolinks",
+      "merge": "replace"
+    },
+    {
+      "shape": "PolicySet",
       "field": "branch_protection",
       "merge": "replace"
     },
@@ -444,6 +529,16 @@
       "shape": "PolicySet",
       "field": "default_branch",
       "merge": "merge-by-key"
+    },
+    {
+      "shape": "PolicySet",
+      "field": "dependabot",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "PolicySet",
+      "field": "deploy_keys",
+      "merge": "replace"
     },
     {
       "shape": "PolicySet",
@@ -482,6 +577,11 @@
     },
     {
       "shape": "PolicySet",
+      "field": "pages",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "PolicySet",
       "field": "policies",
       "merge": "replace"
     },
@@ -504,6 +604,11 @@
       "shape": "PolicySet",
       "field": "security",
       "merge": "merge-by-key"
+    },
+    {
+      "shape": "PolicySet",
+      "field": "webhooks",
+      "merge": "replace"
     },
     {
       "shape": "PropertyDefinition",
@@ -522,6 +627,11 @@
     },
     {
       "shape": "RepoEntry",
+      "field": "autolinks",
+      "merge": "replace"
+    },
+    {
+      "shape": "RepoEntry",
       "field": "branch_protection",
       "merge": "replace"
     },
@@ -529,6 +639,16 @@
       "shape": "RepoEntry",
       "field": "default_branch",
       "merge": "merge-by-key"
+    },
+    {
+      "shape": "RepoEntry",
+      "field": "dependabot",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "RepoEntry",
+      "field": "deploy_keys",
+      "merge": "replace"
     },
     {
       "shape": "RepoEntry",
@@ -567,6 +687,11 @@
     },
     {
       "shape": "RepoEntry",
+      "field": "pages",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "RepoEntry",
       "field": "policies",
       "merge": "replace"
     },
@@ -589,6 +714,11 @@
       "shape": "RepoEntry",
       "field": "security",
       "merge": "merge-by-key"
+    },
+    {
+      "shape": "RepoEntry",
+      "field": "webhooks",
+      "merge": "replace"
     },
     {
       "shape": "RepoPolicy",
@@ -756,6 +886,46 @@
       "merge": "replace"
     },
     {
+      "shape": "SecurityConfigurationPolicy",
+      "field": "rename_from",
+      "merge": "replace"
+    },
+    {
+      "shape": "SecurityConfigurationPolicy",
+      "field": "repositories",
+      "merge": "replace"
+    },
+    {
+      "shape": "SecurityConfigurationPolicy",
+      "field": "settings",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "SecurityConfigurationSettings",
+      "field": "code_scanning_default_setup_options",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "SecurityConfigurationSettings",
+      "field": "code_scanning_options",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "SecurityConfigurationSettings",
+      "field": "dependency_graph_autosubmit_action_options",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "SecurityPolicy",
+      "field": "code_scanning",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "SecurityPolicy",
+      "field": "secret_scanning_bypass_reviewers",
+      "merge": "replace"
+    },
+    {
       "shape": "SelectedActionsPolicy",
       "field": "patterns",
       "merge": "replace"
@@ -784,7 +954,22 @@
       "shape": "TeamPolicy",
       "field": "rename_from",
       "merge": "replace"
+    },
+    {
+      "shape": "WebhookPolicy",
+      "field": "events",
+      "merge": "replace"
+    },
+    {
+      "shape": "WebhookPolicy",
+      "field": "rename_from",
+      "merge": "replace"
+    },
+    {
+      "shape": "WebhookPolicy",
+      "field": "secret",
+      "merge": "replace"
     }
   ],
-  "productVersion": "0.6.0"
+  "productVersion": "0.7.0"
 }

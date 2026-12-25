@@ -1,0 +1,41 @@
+exit 4
+--- stdout
+12 change(s) to apply:
+Risk: 0 normal, 9 sensitive, 3 destructive.
+
+  (acme: the organization itself)
+    [sensitive] organization.security.configurations.Baseline.name: Old baseline -> Baseline
+    [sensitive] organization.security.configurations.Baseline.dependency_graph: disabled -> enabled
+    [sensitive] organization.security.configurations.Baseline.enforcement: unenforced -> enforced
+    [destructive] organization.security.configurations.Baseline.default_for: none -> public
+    [destructive] organization.security.configurations.Baseline.repositories: (none) -> alpha
+    [sensitive] organization.security.configurations.Created: (unset) -> GitHub defaults
+    [sensitive] organization.security.configurations.Created.default_for: none -> private_and_internal
+    [sensitive] organization.security.configurations.Created.repositories: (unset) -> beta  [warning: 1 repository moves from another configuration, which replaces what it had]
+    [destructive] organization.security.configurations.Old: Old -> (unset)
+    [sensitive] organization.security.immutable_releases.enforced_repositories: none -> selected
+    [sensitive] organization.security.immutable_releases.repositories: (unset) -> alpha
+    [sensitive] organization.security.push_protection_patterns.github_token: not-set -> enabled
+
+(2 more are blocked and will not be attempted — see 'octoform plan')
+
+Destructive changes:
+  acme  [destructive] organization.security.configurations.Baseline.default_for: none -> public
+  acme  [destructive] organization.security.configurations.Baseline.repositories: (none) -> alpha
+  acme  [destructive] organization.security.configurations.Old: Old -> (unset)
+
+  acme  organization.security.configurations.Created: done
+  acme  organization.security.configurations.Baseline.name: done
+  acme  organization.security.configurations.Baseline.dependency_graph: done
+  acme  organization.security.configurations.Baseline.enforcement: done
+  acme  organization.security.configurations.Baseline.default_for: done
+  acme  organization.security.configurations.Baseline.repositories: done
+  acme  organization.security.configurations.Created.default_for: done
+  acme  organization.security.configurations.Created.repositories: done
+  acme  organization.security.configurations.Old: done
+  acme  organization.security.immutable_releases.enforced_repositories: done
+  acme  organization.security.immutable_releases.repositories: done
+  acme  organization.security.push_protection_patterns.github_token: done
+
+All changes applied.
+--- stderr

@@ -164,9 +164,9 @@
       "private-registries": {
         "id": "private-registries-mutation",
         "disposition": "sensitive-declarative",
-        "status": "planned",
-        "target": "0.7.0",
-        "rationale": "Durable credential-backed registry configuration."
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Private registries an organization gives to its builds."
       },
       "projects": {
         "id": "projects-mutation",
@@ -287,6 +287,20 @@
         "rationale": "Read-only; adopted when a managed resource needs it."
       },
       {
+        "id": "single-repository-access",
+        "pathPattern": "(?:/actions/(?:permissions(?:/self-hosted-runners)?|runner-groups/\\{runner_group_id\\}|variables/\\{name\\})|/(?:actions|dependabot)/secrets/\\{secret_name\\}|/settings/immutable-releases)/repositories/\\{repository_id\\}$",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Adds or removes one repository of a list octoform writes whole."
+      },
+      {
         "id": "secrets",
         "pathPattern": "/(?:actions|dependabot)/secrets|/environments/\\{environment_name\\}/secrets",
         "methods": [
@@ -299,20 +313,6 @@
         "status": "planned",
         "target": "0.7.0",
         "rationale": "Durable credential-backed state."
-      },
-      {
-        "id": "actions-single-repository-access",
-        "pathPattern": "/actions/(?:permissions(?:/self-hosted-runners)?|runner-groups/\\{runner_group_id\\}|variables/\\{name\\})/repositories/\\{repository_id\\}$",
-        "methods": [
-          "POST",
-          "PUT",
-          "PATCH",
-          "DELETE"
-        ],
-        "disposition": "sensitive-declarative",
-        "status": "not-planned",
-        "target": null,
-        "rationale": "Adds or removes one repository of a list octoform writes whole."
       },
       {
         "id": "actions-variables",
@@ -483,9 +483,9 @@
           "DELETE"
         ],
         "disposition": "sensitive-declarative",
-        "status": "planned",
-        "target": "0.7.0",
-        "rationale": "Durable Actions execution policy. New in the pinned description, with conditions shared with rulesets; checked again against its preview status."
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Actions policies, new in this API version, with conditions shared with rulesets."
       },
       {
         "id": "actions-cache-limits",
@@ -715,9 +715,9 @@
           "DELETE"
         ],
         "disposition": "sensitive-declarative",
-        "status": "planned",
-        "target": "0.7.0",
-        "rationale": "Durable security manager access."
+        "status": "not-planned",
+        "target": null,
+        "rationale": "GitHub marks these routes deprecated in favor of organization roles; organization.roles grants security_manager."
       },
       {
         "id": "dependabot-repository-access",
@@ -774,6 +774,20 @@
         "status": "not-planned",
         "target": null,
         "rationale": "Alert resolution, push protection bypass, and pattern dry runs are events, not desired state."
+      },
+      {
+        "id": "secret-scanning-custom-patterns",
+        "pathPattern": "/secret-scanning/custom-patterns(?:/|$)",
+        "methods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "disposition": "sensitive-declarative",
+        "status": "not-planned",
+        "target": null,
+        "rationale": "Desired state without a scheduled release. Custom secret scanning patterns."
       },
       {
         "id": "dependabot-events",
@@ -1191,6 +1205,70 @@
         "PATCH /orgs/{org}/actions/variables/{name}",
         "DELETE /orgs/{org}/actions/variables/{name}",
         "PUT /orgs/{org}/actions/variables/{name}/repositories"
+      ],
+      "0.7.0": [
+        "GET /repos/{owner}/{repo}/actions/secrets",
+        "GET /repos/{owner}/{repo}/actions/secrets/public-key",
+        "PUT /repos/{owner}/{repo}/actions/secrets/{secret_name}",
+        "DELETE /repos/{owner}/{repo}/actions/secrets/{secret_name}",
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets",
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key",
+        "PUT /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}",
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}",
+        "GET /orgs/{org}/actions/secrets",
+        "GET /orgs/{org}/actions/secrets/public-key",
+        "GET /orgs/{org}/actions/secrets/{secret_name}/repositories",
+        "PUT /orgs/{org}/actions/secrets/{secret_name}",
+        "DELETE /orgs/{org}/actions/secrets/{secret_name}",
+        "PUT /orgs/{org}/actions/secrets/{secret_name}/repositories",
+        "GET /repos/{owner}/{repo}/dependabot/secrets",
+        "GET /repos/{owner}/{repo}/dependabot/secrets/public-key",
+        "PUT /repos/{owner}/{repo}/dependabot/secrets/{secret_name}",
+        "DELETE /repos/{owner}/{repo}/dependabot/secrets/{secret_name}",
+        "GET /orgs/{org}/dependabot/secrets",
+        "GET /orgs/{org}/dependabot/secrets/public-key",
+        "GET /orgs/{org}/dependabot/secrets/{secret_name}/repositories",
+        "PUT /orgs/{org}/dependabot/secrets/{secret_name}",
+        "DELETE /orgs/{org}/dependabot/secrets/{secret_name}",
+        "PUT /orgs/{org}/dependabot/secrets/{secret_name}/repositories",
+        "GET /orgs/{org}/dependabot/repository-access",
+        "PUT /orgs/{org}/dependabot/repository-access/default-level",
+        "PATCH /orgs/{org}/dependabot/repository-access",
+        "GET /repos/{owner}/{repo}/hooks",
+        "POST /repos/{owner}/{repo}/hooks",
+        "PATCH /repos/{owner}/{repo}/hooks/{hook_id}",
+        "PATCH /repos/{owner}/{repo}/hooks/{hook_id}/config",
+        "DELETE /repos/{owner}/{repo}/hooks/{hook_id}",
+        "GET /orgs/{org}/code-security/configurations",
+        "GET /orgs/{org}/code-security/configurations/defaults",
+        "GET /orgs/{org}/code-security/configurations/{configuration_id}/repositories",
+        "POST /orgs/{org}/code-security/configurations",
+        "PATCH /orgs/{org}/code-security/configurations/{configuration_id}",
+        "PUT /orgs/{org}/code-security/configurations/{configuration_id}/defaults",
+        "POST /orgs/{org}/code-security/configurations/{configuration_id}/attach",
+        "DELETE /orgs/{org}/code-security/configurations/detach",
+        "DELETE /orgs/{org}/code-security/configurations/{configuration_id}",
+        "GET /orgs/{org}/settings/immutable-releases",
+        "GET /orgs/{org}/settings/immutable-releases/repositories",
+        "PUT /orgs/{org}/settings/immutable-releases",
+        "PUT /orgs/{org}/settings/immutable-releases/repositories",
+        "GET /orgs/{org}/secret-scanning/pattern-configurations",
+        "PATCH /orgs/{org}/secret-scanning/pattern-configurations",
+        "GET /orgs/{org}/hooks",
+        "POST /orgs/{org}/hooks",
+        "PATCH /orgs/{org}/hooks/{hook_id}",
+        "PATCH /orgs/{org}/hooks/{hook_id}/config",
+        "DELETE /orgs/{org}/hooks/{hook_id}",
+        "GET /repos/{owner}/{repo}/autolinks",
+        "POST /repos/{owner}/{repo}/autolinks",
+        "DELETE /repos/{owner}/{repo}/autolinks/{autolink_id}",
+        "GET /repos/{owner}/{repo}/keys",
+        "POST /repos/{owner}/{repo}/keys",
+        "DELETE /repos/{owner}/{repo}/keys/{key_id}",
+        "GET /repos/{owner}/{repo}/pages",
+        "POST /repos/{owner}/{repo}/pages",
+        "PUT /repos/{owner}/{repo}/pages",
+        "DELETE /repos/{owner}/{repo}/pages"
       ]
     },
     "reviewedOperations": [

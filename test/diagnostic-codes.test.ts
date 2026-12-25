@@ -26,6 +26,7 @@ import type {
   RepoDetail,
   WarningCode,
 } from '../src/types/index.js';
+import { publicKeyLine } from './support/public-keys.js';
 
 const OPTIONS: PlanOptions = {
   rulesetCapability: capability('supported', 'public', 'resource-state'),
@@ -163,6 +164,12 @@ for (const [code, plan] of BLOCKED) {
   });
 }
 
+const written = (read_only: boolean) => ({
+  title: 'Build',
+  key: publicKeyLine('ssh-ed25519', 9),
+  read_only,
+});
+
 const WARNED: Array<[WarningCode, () => Change[]]> = [
   [
     'read.incomplete',
@@ -208,6 +215,51 @@ const WARNED: Array<[WarningCode, () => Change[]]> = [
         { structure: { workflowsNamingDefaultBranch: ['.github/workflows/ci.yml'] } },
       ),
   ],
+  ...(
+    [
+      ['webhook.plain-http', 'http://hook.example.com/'],
+      ['webhook.unverified-tls', 'https://hook.example.com/'],
+    ] as const
+  ).map(([code, url]): [WarningCode, () => Change[]] => [
+    code,
+    () =>
+      repositoryPlan(
+        { webhooks: [{ url, events: ['push'], insecure_ssl: true }] },
+        { structure: { webhooks: [] } },
+      ),
+  ]),
+  [
+    'pages.may-be-public',
+    () =>
+      repositoryPlan(
+        { pages: { build: 'workflow' } },
+        { visibility: 'private', structure: { pages: false } },
+      ),
+  ],
+  [
+    'pages.no-certificate',
+    () =>
+      repositoryPlan(
+        { pages: { https_enforced: true } },
+        { structure: { pages: { cname: 'docs.example.com' } } },
+      ),
+  ],
+  [
+    'deploy-key.writes',
+    () => repositoryPlan({ deploy_keys: [written(false)] }, { structure: { deployKeys: [] } }),
+  ],
+  [
+    'deploy-key.replaced',
+    () =>
+      repositoryPlan(
+        { deploy_keys: [written(true)] },
+        {
+          structure: {
+            deployKeys: [{ id: 1, body: { ...written(true), title: 'Old' } }],
+          },
+        },
+      ),
+  ],
   [
     'change.irreversible',
     () =>
@@ -250,6 +302,25 @@ test('a change not attempted because another failed says so with a code', async 
 
   assert.equal(results[1]?.outcome, 'blocked');
   assert.equal(results[1]?.blockedCode, 'dependency.failed');
+});
+
+test('a change whose value is not in the environment says so with a code', async () => {
+  const changes = repositoryPlan(
+    { actions: { secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_NEVER_SET' } } } },
+    { structure: { actionsSecrets: [] } },
+  );
+  const client = stubClient();
+
+  const [result] = await applyRepository(
+    RESOURCES,
+    { octokit: client.octokit, owner: 'acme' },
+    'thing',
+    changes,
+  );
+
+  assert.equal(result?.outcome, 'blocked');
+  assert.equal(result?.blockedCode, 'secret.unavailable');
+  assert.deepEqual(client.calls, []);
 });
 
 /** Every change and outcome anywhere in a document. */

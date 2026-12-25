@@ -9,10 +9,14 @@
  */
 
 import { nameKey } from '../core/names.js';
+import { fingerprint } from '../core/fingerprint.js';
 import type { OwnerScope, PolicySet, RulesetPolicy } from '../types/index.js';
 
 /** The form two spellings of one entry share. */
 type Comparison = (value: string) => string;
+
+/** URLs of webhooks, two spellings of which can be one. */
+const address: Comparison = (value) => new URL(value).href;
 
 /** Branches, paths, titles and ruleset names, which are matched as written. */
 const exact: Comparison = (value) => value;
@@ -64,6 +68,21 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
   const policySet = (policy: PolicySet | null | undefined, path: string): void => {
     if (!policy) return;
     refuse(
+      policy.webhooks?.map((webhook) => webhook.url),
+      `${path}.webhooks`,
+      address,
+    );
+    refuse(
+      policy.autolinks?.map((autolink) => autolink.prefix),
+      `${path}.autolinks`,
+    );
+    /** Compared and named by fingerprint, without repeating the key. */
+    refuse(
+      policy.deploy_keys?.map((entry) => fingerprint(entry.key)),
+      `${path}.deploy_keys`,
+      exact,
+    );
+    refuse(
       policy.labels?.map((label) => label.name),
       `${path}.labels`,
     );
@@ -87,6 +106,17 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
         refuse(source?.tags, `${at}.deploy_from.tags`, exact);
       }
     }
+    refuse(
+      policy.security?.code_scanning?.languages,
+      `${path}.security.code_scanning.languages`,
+      exact,
+    );
+    refuse(
+      policy.security?.secret_scanning_bypass_reviewers?.map(({ team, role }) =>
+        team === undefined || team === null ? `role ${role}` : `team ${team}`,
+      ),
+      `${path}.security.secret_scanning_bypass_reviewers`,
+    );
     refuse(
       policy.actions?.selected_actions?.patterns ?? undefined,
       `${path}.actions.selected_actions.patterns`,
@@ -132,6 +162,11 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
     policySet(policy, `repos.${name}`);
 
   rulesets(scope.organization?.rulesets, 'organization.rulesets');
+  refuse(
+    scope.organization?.webhooks?.map((webhook) => webhook.url),
+    'organization.webhooks',
+    address,
+  );
   const actions = scope.organization?.actions;
   const at = 'organization.actions';
   refuse(actions?.repositories ?? undefined, `${at}.repositories`);
@@ -153,6 +188,29 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
   for (const [name, variable] of Object.entries(actions?.variables ?? {})) {
     if (typeof variable !== 'object') continue;
     refuse(variable?.repositories, `${at}.variables.${name}.repositories`);
+  }
+  for (const [name, secret] of Object.entries(actions?.secrets ?? {})) {
+    refuse(secret?.repositories, `${at}.secrets.${name}.repositories`);
+  }
+  const security = scope.organization?.security;
+  refuse(
+    security?.configurations?.map((configuration) => configuration.name),
+    'organization.security.configurations',
+  );
+  for (const [index, configuration] of (security?.configurations ?? []).entries()) {
+    refuse(
+      configuration.repositories,
+      `organization.security.configurations[${index}].repositories`,
+    );
+  }
+  refuse(
+    security?.immutable_releases?.repositories,
+    'organization.security.immutable_releases.repositories',
+  );
+  const dependabot = scope.organization?.dependabot;
+  refuse(dependabot?.repositories ?? undefined, 'organization.dependabot.repositories');
+  for (const [name, secret] of Object.entries(dependabot?.secrets ?? {})) {
+    refuse(secret?.repositories, `organization.dependabot.secrets.${name}.repositories`);
   }
   for (const [slug, team] of Object.entries(scope.organization?.teams ?? {})) {
     for (const role of ['maintainers', 'members'] as const) {

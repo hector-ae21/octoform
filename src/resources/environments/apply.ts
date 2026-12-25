@@ -5,9 +5,12 @@ import { UNREADABLE } from '../../config/sentinels.js';
 import { nameKey, sameName } from '../../core/names.js';
 import { errorStatus } from '../../transports/errors.js';
 import { attempt, describeError } from '../outcomes.js';
+import { SecretUnavailable, secretSender } from '../secrets.js';
 import { sendVariable } from '../variables.js';
+import type { SecretSender } from '../secrets.js';
 import {
   ENVIRONMENT_PATH,
+  ENVIRONMENT_SECRETS_PATH,
   ENVIRONMENT_VARIABLES_PATH,
   PATTERNS_PATH,
   RULES_PATH,
@@ -36,7 +39,8 @@ type PartPayload =
   | { on: string; pattern: { type: 'branch' | 'tag'; name: string }; id?: number }
   | { on: string; app: { slug: string; id?: number } }
   | { on: string; rule: number }
-  | { on: string; variable: string };
+  | { on: string; variable: string }
+  | { on: string; secret: string };
 
 export type EnvironmentPayload = OwnPayload | PartPayload;
 
@@ -47,17 +51,18 @@ export async function applyEnvironments(
   { octokit, owner, repo }: ResourceScopes['repository']['write'],
   changes: ReadonlyArray<PlannedChange<EnvironmentPayload>>,
 ): Promise<ChangeOutcome[]> {
+  const sendSecret = secretSender(octokit);
   const outcomes: ChangeOutcome[] = [];
   for (const change of changes) {
-    let unavailable: Unavailable | undefined;
+    let unavailable: Unavailable | SecretUnavailable | undefined;
     const outcome = await attempt(change, async () => {
       const { payload } = change;
       if (!payload) throw new Error('no environment to change');
       try {
         if ('environment' in payload) await sendEnvironment(octokit, owner, repo, change, payload);
-        else await sendPart(octokit, owner, repo, change, payload);
+        else await sendPart(octokit, sendSecret, owner, repo, change, payload);
       } catch (error) {
-        if (error instanceof Unavailable) unavailable = error;
+        if (error instanceof Unavailable || error instanceof SecretUnavailable) unavailable = error;
         throw error;
       }
     });
@@ -67,7 +72,10 @@ export async function applyEnvironments(
             id: change.id,
             outcome: 'blocked',
             error: describeError(unavailable),
-            blockedCode: 'reference.not-found',
+            blockedCode:
+              unavailable instanceof SecretUnavailable
+                ? 'secret.unavailable'
+                : 'reference.not-found',
           }
         : outcome,
     );
@@ -127,6 +135,7 @@ function branchPolicy(
 
 async function sendPart(
   octokit: Octokit,
+  sendSecret: SecretSender,
   owner: string,
   repo: string,
   change: PlannedChange<EnvironmentPayload>,
@@ -134,7 +143,9 @@ async function sendPart(
 ): Promise<void> {
   const params = { owner, repo, environment_name: payload.on };
 
-  if ('variable' in payload) {
+  if ('secret' in payload) {
+    await sendSecret(ENVIRONMENT_SECRETS_PATH, params, change, payload.secret);
+  } else if ('variable' in payload) {
     await sendVariable(octokit, ENVIRONMENT_VARIABLES_PATH, params, change, payload.variable);
   } else if ('pattern' in payload) {
     if (change.operation !== 'delete') {

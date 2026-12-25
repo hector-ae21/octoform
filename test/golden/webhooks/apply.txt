@@ -1,0 +1,34 @@
+exit 0
+--- stdout
+9 change(s) to apply:
+Risk: 0 normal, 7 sensitive, 2 destructive.
+
+  (acme: the organization itself)
+    [sensitive] organization.webhooks.https://audit.example.com/github: (unset) -> events: *; active: true; content_type: json; insecure_ssl: false; secret from OCTOFORM_SECRET_HOOK
+
+  alpha
+    [sensitive] webhooks.https://ci.example.com/github.url: https://old.example.com/github -> https://ci.example.com/github
+    [sensitive] webhooks.https://ci.example.com/github.events: push -> push, pull_request
+    [sensitive] webhooks.https://ci.example.com/github.content_type: form -> json
+    [sensitive] webhooks.https://ci.example.com/github.insecure_ssl: false -> true  [warning: the certificate of the receiver is not verified]
+    [sensitive] webhooks.https://ci.example.com/github.secret: set (webhook updated 2019-01-01T00:00:00Z) -> value from OCTOFORM_SECRET_HOOK
+    [sensitive] webhooks.http://plain.example.com/github: (unset) -> events: push  [warning: the URL is http, so what is delivered can be read on the way]
+    [destructive] webhooks.https://gone.example.com/github: events: push; active: true -> (unset)
+    [destructive] webhooks.https://unsigned.example.com/github.secret: set -> (unset)
+
+Destructive changes:
+  acme/alpha  [destructive] webhooks.https://gone.example.com/github: events: push; active: true -> (unset)
+  acme/alpha  [destructive] webhooks.https://unsigned.example.com/github.secret: set -> (unset)
+
+  acme  organization.webhooks.https://audit.example.com/github: done
+  alpha  webhooks.https://ci.example.com/github.events: done
+  alpha  webhooks.https://ci.example.com/github.url: done
+  alpha  webhooks.https://ci.example.com/github.content_type: done
+  alpha  webhooks.https://ci.example.com/github.insecure_ssl: done
+  alpha  webhooks.https://ci.example.com/github.secret: done
+  alpha  webhooks.http://plain.example.com/github: done
+  alpha  webhooks.https://gone.example.com/github: done
+  alpha  webhooks.https://unsigned.example.com/github.secret: done
+
+All changes applied.
+--- stderr

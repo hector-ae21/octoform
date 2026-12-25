@@ -78,6 +78,58 @@ const MERGE_POLICY: ObjectShape = {
   },
 };
 
+const CODE_SCANNING_LANGUAGES: readonly unknown[] = [
+  'actions',
+  'c-cpp',
+  'csharp',
+  'go',
+  'java-kotlin',
+  'javascript-typescript',
+  'python',
+  'ruby',
+  'swift',
+];
+
+const CODE_SCANNING_RUNNER_POLICY: ObjectShape = {
+  name: 'CodeScanningRunnerPolicy',
+  fields: { type: enumeration('standard', 'labeled'), label: scalar },
+  problem: ({ type, label }) => {
+    if (typeof type !== 'string') return 'needs a "type"';
+    const labeled = typeof label === 'string' && label !== '';
+    if (type === 'labeled') return labeled ? undefined : 'needs a "label" written as text';
+    return label === undefined || label === null
+      ? undefined
+      : 'takes a "label" only with "type: labeled"';
+  },
+};
+
+const CODE_SCANNING_POLICY: ObjectShape = {
+  name: 'CodeScanningPolicy',
+  fields: {
+    languages: scalarList,
+    query_suite: enumeration('default', 'extended'),
+    threat_model: enumeration('remote', 'remote_and_local'),
+    runner: object(() => CODE_SCANNING_RUNNER_POLICY, 'replace'),
+  },
+  problem: ({ languages }) => {
+    if (!Array.isArray(languages)) return undefined;
+    return languages.length > 0 && languages.every((one) => CODE_SCANNING_LANGUAGES.includes(one))
+      ? undefined
+      : `needs "languages" that lists some of ${CODE_SCANNING_LANGUAGES.join(', ')}`;
+  },
+};
+
+const BYPASS_REVIEWER_POLICY: ObjectShape = {
+  name: 'BypassReviewerPolicy',
+  fields: { team: scalar, role: scalar, mode: enumeration('always', 'exempt') },
+  problem: ({ team, role }) => {
+    const named = [team, role].filter((value) => value !== undefined && value !== null);
+    return named.length === 1 && typeof named[0] === 'string' && named[0] !== ''
+      ? undefined
+      : 'needs a "team" or a "role", one of the two, written as text';
+  },
+};
+
 const SECURITY_POLICY: ObjectShape = {
   name: 'SecurityPolicy',
   fields: {
@@ -88,6 +140,14 @@ const SECURITY_POLICY: ObjectShape = {
     secret_scanning_push_protection: scalar,
     code_scanning_default_setup: scalar,
     immutable_releases: scalar,
+    code_scanning: object(() => CODE_SCANNING_POLICY),
+    code_security: toggle,
+    advanced_security: toggle,
+    secret_scanning_non_provider_patterns: toggle,
+    secret_scanning_ai_detection: toggle,
+    secret_scanning_delegated_alert_dismissal: toggle,
+    secret_scanning_delegated_bypass: toggle,
+    secret_scanning_bypass_reviewers: objectList(() => BYPASS_REVIEWER_POLICY),
   },
 };
 
@@ -333,11 +393,16 @@ const OIDC_SUBJECT_POLICY: ObjectShape = {
   fields: { use_default: toggle, claims: scalarList, immutable: toggle },
 };
 
+/** What is wrong with the name of a variable or a secret. */
+function nameProblem(name: string, kind: 'variable' | 'secret'): string | undefined {
+  if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && !/^GITHUB_/i.test(name)) return undefined;
+  return `is not a ${kind} name: use letters, digits and underscores, start with a letter or underscore, and not with GITHUB_`;
+}
+
 /** What is wrong with one declared variable. Its value is never repeated. */
 function variableProblem(name: string, value: unknown): string | undefined {
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || /^GITHUB_/i.test(name)) {
-    return 'is not a variable name: use letters, digits and underscores, start with a letter or underscore, and not with GITHUB_';
-  }
+  const misnamed = nameProblem(name, 'variable');
+  if (misnamed !== undefined) return misnamed;
   const quoted = 'must be a string. Write it in quotes';
   if (typeof value === 'number' || typeof value === 'boolean') return quoted;
   if (typeof value === 'string') return undefined;
@@ -366,6 +431,313 @@ const variables: Field = {
   merge: 'merge-by-key',
 };
 
+/**
+ * The names an environment variable that holds a secret may have. The prefix is
+ * the allowlist of what a configuration can send from the environment of a run.
+ */
+export const SECRET_SOURCE = /^OCTOFORM_SECRET_[A-Z0-9_]+$/;
+
+const WRITTEN_INSTANT = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}Z)?$/;
+
+/**
+ * The moment `updated_since` names, in milliseconds since the epoch: midnight
+ * UTC for `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SSZ`.
+ *
+ * @returns Nothing when the text has another form or is not a real date.
+ */
+export function instantOf(written: string): number | undefined {
+  if (!WRITTEN_INSTANT.test(written)) return undefined;
+  const full = written.length === 10 ? `${written}T00:00:00Z` : written;
+  const instant = Date.parse(full);
+  if (Number.isNaN(instant)) return undefined;
+  return new Date(instant).toISOString() === full.replace('Z', '.000Z') ? instant : undefined;
+}
+
+const SECRET_FORM =
+  'Write { from_env: OCTOFORM_SECRET_NAME }, adding updated_since: YYYY-MM-DD to send it again, or { mode: absent }';
+
+/**
+ * What is wrong with one declared secret. Nothing written in it is repeated:
+ * a secret pasted in the wrong place must not reach a terminal or a log.
+ */
+function secretProblem(name: string, value: unknown): string | undefined {
+  const misnamed = nameProblem(name, 'secret');
+  if (misnamed !== undefined) return misnamed;
+  const problem = secretSettingProblem(value);
+  return problem === undefined ? undefined : `${problem}. ${SECRET_FORM}`;
+}
+
+const ORGANIZATION_SECRET_FORM =
+  'Write { from_env: OCTOFORM_SECRET_NAME, visibility: all }, with repositories for visibility: selected, adding updated_since: YYYY-MM-DD to send it again, or { mode: absent }';
+
+/** The rules of a secret, with who can use it. Nothing written in it is repeated. */
+function organizationSecretProblem(name: string, value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return secretProblem(name, value);
+  }
+  const misnamed = nameProblem(name, 'secret');
+  if (misnamed !== undefined) return misnamed;
+  const { visibility, repositories, from_env, updated_since, mode, ...rest } = value as Record<
+    string,
+    unknown
+  >;
+  const written = (held: unknown): boolean => held !== undefined && held !== null;
+  const problem =
+    Object.keys(rest).length > 0
+      ? 'has a key other than from_env, updated_since, visibility, repositories and mode'
+      : mode === 'absent' && [visibility, repositories, from_env, updated_since].some(written)
+        ? 'is removed with "mode: absent", which takes no other key'
+        : (accessProblem(visibility, repositories) ??
+          secretSettingProblem({ from_env, updated_since, mode }));
+  return problem === undefined ? undefined : `${problem}. ${ORGANIZATION_SECRET_FORM}`;
+}
+
+function secretSettingProblem(value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return 'must be a mapping, and never holds the value itself';
+  }
+  const {
+    from_env: source,
+    updated_since: since,
+    mode,
+    ...rest
+  } = value as Record<string, unknown>;
+  if (Object.keys(rest).length > 0) return 'has a key other than from_env, updated_since and mode';
+  const written = (held: unknown): boolean => held !== undefined && held !== null;
+  if (written(mode) && mode !== 'present' && mode !== 'absent') {
+    return 'has a "mode" that is not one of present, absent';
+  }
+  if (mode === 'absent') {
+    return written(source) || written(since)
+      ? 'is removed with "mode: absent", which takes no "from_env" and no "updated_since"'
+      : undefined;
+  }
+  if (!written(source)) return 'needs a "from_env"';
+  if (typeof source !== 'string' || !SECRET_SOURCE.test(source)) {
+    return 'has a "from_env" that is not a variable name starting with OCTOFORM_SECRET_, in capitals, digits and underscores';
+  }
+  return written(since) ? sinceProblem(since) : undefined;
+}
+
+function sinceProblem(since: unknown): string | undefined {
+  const instant = typeof since === 'string' ? instantOf(since) : undefined;
+  if (instant === undefined) {
+    return 'has an "updated_since" that is not a date as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ';
+  }
+  return instant > Date.now() + 86_400_000
+    ? 'has an "updated_since" more than a day ahead, which would send the value on every run until then'
+    : undefined;
+}
+
+const secrets: Field = {
+  shape: {
+    kind: 'map',
+    of: () => ({ kind: 'any' }),
+    foldsCase: true,
+    entryProblem: secretProblem,
+  },
+  merge: 'merge-by-key',
+};
+
+/** Why a written value cannot be the URL of a webhook. The URL is never repeated. */
+function urlProblem(written: unknown): string | undefined {
+  if (typeof written !== 'string' || !/^https?:\/\//i.test(written)) {
+    return 'an absolute http or https URL';
+  }
+  let url: URL;
+  try {
+    url = new URL(written);
+  } catch {
+    return 'an absolute http or https URL';
+  }
+  return url.username || url.password ? 'a URL without user information' : undefined;
+}
+
+function webhookProblem(hook: Readonly<Record<string, unknown>>): string | undefined {
+  const written = (held: unknown): boolean => held !== undefined && held !== null;
+  const { url, rename_from: former, events, mode } = hook;
+  const address = urlProblem(url);
+  if (address !== undefined) return `needs a "url" that is ${address}`;
+  for (const old of (former as unknown[] | null | undefined) ?? []) {
+    const problem = urlProblem(old);
+    if (problem !== undefined) return `has a "rename_from" entry that is not ${problem}`;
+  }
+  if (mode === 'absent') {
+    return Object.entries(hook).some(
+      ([key, held]) => !['url', 'mode'].includes(key) && written(held),
+    )
+      ? 'is removed with "mode: absent", which takes only "url"'
+      : undefined;
+  }
+  if (!written(events)) return undefined;
+  const list = events as unknown[];
+  if (list.length === 0 || !list.every((event) => typeof event === 'string' && event !== '')) {
+    return 'has "events" that are not a list of at least one name';
+  }
+  if (new Set(list).size !== list.length) return 'names an event twice';
+  return list.includes('*') && list.length > 1
+    ? 'lists "*" among other "events"; it stands alone'
+    : undefined;
+}
+
+const WEBHOOK_POLICY: ObjectShape = {
+  name: 'WebhookPolicy',
+  fields: {
+    url: scalar,
+    rename_from: scalarList,
+    events: scalarList,
+    active: toggle,
+    content_type: enumeration('json', 'form'),
+    insecure_ssl: toggle,
+    secret: {
+      shape: {
+        kind: 'any',
+        problem: (value) => {
+          const problem = secretSettingProblem(value);
+          return problem === undefined ? undefined : `${problem}. ${SECRET_FORM}`;
+        },
+      },
+      merge: 'replace',
+    },
+    mode: enumeration('present', 'absent'),
+  },
+  problem: webhookProblem,
+};
+
+const written = (held: unknown): boolean => held !== undefined && held !== null;
+
+/** The keys, other than the ones named, that an entry writes. */
+const writtenBeside = (entry: Readonly<Record<string, unknown>>, ...names: string[]): boolean =>
+  Object.entries(entry).some(([key, held]) => !names.includes(key) && written(held));
+
+function autolinkProblem(autolink: Readonly<Record<string, unknown>>): string | undefined {
+  const { prefix, url, mode } = autolink;
+  if (typeof prefix !== 'string' || prefix === '') return 'needs a "prefix" written as text';
+  if (mode === 'absent') {
+    return writtenBeside(autolink, 'prefix', 'mode')
+      ? 'is removed with "mode: absent", which takes only "prefix"'
+      : undefined;
+  }
+  if (typeof url !== 'string' || !url.includes('<num>')) {
+    return 'needs a "url" that holds <num>';
+  }
+  const address = urlProblem(url.replaceAll('<num>', '1'));
+  return address === undefined ? undefined : `needs a "url" that is ${address}`;
+}
+
+const AUTOLINK_POLICY: ObjectShape = {
+  name: 'AutolinkPolicy',
+  fields: {
+    prefix: scalar,
+    url: scalar,
+    alphanumeric: toggle,
+    mode: enumeration('present', 'absent'),
+  },
+  problem: autolinkProblem,
+};
+
+const DEPLOY_KEY_TYPES: ReadonlySet<string> = new Set([
+  'ssh-ed25519',
+  'ssh-rsa',
+  'ecdsa-sha2-nistp256',
+  'ecdsa-sha2-nistp384',
+  'ecdsa-sha2-nistp521',
+  'sk-ssh-ed25519@openssh.com',
+  'sk-ecdsa-sha2-nistp256@openssh.com',
+]);
+
+const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+
+/**
+ * The type and base64 material of one line of an SSH public key, whose material
+ * starts by naming the same type.
+ *
+ * @returns Nothing when the text is not such a line.
+ */
+export function deployKeyParts(line: string): { type: string; material: string } | undefined {
+  const text = line.trim();
+  if (/[\r\n]/.test(text)) return undefined;
+  const [type = '', material = ''] = text.split(/[ \t]+/);
+  if (!DEPLOY_KEY_TYPES.has(type) || !BASE64.test(material)) return undefined;
+  const bytes = atob(material);
+  const length = [0, 1, 2, 3].reduce((held, at) => held * 256 + bytes.charCodeAt(at), 0);
+  const named = bytes.slice(4, 4 + length);
+  return length === type.length && named === type && bytes.length > 4 + length
+    ? { type, material }
+    : undefined;
+}
+
+const holdsPrivateKey = (value: unknown): boolean => {
+  if (typeof value === 'string') return value.includes('PRIVATE KEY');
+  if (typeof value !== 'object' || value === null) return false;
+  return Object.entries(value).some((entry) => entry.some(holdsPrivateKey));
+};
+
+/** What may not be repeated by the checks of the fields, which quote what is wrong. */
+function deployKeyGuard(value: unknown): string | undefined {
+  if (holdsPrivateKey(value)) {
+    return 'holds a private key. It has been written in a file, so replace it, and declare only the public key here';
+  }
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
+  const { title: _, key: __, read_only: ___, mode, ...rest } = value as Record<string, unknown>;
+  if (Object.keys(rest).length > 0) return 'has a key other than title, key, read_only and mode';
+  return written(mode) && mode !== 'present' && mode !== 'absent'
+    ? 'has a "mode" that is not one of present, absent'
+    : undefined;
+}
+
+function deployKeyProblem(entry: Readonly<Record<string, unknown>>): string | undefined {
+  const { title, key, mode } = entry;
+  if (typeof key !== 'string' || deployKeyParts(key) === undefined) {
+    return 'needs a "key" that is one line of an SSH public key: its type, its base64 material and an optional comment';
+  }
+  if (mode === 'absent') {
+    return writtenBeside(entry, 'key', 'mode')
+      ? 'is removed with "mode: absent", which takes only "key"'
+      : undefined;
+  }
+  return typeof title === 'string' && title !== '' ? undefined : 'needs a "title" written as text';
+}
+
+const DEPLOY_KEY_POLICY: ObjectShape = {
+  name: 'DeployKeyPolicy',
+  fields: {
+    title: scalar,
+    key: scalar,
+    read_only: toggle,
+    mode: enumeration('present', 'absent'),
+  },
+  guard: deployKeyGuard,
+  problem: deployKeyProblem,
+};
+
+const HOST_NAME =
+  /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/i;
+
+const PAGES_SOURCE_POLICY: ObjectShape = {
+  name: 'PagesSourcePolicy',
+  fields: { branch: scalar, path: enumeration('/', '/docs') },
+  problem: ({ branch }) =>
+    written(branch) && (typeof branch !== 'string' || branch === '')
+      ? 'needs a "branch" written as text'
+      : undefined,
+};
+
+const PAGES_POLICY: ObjectShape = {
+  name: 'PagesPolicy',
+  fields: {
+    build: enumeration('workflow', 'branch'),
+    source: object(() => PAGES_SOURCE_POLICY, 'replace'),
+    domain: scalar,
+    https_enforced: toggle,
+    mode: enumeration('present', 'absent'),
+  },
+  problem: ({ domain }) =>
+    !written(domain) || domain === '' || (typeof domain === 'string' && HOST_NAME.test(domain))
+      ? undefined
+      : 'needs a "domain" that is a host name, such as docs.example.com, without a scheme, path or port',
+};
+
 const DEPLOYMENT_PATTERNS: ObjectShape = {
   name: 'DeploymentPatterns',
   fields: { branches: scalarList, tags: scalarList },
@@ -392,8 +764,14 @@ const ENVIRONMENT_POLICY: ObjectShape = {
     },
     protection_apps: scalarList,
     variables,
+    secrets,
     mode: enumeration('present', 'absent'),
   },
+};
+
+const DEPENDABOT_POLICY: ObjectShape = {
+  name: 'DependabotPolicy',
+  fields: { secrets },
 };
 
 const ACTIONS_POLICY: ObjectShape = {
@@ -410,6 +788,7 @@ const ACTIONS_POLICY: ObjectShape = {
     cache: object(() => ACTIONS_CACHE_POLICY),
     oidc_subject: object(() => OIDC_SUBJECT_POLICY),
     variables,
+    secrets,
   },
 };
 
@@ -443,6 +822,11 @@ const POLICY_SET: ObjectShape = {
     properties: freeMap,
     environments: objectList(() => ENVIRONMENT_POLICY),
     actions: object(() => ACTIONS_POLICY),
+    dependabot: object(() => DEPENDABOT_POLICY),
+    webhooks: objectList(() => WEBHOOK_POLICY),
+    autolinks: objectList(() => AUTOLINK_POLICY),
+    deploy_keys: objectList(() => DEPLOY_KEY_POLICY),
+    pages: object(() => PAGES_POLICY),
     files: objectList(() => FILE_POLICY),
   },
 };
@@ -619,12 +1003,8 @@ const RUNNER_GROUP_POLICY: ObjectShape = {
   },
 };
 
-/** What is wrong with one declared organization variable. Its value is never repeated. */
-function organizationVariableProblem(name: string, value: unknown): string | undefined {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return variableProblem(name, value);
-  }
-  const { visibility, repositories, ...plain } = value as Record<string, unknown>;
+/** What is wrong with who can use a variable or a secret of an organization. */
+function accessProblem(visibility: unknown, repositories: unknown): string | undefined {
   if (
     visibility !== undefined &&
     visibility !== null &&
@@ -639,12 +1019,42 @@ function organizationVariableProblem(name: string, value: unknown): string | und
   ) {
     return 'has "repositories" that are not a list of names';
   }
+  return undefined;
+}
+
+/** What is wrong with one declared organization variable. Its value is never repeated. */
+function organizationVariableProblem(name: string, value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return variableProblem(name, value);
+  }
+  const { visibility, repositories, ...plain } = value as Record<string, unknown>;
+  const refused = accessProblem(visibility, repositories);
+  if (refused !== undefined) return refused;
   const changesAccess = visibility !== undefined || repositories !== undefined;
   return variableProblem(
     name,
     changesAccess && plain.value === undefined ? { ...plain, value: '' } : plain,
   );
 }
+
+const organizationSecrets: Field = {
+  shape: {
+    kind: 'map',
+    of: () => ({ kind: 'any' }),
+    foldsCase: true,
+    entryProblem: organizationSecretProblem,
+  },
+  merge: 'merge-by-key',
+};
+
+const ORGANIZATION_DEPENDABOT_POLICY: ObjectShape = {
+  name: 'OrganizationDependabotPolicy',
+  fields: {
+    default_level: enumeration('public', 'internal'),
+    repositories: scalarList,
+    secrets: organizationSecrets,
+  },
+};
 
 const ORGANIZATION_ACTIONS_POLICY: ObjectShape = {
   name: 'OrganizationActionsPolicy',
@@ -669,13 +1079,108 @@ const ORGANIZATION_ACTIONS_POLICY: ObjectShape = {
       },
       merge: 'merge-by-key',
     },
+    secrets: organizationSecrets,
+  },
+};
+
+const CONFIGURATION_VALUE = enumeration('enabled', 'disabled', 'not_set');
+
+const AUTOSUBMIT_OPTIONS: ObjectShape = {
+  name: 'DependencyAutosubmitOptions',
+  fields: { labeled_runners: toggle },
+};
+
+const ALLOW_ADVANCED_OPTIONS: ObjectShape = {
+  name: 'CodeScanningAllowOptions',
+  fields: { allow_advanced: toggle },
+};
+
+const SETUP_RUNNER_OPTIONS: ObjectShape = {
+  name: 'CodeScanningSetupOptions',
+  fields: { runner_type: enumeration('standard', 'labeled', 'not_set'), runner_label: scalar },
+};
+
+const SECURITY_CONFIGURATION_SETTINGS: ObjectShape = {
+  name: 'SecurityConfigurationSettings',
+  fields: {
+    advanced_security: enumeration('enabled', 'disabled', 'code_security', 'secret_protection'),
+    dependency_graph: CONFIGURATION_VALUE,
+    dependency_graph_autosubmit_action: CONFIGURATION_VALUE,
+    dependabot_alerts: CONFIGURATION_VALUE,
+    dependabot_reachability: CONFIGURATION_VALUE,
+    dependabot_security_updates: CONFIGURATION_VALUE,
+    dependabot_delegated_alert_dismissal: CONFIGURATION_VALUE,
+    code_security: CONFIGURATION_VALUE,
+    code_scanning_default_setup: CONFIGURATION_VALUE,
+    code_scanning_delegated_alert_dismissal: CONFIGURATION_VALUE,
+    secret_protection: CONFIGURATION_VALUE,
+    secret_scanning: CONFIGURATION_VALUE,
+    secret_scanning_push_protection: CONFIGURATION_VALUE,
+    secret_scanning_delegated_bypass: CONFIGURATION_VALUE,
+    secret_scanning_validity_checks: CONFIGURATION_VALUE,
+    secret_scanning_non_provider_patterns: CONFIGURATION_VALUE,
+    secret_scanning_generic_secrets: CONFIGURATION_VALUE,
+    secret_scanning_generic_secrets_push_protection: CONFIGURATION_VALUE,
+    secret_scanning_delegated_alert_dismissal: CONFIGURATION_VALUE,
+    secret_scanning_extended_metadata: CONFIGURATION_VALUE,
+    private_vulnerability_reporting: CONFIGURATION_VALUE,
+    dependency_graph_autosubmit_action_options: object(() => AUTOSUBMIT_OPTIONS),
+    code_scanning_options: object(() => ALLOW_ADVANCED_OPTIONS),
+    code_scanning_default_setup_options: object(() => SETUP_RUNNER_OPTIONS),
+  },
+};
+
+const SECURITY_CONFIGURATION_POLICY: ObjectShape = {
+  name: 'SecurityConfigurationPolicy',
+  fields: {
+    name: scalar,
+    rename_from: scalarList,
+    description: scalar,
+    settings: object(() => SECURITY_CONFIGURATION_SETTINGS),
+    enforcement: enumeration('enforced', 'unenforced'),
+    default_for: enumeration('all', 'none', 'public', 'private_and_internal'),
+    repositories: scalarList,
+    mode: enumeration('present', 'absent'),
+  },
+  problem: (configuration) => {
+    const { name, mode } = configuration;
+    if (typeof name !== 'string' || name === '') return 'needs a "name" written as text';
+    return mode === 'absent' && writtenBeside(configuration, 'name', 'mode')
+      ? 'is removed with "mode: absent", which takes only "name"'
+      : undefined;
+  },
+};
+
+const IMMUTABLE_RELEASES_POLICY: ObjectShape = {
+  name: 'ImmutableReleasesPolicy',
+  fields: {
+    enforced_repositories: enumeration('all', 'none', 'selected'),
+    repositories: scalarList,
+  },
+};
+
+const ORGANIZATION_SECURITY_POLICY: ObjectShape = {
+  name: 'OrganizationSecurityPolicy',
+  fields: {
+    configurations: objectList(() => SECURITY_CONFIGURATION_POLICY),
+    immutable_releases: object(() => IMMUTABLE_RELEASES_POLICY),
+    push_protection_patterns: {
+      shape: {
+        kind: 'map',
+        of: () => ({ kind: 'scalar', values: ['enabled', 'disabled', 'not-set'] }),
+      },
+      merge: 'merge-by-key',
+    },
   },
 };
 
 const ORGANIZATION_POLICY: ObjectShape = {
   name: 'OrganizationPolicy',
   fields: {
+    security: object(() => ORGANIZATION_SECURITY_POLICY),
     actions: object(() => ORGANIZATION_ACTIONS_POLICY),
+    dependabot: object(() => ORGANIZATION_DEPENDABOT_POLICY),
+    webhooks: objectList(() => WEBHOOK_POLICY),
     profile: object(() => ORGANIZATION_PROFILE),
     members: object(() => ORGANIZATION_MEMBER_POLICY),
     properties: mapOfObjects(() => PROPERTY_DEFINITION),

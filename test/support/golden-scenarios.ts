@@ -4,6 +4,7 @@
  */
 
 import type { FakeOwner, FakeRepository, FakeState } from './fake-github.js';
+import { publicKeyLine } from './public-keys.js';
 
 /** One configuration, the GitHub it meets, and what else to record about it. */
 export interface Scenario {
@@ -16,6 +17,8 @@ export interface Scenario {
   files?: Record<string, string>;
   /** Commands besides `plan` and `apply`, run and recorded after them. */
   commands?: string[][];
+  /** Variables set for every run of the scenario. */
+  env?: Record<string, string>;
 }
 
 function repository(over: Partial<FakeRepository> = {}): FakeRepository {
@@ -1119,6 +1122,400 @@ repos:
   commands: [['audit']],
 };
 
+const secrets: Scenario = {
+  name: 'secrets',
+  env: { OCTOFORM_SECRET_DEPLOY: 'deploy-value', OCTOFORM_SECRET_API: 'api-value' },
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      actions:
+        secrets:
+          NPM_TOKEN:
+            from_env: OCTOFORM_SECRET_DEPLOY
+            updated_since: 2020-06-01
+            visibility: selected
+            repositories: [alpha]
+          FRESH: { from_env: OCTOFORM_SECRET_API, visibility: all }
+          OLD: { mode: absent }
+      dependabot:
+        default_level: internal
+        repositories: [alpha]
+        secrets:
+          REGISTRY_TOKEN: { from_env: OCTOFORM_SECRET_API, visibility: private }
+    defaults:
+      dependabot:
+        secrets:
+          REGISTRY_TOKEN: { from_env: OCTOFORM_SECRET_API }
+          GONE: { mode: absent }
+      actions:
+        secrets:
+          DEPLOY_KEY: { from_env: OCTOFORM_SECRET_DEPLOY }
+          API_TOKEN: { from_env: OCTOFORM_SECRET_API, updated_since: 2020-06-01 }
+          OLD_TOKEN: { mode: absent }
+          UNSET: { from_env: OCTOFORM_SECRET_UNSET }
+      environments:
+        - name: production
+          secrets:
+            DATABASE_URL: { from_env: OCTOFORM_SECRET_DEPLOY }
+`,
+  owners: {
+    acme: organization(
+      11,
+      {
+        alpha: repository({
+          settings: { visibility: 'private' },
+          secrets: ['API_TOKEN', 'OLD_TOKEN', 'UNDECLARED'].map((name) => ({
+            name,
+            updated_at: '2019-01-01T00:00:00Z',
+            encrypted_value: '',
+            key_id: 'old',
+          })),
+          dependabotSecrets: [
+            {
+              name: 'GONE',
+              updated_at: '2019-01-01T00:00:00Z',
+              encrypted_value: '',
+              key_id: 'old',
+            },
+          ],
+        }),
+      },
+      {
+        secrets: ['NPM_TOKEN', 'OLD'].map((name) => ({
+          name,
+          updated_at: '2019-01-01T00:00:00Z',
+          visibility: 'all',
+          encrypted_value: '',
+          key_id: 'old',
+        })),
+      },
+    ),
+  },
+};
+
+const webhooks: Scenario = {
+  name: 'webhooks',
+  env: { OCTOFORM_SECRET_HOOK: 'hook-value' },
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      webhooks:
+        - url: https://audit.example.com/github
+          events: ['*']
+          active: true
+          content_type: json
+          insecure_ssl: false
+          secret: { from_env: OCTOFORM_SECRET_HOOK }
+    defaults:
+      webhooks:
+        - url: https://ci.example.com/github
+          rename_from: [https://old.example.com/github]
+          events: [push, pull_request]
+          active: true
+          content_type: json
+          insecure_ssl: true
+          secret: { from_env: OCTOFORM_SECRET_HOOK, updated_since: 2020-06-01 }
+        - url: http://plain.example.com/github
+          events: [push]
+        - url: https://gone.example.com/github
+          mode: absent
+        - url: https://unsigned.example.com/github
+          secret: { mode: absent }
+`,
+  owners: {
+    acme: organization(11, {
+      alpha: repository({
+        hooks: [
+          { url: 'https://old.example.com/github', secret: 'old' },
+          { url: 'https://gone.example.com/github' },
+          { url: 'https://unsigned.example.com/github', secret: 'old' },
+          { url: 'https://undeclared.example.com/private-path' },
+        ].map((config, id) => ({
+          id: id + 1,
+          active: true,
+          events: ['push'],
+          updated_at: '2019-01-01T00:00:00Z',
+          config: { content_type: 'form', insecure_ssl: '0', ...config },
+        })),
+      }),
+    }),
+  },
+};
+
+const autolinksAndDeployKeys: Scenario = {
+  name: 'autolinks-and-deploy-keys',
+  config: `version: 1
+owners:
+  acme:
+    defaults:
+      autolinks:
+        - prefix: TICKET-
+          url: https://tickets.example.com/browse/TICKET-<num>
+          alphanumeric: false
+        - prefix: BUG-
+          url: https://bugs.example.com/<num>
+        - prefix: OLD-
+          mode: absent
+    repos:
+      alpha:
+        deploy_keys:
+          - title: Build server
+            key: ${publicKeyLine('ssh-ed25519', 1)} build@example
+          - title: Publisher
+            key: ${publicKeyLine('ssh-rsa', 2)}
+            read_only: false
+          - key: ${publicKeyLine('ssh-ed25519', 3)}
+            mode: absent
+`,
+  owners: {
+    acme: organization(11, {
+      alpha: repository({
+        autolinks: [
+          {
+            id: 1,
+            key_prefix: 'TICKET-',
+            url_template: 'https://old.example.com/<num>',
+            is_alphanumeric: true,
+          },
+          {
+            id: 2,
+            key_prefix: 'OLD-',
+            url_template: 'https://old.example.com/<num>',
+            is_alphanumeric: true,
+          },
+        ],
+        deployKeys: [
+          { id: 3, title: 'Old name', key: publicKeyLine('ssh-ed25519', 1), read_only: true },
+          { id: 4, title: 'Leaving', key: publicKeyLine('ssh-ed25519', 3), read_only: true },
+          { id: 5, title: 'Undeclared', key: publicKeyLine('ssh-ed25519', 4), read_only: false },
+        ],
+      }),
+    }),
+  },
+};
+
+const pages: Scenario = {
+  name: 'pages',
+  config: `version: 1
+owners:
+  acme:
+    repos:
+      alpha:
+        pages:
+          build: workflow
+          domain: docs.example.com
+          https_enforced: true
+      beta:
+        pages:
+          build: branch
+          source: { branch: gh-pages, path: /docs }
+      gamma:
+        pages: { mode: absent }
+      delta:
+        pages:
+          build: branch
+          source: { branch: main }
+          domain: ''
+          https_enforced: false
+`,
+  owners: {
+    acme: organization(11, {
+      alpha: repository({}),
+      beta: repository({
+        pages: { build_type: 'workflow', cname: null, https_enforced: true },
+      }),
+      gamma: repository({
+        pages: {
+          build_type: 'legacy',
+          source: { branch: 'gh-pages', path: '/' },
+          cname: null,
+          https_enforced: true,
+        },
+      }),
+      delta: repository({
+        pages: {
+          build_type: 'legacy',
+          source: { branch: 'main', path: '/docs' },
+          cname: 'old.example.com',
+          https_enforced: true,
+        },
+      }),
+    }),
+  },
+};
+
+const codeSecurity: Scenario = {
+  name: 'code-security',
+  config: `version: 1
+owners:
+  acme:
+    repos:
+      alpha:
+        security:
+          code_security: true
+          secret_scanning_non_provider_patterns: true
+          secret_scanning_ai_detection: true
+          secret_scanning_delegated_alert_dismissal: true
+          secret_scanning_delegated_bypass: true
+          secret_scanning_bypass_reviewers:
+            - { team: security }
+            - { role: security_manager, mode: exempt }
+          code_scanning_default_setup: true
+          code_scanning:
+            languages: [actions, javascript-typescript]
+            query_suite: extended
+            threat_model: remote_and_local
+            runner: { type: labeled, label: code-scanning }
+      beta:
+        security:
+          advanced_security: false
+          code_scanning:
+            query_suite: default
+            runner: { type: standard }
+`,
+  owners: {
+    acme: {
+      ...organization(11, {
+        alpha: repository({
+          settings: {
+            visibility: 'private',
+            security_and_analysis: {
+              code_security: { status: 'disabled' },
+              secret_scanning_non_provider_patterns: { status: 'disabled' },
+              secret_scanning_ai_detection: { status: 'disabled' },
+              secret_scanning_delegated_alert_dismissal: { status: 'disabled' },
+              secret_scanning_delegated_bypass: { status: 'disabled' },
+            },
+          },
+        }),
+        beta: repository({
+          settings: { security_and_analysis: { advanced_security: { status: 'enabled' } } },
+          codeScanning: true,
+          codeScanningOptions: {
+            languages: ['python'],
+            query_suite: 'extended',
+            threat_model: 'remote',
+            runner_type: 'labeled',
+            runner_label: 'code-scanning',
+          },
+        }),
+      }),
+      teams: { security: { id: 31, name: 'security', members: {} } },
+      roles: [{ id: 41, name: 'security_manager', users: [], teams: [] }],
+    },
+  },
+};
+
+const organizationSecurity: Scenario = {
+  name: 'organization-security',
+  config: `version: 1
+owners:
+  acme:
+    organization:
+      security:
+        configurations:
+          - name: Baseline
+            rename_from: [Old baseline]
+            description: Applied to every repository
+            settings:
+              advanced_security: enabled
+              dependency_graph: enabled
+              dependency_graph_autosubmit_action: enabled
+              dependency_graph_autosubmit_action_options: { labeled_runners: true }
+              dependabot_alerts: enabled
+              dependabot_reachability: not_set
+              dependabot_security_updates: disabled
+              dependabot_delegated_alert_dismissal: disabled
+              code_security: enabled
+              code_scanning_default_setup: enabled
+              code_scanning_default_setup_options: { runner_type: labeled, runner_label: analysis }
+              code_scanning_options: { allow_advanced: false }
+              code_scanning_delegated_alert_dismissal: disabled
+              secret_protection: enabled
+              secret_scanning: enabled
+              secret_scanning_push_protection: enabled
+              secret_scanning_delegated_bypass: disabled
+              secret_scanning_validity_checks: enabled
+              secret_scanning_non_provider_patterns: enabled
+              secret_scanning_generic_secrets: not_set
+              secret_scanning_generic_secrets_push_protection: not_set
+              secret_scanning_delegated_alert_dismissal: disabled
+              secret_scanning_extended_metadata: enabled
+              private_vulnerability_reporting: enabled
+            enforcement: enforced
+            default_for: public
+            repositories: [alpha]
+          - name: Created
+            default_for: private_and_internal
+            repositories: [beta]
+          - name: Old
+            mode: absent
+        immutable_releases:
+          enforced_repositories: selected
+          repositories: [alpha]
+        push_protection_patterns:
+          github_token: enabled
+`,
+  owners: {
+    acme: organization(
+      11,
+      { alpha: repository(), beta: repository() },
+      {
+        securityConfigurations: [
+          {
+            id: 1,
+            name: 'Old baseline',
+            target_type: 'organization',
+            held: {
+              description: 'Applied to every repository',
+              enforcement: 'unenforced',
+              advanced_security: 'enabled',
+              dependency_graph: 'disabled',
+              dependency_graph_autosubmit_action: 'enabled',
+              dependency_graph_autosubmit_action_options: { labeled_runners: true },
+              dependabot_alerts: 'enabled',
+              dependabot_reachability: 'not_set',
+              dependabot_security_updates: 'disabled',
+              dependabot_delegated_alert_dismissal: 'disabled',
+              code_scanning_default_setup: 'enabled',
+              code_scanning_default_setup_options: {
+                runner_type: 'labeled',
+                runner_label: 'analysis',
+              },
+              code_scanning_options: { allow_advanced: false },
+              code_scanning_delegated_alert_dismissal: 'disabled',
+              secret_scanning: 'enabled',
+              secret_scanning_push_protection: 'enabled',
+              secret_scanning_delegated_bypass: 'disabled',
+              secret_scanning_validity_checks: 'enabled',
+              secret_scanning_non_provider_patterns: 'enabled',
+              secret_scanning_generic_secrets: 'not_set',
+              secret_scanning_generic_secrets_push_protection: 'not_set',
+              secret_scanning_delegated_alert_dismissal: 'disabled',
+              secret_scanning_extended_metadata: 'enabled',
+              private_vulnerability_reporting: 'enabled',
+            },
+          },
+          {
+            id: 2,
+            name: 'Old',
+            target_type: 'organization',
+            held: {},
+            attached: { beta: 'attached' },
+          },
+        ],
+        patterns: {
+          pattern_config_version: 'v1',
+          provider_pattern_overrides: [{ token_type: 'github_token', setting: 'not-set' }],
+          custom_pattern_overrides: [],
+        },
+      },
+    ),
+  },
+};
+
 export const SCENARIOS: readonly Scenario[] = [
   repositorySettings,
   renamesAndBranches,
@@ -1141,4 +1538,10 @@ export const SCENARIOS: readonly Scenario[] = [
   unreadable,
   severalOwners,
   singleOwnerFile,
+  secrets,
+  webhooks,
+  autolinksAndDeployKeys,
+  pages,
+  codeSecurity,
+  organizationSecurity,
 ];

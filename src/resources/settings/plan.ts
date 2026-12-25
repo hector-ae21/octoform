@@ -135,7 +135,12 @@ const REQUIRES_COMPANION: Record<string, string> = {
  * rename has to be compared against that guard before it becomes a change, so
  * `repo.name` is planned beside it rather than as an ordinary value.
  */
-const PLANNED_ELSEWHERE: ReadonlySet<string> = new Set(['repo.name', 'repo.rename_from']);
+const PLANNED_ELSEWHERE: ReadonlySet<string> = new Set([
+  'repo.name',
+  'repo.rename_from',
+  'security.code_scanning',
+  'security.secret_scanning_bypass_reviewers',
+]);
 
 export function planScalars(
   repo: RepoDetail,

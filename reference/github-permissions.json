@@ -24,9 +24,44 @@
         "additionalPermissions": false
       }
     ],
+    "DELETE /orgs/{org}/actions/secrets/{secret_name}": [
+      {
+        "permission": "organization_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /orgs/{org}/actions/variables/{name}": [
       {
         "permission": "organization_actions_variables",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /orgs/{org}/code-security/configurations/detach": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /orgs/{org}/code-security/configurations/{configuration_id}": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /orgs/{org}/dependabot/secrets/{secret_name}": [
+      {
+        "permission": "organization_dependabot_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /orgs/{org}/hooks/{hook_id}": [
+      {
+        "permission": "organization_hooks",
         "access": "write",
         "additionalPermissions": false
       }
@@ -85,9 +120,23 @@
         "additionalPermissions": true
       }
     ],
+    "DELETE /repos/{owner}/{repo}/actions/secrets/{secret_name}": [
+      {
+        "permission": "secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /repos/{owner}/{repo}/actions/variables/{name}": [
       {
         "permission": "actions_variables",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/autolinks/{autolink_id}": [
+      {
+        "permission": "administration",
         "access": "write",
         "additionalPermissions": false
       }
@@ -113,6 +162,13 @@
         "additionalPermissions": false
       }
     ],
+    "DELETE /repos/{owner}/{repo}/dependabot/secrets/{secret_name}": [
+      {
+        "permission": "dependabot_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /repos/{owner}/{repo}/environments/{environment_name}": [
       {
         "permission": "administration",
@@ -134,9 +190,23 @@
         "additionalPermissions": false
       }
     ],
+    "DELETE /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}": [
+      {
+        "permission": "environments",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}": [
       {
         "permission": "environments",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/hooks/{hook_id}": [
+      {
+        "permission": "repository_hooks",
         "access": "write",
         "additionalPermissions": false
       }
@@ -149,6 +219,13 @@
       }
     ],
     "DELETE /repos/{owner}/{repo}/invitations/{invitation_id}": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/keys/{key_id}": [
       {
         "permission": "administration",
         "access": "write",
@@ -175,6 +252,18 @@
       },
       {
         "permission": "pull_requests",
+        "access": "write",
+        "additionalPermissions": true
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/pages": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "pages",
         "access": "write",
         "additionalPermissions": true
       }
@@ -284,6 +373,27 @@
         "additionalPermissions": false
       }
     ],
+    "GET /orgs/{org}/actions/secrets": [
+      {
+        "permission": "organization_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/secrets/public-key": [
+      {
+        "permission": "organization_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/actions/secrets/{secret_name}/repositories": [
+      {
+        "permission": "organization_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /orgs/{org}/actions/variables": [
       {
         "permission": "organization_actions_variables",
@@ -298,9 +408,65 @@
         "additionalPermissions": false
       }
     ],
+    "GET /orgs/{org}/code-security/configurations": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/code-security/configurations/defaults": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/code-security/configurations/{configuration_id}/repositories": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/dependabot/repository-access": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/dependabot/secrets": [
+      {
+        "permission": "organization_dependabot_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/dependabot/secrets/public-key": [
+      {
+        "permission": "organization_dependabot_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/dependabot/secrets/{secret_name}/repositories": [
+      {
+        "permission": "organization_dependabot_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /orgs/{org}/failed_invitations": [
       {
         "permission": "members",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/hooks": [
+      {
+        "permission": "organization_hooks",
         "access": "read",
         "additionalPermissions": false
       }
@@ -387,6 +553,27 @@
         "permission": "organization_administration",
         "access": "write",
         "additionalPermissions": true
+      }
+    ],
+    "GET /orgs/{org}/secret-scanning/pattern-configurations": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/settings/immutable-releases": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/settings/immutable-releases/repositories": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
       }
     ],
     "GET /orgs/{org}/teams": [
@@ -501,9 +688,30 @@
         "additionalPermissions": false
       }
     ],
+    "GET /repos/{owner}/{repo}/actions/secrets": [
+      {
+        "permission": "secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/secrets/public-key": [
+      {
+        "permission": "secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /repos/{owner}/{repo}/actions/variables": [
       {
         "permission": "actions_variables",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/autolinks": [
+      {
+        "permission": "administration",
         "access": "read",
         "additionalPermissions": false
       }
@@ -550,6 +758,20 @@
         "additionalPermissions": false
       }
     ],
+    "GET /repos/{owner}/{repo}/dependabot/secrets": [
+      {
+        "permission": "dependabot_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/dependabot/secrets/public-key": [
+      {
+        "permission": "dependabot_secrets",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /repos/{owner}/{repo}/environments": [
       {
         "permission": "actions",
@@ -578,6 +800,20 @@
         "additionalPermissions": false
       }
     ],
+    "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets": [
+      {
+        "permission": "environments",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key": [
+      {
+        "permission": "environments",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /repos/{owner}/{repo}/environments/{environment_name}/variables": [
       {
         "permission": "environments",
@@ -588,6 +824,13 @@
     "GET /repos/{owner}/{repo}/git/ref/{ref}": [
       {
         "permission": "contents",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/hooks": [
+      {
+        "permission": "repository_hooks",
         "access": "read",
         "additionalPermissions": false
       }
@@ -609,6 +852,13 @@
         "permission": "private_repository_invitations",
         "access": "read",
         "additionalPermissions": true
+      }
+    ],
+    "GET /repos/{owner}/{repo}/keys": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
       }
     ],
     "GET /repos/{owner}/{repo}/labels": [
@@ -633,6 +883,13 @@
         "permission": "pull_requests",
         "access": "read",
         "additionalPermissions": true
+      }
+    ],
+    "GET /repos/{owner}/{repo}/pages": [
+      {
+        "permission": "pages",
+        "access": "read",
+        "additionalPermissions": false
       }
     ],
     "GET /repos/{owner}/{repo}/private-vulnerability-reporting": [
@@ -698,9 +955,44 @@
         "additionalPermissions": false
       }
     ],
+    "PATCH /orgs/{org}/code-security/configurations/{configuration_id}": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /orgs/{org}/dependabot/repository-access": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /orgs/{org}/hooks/{hook_id}": [
+      {
+        "permission": "organization_hooks",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /orgs/{org}/hooks/{hook_id}/config": [
+      {
+        "permission": "organization_hooks",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PATCH /orgs/{org}/properties/values": [
       {
         "permission": "organization_custom_properties",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /orgs/{org}/secret-scanning/pattern-configurations": [
+      {
+        "permission": "organization_administration",
         "access": "write",
         "additionalPermissions": false
       }
@@ -736,6 +1028,20 @@
     "PATCH /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}": [
       {
         "permission": "environments",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /repos/{owner}/{repo}/hooks/{hook_id}": [
+      {
+        "permission": "repository_hooks",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PATCH /repos/{owner}/{repo}/hooks/{hook_id}/config": [
+      {
+        "permission": "repository_hooks",
         "access": "write",
         "additionalPermissions": false
       }
@@ -799,6 +1105,27 @@
         "additionalPermissions": false
       }
     ],
+    "POST /orgs/{org}/code-security/configurations": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /orgs/{org}/code-security/configurations/{configuration_id}/attach": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /orgs/{org}/hooks": [
+      {
+        "permission": "organization_hooks",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "POST /orgs/{org}/invitations": [
       {
         "permission": "members",
@@ -823,6 +1150,13 @@
     "POST /repos/{owner}/{repo}/actions/variables": [
       {
         "permission": "actions_variables",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/autolinks": [
+      {
+        "permission": "administration",
         "access": "write",
         "additionalPermissions": false
       }
@@ -874,6 +1208,20 @@
         "additionalPermissions": true
       }
     ],
+    "POST /repos/{owner}/{repo}/hooks": [
+      {
+        "permission": "repository_hooks",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/keys": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "POST /repos/{owner}/{repo}/labels": [
       {
         "permission": "issues",
@@ -894,6 +1242,18 @@
       },
       {
         "permission": "pull_requests",
+        "access": "write",
+        "additionalPermissions": true
+      }
+    ],
+    "POST /repos/{owner}/{repo}/pages": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "pages",
         "access": "write",
         "additionalPermissions": true
       }
@@ -982,9 +1342,51 @@
         "additionalPermissions": false
       }
     ],
+    "PUT /orgs/{org}/actions/secrets/{secret_name}": [
+      {
+        "permission": "organization_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/actions/secrets/{secret_name}/repositories": [
+      {
+        "permission": "organization_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PUT /orgs/{org}/actions/variables/{name}/repositories": [
       {
         "permission": "organization_actions_variables",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/code-security/configurations/{configuration_id}/defaults": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/dependabot/repository-access/default-level": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/dependabot/secrets/{secret_name}": [
+      {
+        "permission": "organization_dependabot_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/dependabot/secrets/{secret_name}/repositories": [
+      {
+        "permission": "organization_dependabot_secrets",
         "access": "write",
         "additionalPermissions": false
       }
@@ -1022,6 +1424,20 @@
         "permission": "organization_administration",
         "access": "write",
         "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/settings/immutable-releases": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /orgs/{org}/settings/immutable-releases/repositories": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": true
       }
     ],
     "PUT /orgs/{org}/teams/{team_slug}/memberships/{username}": [
@@ -1113,6 +1529,13 @@
         "additionalPermissions": false
       }
     ],
+    "PUT /repos/{owner}/{repo}/actions/secrets/{secret_name}": [
+      {
+        "permission": "secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PUT /repos/{owner}/{repo}/automated-security-fixes": [
       {
         "permission": "administration",
@@ -1146,9 +1569,23 @@
         "additionalPermissions": true
       }
     ],
+    "PUT /repos/{owner}/{repo}/dependabot/secrets/{secret_name}": [
+      {
+        "permission": "dependabot_secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PUT /repos/{owner}/{repo}/environments/{environment_name}": [
       {
         "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}": [
+      {
+        "permission": "environments",
         "access": "write",
         "additionalPermissions": false
       }
@@ -1158,6 +1595,18 @@
         "permission": "administration",
         "access": "write",
         "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/pages": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": true
+      },
+      {
+        "permission": "pages",
+        "access": "write",
+        "additionalPermissions": true
       }
     ],
     "PUT /repos/{owner}/{repo}/private-vulnerability-reporting": [

@@ -208,8 +208,10 @@ export async function readRepoDetail(
   account: RunningAccount,
 ): Promise<RepoDetail> {
   const read = await readRepositorySettings(octokit, owner, base, policy);
+  const { has_pages: hasPages } = read;
+  const known = hasPages === undefined ? base : { ...base, has_pages: hasPages };
   const structure = policy
-    ? await getRepoStructure(octokit, owner, base, policy, account)
+    ? await getRepoStructure(octokit, owner, known, policy, account)
     : undefined;
 
   return { ...base, ...read, ...(structure ? { structure } : {}) };

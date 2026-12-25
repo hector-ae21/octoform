@@ -32,6 +32,7 @@ import {
   riskSummary,
 } from './confirmation.js';
 import { summarizeApply } from './apply.js';
+import { checkAvailability, reportUnavailable } from './availability.js';
 import { executeChanges, outcomeStatus } from './execute.js';
 import { plan } from './plan.js';
 import type {
@@ -131,39 +132,55 @@ export async function applyPlan(
   }
   options.loaded(loadConfigWithSources(artifact.configPath).singleOwnerForm);
 
-  const changeCount = artifact.owners.reduce((sum, owner) => sum + owner.changes.length, 0);
-  const blockedCount = artifact.owners.reduce((sum, owner) => sum + owner.blocked.length, 0);
+  const unavailable: Change[] = [];
+  const attempted = artifact.owners.map((owner): PlanArtifactOwner => {
+    const checked = checkAvailability(owner.changes);
+    unavailable.push(...checked.unavailable);
+    return {
+      ...owner,
+      changes: checked.ready,
+      blocked: [...owner.blocked, ...checked.unavailable],
+    };
+  });
+  reportUnavailable(unavailable, io.say);
+
+  const changeCount = attempted.reduce((sum, owner) => sum + owner.changes.length, 0);
+  const blockedCount = attempted.reduce((sum, owner) => sum + owner.blocked.length, 0);
   if (changeCount === 0) {
-    io.say('Nothing to apply. The saved plan has no unblocked changes.');
+    io.say(
+      unavailable.length === 0
+        ? 'Nothing to apply. The saved plan has no unblocked changes.'
+        : `Nothing to apply. ${blockedCount} change(s) are blocked.`,
+    );
     return {
       status: blockedCount > 0 ? EXIT_BLOCKED : EXIT_SUCCESS,
-      owners: artifact.owners.map((owner) =>
+      owners: attempted.map((owner) =>
         entry(artifact.configPath, owner, owner.blocked.length > 0 ? EXIT_BLOCKED : EXIT_SUCCESS),
       ),
     };
   }
 
-  show(artifact, planFile, changeCount, io.say);
-  const changes = artifact.owners.flatMap((owner) => owner.changes);
+  show(artifact.configPath, attempted, planFile, changeCount, io.say);
+  const changes = attempted.flatMap((owner) => owner.changes);
   const refused = refuseUnauthorized(changes, options, 'nothing was applied');
   if (refused !== undefined) {
     return {
       status: EXIT_BLOCKED,
-      owners: artifact.owners.map((owner) => ({
+      owners: attempted.map((owner) => ({
         ...entry(artifact.configPath, owner, EXIT_BLOCKED),
         error: { code: 'run.needs-permission', message: refused },
       })),
     };
   }
   const declined = await confirmChanges(
-    artifact.owners.map((owner) => ({ owner: owner.login, changes: owner.changes })),
+    attempted.map((owner) => ({ owner: owner.login, changes: owner.changes })),
     options,
     io,
   );
   if (declined !== undefined) {
     return {
       status: EXIT_CHANGES_PENDING,
-      owners: artifact.owners.map((owner) => {
+      owners: attempted.map((owner) => {
         const held = entry(artifact.configPath, owner, EXIT_CHANGES_PENDING);
         return {
           ...held,
@@ -187,9 +204,10 @@ export async function applyPlan(
   io.say('');
   const results: AppliedChange[] = [];
   const owners: Array<OwnerEntry<ApplyOutput>> = [];
-  for (const owner of artifact.owners) {
+  for (const owner of attempted) {
     const done = await executeChanges(octokit, owner.login, owner.changes, {
       concurrency: options.concurrency,
+      failed: new Set(unavailable.map(({ id }) => id)),
     });
     results.push(...done);
     const status = outcomeStatus(done, owner.blocked.length);
@@ -226,12 +244,18 @@ function entry(
   };
 }
 
-function show(artifact: PlanArtifact, planFile: string, changeCount: number, say: Io['say']): void {
-  const changes = artifact.owners.flatMap((owner) => owner.changes);
+function show(
+  configPath: string,
+  owners: readonly PlanArtifactOwner[],
+  planFile: string,
+  changeCount: number,
+  say: Io['say'],
+): void {
+  const changes = owners.flatMap((owner) => owner.changes);
   say(`${changeCount} change(s) to apply from ${printable(planFile)}:`);
-  say(`Configuration: ${printable(artifact.configPath)}`);
+  say(`Configuration: ${printable(configPath)}`);
   say(`${riskSummary(changes)}\n`);
-  for (const owner of artifact.owners) {
+  for (const owner of owners) {
     if (owner.changes.length === 0) continue;
     say(`=== ${printable(owner.login)} ===`);
     for (const [repoName, group] of groupByRepo(owner.changes)) {

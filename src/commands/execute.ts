@@ -20,13 +20,14 @@ import type { AppliedChange, Change } from '../types/index.js';
  * @param octokit - Authenticated client.
  * @param owner - The account the changes belong to.
  * @param changes - The unblocked changes of a plan.
- * @param options - How many repositories to apply to at once.
+ * @param options - How many repositories to apply to at once, and the ids of
+ *   planned changes left out of `changes` because they cannot be made.
  */
 export async function executeChanges(
   octokit: Octokit,
   owner: string,
   changes: Change[],
-  options: { concurrency?: number } = {},
+  options: { concurrency?: number; failed?: ReadonlySet<string> } = {},
 ): Promise<AppliedChange[]> {
   return applyOwner(RESOURCES, { octokit, owner }, changes, options);
 }

@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/%40hector21%2Foctoform.svg?logo=npm)](https://www.npmjs.com/package/@hector21/octoform)
 [![CI](https://img.shields.io/github/actions/workflow/status/hector-ae21/octoform/ci.yml?branch=v0.x&logo=github&label=CI)](https://github.com/hector-ae21/octoform/actions/workflows/ci.yml)
-[![Documentation](https://img.shields.io/badge/docs-versioned-59d5e0)](https://hector-ae21.github.io/octoform-docs/0.6/)
+[![Documentation](https://img.shields.io/badge/docs-versioned-59d5e0)](https://hector-ae21.github.io/octoform-docs/0.7/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-22%20%7C%2024%20%7C%2026-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/en/about/previous-releases)
 
@@ -16,9 +16,9 @@ properties and the rulesets it aims at the repositories it owns. It derives
 availability from the authenticated owner, repository, token, and GitHub API
 evidence instead of hard-coding commercial plan names.
 
-[Read the documentation](https://hector-ae21.github.io/octoform-docs/0.6/)
-· [Start safely](https://hector-ae21.github.io/octoform-docs/0.6/getting-started/)
-· [Browse validated examples](https://hector-ae21.github.io/octoform-docs/0.6/examples/)
+[Read the documentation](https://hector-ae21.github.io/octoform-docs/0.7/)
+· [Start safely](https://hector-ae21.github.io/octoform-docs/0.7/getting-started/)
+· [Browse validated examples](https://hector-ae21.github.io/octoform-docs/0.7/examples/)
 
 ## Why Octoform
 
@@ -50,8 +50,8 @@ organization, and supports:
 | Branches | Default-branch rename, ensured branches, repository rulesets, and classic branch protection |
 | Access | Direct collaborators and team grants, with revocation stated rather than inferred |
 | Collections | Labels, milestones, and repository custom-property values |
-| Environments | Creation and removal, user and team reviewers, self-review, wait time, deployment branches and tags, protection apps, and variables |
-| Actions | Repository permissions and allowed actions, workflow token, access, fork pull requests, retention, cache limits, OIDC subject, and variables |
+| Environments | Creation and removal, user and team reviewers, self-review, wait time, deployment branches and tags, protection apps, variables, and secrets |
+| Actions | Repository permissions and allowed actions, workflow token, access, fork pull requests, retention, cache limits, OIDC subject, variables, and secrets |
 | Files | Safe create-if-missing seeding without overwrite or deletion |
 | Organization | Profile, member policies, custom-property definitions, organization rulesets targeted by repository name or property, and Actions permissions, runner groups, and variables |
 | Teams | Creation, nesting, visibility, and who is on each one |
@@ -65,7 +65,7 @@ a command that asks first rather than a line in a file a schedule reconciles.
 
 Unsupported, unavailable, and intentionally excluded operations remain visible
 in the plan. See the
-[capability boundary](https://hector-ae21.github.io/octoform-docs/0.6/reference/)
+[capability boundary](https://hector-ae21.github.io/octoform-docs/0.7/reference/)
 for the exact versioned contract and known limitations.
 
 ## Install
@@ -138,10 +138,10 @@ refused whole: nothing in it is applied for any owner.
 ask first. A question that gets no answer is declined.
 
 Continue with the complete
-[installation](https://hector-ae21.github.io/octoform-docs/0.6/getting-started/installation/),
-[authentication](https://hector-ae21.github.io/octoform-docs/0.6/getting-started/authentication/),
-[first-plan](https://hector-ae21.github.io/octoform-docs/0.6/getting-started/first-plan/),
-and [safe-apply](https://hector-ae21.github.io/octoform-docs/0.6/getting-started/safe-apply/)
+[installation](https://hector-ae21.github.io/octoform-docs/0.7/getting-started/installation/),
+[authentication](https://hector-ae21.github.io/octoform-docs/0.7/getting-started/authentication/),
+[first-plan](https://hector-ae21.github.io/octoform-docs/0.7/getting-started/first-plan/),
+and [safe-apply](https://hector-ae21.github.io/octoform-docs/0.7/getting-started/safe-apply/)
 guides.
 
 ## Configuration model
@@ -171,7 +171,7 @@ Pass `--strict` to fail on them instead.
 
 For complete field shapes, precedence, selectors, capability behavior, and
 examples, use the versioned
-[configuration reference](https://hector-ae21.github.io/octoform-docs/0.6/configuration/).
+[configuration reference](https://hector-ae21.github.io/octoform-docs/0.7/configuration/).
 
 ## Commands
 
@@ -213,7 +213,7 @@ writes one versioned document to standard output, also when it fails. Exit statu
 or a confirmation declined, `2` usage or configuration error, `3` authentication or
 permission failure, `4` an operation was blocked, `5` an operation or the run
 itself failed. The
-[command reference](https://hector-ae21.github.io/octoform-docs/0.6/commands/)
+[command reference](https://hector-ae21.github.io/octoform-docs/0.7/commands/)
 documents every flag and output.
 
 ## Security and automation
@@ -227,6 +227,14 @@ settings, so their logs and artifacts require the same confidentiality as the
 repositories they describe; a saved plan is written with owner-only
 permissions where the platform supports them. An Actions variable is not a
 secret: its value is printed in plans.
+
+The value of an Actions secret is never in the configuration, in a plan or in the
+output. The configuration names an environment variable that starts with
+`OCTOFORM_SECRET_`, and no other variable can be named. The value is read when the
+change is applied, and encrypted with the public key of the repository or
+environment before it is sent. GitHub never returns it, so Octoform sets a missing
+secret and leaves an existing one alone, unless `updated_since` asks for a newer
+one.
 
 Pull-request workflows should remain read-only. Place write credentials behind
 a protected environment, explicit authorization, pinned dependencies, and a
@@ -271,8 +279,8 @@ identity could not be read. Everything else is REST, and a GraphQL failure
 narrows to the same unreadable state a REST failure does, so the planner blocks
 it for the same reason without knowing which transport observed it.
 
-- [Security and trust](https://hector-ae21.github.io/octoform-docs/0.6/security/)
-- [CI/CD automation](https://hector-ae21.github.io/octoform-docs/0.6/automation/)
+- [Security and trust](https://hector-ae21.github.io/octoform-docs/0.7/security/)
+- [CI/CD automation](https://hector-ae21.github.io/octoform-docs/0.7/automation/)
 - [Private vulnerability reporting](https://github.com/hector-ae21/octoform/security/advisories/new)
 
 ## Programmatic API
@@ -282,7 +290,7 @@ classification, and reporting building blocks used by the CLI. Octoform is ESM
 only and publishes TypeScript declarations.
 
 See the
-[programmatic API overview](https://hector-ae21.github.io/octoform-docs/0.6/reference/#programmatic-api)
+[programmatic API overview](https://hector-ae21.github.io/octoform-docs/0.7/reference/#programmatic-api)
 for the supported export surface and stability boundary.
 
 ## Versions and support
@@ -292,9 +300,9 @@ suffixes. During `0.x`, a breaking contract change increments the minor
 version; compatible fixes increment the patch version. Version branches use
 `vMAJOR.x` and the highest supported line is the default branch.
 
-The `0.6` documentation URL follows the newest published `0.6.x` package while
+The `0.7` documentation URL follows the newest published `0.7.x` package while
 immutable patch URLs remain available. Review the
-[version policy](https://hector-ae21.github.io/octoform-docs/0.6/releases/)
+[version policy](https://hector-ae21.github.io/octoform-docs/0.7/releases/)
 and [changelog](CHANGELOG.md) before updating.
 
 ## Contributing

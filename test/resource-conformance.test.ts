@@ -22,6 +22,20 @@ import type {
 import { fixture } from './support/cli-harness.js';
 import type { FakeOwner, FakeRepository } from './support/fake-github.js';
 import { OPTIONS, REPOSITORY, frozen, stubClient } from './support/resource-stubs.js';
+import { KEY_ID, PUBLIC_KEY } from './support/secret-public-key.js';
+import { publicKeyLine } from './support/public-keys.js';
+import { fingerprint } from '../src/core/fingerprint.js';
+
+process.env.OCTOFORM_SECRET_CONFORMANCE = 'conformance-secret-value';
+
+const GONE_KEY = publicKeyLine('ssh-ed25519', 4);
+const SECRET_KEY = { key_id: KEY_ID, key: PUBLIC_KEY };
+const STORED_SECRETS = ['STALE', 'GONE'].map((name) => ({
+  name,
+  updated_at: '2019-01-01T00:00:00Z',
+  encrypted_value: '',
+  key_id: KEY_ID,
+}));
 
 /** A policy under which a family deletes or detaches something. */
 interface Deletion<Policy> {
@@ -50,6 +64,8 @@ interface Case {
   target?: Partial<RepoDetail>;
   /** How many requests the writes take, when it is not one for each change. */
   requests?: number;
+  /** How many public keys successful writes ask for. */
+  publicKeys?: number;
   /**
    * What an unreadable state looks like, for a family that plans from the
    * observed repository instead of from parts of its own.
@@ -69,6 +85,8 @@ const SETTINGS = {
   'repo.description': null,
   'repo.topics': [],
   'security.vulnerability_alerts': false,
+  'security.code_security': false,
+  'security.code_scanning_default_setup': false,
 };
 
 const collaborators = [{ login: 'eli', role_name: 'write' }];
@@ -92,12 +110,23 @@ const CASES: Record<string, Case> = {
     policy: {
       features: { issues: true, wiki: false },
       repo: { description: 'Tool', topics: ['cli'] },
-      security: { vulnerability_alerts: true },
+      security: {
+        vulnerability_alerts: true,
+        code_security: true,
+        code_scanning_default_setup: true,
+        code_scanning: { query_suite: 'extended' },
+      },
     },
-    repository: { settings: { has_issues: false, has_wiki: true } },
+    repository: {
+      settings: {
+        has_issues: false,
+        has_wiki: true,
+        security_and_analysis: { code_security: { status: 'disabled' } },
+      },
+    },
     listings: {},
     target: { settings: SETTINGS },
-    requests: 3,
+    requests: 4,
     unreadableTarget: {
       settings: Object.fromEntries(Object.keys(SETTINGS).map((key) => [key, UNREADABLE])),
     },
@@ -156,6 +185,97 @@ const CASES: Record<string, Case> = {
     repository: { milestones },
     listings: { 'GET /repos/{owner}/{repo}/milestones': milestones },
   },
+  dependabot: {
+    deletes: { risks: { 'dependabot.secrets.GONE': 'destructive' } },
+    policy: {
+      dependabot: {
+        secrets: {
+          FRESH: { from_env: 'OCTOFORM_SECRET_CONFORMANCE' },
+          GONE: { mode: 'absent' },
+        },
+      },
+    },
+    repository: { dependabotSecrets: STORED_SECRETS },
+    listings: {
+      'GET /repos/{owner}/{repo}/dependabot/secrets': STORED_SECRETS,
+      'GET /repos/{owner}/{repo}/dependabot/secrets/public-key': SECRET_KEY,
+    },
+    publicKeys: 1,
+  },
+  webhooks: {
+    deletes: {
+      policy: { webhooks: [{ url: 'https://gone.example.com/', mode: 'absent' }] },
+      listings: {
+        'GET /repos/{owner}/{repo}/hooks': [
+          {
+            id: 2,
+            updated_at: '2019-01-01T00:00:00Z',
+            config: { url: 'https://gone.example.com/' },
+          },
+        ],
+      },
+      risks: { 'webhooks.https://gone.example.com/': 'destructive' },
+    },
+    policy: {
+      webhooks: [
+        {
+          url: 'https://new.example.com/',
+          events: ['push'],
+          secret: { from_env: 'OCTOFORM_SECRET_CONFORMANCE' },
+        },
+      ],
+    },
+    repository: {},
+    listings: { 'GET /repos/{owner}/{repo}/hooks': [] },
+  },
+  autolinks: {
+    deletes: {
+      policy: { autolinks: [{ prefix: 'GONE-', mode: 'absent' }] },
+      listings: {
+        'GET /repos/{owner}/{repo}/autolinks': [
+          { id: 2, key_prefix: 'GONE-', url_template: 'https://gone.example.com/<num>' },
+        ],
+      },
+      risks: { 'autolinks.GONE-': 'destructive' },
+    },
+    policy: { autolinks: [{ prefix: 'NEW-', url: 'https://new.example.com/<num>' }] },
+    repository: {},
+    listings: { 'GET /repos/{owner}/{repo}/autolinks': [] },
+  },
+  deploy_keys: {
+    deletes: {
+      policy: { deploy_keys: [{ key: GONE_KEY, mode: 'absent' }] },
+      listings: {
+        'GET /repos/{owner}/{repo}/keys': [
+          { id: 2, title: 'Gone', key: GONE_KEY, read_only: true },
+        ],
+      },
+      risks: { [`deploy_keys.${fingerprint(GONE_KEY)}`]: 'destructive' },
+    },
+    policy: { deploy_keys: [{ title: 'New', key: publicKeyLine('ssh-ed25519', 5) }] },
+    repository: {},
+    listings: { 'GET /repos/{owner}/{repo}/keys': [] },
+  },
+  pages: {
+    deletes: {
+      policy: { pages: { mode: 'absent' } },
+      risks: { pages: 'destructive' },
+    },
+    policy: {
+      pages: { build: 'branch', source: { branch: 'gh-pages' }, domain: '', https_enforced: true },
+    },
+    repository: {
+      pages: { build_type: 'workflow', cname: 'old.example.com', https_enforced: false },
+    },
+    listings: {
+      'GET /repos/{owner}/{repo}/pages': {
+        build_type: 'workflow',
+        cname: 'old.example.com',
+        https_enforced: false,
+      },
+    },
+    requests: 3,
+  },
   properties: {
     deletes: false,
     policy: { properties: { tier: 'gold' } },
@@ -163,13 +283,20 @@ const CASES: Record<string, Case> = {
     listings: { 'GET /repos/{owner}/{repo}/properties/values': [] },
   },
   actions: {
-    deletes: { risks: { 'actions.variables.OLD': 'destructive' } },
+    deletes: {
+      risks: { 'actions.variables.OLD': 'destructive', 'actions.secrets.GONE': 'destructive' },
+    },
     policy: {
       actions: {
         allowed_actions: 'selected',
         selected_actions: { github_owned: true, patterns: ['acme/*'] },
         workflow_permissions: { default: 'read' },
         variables: { NEW: '1', CHANGED: '2', OLD: { mode: 'absent' } },
+        secrets: {
+          FRESH: { from_env: 'OCTOFORM_SECRET_CONFORMANCE' },
+          STALE: { from_env: 'OCTOFORM_SECRET_CONFORMANCE', updated_since: '2020-06-01' },
+          GONE: { mode: 'absent' },
+        },
       },
     },
     repository: {
@@ -181,8 +308,11 @@ const CASES: Record<string, Case> = {
         { name: 'CHANGED', value: '1' },
         { name: 'OLD', value: '1' },
       ],
+      secrets: STORED_SECRETS,
     },
     listings: {
+      'GET /repos/{owner}/{repo}/actions/secrets': STORED_SECRETS,
+      'GET /repos/{owner}/{repo}/actions/secrets/public-key': SECRET_KEY,
       'GET /repos/{owner}/{repo}/actions/permissions': {
         enabled: true,
         allowed_actions: 'selected',
@@ -197,7 +327,7 @@ const CASES: Record<string, Case> = {
         { name: 'OLD', value: '1' },
       ],
     },
-    requests: 5,
+    requests: 9,
   },
   environments: {
     deletes: {
@@ -208,6 +338,7 @@ const CASES: Record<string, Case> = {
             deploy_from: { branches: ['main'] },
             protection_apps: ['gate'],
             variables: { OLD: { mode: 'absent' } },
+            secrets: { GONE: { mode: 'absent' } },
           },
           { name: 'staging', mode: 'absent' },
         ],
@@ -224,11 +355,13 @@ const CASES: Record<string, Case> = {
         'GET /repos/{owner}/{repo}/environments/{environment_name}/variables': [
           { name: 'OLD', value: '1' },
         ],
+        'GET /repos/{owner}/{repo}/environments/{environment_name}/secrets': STORED_SECRETS,
       },
       risks: {
         'environments.production.branches.old': 'sensitive',
         'environments.production.protection_apps.other': 'sensitive',
         'environments.production.variables.OLD': 'destructive',
+        'environments.production.secrets.GONE': 'destructive',
         'environments.staging': 'destructive',
       },
     },
@@ -241,9 +374,11 @@ const CASES: Record<string, Case> = {
           deploy_from: { branches: ['main'] },
           protection_apps: ['gate'],
           variables: { REGION: 'eu' },
+          secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_CONFORMANCE' } },
         },
       ],
     },
+    publicKeys: 1,
     repository: {},
     listings: {
       'GET /repos/{owner}/{repo}/environments': [
@@ -263,6 +398,8 @@ const CASES: Record<string, Case> = {
       'GET /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/apps':
         [{ id: 3, slug: 'gate' }],
       'GET /repos/{owner}/{repo}/environments/{environment_name}/variables': [],
+      'GET /repos/{owner}/{repo}/environments/{environment_name}/secrets': [],
+      'GET /repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key': SECRET_KEY,
     },
   },
   protection: {
@@ -407,7 +544,10 @@ for (const adapter of adapters) {
         const expected = failing ? undefined : example.requests;
         if (expected !== undefined) assert.equal(client.calls.length, expected);
         else if (example.requests === undefined) {
-          assert.equal(client.calls.length, changes.length);
+          assert.equal(
+            client.calls.length,
+            changes.length + (failing ? 0 : (example.publicKeys ?? 0)),
+          );
         }
       });
     }
@@ -497,6 +637,8 @@ interface OrganizationCase {
   listings: Record<string, unknown>;
   /** How many requests the writes take, when it is not one for each change. */
   requests?: number;
+  /** Public keys the writes ask for, each with a request of its own. */
+  publicKeys?: number;
   /** The family reads for any organization policy, whatever it is about. */
   readsWhenSilent?: boolean;
 }
@@ -509,9 +651,11 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
           oidc_subject: { properties: [] },
           runner_groups: { build: { mode: 'absent' } },
           variables: { OLD: { mode: 'absent' } },
+          secrets: { GONE: { mode: 'absent' } },
         },
       },
       listings: {
+        'GET /orgs/{org}/actions/secrets': STORED_SECRETS,
         'GET /orgs/{org}/actions/oidc/customization/properties/repo': [
           { custom_property_name: 'tier' },
         ],
@@ -522,6 +666,7 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
         'organization.actions.oidc_subject.properties.tier': 'sensitive',
         'organization.actions.runner_groups.build': 'destructive',
         'organization.actions.variables.OLD': 'destructive',
+        'organization.actions.secrets.GONE': 'destructive',
       },
     },
     policy: {
@@ -531,8 +676,10 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
         workflow_permissions: { default: 'write' },
         runner_groups: { build: { visibility: 'selected', repositories: ['api'] } },
         variables: { REGION: { value: 'eu', visibility: 'all' } },
+        secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_CONFORMANCE', visibility: 'all' } },
       },
     },
+    publicKeys: 1,
     owner: { repos: { api: { settings: {}, properties: {}, rulesets: [] } } },
     listings: {
       'GET /orgs/{org}/actions/permissions': { enabled_repositories: 'all' },
@@ -542,8 +689,119 @@ const ORGANIZATION_CASES: Record<string, OrganizationCase> = {
       },
       'GET /orgs/{org}/actions/runner-groups': [],
       'GET /orgs/{org}/actions/variables': [],
+      'GET /orgs/{org}/actions/secrets': [],
+      'GET /orgs/{org}/actions/secrets/public-key': SECRET_KEY,
       'GET /repos/{owner}/{repo}': { id: 1 },
     },
+  },
+  organization_dependabot: {
+    deletes: {
+      policy: { dependabot: { secrets: { GONE: { mode: 'absent' } } } },
+      listings: { 'GET /orgs/{org}/dependabot/secrets': STORED_SECRETS },
+      risks: { 'organization.dependabot.secrets.GONE': 'destructive' },
+    },
+    policy: {
+      dependabot: {
+        default_level: 'internal',
+        repositories: ['api'],
+        secrets: { TOKEN: { from_env: 'OCTOFORM_SECRET_CONFORMANCE', visibility: 'all' } },
+      },
+    },
+    publicKeys: 1,
+    owner: {
+      repos: { api: { settings: { visibility: 'private' }, properties: {}, rulesets: [] } },
+    },
+    listings: {
+      'GET /orgs/{org}/dependabot/repository-access': {
+        default_level: null,
+        accessible_repositories: [],
+      },
+      'GET /orgs/{org}/dependabot/secrets': [],
+      'GET /orgs/{org}/dependabot/secrets/public-key': SECRET_KEY,
+      'GET /repos/{owner}/{repo}': { id: 1 },
+    },
+  },
+  organization_webhooks: {
+    deletes: {
+      policy: { webhooks: [{ url: 'https://gone.example.com/', mode: 'absent' }] },
+      listings: {
+        'GET /orgs/{org}/hooks': [
+          {
+            id: 2,
+            updated_at: '2019-01-01T00:00:00Z',
+            config: { url: 'https://gone.example.com/' },
+          },
+        ],
+      },
+      risks: { 'organization.webhooks.https://gone.example.com/': 'destructive' },
+    },
+    policy: {
+      webhooks: [
+        {
+          url: 'https://new.example.com/',
+          events: ['push'],
+          secret: { from_env: 'OCTOFORM_SECRET_CONFORMANCE' },
+        },
+      ],
+    },
+    owner: {},
+    listings: { 'GET /orgs/{org}/hooks': [] },
+  },
+  organization_security: {
+    deletes: {
+      policy: { security: { configurations: [{ name: 'gone', mode: 'absent' }] } },
+      listings: {
+        'GET /orgs/{org}/code-security/configurations': [{ id: 2, name: 'gone' }],
+      },
+      risks: { 'organization.security.configurations.gone': 'destructive' },
+    },
+    policy: {
+      security: {
+        configurations: [
+          {
+            name: 'base',
+            settings: { dependency_graph: 'enabled' },
+            default_for: 'all',
+            repositories: ['api'],
+          },
+        ],
+        immutable_releases: { enforced_repositories: 'selected', repositories: ['api'] },
+        push_protection_patterns: { github_token: 'enabled' },
+      },
+    },
+    owner: {
+      repos: { api: { settings: {}, properties: {}, rulesets: [] } },
+      immutableReleases: { enforced_repositories: 'selected' },
+      securityConfigurations: [
+        {
+          id: 2,
+          name: 'base',
+          target_type: 'organization',
+          held: { dependency_graph: 'disabled' },
+        },
+      ],
+      patterns: {
+        pattern_config_version: 'v1',
+        provider_pattern_overrides: [{ token_type: 'github_token', setting: 'not-set' }],
+        custom_pattern_overrides: [],
+      },
+    },
+    listings: {
+      'GET /orgs/{org}/code-security/configurations': [
+        { id: 2, name: 'base', dependency_graph: 'disabled' },
+      ],
+      'GET /orgs/{org}/code-security/configurations/defaults': [],
+      'GET /orgs/{org}/code-security/configurations/{configuration_id}/repositories': [],
+      'GET /orgs/{org}/settings/immutable-releases': { enforced_repositories: 'selected' },
+      'GET /orgs/{org}/settings/immutable-releases/repositories': [],
+      'GET /orgs/{org}/secret-scanning/pattern-configurations': {
+        pattern_config_version: 'v1',
+        provider_pattern_overrides: [{ token_type: 'github_token', setting: 'not-set' }],
+      },
+      'GET /repos/{owner}/{repo}': { id: 1 },
+    },
+    /** The pattern settings are read again for their version. */
+    publicKeys: 1,
   },
   organization_settings: {
     deletes: false,
@@ -709,7 +967,10 @@ for (const adapter of RESOURCES.scopes.organization) {
         for (const outcome of outcomes) {
           assert.equal(outcome.outcome, failing ? 'failed' : 'applied', outcome.error);
         }
-        assert.equal(client.calls.length, example.requests ?? changes.length);
+        assert.equal(
+          client.calls.length,
+          example.requests ?? changes.length + (failing ? 0 : (example.publicKeys ?? 0)),
+        );
       });
     }
 

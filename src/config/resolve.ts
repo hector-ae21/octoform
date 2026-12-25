@@ -96,14 +96,7 @@ function resolveFile(absolutePath: string, stack: string[], sources: Map<string,
   }
   sources.set(absolutePath, sourceDigest(raw));
 
-  let parsed: unknown;
-  try {
-    parsed = parse(raw);
-  } catch (error) {
-    throw new ConfigError(
-      `${external(absolutePath)} is not valid YAML: ${(error as Error).message}`,
-    );
-  }
+  const parsed = parseYaml(raw, absolutePath);
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new ConfigError(`${external(absolutePath)} is empty or is not a YAML mapping`);
   }
@@ -160,6 +153,23 @@ function refuseOtherThanConfiguration(written: string, path: string, importer: s
   );
 }
 
+/**
+ * Parse one file. The parser quotes the line it fails on, and warns with it, so
+ * neither is let through for a file that declares secrets or deploy keys.
+ */
+function parseYaml(raw: string, path: string): unknown {
+  const guarded = /\bsecrets?\b|\bdeploy_keys\b|PRIVATE KEY/.test(raw);
+  try {
+    return parse(raw, guarded ? { logLevel: 'error' } : {});
+  } catch (error) {
+    const line = (error as { linePos?: Array<{ line: number }> }).linePos?.[0]?.line;
+    const said = guarded
+      ? `${line === undefined ? '' : ` at line ${line}`}. The text is not shown, since the file declares secrets or deploy keys`
+      : `: ${(error as Error).message}`;
+    throw new ConfigError(`${external(path)} is not valid YAML${said}`);
+  }
+}
+
 /** An owner declared with nothing under it is an owner with an empty block. */
 function fillEmptyOwners(file: Config): void {
   if (!file.owners) return;
@@ -188,6 +198,7 @@ function validateVersion(file: Config, path: string): void {
  * no changes, and nothing says the two facts are related.
  */
 function validateObject(value: unknown, shape: ObjectShape, file: string, path: string): void {
+  refuseProblem(shape.guard?.(value), file, path);
   if (!isMapping(value)) {
     throw new ConfigError(`${external(file)}: ${describe(path)} must be a mapping`);
   }
@@ -204,11 +215,18 @@ function validateObject(value: unknown, shape: ObjectShape, file: string, path: 
     if (child === null || child === undefined) continue;
     validateValue(child, field.shape, file, path ? `${path}.${key}` : key);
   }
+  refuseProblem(shape.problem?.(value), file, path);
+}
+
+function refuseProblem(problem: string | undefined, file: string, path: string): void {
+  if (problem === undefined) return;
+  throw new ConfigError(`${external(file)}: ${describe(path)} ${external(problem)}.`);
 }
 
 function validateValue(value: unknown, shape: ValueShape, file: string, path: string): void {
   switch (shape.kind) {
     case 'any':
+      refuseProblem(shape.problem?.(value), file, path);
       return;
     case 'scalar':
       if (isMapping(value) || Array.isArray(value)) {

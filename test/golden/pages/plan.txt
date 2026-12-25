@@ -1,0 +1,23 @@
+exit 1
+--- stdout
+9 change(s) across 4 repositories:
+
+  alpha
+    pages: (unset) -> built by a workflow
+    pages.domain: (unset) -> docs.example.com
+    pages.https_enforced: (unset) -> true  [warning: GitHub refuses to enforce HTTPS until the certificate of the domain exists]
+
+  beta
+    pages.build: workflow -> branch
+    pages.source: (unset) -> gh-pages /docs
+
+  delta
+    pages.source: main /docs -> main /
+    pages.domain: old.example.com -> (unset)
+    pages.https_enforced: true -> false
+
+  gamma
+    pages: built from gh-pages / -> (unset)
+
+Nothing was changed. This command only reports.
+--- stderr

@@ -4,6 +4,7 @@ import { UNREADABLE } from '../../config/sentinels.js';
 import { nameKey, sameName } from '../../core/names.js';
 import { allOf, blockedBy, warnedBy } from '../diagnostics.js';
 import { drafted } from '../drafts.js';
+import { planSecrets } from '../secrets.js';
 import { planVariables } from '../variables.js';
 import type { EnvironmentPayload } from './apply.js';
 import type { Draft } from '../drafts.js';
@@ -31,6 +32,16 @@ interface Parent {
   blocked: boolean;
 }
 
+/** A planned change of who may deploy to an environment, or of when. */
+interface ProtectionChange {
+  key: string;
+  blocked: boolean;
+}
+
+const BLOCKED_PROTECTION = blockedBy(
+  'dependency.blocked',
+  'waits for the protection of the environment, which is blocked',
+);
 const UNREADABLE_LISTING = blockedBy('read.incomplete', 'could not read the existing environments');
 const UNREADABLE_PROTECTION = blockedBy(
   'read.incomplete',
@@ -62,10 +73,23 @@ export function planEnvironments(
         planRemoval(declared, existing, current, draft);
         continue;
       }
-      const parent = planEnvironment(declared, existing, current, context, draft);
-      planPatterns(declared, existing, current, parent, draft);
-      planApps(declared, existing, current, context, parent, draft);
-      planEnvironmentVariables(declared, existing, current, parent, draft);
+      const protection: ProtectionChange[] = [];
+      const protecting = recording(protection, draft);
+      const parent = planEnvironment(declared, existing, current, context, protecting);
+      planPatterns(declared, existing, current, parent, protecting);
+      planApps(declared, existing, current, context, parent, protecting);
+      planEnvironmentVariables(declared, existing, current, parent, contents(draft));
+      planEnvironmentSecrets(
+        declared,
+        existing,
+        current,
+        parent,
+        guardedBy(
+          protection,
+          protectedBranches(declared, current) ? BRANCH_KEYS : [],
+          contents(draft),
+        ),
+      );
     }
   });
 }
@@ -170,9 +194,8 @@ function planEnvironment(
   const emptied =
     (users.length > 0 && wantedUsers.length === 0) ||
     (teams.length > 0 && wantedTeams.length === 0);
-  const opened =
-    declared.deploy_from === 'any' &&
-    protection.deployment_branch_policy?.custom_branch_policies === true;
+  /** Both protected branches and patterns narrow what may deploy. */
+  const opened = declared.deploy_from === 'any' && protection.deployment_branch_policy !== null;
   const environment: EnvironmentPolicy = {
     ...declared,
     name: current.name,
@@ -295,7 +318,7 @@ function withIds(
 function under(parent: Parent, held: boolean, draft: Draft): Draft {
   return (key, from, to, extra) => {
     if (parent.blocked && held) {
-      const { payload: _, ...rest } = extra ?? {};
+      const { payload: _, valueFrom: _source, ...rest } = extra ?? {};
       /** A change that is blocked already keeps its own reason. */
       draft(key, from, to, { ...BLOCKED_PARENT, ...rest });
       return;
@@ -303,6 +326,61 @@ function under(parent: Parent, held: boolean, draft: Draft): Draft {
     draft(key, from, to, {
       ...extra,
       ...(parent.planned && !parent.blocked ? { waitsFor: [parent.key] } : {}),
+    });
+  };
+}
+
+/** A draft that records each change it passes on. */
+function recording(protection: ProtectionChange[], draft: Draft): Draft {
+  return (key, from, to, extra) => {
+    protection.push({ key, blocked: extra?.blocked !== undefined });
+    draft(key, from, to, extra);
+  };
+}
+
+/** What says which branches of a repository are protected. */
+const BRANCH_KEYS = ['branch_protection.', 'rulesets.'] as const;
+
+/** Whether only protected branches deploy to it, as far as it can be told. */
+function protectedBranches(
+  { deploy_from: declared }: EnvironmentPolicy,
+  current: ExistingEnvironment | undefined,
+): boolean {
+  if (declared !== undefined && declared !== null) return declared === 'protected_branches';
+  const protection = current?.protection;
+  if (protection === undefined) return false;
+  return protection === UNREADABLE || storedSource(protection) === 'protected_branches';
+}
+
+/**
+ * A draft for secrets. One that sets a value waits for every change of the
+ * environment's protection, and is blocked when one of them is, so that the
+ * value does not reach an environment that lacks it. It waits the same way for
+ * the changes under `branches`. A deletion, and a change that is blocked
+ * already, pass as they are.
+ */
+function guardedBy(
+  protection: readonly ProtectionChange[],
+  branches: readonly string[],
+  draft: Draft,
+): Draft {
+  return (key, from, to, extra) => {
+    if (extra?.operation === 'delete' || extra?.blocked !== undefined) {
+      draft(key, from, to, extra);
+      return;
+    }
+    if (protection.some((change) => change.blocked)) {
+      const { payload: _, valueFrom: _source, waitsFor: _waits, ...rest } = extra ?? {};
+      draft(key, from, to, { ...rest, ...BLOCKED_PROTECTION });
+      return;
+    }
+    const waitsFor = [
+      ...new Set([...(extra?.waitsFor ?? []), ...protection.map((change) => change.key)]),
+    ];
+    draft(key, from, to, {
+      ...extra,
+      ...(waitsFor.length > 0 ? { waitsFor } : {}),
+      ...(branches.length > 0 ? { guardedBy: branches } : {}),
     });
   };
 }
@@ -437,6 +515,11 @@ function planApps(
   }
 }
 
+/** A draft of what an environment holds: its variables and secrets. */
+function contents(draft: Draft): Draft {
+  return (key, from, to, extra) => draft(key, from, to, { ...extra, protectsNothing: true });
+}
+
 function planEnvironmentVariables(
   declared: EnvironmentPolicy,
   existing: ExistingEnvironment[] | undefined,
@@ -451,6 +534,23 @@ function planEnvironmentVariables(
     existing === undefined ? UNREADABLE : current ? current.variables : [],
     prefix,
     (variable) => ({ on: environment, variable }),
+    under(parent, !current, draft),
+  );
+}
+
+function planEnvironmentSecrets(
+  declared: EnvironmentPolicy,
+  existing: ExistingEnvironment[] | undefined,
+  current: ExistingEnvironment | undefined,
+  parent: Parent,
+  draft: Draft,
+): void {
+  const environment = current?.name ?? declared.name;
+  planSecrets<EnvironmentPayload>(
+    declared.secrets,
+    existing === undefined ? UNREADABLE : current ? current.secrets : [],
+    `environments.${declared.name}.secrets.`,
+    (secret) => ({ on: environment, secret }),
     under(parent, !current, draft),
   );
 }

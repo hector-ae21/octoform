@@ -2,17 +2,20 @@
 
 import type { Octokit } from '@octokit/rest';
 import { graphqlRequest } from '../../transports/graphql.js';
+import { errorStatus } from '../../transports/errors.js';
 import { attempt, describeError } from '../outcomes.js';
+import { productRefusal } from '../refusals.js';
 import { ARCHIVE_KEY } from './keys.js';
-import type { Change, ChangeOutcome, PlannedChange, ResourceScopes } from '../../types/index.js';
-
-/** What a settings change carries besides the value it sets. */
-export interface SettingsPayload {
-  /** The node identity a mutation is addressed to. */
-  repositoryId?: string;
-  /** Settings that have to travel with this one, by plan key. */
-  requires?: Record<string, unknown>;
-}
+import type {
+  BypassReviewer,
+  Change,
+  ChangeOutcome,
+  CodeScanningBody,
+  PlannedChange,
+  ResourceScopes,
+  SettingsPayload,
+  UnattributedOutcome,
+} from '../../types/index.js';
 
 /** Maps dotted plan keys to fields in the repository update body. */
 const PATCH_FIELDS: Record<string, string> = {
@@ -38,11 +41,34 @@ const PATCH_FIELDS: Record<string, string> = {
   'repo.name': 'name',
 };
 
-/** Maps dotted plan keys to fields in the nested security settings object. */
+/**
+ * Maps dotted plan keys to fields in the nested security settings object, in the
+ * order they are sent: the products, secret scanning, and what depends on it.
+ */
 const SECURITY_AND_ANALYSIS_FIELDS: Record<string, string> = {
+  'security.advanced_security': 'advanced_security',
+  'security.code_security': 'code_security',
   'security.secret_scanning': 'secret_scanning',
   'security.secret_scanning_push_protection': 'secret_scanning_push_protection',
+  'security.secret_scanning_non_provider_patterns': 'secret_scanning_non_provider_patterns',
+  'security.secret_scanning_ai_detection': 'secret_scanning_ai_detection',
+  'security.secret_scanning_delegated_alert_dismissal': 'secret_scanning_delegated_alert_dismissal',
+  'security.secret_scanning_delegated_bypass': 'secret_scanning_delegated_bypass',
 };
+
+const BYPASS_REVIEWERS = 'security.secret_scanning_bypass_reviewers';
+
+/** Whether a change is sent inside the nested security settings object. */
+const inSecurityAndAnalysis = (key: string): boolean =>
+  key in SECURITY_AND_ANALYSIS_FIELDS || key === BYPASS_REVIEWERS;
+
+/** GitHub only honors the reviewers of a bypass it is told is enabled. */
+function bypassReviewers(reviewers: BypassReviewer[]): Record<string, unknown> {
+  return {
+    secret_scanning_delegated_bypass: { status: 'enabled' },
+    secret_scanning_delegated_bypass_options: { reviewers },
+  };
+}
 
 /**
  * Maps dotted plan keys to fields of GitHub's `updateRepository` mutation, for
@@ -76,6 +102,53 @@ const PUT_DELETE_TOGGLES: Record<string, string> = {
   'security.immutable_releases': '/repos/{owner}/{repo}/immutable-releases',
 };
 
+const UNCHANGED: UnattributedOutcome = {
+  outcome: 'blocked',
+  error: 'GitHub accepted the request and left it as it was',
+  blockedCode: 'unsupported.plan',
+};
+
+interface Analysis {
+  status?: string;
+  reviewers?: Array<Partial<BypassReviewer>>;
+}
+
+const reviewerSet = (reviewers: ReadonlyArray<Partial<BypassReviewer>>): string =>
+  reviewers
+    .map(({ reviewer_type: type, reviewer_id: id, mode }) => `${type}:${id}:${mode ?? 'ALWAYS'}`)
+    .sort()
+    .join();
+
+/**
+ * The keys of the security settings the answer shows GitHub did not change. A
+ * field the answer does not carry is not judged.
+ */
+function leftAsItWas(sent: Record<string, unknown>, answer: unknown): Set<string> {
+  const held =
+    (answer as { security_and_analysis?: Record<string, Analysis | undefined> | null } | undefined)
+      ?.security_and_analysis ?? {};
+  const differs = (field: string): boolean => {
+    const wanted = (sent[field] as Analysis | undefined)?.status;
+    const found = held[field]?.status;
+    return wanted !== undefined && found !== undefined && found !== wanted;
+  };
+  const kept = new Set(
+    Object.entries(SECURITY_AND_ANALYSIS_FIELDS)
+      .filter(([, field]) => differs(field))
+      .map(([key]) => key),
+  );
+  const wanted = (sent.secret_scanning_delegated_bypass_options as Analysis | undefined)?.reviewers;
+  const found = held.secret_scanning_delegated_bypass_options?.reviewers;
+  if (
+    wanted &&
+    (differs('secret_scanning_delegated_bypass') ||
+      (found && reviewerSet(found) !== reviewerSet(wanted)))
+  ) {
+    kept.add(BYPASS_REVIEWERS);
+  }
+  return kept;
+}
+
 /**
  * The changes in the order they are written: unarchiving, the repository
  * update, the mutation, the settings with an endpoint of their own, and
@@ -94,6 +167,7 @@ export function writeOrder(
   const rank = (change: PlannedChange<SettingsPayload>): number => {
     if (change.key === ARCHIVE_KEY) return change.to === false ? 0 : toggles.length + 5;
     if (PATCH_FIELDS[change.key] ?? SECURITY_AND_ANALYSIS_FIELDS[change.key]) return 1;
+    if (change.key === BYPASS_REVIEWERS) return 1;
     if (MUTATION_FIELDS[change.key]) return 2;
     if (change.key === 'repo.topics') return 3;
     const toggle = toggles.indexOf(change.key);
@@ -133,7 +207,6 @@ export async function applySettings(
   }
 
   const patchBody: Record<string, unknown> = {};
-  const securityAndAnalysis: Record<string, { status: 'enabled' | 'disabled' }> = {};
   const bundled: Change[] = [];
 
   for (const change of changes) {
@@ -152,13 +225,20 @@ export async function applySettings(
       }
       patchBody[field] = change.to;
       bundled.push(change);
-      continue;
-    }
-    const secField = SECURITY_AND_ANALYSIS_FIELDS[change.key];
-    if (secField) {
-      securityAndAnalysis[secField] = { status: change.to ? 'enabled' : 'disabled' };
-      bundled.push(change);
-    }
+    } else if (inSecurityAndAnalysis(change.key)) bundled.push(change);
+  }
+
+  let securityAndAnalysis: Record<string, unknown> = {};
+  for (const [key, field] of Object.entries(SECURITY_AND_ANALYSIS_FIELDS)) {
+    const change = bundled.find((candidate) => candidate.key === key);
+    if (change) securityAndAnalysis[field] = { status: change.to ? 'enabled' : 'disabled' };
+  }
+  const reviewing = changes.find((change) => change.key === BYPASS_REVIEWERS);
+  if (reviewing) {
+    securityAndAnalysis = {
+      ...securityAndAnalysis,
+      ...bypassReviewers(reviewing.payload?.reviewers ?? []),
+    };
   }
 
   if (Object.keys(securityAndAnalysis).length > 0) {
@@ -178,11 +258,21 @@ export async function applySettings(
         address = typeof given === 'string' ? given : patchBody.name;
         renamed(address);
       }
-      outcomes.push(...bundled.map(({ id }) => ({ id, outcome: 'applied' as const })));
+      const kept = leftAsItWas(securityAndAnalysis, data);
+      outcomes.push(
+        ...bundled.map(({ id, key }) =>
+          kept.has(key) ? { id, ...UNCHANGED } : { id, outcome: 'applied' as const },
+        ),
+      );
     } catch (error) {
       const message = describeError(error);
+      const refused = productRefusal(error);
       outcomes.push(
-        ...bundled.map(({ id }) => ({ id, outcome: 'failed' as const, error: message })),
+        ...bundled.map(({ id, key }) =>
+          refused && inSecurityAndAnalysis(key)
+            ? { id, ...refused }
+            : { id, outcome: 'failed' as const, error: message },
+        ),
       );
     }
   }
@@ -212,24 +302,58 @@ export async function applySettings(
     );
   }
 
-  const codeScanning = changes.find((c) => c.key === 'security.code_scanning_default_setup');
-  if (codeScanning) {
-    outcomes.push(
-      await attempt(codeScanning, () =>
-        octokit.request('PATCH /repos/{owner}/{repo}/code-scanning/default-setup', {
-          owner,
-          repo: address,
-          state: codeScanning.to ? 'configured' : 'not-configured',
-        }),
-      ),
-    );
-  }
+  outcomes.push(...(await applyDefaultSetup(octokit, owner, address, changes)));
 
   if (archive?.to === true) {
     outcomes.push(await attempt(archive, () => setArchived(octokit, owner, address, true)));
   }
 
   return outcomes;
+}
+
+/**
+ * Configure the code scanning default setup and its options with one request.
+ * GitHub accepts it and works in the background.
+ */
+async function applyDefaultSetup(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  changes: ReadonlyArray<PlannedChange<SettingsPayload>>,
+): Promise<ChangeOutcome[]> {
+  const setup = changes.filter(
+    (change) =>
+      change.key === 'security.code_scanning_default_setup' ||
+      change.key.startsWith('security.code_scanning.'),
+  );
+  if (setup.length === 0) return [];
+  const toggled = setup.find((change) => change.key === 'security.code_scanning_default_setup');
+  const body: CodeScanningBody = Object.assign(
+    { state: toggled?.to === false ? 'not-configured' : 'configured' },
+    ...setup.map((change) => change.payload?.codeScanning ?? {}),
+  );
+  let result: UnattributedOutcome | { outcome: 'applied' } = { outcome: 'applied' };
+  try {
+    await octokit.request('PATCH /repos/{owner}/{repo}/code-scanning/default-setup', {
+      owner,
+      repo,
+      ...body,
+    });
+  } catch (error) {
+    result = unmadeSetup(error);
+  }
+  return setup.map(({ id }) => ({ id, ...result }));
+}
+
+function unmadeSetup(error: unknown): UnattributedOutcome {
+  if (errorStatus(error) === 409) {
+    return {
+      outcome: 'blocked',
+      error: `another default setup is being configured, so run again later: ${describeError(error)}`,
+      blockedCode: 'conflict.state',
+    };
+  }
+  return productRefusal(error) ?? { outcome: 'failed', error: describeError(error) };
 }
 
 function setArchived(

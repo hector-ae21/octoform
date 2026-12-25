@@ -15,6 +15,7 @@ import type {
   SemanticsEntry,
   ValueShape,
 } from '../src/types/index.js';
+import { publicKeyLine } from './support/public-keys.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'octoform-layering-'));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -67,6 +68,7 @@ function sample(shape: ValueShape, tag: string, key = '', references = false): u
     case 'scalar':
       if (key === 'from') return seed;
       if (shape.form === 'owner/name') return `acme/${tag}`;
+      if (key === 'domain') return `${tag}.example.com`;
       if (shape.values?.includes('selected')) return 'selected';
       if (key === 'use_default') return false;
       if (shape.type === 'boolean') return tag !== 'over';
@@ -74,26 +76,59 @@ function sample(shape: ValueShape, tag: string, key = '', references = false): u
       if (shape.values) return shape.values[tag === 'over' ? 1 : 0] ?? shape.values[0];
       return tag;
     case 'any':
-      return tag;
+      /** A value that refuses a text, as a secret does, takes a removal. */
+      return shape.problem?.(tag) ? { mode: 'absent' } : tag;
     case 'value-or-object':
       return sampleObject(shape.of(), tag, references);
     case 'scalar-list':
+      /** Code scanning analyzes only the languages it knows. */
+      if (key === 'languages') return [tag === 'over' ? 'python' : 'go'];
       return [tag];
     case 'object':
       return sampleObject(shape.of(), tag, references);
     case 'object-list':
       return [sampleObject(shape.of(), tag, references)];
-    case 'map':
-      return { [tag]: sample(shape.of(), tag, '', references) };
+    case 'map': {
+      const entry = sample(shape.of(), tag, '', references);
+      /** A map that refuses a text, as secrets do, takes a removal. */
+      return { [tag]: shape.entryProblem?.(tag, entry) ? { mode: 'absent' } : entry };
+    }
   }
 }
 
 function sampleObject(shape: ObjectShape, tag: string, references: boolean): Mapping {
-  return Object.fromEntries(
+  const sampled: Mapping = Object.fromEntries(
     Object.entries(shape.fields)
       .filter(([key]) => references || key !== 'policies')
       .map(([key, field]) => [key, sample(field.shape, tag, key, references)]),
   );
+  if (shape.name === 'CodeScanningRunnerPolicy') return { type: 'labeled', label: tag };
+  if (shape.name === 'BypassReviewerPolicy') return { team: tag, mode: 'always' };
+  if (shape.name === 'SecurityPolicy') {
+    /** One product excludes the other, and reviewers need their bypass on. */
+    const { advanced_security: _, ...rest } = sampled;
+    return { ...rest, secret_scanning_delegated_bypass: true };
+  }
+  if (shape.name === 'SecurityConfigurationPolicy') return { ...sampled, mode: 'present' };
+  if (shape.name === 'PagesPolicy') {
+    /** A source loads only beside the build that publishes it. */
+    return { ...sampled, build: 'branch', mode: 'present' };
+  }
+  if (shape.name === 'AutolinkPolicy') {
+    return { ...sampled, url: `https://${tag}.example.com/<num>`, mode: 'present' };
+  }
+  if (shape.name === 'DeployKeyPolicy') {
+    return { ...sampled, key: publicKeyLine('ssh-ed25519', tag.charCodeAt(0)), mode: 'present' };
+  }
+  /** A webhook is named by URLs, which a bare tag is not. */
+  return shape.name === 'WebhookPolicy'
+    ? {
+        ...sampled,
+        url: `https://${tag}.example.com/`,
+        rename_from: [`https://${tag}.example.org/`],
+        mode: 'present',
+      }
+    : sampled;
 }
 
 /** Drop every `policies` list, which loading consumes. */
@@ -201,8 +236,11 @@ function layers(entry: SemanticsEntry, field: Field): [unknown, unknown, unknown
   const shape = field.shape;
   switch (entry.merge) {
     case 'replace': {
-      const base = sample(shape, 'base');
-      const over = shape.kind === 'object' ? {} : sample(shape, 'over');
+      const base = sample(shape, 'base', entry.field);
+      const over =
+        shape.kind === 'object' && !['PagesPolicy', 'CodeScanningPolicy'].includes(entry.shape)
+          ? {}
+          : sample(shape, 'over', entry.field);
       return [base, over, over];
     }
     case 'union':
@@ -224,7 +262,9 @@ function layers(entry: SemanticsEntry, field: Field): [unknown, unknown, unknown
       }
       assert.equal(shape.kind, 'object', `${entry.shape}.${entry.field}`);
       const children = Object.entries(shape.kind === 'object' ? shape.of().fields : {}).filter(
-        ([key]) => key !== 'policies',
+        /** `build` and `source` hold together, so neither is combined alone. */
+        ([key]) =>
+          key !== 'policies' && !(entry.field === 'pages' && ['build', 'source'].includes(key)),
       );
       const [first, second] = children.map(([key, child], index) => ({
         [key]: sample(child.shape, index === 0 ? 'base' : 'over', key),
@@ -245,10 +285,14 @@ function nest(path: string[], value: unknown): Mapping {
   return path.reduceRight<unknown>(
     (child, key, index) => ({
       [key]: child,
+      ...(key === 'source' && path[index - 1] === 'pages' ? { build: 'branch' } : {}),
       ...(key === 'selected_actions' ? { allowed_actions: 'selected' } : {}),
       ...(key === 'repositories' &&
       ['actions', 'self_hosted_runners'].includes(path[index - 1] ?? '')
         ? { enabled_repositories: 'selected' }
+        : {}),
+      ...(key === 'repositories' && path[index - 1] === 'immutable_releases'
+        ? { enforced_repositories: 'selected' }
         : {}),
     }),
     value,

@@ -1,0 +1,45 @@
+{
+  "exit": 4,
+  "document": {
+    "schemaVersion": 2,
+    "octoformVersion": "<version>",
+    "command": "plan",
+    "exitCode": 4,
+    "owners": [
+      {
+        "owner": "acme",
+        "exitCode": 4,
+        "result": {
+          "changes": [],
+          "blocked": [
+            {
+              "id": "acme#organization.security.configurations.Baseline.code_security",
+              "owner": "acme",
+              "key": "organization.security.configurations.Baseline.code_security",
+              "operation": "update",
+              "risk": "cost",
+              "prerequisites": [],
+              "to": "enabled",
+              "blocked": "code_security is only available on an unbundled Advanced Security plan",
+              "blockedCode": "unsupported.plan"
+            },
+            {
+              "id": "acme#organization.security.configurations.Baseline.secret_protection",
+              "owner": "acme",
+              "key": "organization.security.configurations.Baseline.secret_protection",
+              "operation": "update",
+              "risk": "cost",
+              "prerequisites": [],
+              "to": "enabled",
+              "blocked": "secret_protection is only available on an unbundled Advanced Security plan",
+              "blockedCode": "unsupported.plan"
+            }
+          ],
+          "errors": [],
+          "scanned": 2
+        }
+      }
+    ]
+  },
+  "stderr": ""
+}

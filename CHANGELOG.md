@@ -9,6 +9,57 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-25
+
+Secrets, webhooks, autolinks, deploy keys, GitHub Pages and the remaining
+security settings of repositories and organizations.
+
+### Added
+
+- Secrets of a repository, of an environment and of an organization, under
+  `actions.secrets`, `environments[].secrets` and `organization.actions.secrets`,
+  and Dependabot secrets under `dependabot.secrets` and
+  `organization.dependabot.secrets`. A value is named, never written: `from_env`
+  gives an `OCTOFORM_SECRET_*` variable, sent sealed with the public key of the
+  scope. `updated_since` sends it again, and `mode: absent` removes it. A change
+  whose variable is not set is blocked as `secret.unavailable`. An organization
+  secret also takes `visibility` and `repositories`; changing the visibility
+  sends the value again.
+- What Dependabot may read of an organization, under `organization.dependabot`:
+  `default_level`, and `repositories`, the complete list of private or internal
+  repositories it may read for updates.
+- Webhooks of repositories and organizations, under `webhooks` and
+  `organization.webhooks`: creation, updates and removal of hooks identified by
+  their URL. A secret comes from an `OCTOFORM_SECRET_*` variable, and a change
+  never removes a stored one unless the policy says so.
+- Autolinks and deploy keys of a repository (`autolinks`, `deploy_keys`). GitHub
+  has no way to update either, so a change removes the entry and creates it
+  again, and puts the previous one back when the new one is refused, unless
+  deploy keys are turned off. Entries the policy does not name are left alone,
+  and only public keys are accepted.
+- The GitHub Pages site of a repository (`pages`): creation from a workflow or a
+  branch, the custom domain, enforced HTTPS and removal. A certificate that is
+  not issued yet blocks enforcing HTTPS until a later run.
+- More of `security`: the languages, query suite, threat model and runner of the
+  code scanning default setup (`code_scanning`), the `code_security`,
+  `advanced_security` and further secret scanning toggles, and the reviewers of
+  the push protection bypass.
+- The security settings of an organization (`organization.security`): code
+  security configurations with their settings, defaults and attached
+  repositories, the immutable releases policy, and the push protection setting of
+  secret patterns.
+
+### Changed
+
+- **Breaking:** opening an environment from `deploy_from: protected_branches` to
+  `any` is destructive, as opening it from branch patterns already was.
+- Making a public repository private or internal is confirmed as a change that
+  uses paid licenses (`cost`) when `code_security` or `advanced_security` is on
+  or declared.
+- Publishing a repository no longer waits for the secrets and variables of its
+  environments. Its Pages site, and the further `security` settings added here,
+  are sent after it, and not sent when it is not made public.
+
 ## [0.6.0] - 2026-12-25
 
 GitHub Actions settings, complete environments, GitHub App tokens and a stable

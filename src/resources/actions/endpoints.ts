@@ -29,6 +29,9 @@ export const VARIABLES_PATH = `${BASE}/variables`;
 /** The route of one variable. */
 export const VARIABLE_PATH = `${VARIABLES_PATH}/{name}`;
 
+/** The route of the secrets, which are listed and written one at a time. */
+export const SECRETS_PATH = `${BASE}/secrets`;
+
 export const PERMISSIONS: ActionsEndpoint = {
   part: 'actionsPermissions',
   path: `${BASE}/permissions`,

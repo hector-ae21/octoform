@@ -36,6 +36,8 @@ export interface RepoState {
   description: string | null;
   homepage: string | null;
   topics: string[];
+  /** Whether there is a Pages site, once the repository itself has been read. */
+  has_pages?: boolean;
   /** Resolved type, from the custom property or from `repos.<name>.type`. */
   type?: string;
 }
@@ -130,6 +132,8 @@ export interface ExistingEnvironment {
   available_apps?: DeploymentApp[] | typeof UNREADABLE;
   /** Read when the policy declares variables for it. */
   variables?: ExistingVariable[] | typeof UNREADABLE;
+  /** Read when the policy declares secrets for it. */
+  secrets?: ExistingSecret[] | typeof UNREADABLE;
 }
 
 /** One branch or tag pattern that may deploy to an environment. */
@@ -153,7 +157,13 @@ export interface ExistingProtectionApp {
 }
 
 /** What a declared name resolved to, or why it did not. */
-export type NameLookup = { id: number } | { problem: string; code?: BlockedCode };
+export type NameLookup =
+  | {
+      id: number;
+      /** Set when a repository looked up by name is public. */
+      public?: true;
+    }
+  | { problem: string; code?: BlockedCode };
 
 /**
  * The declared reviewers and protection apps that no environment holds yet, by
@@ -242,6 +252,13 @@ export interface ExistingOidcSubject {
 export interface ExistingVariable {
   name: string;
   value: string;
+}
+
+/** What GitHub tells of a secret. It never tells its value. */
+export interface ExistingSecret {
+  name: string;
+  /** When its value was last set, as GitHub writes it. */
+  updated_at: string;
 }
 
 /** A label as it exists on GitHub right now. */
@@ -377,6 +394,42 @@ export interface SeedFile {
   sha256: string;
 }
 
+/** A code security configuration as GitHub lists it. */
+export interface ExistingSecurityConfiguration {
+  id: number;
+  name: string;
+  target_type: 'global' | 'organization' | 'enterprise';
+  /** The description, enforcement and settings it answered with. */
+  held: Record<string, unknown>;
+}
+
+/** A repository associated with a configuration, and how far that has come. */
+export interface ExistingSecurityAttachment {
+  id: number;
+  name: string;
+  status: string;
+}
+
+/** The immutable releases policy of an organization. */
+export interface ExistingImmutableReleases {
+  enforced_repositories: 'all' | 'none' | 'selected';
+  repositories?: ExistingRepositoryRef[];
+}
+
+/** The stored setting of one secret pattern. */
+export interface ExistingPatternOverride {
+  setting?: 'enabled' | 'disabled' | 'not-set';
+  /** The version of a custom pattern. */
+  version?: string;
+}
+
+/** The push protection settings of the secret patterns, by token type. */
+export interface ExistingPushPatterns {
+  version: string | null;
+  provider: Record<string, ExistingPatternOverride>;
+  custom: Record<string, ExistingPatternOverride>;
+}
+
 /**
  * The organization itself as it stands, gathered before anything is planned.
  *
@@ -395,8 +448,23 @@ export interface OrganizationState {
   actionsOidcProperties?: ExistingOidcProperty[];
   actionsRunnerGroups?: ExistingRunnerGroup[];
   actionsVariables?: ExistingOrganizationVariable[];
+  actionsSecrets?: ExistingOrganizationSecret[];
   /** What declared repository names resolved to, by the name in lower case. */
   actionsRepositoryIds?: Record<string, NameLookup>;
+  organizationWebhooks?: ExistingWebhook[];
+  securityConfigurations?: ExistingSecurityConfiguration[];
+  /** Which new repositories each default configuration gets, by its id. */
+  securityDefaults?: Record<string, 'all' | 'public' | 'private_and_internal'>;
+  /** The repositories associated with each configuration, by its id. */
+  securityAttachments?: Record<string, ExistingSecurityAttachment[]>;
+  /** What the repository names of the security policy resolved to. */
+  securityRepositoryIds?: Record<string, NameLookup>;
+  immutableReleases?: ExistingImmutableReleases;
+  pushPatterns?: ExistingPushPatterns;
+  dependabotAccess?: ExistingDependabotAccess;
+  dependabotSecrets?: ExistingOrganizationSecret[];
+  /** What the repository names of the Dependabot policy resolved to. */
+  dependabotRepositoryIds?: Record<string, NameLookup>;
   /** Scalar settings, keyed the way a change names them. */
   settings?: Record<string, SettingValue>;
   /** Custom property definitions, by name. */
@@ -461,6 +529,108 @@ export interface ExistingOrganizationVariable extends ExistingVariable {
   repositories?: ExistingRepositoryRef[] | typeof UNREADABLE;
 }
 
+/** The request body of an autolink, which is also what is kept of a listed one. */
+export interface AutolinkBody {
+  key_prefix: string;
+  url_template: string;
+  is_alphanumeric?: boolean;
+}
+
+/** The request body of a deploy key, which is also what is kept of a listed one. */
+export interface DeployKeyBody {
+  title: string;
+  key: string;
+  read_only: boolean;
+}
+
+/** A stored entry GitHub cannot update. */
+export interface StoredEntry<Body> {
+  id: number;
+  body: Body;
+}
+
+/** The options of the code scanning default setup as GitHub answers them. */
+export interface ExistingCodeScanning {
+  languages?: string[];
+  /** Set while the first analysis runs, when GitHub does not list the languages yet. */
+  languagesPending?: true;
+  query_suite?: 'default' | 'extended';
+  threat_model?: 'remote' | 'remote_and_local';
+  runner_type?: 'standard' | 'labeled';
+  runner_label?: string;
+}
+
+/** A reviewer of the push protection bypass, as GitHub names one. */
+export interface BypassReviewer {
+  reviewer_id: number;
+  reviewer_type: 'TEAM' | 'ROLE';
+  mode: 'ALWAYS' | 'EXEMPT';
+}
+
+/** The declared reviewers that were looked up, and the names of the roles. */
+export interface BypassReviewerLookup {
+  /** By `team:<slug>` or `role:<name>`, `null` for one that does not exist. */
+  ids: Record<string, number | null>;
+  /** Role names by id. */
+  roles: Record<string, string>;
+}
+
+/** The Pages site of a repository as GitHub answers it. */
+export interface ExistingPages {
+  build_type?: 'legacy' | 'workflow';
+  source?: { branch: string; path: string };
+  cname: string | null;
+  https_enforced?: boolean;
+  /** The state of the certificate of the domain. */
+  certificate?: string;
+}
+
+/** A webhook as GitHub answers it, without the mask of its secret. */
+export interface ExistingWebhook {
+  id: number;
+  url: string;
+  events: string[];
+  active: boolean;
+  content_type: string;
+  insecure_ssl: boolean;
+  has_secret: boolean;
+  /** When anything of the hook last changed. */
+  updated_at: string;
+}
+
+/** What Dependabot may read of an organization's repositories. */
+export interface ExistingDependabotAccess {
+  default_level: 'public' | 'internal' | null;
+  /** Absent when GitHub answered without the list. */
+  repositories?: ExistingRepositoryRef[];
+}
+
+/** An organization secret as GitHub answers it. */
+export interface ExistingOrganizationSecret extends ExistingSecret {
+  visibility: string;
+  /** Read when the secret selects repositories and the policy keeps a selection. */
+  repositories?: ExistingRepositoryRef[] | typeof UNREADABLE;
+}
+
+/** Where an organization keeps one kind of secret. */
+export interface OrganizationSecretStore {
+  /** The route of the collection, under `/orgs/{org}`. */
+  path: string;
+  /** The plan key a secret's name follows. */
+  prefix: string;
+}
+
+/** What a change of an organization secret carries. */
+export type OrganizationSecretPayload =
+  | {
+      kind: 'secret';
+      name: string;
+      /** Absent for a removal. */
+      visibility?: string;
+      ids?: number[];
+    }
+  | { kind: 'secretRepositories'; name: string; ids: number[] };
+
 /** A repository invitation that has been sent and not yet answered. */
 export interface ExistingInvitation {
   id: number;
@@ -491,6 +661,14 @@ export interface RepoStructure {
   actionsCacheStorage?: ExistingCacheStorage;
   actionsOidc?: ExistingOidcSubject;
   actionsVariables?: ExistingVariable[];
+  actionsSecrets?: ExistingSecret[];
+  dependabotSecrets?: ExistingSecret[];
+  webhooks?: ExistingWebhook[];
+  autolinks?: Array<StoredEntry<AutolinkBody>>;
+  deployKeys?: Array<StoredEntry<DeployKeyBody>>;
+  /** `false` when the repository has no site. */
+  pages?: ExistingPages | false;
+  bypassReviewerLookup?: BypassReviewerLookup;
   /** Environments that exist, each with its current required reviewers. */
   environments?: ExistingEnvironment[];
   /** What the declared names of reviewers and protection apps resolved to. */
@@ -613,6 +791,10 @@ export interface RepoDetail extends RepoState {
    * up front is what turns a failed request into a reported one.
    */
   enforced?: Record<string, string>;
+  /** The options of a configured code scanning default setup. */
+  codeScanning?: ExistingCodeScanning;
+  /** Who may review a request to bypass push protection, when GitHub says. */
+  bypassReviewers?: BypassReviewer[];
   structure?: RepoStructure;
 }
 
@@ -664,6 +846,12 @@ export interface Change {
   prerequisites: string[];
   from: unknown;
   to: unknown;
+  /**
+   * The environment variable whose value the change sends. A change that
+   * carries it cannot be applied where the variable is missing or empty. The
+   * value itself is never part of a change.
+   */
+  valueFrom?: string;
   /** Set when the change cannot be applied; explains why, in plain words. */
   blocked?: string;
   /** Present exactly when {@link Change.blocked} is. */

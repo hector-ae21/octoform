@@ -25,6 +25,14 @@
       "description": "Additional classic scope required before organization custom-property writes."
     },
     {
+      "id": "classic-admin-org-hook",
+      "tokenType": "classic-pat",
+      "scope": "organization",
+      "name": "admin:org_hook",
+      "access": "write",
+      "description": "Additional classic scope required to read and write the webhooks of an organization."
+    },
+    {
       "id": "classic-read-org",
       "tokenType": "classic-pat",
       "scope": "organization",
@@ -129,7 +137,7 @@
       "scope": "repository",
       "name": "Environments",
       "access": "read",
-      "description": "Reading the variables of the environments of one repository."
+      "description": "Reading the variables and secrets of the environments of one repository."
     },
     {
       "id": "repository-environments-write",
@@ -138,7 +146,7 @@
       "scope": "repository",
       "name": "Environments",
       "access": "write",
-      "description": "Creating, changing and removing the variables of the environments of one repository."
+      "description": "Creating, changing and removing the variables and secrets of the environments of one repository."
     },
     {
       "id": "repository-variables-read",
@@ -159,6 +167,78 @@
       "description": "Creating, changing and removing the Actions variables of one repository."
     },
     {
+      "id": "repository-dependabot-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "dependabot_secrets",
+      "scope": "repository",
+      "name": "Dependabot secrets",
+      "access": "read",
+      "description": "Reading the names of the Dependabot secrets of one repository and its public key."
+    },
+    {
+      "id": "repository-dependabot-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "dependabot_secrets",
+      "scope": "repository",
+      "name": "Dependabot secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Dependabot secrets of one repository."
+    },
+    {
+      "id": "repository-webhooks-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "repository_hooks",
+      "scope": "repository",
+      "name": "Webhooks",
+      "access": "read",
+      "description": "Reading the webhooks of one repository."
+    },
+    {
+      "id": "repository-webhooks-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "repository_hooks",
+      "scope": "repository",
+      "name": "Webhooks",
+      "access": "write",
+      "description": "Creating, changing and removing the webhooks of one repository."
+    },
+    {
+      "id": "repository-pages-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "pages",
+      "scope": "repository",
+      "name": "Pages",
+      "access": "read",
+      "description": "Reading the Pages site of one repository."
+    },
+    {
+      "id": "repository-pages-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "pages",
+      "scope": "repository",
+      "name": "Pages",
+      "access": "write",
+      "description": "Creating, changing and removing the Pages site of one repository."
+    },
+    {
+      "id": "repository-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "secrets",
+      "scope": "repository",
+      "name": "Secrets",
+      "access": "read",
+      "description": "Reading the names of the Actions secrets of one repository and its public key."
+    },
+    {
+      "id": "repository-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "secrets",
+      "scope": "repository",
+      "name": "Secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Actions secrets of one repository."
+    },
+    {
       "id": "organization-runners-read",
       "tokenType": "fine-grained",
       "githubPermission": "organization_self_hosted_runners",
@@ -175,6 +255,60 @@
       "name": "Self-hosted runners",
       "access": "write",
       "description": "Creating, changing and removing the runner groups of an organization."
+    },
+    {
+      "id": "organization-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_secrets",
+      "scope": "organization",
+      "name": "Secrets",
+      "access": "read",
+      "description": "Reading the names of the Actions secrets of an organization, their repositories and its public key."
+    },
+    {
+      "id": "organization-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_secrets",
+      "scope": "organization",
+      "name": "Secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Actions secrets of an organization."
+    },
+    {
+      "id": "organization-dependabot-secrets-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_dependabot_secrets",
+      "scope": "organization",
+      "name": "Dependabot secrets",
+      "access": "read",
+      "description": "Reading the names of the Dependabot secrets of an organization, their repositories and its public key."
+    },
+    {
+      "id": "organization-dependabot-secrets-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_dependabot_secrets",
+      "scope": "organization",
+      "name": "Dependabot secrets",
+      "access": "write",
+      "description": "Creating, changing and removing the Dependabot secrets of an organization."
+    },
+    {
+      "id": "organization-webhooks-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_hooks",
+      "scope": "organization",
+      "name": "Webhooks",
+      "access": "read",
+      "description": "Reading the webhooks of an organization."
+    },
+    {
+      "id": "organization-webhooks-write",
+      "tokenType": "fine-grained",
+      "githubPermission": "organization_hooks",
+      "scope": "organization",
+      "name": "Webhooks",
+      "access": "write",
+      "description": "Creating, changing and removing the webhooks of an organization."
     },
     {
       "id": "organization-variables-read",
@@ -228,7 +362,7 @@
       "scope": "organization",
       "name": "Administration",
       "access": "read",
-      "description": "Reading the organization's own profile and member policies."
+      "description": "Reading the organization's own profile, member policies and security settings, and what Dependabot may read."
     },
     {
       "id": "organization-administration-write",
@@ -237,7 +371,7 @@
       "scope": "organization",
       "name": "Administration",
       "access": "write",
-      "description": "Organization ruleset capability discovery, and writing the organization's own profile and member policies."
+      "description": "Organization ruleset capability discovery, and writing the organization's own profile, member policies, security settings and what Dependabot may read."
     },
     {
       "id": "organization-members-read",
@@ -304,6 +438,26 @@
     }
   ],
   "routePermissions": {
+    "GET /orgs/{org}/code-security/configurations": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /orgs/{org}/code-security/configurations/defaults": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /orgs/{org}/code-security/configurations/{configuration_id}/repositories": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /orgs/{org}/settings/immutable-releases": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /orgs/{org}/settings/immutable-releases/repositories": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
     "DELETE /orgs/{org}/actions/oidc/customization/properties/repo/{custom_property_name}": [
       "classic-admin-org",
       "organization-administration-write"
@@ -312,9 +466,21 @@
       "classic-admin-org",
       "organization-runners-write"
     ],
+    "DELETE /orgs/{org}/actions/secrets/{secret_name}": [
+      "classic-admin-org",
+      "organization-secrets-write"
+    ],
     "DELETE /orgs/{org}/actions/variables/{name}": [
       "classic-admin-org",
       "organization-variables-write"
+    ],
+    "DELETE /orgs/{org}/dependabot/secrets/{secret_name}": [
+      "classic-admin-org",
+      "organization-dependabot-secrets-write"
+    ],
+    "DELETE /orgs/{org}/hooks/{hook_id}": [
+      "classic-admin-org-hook",
+      "organization-webhooks-write"
     ],
     "DELETE /orgs/{org}/memberships/{username}": [
       "classic-admin-org",
@@ -346,9 +512,17 @@
       "organization-members-read",
       "repository-administration-write"
     ],
+    "DELETE /repos/{owner}/{repo}/actions/secrets/{secret_name}": [
+      "classic-repo",
+      "repository-secrets-write"
+    ],
     "DELETE /repos/{owner}/{repo}/actions/variables/{name}": [
       "classic-repo",
       "repository-variables-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/autolinks/{autolink_id}": [
+      "classic-repo",
+      "repository-administration-write"
     ],
     "DELETE /repos/{owner}/{repo}/automated-security-fixes": [
       "classic-repo",
@@ -362,6 +536,10 @@
       "classic-repo",
       "repository-administration-write"
     ],
+    "DELETE /repos/{owner}/{repo}/dependabot/secrets/{secret_name}": [
+      "classic-repo",
+      "repository-dependabot-secrets-write"
+    ],
     "DELETE /repos/{owner}/{repo}/environments/{environment_name}": [
       "classic-repo",
       "repository-administration-write"
@@ -374,11 +552,23 @@
       "classic-repo",
       "repository-administration-write"
     ],
+    "DELETE /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}": [
+      "classic-repo",
+      "repository-environments-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/hooks/{hook_id}": [
+      "classic-repo",
+      "repository-webhooks-write"
+    ],
     "DELETE /repos/{owner}/{repo}/immutable-releases": [
       "classic-repo",
       "repository-administration-write"
     ],
     "DELETE /repos/{owner}/{repo}/invitations/{invitation_id}": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/keys/{key_id}": [
       "classic-repo",
       "repository-administration-write"
     ],
@@ -391,6 +581,11 @@
       "classic-repo",
       "repository-issues-write",
       "repository-pull-requests-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/pages": [
+      "classic-repo",
+      "repository-administration-write",
+      "repository-pages-write"
     ],
     "DELETE /repos/{owner}/{repo}/private-vulnerability-reporting": [
       "classic-repo",
@@ -463,6 +658,18 @@
       "classic-admin-org",
       "organization-runners-read"
     ],
+    "GET /orgs/{org}/actions/secrets": [
+      "classic-admin-org",
+      "organization-secrets-read"
+    ],
+    "GET /orgs/{org}/actions/secrets/public-key": [
+      "classic-admin-org",
+      "organization-secrets-read"
+    ],
+    "GET /orgs/{org}/actions/secrets/{secret_name}/repositories": [
+      "classic-admin-org",
+      "organization-secrets-read"
+    ],
     "GET /orgs/{org}/actions/variables": [
       "classic-admin-org",
       "organization-variables-read"
@@ -471,9 +678,29 @@
       "classic-admin-org",
       "organization-variables-read"
     ],
+    "GET /orgs/{org}/dependabot/repository-access": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "GET /orgs/{org}/dependabot/secrets": [
+      "classic-admin-org",
+      "organization-dependabot-secrets-read"
+    ],
+    "GET /orgs/{org}/dependabot/secrets/public-key": [
+      "classic-admin-org",
+      "organization-dependabot-secrets-read"
+    ],
+    "GET /orgs/{org}/dependabot/secrets/{secret_name}/repositories": [
+      "classic-admin-org",
+      "organization-dependabot-secrets-read"
+    ],
     "GET /orgs/{org}/failed_invitations": [
       "classic-read-org",
       "organization-members-read"
+    ],
+    "GET /orgs/{org}/hooks": [
+      "classic-admin-org-hook",
+      "organization-webhooks-read"
     ],
     "GET /orgs/{org}/invitations": [
       "classic-read-org",
@@ -591,9 +818,21 @@
       "classic-repo",
       "repository-administration-read"
     ],
+    "GET /repos/{owner}/{repo}/actions/secrets": [
+      "classic-repo",
+      "repository-secrets-read"
+    ],
+    "GET /repos/{owner}/{repo}/actions/secrets/public-key": [
+      "classic-repo",
+      "repository-secrets-read"
+    ],
     "GET /repos/{owner}/{repo}/actions/variables": [
       "classic-repo",
       "repository-variables-read"
+    ],
+    "GET /repos/{owner}/{repo}/autolinks": [
+      "classic-repo",
+      "repository-administration-read"
     ],
     "GET /repos/{owner}/{repo}/automated-security-fixes": [
       "classic-repo",
@@ -619,6 +858,14 @@
       "classic-repo",
       "repository-contents-read"
     ],
+    "GET /repos/{owner}/{repo}/dependabot/secrets": [
+      "classic-repo",
+      "repository-dependabot-secrets-read"
+    ],
+    "GET /repos/{owner}/{repo}/dependabot/secrets/public-key": [
+      "classic-repo",
+      "repository-dependabot-secrets-read"
+    ],
     "GET /repos/{owner}/{repo}/environments": [
       "classic-repo",
       "repository-actions-read"
@@ -635,9 +882,21 @@
       "classic-repo",
       "repository-administration-read"
     ],
+    "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets": [
+      "classic-repo",
+      "repository-environments-read"
+    ],
+    "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key": [
+      "classic-repo",
+      "repository-environments-read"
+    ],
     "GET /repos/{owner}/{repo}/git/ref/{ref}": [
       "classic-repo",
       "repository-contents-read"
+    ],
+    "GET /repos/{owner}/{repo}/hooks": [
+      "classic-repo",
+      "repository-webhooks-read"
     ],
     "GET /repos/{owner}/{repo}/immutable-releases": [
       "classic-repo",
@@ -648,6 +907,10 @@
       "repository-administration-read",
       "account-private-repository-invitations-read"
     ],
+    "GET /repos/{owner}/{repo}/keys": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
     "GET /repos/{owner}/{repo}/labels": [
       "classic-repo",
       "repository-issues-read",
@@ -657,6 +920,10 @@
       "classic-repo",
       "repository-issues-read",
       "repository-pull-requests-read"
+    ],
+    "GET /repos/{owner}/{repo}/pages": [
+      "classic-repo",
+      "repository-pages-read"
     ],
     "GET /repos/{owner}/{repo}/private-vulnerability-reporting": [
       "classic-repo",
@@ -709,6 +976,18 @@
       "classic-admin-org",
       "organization-variables-write"
     ],
+    "PATCH /orgs/{org}/dependabot/repository-access": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "PATCH /orgs/{org}/hooks/{hook_id}": [
+      "classic-admin-org-hook",
+      "organization-webhooks-write"
+    ],
+    "PATCH /orgs/{org}/hooks/{hook_id}/config": [
+      "classic-admin-org-hook",
+      "organization-webhooks-write"
+    ],
     "PATCH /orgs/{org}/properties/values": [
       "classic-repo",
       "classic-admin-org",
@@ -729,6 +1008,14 @@
     "PATCH /repos/{owner}/{repo}/code-scanning/default-setup": [
       "classic-repo",
       "repository-administration-write"
+    ],
+    "PATCH /repos/{owner}/{repo}/hooks/{hook_id}": [
+      "classic-repo",
+      "repository-webhooks-write"
+    ],
+    "PATCH /repos/{owner}/{repo}/hooks/{hook_id}/config": [
+      "classic-repo",
+      "repository-webhooks-write"
     ],
     "PATCH /repos/{owner}/{repo}/invitations/{invitation_id}": [
       "classic-repo",
@@ -760,6 +1047,10 @@
       "classic-admin-org",
       "organization-variables-write"
     ],
+    "POST /orgs/{org}/hooks": [
+      "classic-admin-org-hook",
+      "organization-webhooks-write"
+    ],
     "POST /orgs/{org}/invitations": [
       "classic-admin-org",
       "organization-members-write"
@@ -776,6 +1067,10 @@
     "POST /repos/{owner}/{repo}/actions/variables": [
       "classic-repo",
       "repository-variables-write"
+    ],
+    "POST /repos/{owner}/{repo}/autolinks": [
+      "classic-repo",
+      "repository-administration-write"
     ],
     "POST /repos/{owner}/{repo}/branches/{branch}/protection/required_signatures": [
       "classic-repo",
@@ -798,6 +1093,14 @@
       "repository-contents-write",
       "repository-workflows-write"
     ],
+    "POST /repos/{owner}/{repo}/hooks": [
+      "classic-repo",
+      "repository-webhooks-write"
+    ],
+    "POST /repos/{owner}/{repo}/keys": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
     "POST /repos/{owner}/{repo}/labels": [
       "classic-repo",
       "repository-issues-write",
@@ -807,6 +1110,11 @@
       "classic-repo",
       "repository-issues-write",
       "repository-pull-requests-write"
+    ],
+    "POST /repos/{owner}/{repo}/pages": [
+      "classic-repo",
+      "repository-administration-write",
+      "repository-pages-write"
     ],
     "POST /repos/{owner}/{repo}/rulesets": [
       "classic-repo",
@@ -856,9 +1164,29 @@
       "classic-admin-org",
       "organization-runners-write"
     ],
+    "PUT /orgs/{org}/actions/secrets/{secret_name}": [
+      "classic-admin-org",
+      "organization-secrets-write"
+    ],
+    "PUT /orgs/{org}/actions/secrets/{secret_name}/repositories": [
+      "classic-admin-org",
+      "organization-secrets-write"
+    ],
     "PUT /orgs/{org}/actions/variables/{name}/repositories": [
       "classic-admin-org",
       "organization-variables-write"
+    ],
+    "PUT /orgs/{org}/dependabot/repository-access/default-level": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "PUT /orgs/{org}/dependabot/secrets/{secret_name}": [
+      "classic-admin-org",
+      "organization-dependabot-secrets-write"
+    ],
+    "PUT /orgs/{org}/dependabot/secrets/{secret_name}/repositories": [
+      "classic-admin-org",
+      "organization-dependabot-secrets-write"
     ],
     "PUT /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}": [
       "classic-admin-org",
@@ -931,6 +1259,10 @@
       "classic-repo",
       "repository-administration-write"
     ],
+    "PUT /repos/{owner}/{repo}/actions/secrets/{secret_name}": [
+      "classic-repo",
+      "repository-secrets-write"
+    ],
     "PUT /repos/{owner}/{repo}/automated-security-fixes": [
       "classic-repo",
       "repository-administration-write"
@@ -948,13 +1280,26 @@
       "repository-contents-write",
       "repository-workflows-write"
     ],
+    "PUT /repos/{owner}/{repo}/dependabot/secrets/{secret_name}": [
+      "classic-repo",
+      "repository-dependabot-secrets-write"
+    ],
     "PUT /repos/{owner}/{repo}/environments/{environment_name}": [
       "classic-repo",
       "repository-administration-write"
     ],
+    "PUT /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}": [
+      "classic-repo",
+      "repository-environments-write"
+    ],
     "PUT /repos/{owner}/{repo}/immutable-releases": [
       "classic-repo",
       "repository-administration-write"
+    ],
+    "PUT /repos/{owner}/{repo}/pages": [
+      "classic-repo",
+      "repository-administration-write",
+      "repository-pages-write"
     ],
     "PUT /repos/{owner}/{repo}/private-vulnerability-reporting": [
       "classic-repo",
@@ -1194,15 +1539,37 @@
       "id": "secret-scanning-settings",
       "area": "security",
       "support": "supported",
-      "configPaths": ["security.secret_scanning", "security.secret_scanning_push_protection"],
+      "configPaths": [
+        "security.secret_scanning",
+        "security.secret_scanning_push_protection",
+        "security.secret_scanning_non_provider_patterns",
+        "security.secret_scanning_ai_detection",
+        "security.secret_scanning_delegated_alert_dismissal",
+        "security.secret_scanning_delegated_bypass",
+        "security.secret_scanning_bypass_reviewers"
+      ],
       "commands": ["plan", "apply"],
       "ownerKinds": ["organization", "personal"],
-      "readRoutes": ["GET /repos/{owner}/{repo}"],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}",
+        "GET /orgs/{org}/teams/{team_slug}",
+        "GET /orgs/{org}/organization-roles"
+      ],
       "writeRoutes": ["PATCH /repos/{owner}/{repo}"],
       "writeMutations": [],
-      "readPermissions": ["classic-repo", "repository-metadata-read"],
+      "readPermissions": [
+        "classic-repo",
+        "repository-metadata-read",
+        "classic-read-org",
+        "organization-members-read",
+        "classic-admin-org",
+        "organization-custom-roles-read"
+      ],
       "writePermissions": ["classic-repo", "repository-administration-write"],
-      "limitations": ["An omitted security_and_analysis field is unreadable and blocks mutation instead of being treated as disabled."]
+      "limitations": [
+        "An omitted security_and_analysis field is unreadable and blocks mutation instead of being treated as disabled.",
+        "Bypass reviewers are teams and organization roles, so a personal account cannot declare them, and the list replaces the stored one."
+      ]
     },
     {
       "id": "vulnerability-alerts",
@@ -1250,15 +1617,25 @@
       "id": "code-scanning-default-setup",
       "area": "security",
       "support": "supported",
-      "configPaths": ["security.code_scanning_default_setup"],
+      "configPaths": [
+        "security.code_scanning_default_setup",
+        "security.code_scanning",
+        "security.code_security",
+        "security.advanced_security"
+      ],
       "commands": ["plan", "apply"],
       "ownerKinds": ["organization", "personal"],
-      "readRoutes": ["GET /repos/{owner}/{repo}/code-scanning/default-setup"],
-      "writeRoutes": ["PATCH /repos/{owner}/{repo}/code-scanning/default-setup"],
+      "readRoutes": ["GET /repos/{owner}/{repo}/code-scanning/default-setup", "GET /repos/{owner}/{repo}"],
+      "writeRoutes": ["PATCH /repos/{owner}/{repo}/code-scanning/default-setup", "PATCH /repos/{owner}/{repo}"],
       "writeMutations": [],
-      "readPermissions": ["classic-repo", "repository-administration-read"],
+      "readPermissions": ["classic-repo", "repository-administration-read", "repository-metadata-read"],
       "writePermissions": ["classic-repo", "repository-administration-write"],
-      "limitations": ["A forbidden or unavailable endpoint is reported as unreadable state."]
+      "limitations": [
+        "A forbidden or unavailable endpoint is reported as unreadable state.",
+        "GitHub configures the default setup in the background, so the plan that follows an apply may still see the previous values.",
+        "advanced_security and code_security cannot be declared together.",
+        "Enabling either product on a repository that is not public uses paid licenses and is confirmed like a destructive change."
+      ]
     },
     {
       "id": "immutable-releases",
@@ -1957,6 +2334,45 @@
       ]
     },
     {
+      "id": "deployment-environment-secrets",
+      "area": "environments",
+      "support": "supported",
+      "configPaths": [
+        "environments.secrets"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets",
+        "GET /repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key"
+      ],
+      "writeRoutes": [
+        "PUT /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}",
+        "DELETE /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-environments-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-environments-write"
+      ],
+      "limitations": [
+        "GitHub never returns the value of a secret, so a change made by hand cannot be noticed. updated_since sends the value again.",
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent.",
+        "A secret is not set while a change of who may deploy to the environment, or of when, is blocked or was not applied."
+      ]
+    },
+    {
       "id": "organization-actions",
       "area": "organization",
       "support": "supported",
@@ -2104,6 +2520,471 @@
       ]
     },
     {
+      "id": "organization-actions-secrets",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.actions.secrets"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/actions/secrets",
+        "GET /orgs/{org}/actions/secrets/public-key",
+        "GET /orgs/{org}/actions/secrets/{secret_name}/repositories"
+      ],
+      "writeRoutes": [
+        "PUT /orgs/{org}/actions/secrets/{secret_name}",
+        "DELETE /orgs/{org}/actions/secrets/{secret_name}",
+        "PUT /orgs/{org}/actions/secrets/{secret_name}/repositories"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-secrets-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-secrets-write"
+      ],
+      "limitations": [
+        "GitHub never returns the value of a secret, so a change made by hand cannot be noticed. updated_since sends the value again.",
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "Changing who can use a secret through visibility sends its value again.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
+      "id": "repository-dependabot-secrets",
+      "area": "security",
+      "support": "supported",
+      "configPaths": [
+        "dependabot.secrets"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/dependabot/secrets",
+        "GET /repos/{owner}/{repo}/dependabot/secrets/public-key"
+      ],
+      "writeRoutes": [
+        "PUT /repos/{owner}/{repo}/dependabot/secrets/{secret_name}",
+        "DELETE /repos/{owner}/{repo}/dependabot/secrets/{secret_name}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-dependabot-secrets-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-dependabot-secrets-write"
+      ],
+      "limitations": [
+        "GitHub never returns the value of a secret, so a change made by hand cannot be noticed. updated_since sends the value again.",
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
+      "id": "organization-dependabot-secrets",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.dependabot.secrets"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/dependabot/secrets",
+        "GET /orgs/{org}/dependabot/secrets/public-key",
+        "GET /orgs/{org}/dependabot/secrets/{secret_name}/repositories"
+      ],
+      "writeRoutes": [
+        "PUT /orgs/{org}/dependabot/secrets/{secret_name}",
+        "DELETE /orgs/{org}/dependabot/secrets/{secret_name}",
+        "PUT /orgs/{org}/dependabot/secrets/{secret_name}/repositories"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-dependabot-secrets-write"
+      ],
+      "limitations": [
+        "GitHub never returns the value of a secret, so a change made by hand cannot be noticed. updated_since sends the value again.",
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "Changing who can use a secret through visibility sends its value again.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
+      "id": "organization-dependabot-repository-access",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.dependabot.default_level",
+        "organization.dependabot.repositories"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/dependabot/repository-access"
+      ],
+      "writeRoutes": [
+        "PUT /orgs/{org}/dependabot/repository-access/default-level",
+        "PATCH /orgs/{org}/dependabot/repository-access"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "GitHub has no way to clear the default level once it is set.",
+        "The list of repositories is complete: one that is not listed loses the access."
+      ]
+    },
+    {
+      "id": "repository-webhooks",
+      "area": "repository",
+      "support": "supported",
+      "configPaths": [
+        "webhooks"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/hooks"
+      ],
+      "writeRoutes": [
+        "POST /repos/{owner}/{repo}/hooks",
+        "PATCH /repos/{owner}/{repo}/hooks/{hook_id}",
+        "PATCH /repos/{owner}/{repo}/hooks/{hook_id}/config",
+        "DELETE /repos/{owner}/{repo}/hooks/{hook_id}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-webhooks-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-webhooks-write"
+      ],
+      "limitations": [
+        "A rotation of a secret is judged by the date of the webhook, which any edit moves.",
+        "The URL is printed in plans, so a URL that is itself a credential does not belong here.",
+        "The secret comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A webhook the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
+      "id": "organization-webhooks",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.webhooks"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/hooks"
+      ],
+      "writeRoutes": [
+        "POST /orgs/{org}/hooks",
+        "PATCH /orgs/{org}/hooks/{hook_id}",
+        "PATCH /orgs/{org}/hooks/{hook_id}/config",
+        "DELETE /orgs/{org}/hooks/{hook_id}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org-hook",
+        "organization-webhooks-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org-hook",
+        "organization-webhooks-write"
+      ],
+      "limitations": [
+        "A rotation of a secret is judged by the date of the webhook, which any edit moves.",
+        "The URL is printed in plans, so a URL that is itself a credential does not belong here.",
+        "The secret comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A webhook the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
+      "id": "organization-security-configurations",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.security.configurations"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/code-security/configurations",
+        "GET /orgs/{org}/code-security/configurations/defaults",
+        "GET /orgs/{org}/code-security/configurations/{configuration_id}/repositories",
+        "GET /repos/{owner}/{repo}"
+      ],
+      "writeRoutes": [
+        "POST /orgs/{org}/code-security/configurations",
+        "PATCH /orgs/{org}/code-security/configurations/{configuration_id}",
+        "PUT /orgs/{org}/code-security/configurations/{configuration_id}/defaults",
+        "POST /orgs/{org}/code-security/configurations/{configuration_id}/attach",
+        "DELETE /orgs/{org}/code-security/configurations/detach",
+        "DELETE /orgs/{org}/code-security/configurations/{configuration_id}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-read",
+        "repository-metadata-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "When the licenses for a paid product are missing, GitHub enables only the free features of a configuration.",
+        "Reviewers are named by id in the options of delegated bypass, so those options cannot be declared.",
+        "GitHub offers code_security and secret_protection only on an unbundled Advanced Security plan; without it, a change to them is reported as blocked.",
+        "GitHub attaches repositories in the background, and a run does not wait for it.",
+        "Removing a configuration or detaching a repository leaves the repository with its settings.",
+        "GitHub's recommended configuration takes only a default and repositories; one of the enterprise takes nothing.",
+        "A configuration the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
+      "id": "organization-immutable-releases",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.security.immutable_releases"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/settings/immutable-releases",
+        "GET /orgs/{org}/settings/immutable-releases/repositories",
+        "GET /repos/{owner}/{repo}"
+      ],
+      "writeRoutes": [
+        "PUT /orgs/{org}/settings/immutable-releases",
+        "PUT /orgs/{org}/settings/immutable-releases/repositories"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-read",
+        "repository-metadata-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "The list of repositories is complete and needs enforced_repositories: selected."
+      ]
+    },
+    {
+      "id": "organization-push-protection-patterns",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.security.push_protection_patterns"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/secret-scanning/pattern-configurations"
+      ],
+      "writeRoutes": [
+        "PATCH /orgs/{org}/secret-scanning/pattern-configurations"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "A pattern the policy does not name is left alone.",
+        "A write names the version read just before it, and is reported as blocked when the settings changed meanwhile."
+      ]
+    },
+    {
+      "id": "repository-autolinks",
+      "area": "repository",
+      "support": "supported",
+      "configPaths": [
+        "autolinks"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/autolinks"
+      ],
+      "writeRoutes": [
+        "POST /repos/{owner}/{repo}/autolinks",
+        "DELETE /repos/{owner}/{repo}/autolinks/{autolink_id}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "GitHub offers no update route, so a change removes the entry and creates it again.",
+        "An autolink the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
+      "id": "repository-deploy-keys",
+      "area": "repository",
+      "support": "supported",
+      "configPaths": [
+        "deploy_keys"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/keys"
+      ],
+      "writeRoutes": [
+        "POST /repos/{owner}/{repo}/keys",
+        "DELETE /repos/{owner}/{repo}/keys/{key_id}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "GitHub offers no update route, so a change removes the entry and creates it again.",
+        "A deploy key can be on one repository only, so it does not fit in defaults or in a type that covers more than one.",
+        "Only the public key is declared; a key the policy does not name is left alone."
+      ]
+    },
+    {
+      "id": "repository-pages",
+      "area": "repository",
+      "support": "supported",
+      "configPaths": [
+        "pages"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/pages"
+      ],
+      "writeRoutes": [
+        "POST /repos/{owner}/{repo}/pages",
+        "PUT /repos/{owner}/{repo}/pages",
+        "DELETE /repos/{owner}/{repo}/pages"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-pages-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write",
+        "repository-pages-write"
+      ],
+      "limitations": [
+        "Writing needs Administration write together with Pages write; GitHub marks the routes as needing additional permissions.",
+        "The visibility of a site is not managed, since GitHub documents no way to set it.",
+        "A missing site and one the token may not see both answer 404; the repository saying it has a site tells them apart.",
+        "HTTPS can be enforced only once GitHub has issued the certificate of the domain, which can take a later run."
+      ]
+    },
+    {
       "id": "repository-actions",
       "area": "actions",
       "support": "supported",
@@ -2209,6 +3090,44 @@
       "limitations": [
         "Variables are not secrets: plans print their values.",
         "A variable the policy does not name is left alone; removing one is spelled mode: absent."
+      ]
+    },
+    {
+      "id": "repository-actions-secrets",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [
+        "actions.secrets"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/actions/secrets",
+        "GET /repos/{owner}/{repo}/actions/secrets/public-key"
+      ],
+      "writeRoutes": [
+        "PUT /repos/{owner}/{repo}/actions/secrets/{secret_name}",
+        "DELETE /repos/{owner}/{repo}/actions/secrets/{secret_name}"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-secrets-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-secrets-write"
+      ],
+      "limitations": [
+        "GitHub never returns the value of a secret, so a change made by hand cannot be noticed. updated_since sends the value again.",
+        "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
+        "A secret the policy does not name is left alone; removing one is spelled mode: absent."
       ]
     },
     {

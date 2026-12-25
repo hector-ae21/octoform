@@ -1,5 +1,5 @@
 {
-  "$id": "https://hector-ae21.github.io/octoform-docs/0.6/assets/cli-output.schema.json",
+  "$id": "https://hector-ae21.github.io/octoform-docs/0.7/assets/cli-output.schema.json",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$ref": "#/definitions/CliOutput",
   "definitions": {
@@ -262,6 +262,10 @@
           },
           "description": "Other operations'  {@link  Change.id }  values this one cannot be applied before, so that a change whose prerequisite failed is not attempted against state its prerequisite was supposed to have produced."
         },
+        "valueFrom": {
+          "type": "string",
+          "description": "The environment variable whose value the change sends. A change that carries it cannot be applied where the variable is missing or empty. The value itself is never part of a change."
+        },
         "blocked": {
           "type": "string",
           "description": "Set when the change cannot be applied; explains why, in plain words."
@@ -334,6 +338,7 @@
         "reference.not-found",
         "dependency.blocked",
         "dependency.failed",
+        "secret.unavailable",
         "conflict.current-name",
         "conflict.state"
       ],
@@ -351,7 +356,14 @@
         "rename.configuration",
         "rename.preserved",
         "workflow.affected",
-        "change.irreversible"
+        "change.irreversible",
+        "deploy-key.writes",
+        "deploy-key.replaced",
+        "pages.may-be-public",
+        "pages.no-certificate",
+        "security-configuration.moves",
+        "webhook.plain-http",
+        "webhook.unverified-tls"
       ],
       "description": "One of the codes of  {@link  WARNING_CODES } ."
     },
@@ -523,7 +535,7 @@
         },
         "blocked": {
           "type": "number",
-          "description": "Carried over from planning; never attempted."
+          "description": "Blocked before anything was sent; never attempted."
         },
         "unread": {
           "type": "number",
@@ -589,6 +601,10 @@
             "type": "string"
           },
           "description": "Other operations'  {@link  Change.id }  values this one cannot be applied before, so that a change whose prerequisite failed is not attempted against state its prerequisite was supposed to have produced."
+        },
+        "valueFrom": {
+          "type": "string",
+          "description": "The environment variable whose value the change sends. A change that carries it cannot be applied where the variable is missing or empty. The value itself is never part of a change."
         },
         "blocked": {
           "type": "string",
@@ -1318,8 +1334,20 @@
     "OrganizationPolicy": {
       "type": "object",
       "properties": {
+        "security": {
+          "$ref": "#/definitions/OrganizationSecurityPolicy"
+        },
         "actions": {
           "$ref": "#/definitions/OrganizationActionsPolicy"
+        },
+        "dependabot": {
+          "$ref": "#/definitions/OrganizationDependabotPolicy"
+        },
+        "webhooks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/WebhookPolicy"
+          }
         },
         "profile": {
           "$ref": "#/definitions/OrganizationProfile"
@@ -1358,6 +1386,238 @@
       },
       "additionalProperties": false,
       "description": "Desired state for the organization itself, rather than for its repositories.\n\nThe security defaults for new repositories are absent on purpose: GitHub documents every one of them as closing down on this endpoint, in favor of code security configurations, and a governance tool has no business writing a setting whose own API says to stop using it."
+    },
+    "OrganizationSecurityPolicy": {
+      "type": "object",
+      "properties": {
+        "configurations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SecurityConfigurationPolicy"
+          }
+        },
+        "immutable_releases": {
+          "$ref": "#/definitions/ImmutableReleasesPolicy"
+        },
+        "push_protection_patterns": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "enabled",
+              "disabled",
+              "not-set"
+            ]
+          },
+          "description": "Whether push protection blocks each pattern, by GitHub's token type."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The security settings an organization holds for itself."
+    },
+    "SecurityConfigurationPolicy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "rename_from": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Former names of the same configuration."
+        },
+        "description": {
+          "type": "string"
+        },
+        "settings": {
+          "$ref": "#/definitions/SecurityConfigurationSettings"
+        },
+        "enforcement": {
+          "type": "string",
+          "enum": [
+            "enforced",
+            "unenforced"
+          ]
+        },
+        "default_for": {
+          "type": "string",
+          "enum": [
+            "all",
+            "none",
+            "public",
+            "private_and_internal"
+          ],
+          "description": "Which new repositories get it. `none` clears it."
+        },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The complete list of repositories attached to it."
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes it, and takes no other key but `name`."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "description": "A code security configuration of an organization, matched by its name."
+    },
+    "SecurityConfigurationSettings": {
+      "type": "object",
+      "properties": {
+        "advanced_security": {
+          "type": "string",
+          "enum": [
+            "enabled",
+            "disabled",
+            "code_security",
+            "secret_protection"
+          ]
+        },
+        "dependency_graph": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependency_graph_autosubmit_action": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependabot_alerts": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependabot_reachability": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependabot_security_updates": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependabot_delegated_alert_dismissal": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "code_security": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "code_scanning_default_setup": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "code_scanning_delegated_alert_dismissal": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_protection": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_push_protection": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_delegated_bypass": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_validity_checks": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_non_provider_patterns": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_generic_secrets": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_generic_secrets_push_protection": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_delegated_alert_dismissal": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "secret_scanning_extended_metadata": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "private_vulnerability_reporting": {
+          "$ref": "#/definitions/SecurityConfigurationValue"
+        },
+        "dependency_graph_autosubmit_action_options": {
+          "type": "object",
+          "properties": {
+            "labeled_runners": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "code_scanning_options": {
+          "type": "object",
+          "properties": {
+            "allow_advanced": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "code_scanning_default_setup_options": {
+          "type": "object",
+          "properties": {
+            "runner_type": {
+              "type": "string",
+              "enum": [
+                "standard",
+                "labeled",
+                "not_set"
+              ]
+            },
+            "runner_label": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "description": "The settings of a security configuration, by GitHub's own names."
+    },
+    "SecurityConfigurationValue": {
+      "type": "string",
+      "enum": [
+        "enabled",
+        "disabled",
+        "not_set"
+      ],
+      "description": "A setting of a security configuration, as GitHub spells it."
+    },
+    "CollectionMode": {
+      "type": "string",
+      "enum": [
+        "present",
+        "absent"
+      ],
+      "description": "Whether an entry of a collection should exist at all.\n\n`absent` is how a collection entry is removed, because leaving it out of the file means \"not managed\" everywhere else and cannot mean \"delete\" here without making an incomplete file dangerous."
+    },
+    "ImmutableReleasesPolicy": {
+      "type": "object",
+      "properties": {
+        "enforced_repositories": {
+          "type": "string",
+          "enum": [
+            "all",
+            "none",
+            "selected"
+          ]
+        },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The complete list, which needs `enforced_repositories: selected`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The repositories whose releases the organization makes immutable."
     },
     "OrganizationActionsPolicy": {
       "type": "object",
@@ -1442,6 +1702,13 @@
             "$ref": "#/definitions/Managed%3COrganizationVariableDeclaration%3E"
           },
           "description": "Variables by name, which GitHub compares without case."
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3COrganizationSecretDeclaration%3E"
+          },
+          "description": "Secrets by name, which GitHub compares without case."
         }
       },
       "additionalProperties": false,
@@ -1749,14 +2016,6 @@
       ],
       "description": "Which repositories of an organization can use a runner group or a variable."
     },
-    "CollectionMode": {
-      "type": "string",
-      "enum": [
-        "present",
-        "absent"
-      ],
-      "description": "Whether an entry of a collection should exist at all.\n\n`absent` is how a collection entry is removed, because leaving it out of the file means \"not managed\" everywhere else and cannot mean \"delete\" here without making an incomplete file dangerous."
-    },
     "Managed<OrganizationVariableDeclaration>": {
       "anyOf": [
         {
@@ -1806,6 +2065,164 @@
       },
       "additionalProperties": false,
       "description": "An organization variable written as a mapping."
+    },
+    "Managed<OrganizationSecretDeclaration>": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/OrganizationSecretDeclaration"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "not": {}
+        }
+      ],
+      "description": "A managed setting is tri-state:\n\n  true       enforce it on   false      enforce it off   undefined  not managed at all, leave whatever the repository has\n\n`null` is accepted as an explicit \"stop managing this\", which is how a repository-level entry cancels a policy it would otherwise inherit from its type or from the defaults. Both collapse to `undefined` once resolved."
+    },
+    "OrganizationSecretDeclaration": {
+      "type": "object",
+      "properties": {
+        "from_env": {
+          "type": "string",
+          "description": "The environment variable that holds the value, named `OCTOFORM_SECRET_*`. Required unless `mode` is `absent`."
+        },
+        "updated_since": {
+          "type": "string",
+          "description": "Send the value again when the secret was last updated before this moment: `YYYY-MM-DD`, meaning midnight UTC, or `YYYY-MM-DDTHH:MM:SSZ`."
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes the secret."
+        },
+        "visibility": {
+          "$ref": "#/definitions/OrganizationVisibility",
+          "description": "Needed to create the secret. A change sends the value again."
+        },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Complete. Needs `visibility: selected`, which needs it too."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A secret of an organization."
+    },
+    "OrganizationDependabotPolicy": {
+      "type": "object",
+      "properties": {
+        "default_level": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/DependabotDefaultLevel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "GitHub has no way to clear it once set."
+        },
+        "repositories": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The private or internal repositories Dependabot may read for updates. Complete."
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3COrganizationSecretDeclaration%3E"
+          },
+          "description": "Secrets by name, which GitHub compares without case."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Dependabot configuration of an organization."
+    },
+    "DependabotDefaultLevel": {
+      "type": "string",
+      "enum": [
+        "public",
+        "internal"
+      ],
+      "description": "What Dependabot may read of an organization without a repository listed."
+    },
+    "WebhookPolicy": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "An absolute `http` or `https` URL without user information."
+        },
+        "rename_from": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "URLs the hook may still have."
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Needed to create the hook. `*` stands alone."
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "content_type": {
+          "type": "string",
+          "enum": [
+            "json",
+            "form"
+          ]
+        },
+        "insecure_ssl": {
+          "type": "boolean"
+        },
+        "secret": {
+          "$ref": "#/definitions/SecretDeclaration"
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes the hook, and takes no other key but `url`."
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false,
+      "description": "A webhook of a repository or an organization, identified by its URL."
+    },
+    "SecretDeclaration": {
+      "type": "object",
+      "properties": {
+        "from_env": {
+          "type": "string",
+          "description": "The environment variable that holds the value, named `OCTOFORM_SECRET_*`. Required unless `mode` is `absent`."
+        },
+        "updated_since": {
+          "type": "string",
+          "description": "Send the value again when the secret was last updated before this moment: `YYYY-MM-DD`, meaning midnight UTC, or `YYYY-MM-DDTHH:MM:SSZ`."
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes the secret."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A secret of a repository or an environment. GitHub never gives a value back, so the configuration names where it comes from and never holds it."
     },
     "OrganizationProfile": {
       "type": "object",
@@ -2803,6 +3220,30 @@
         "actions": {
           "$ref": "#/definitions/ActionsPolicy"
         },
+        "dependabot": {
+          "$ref": "#/definitions/DependabotPolicy"
+        },
+        "webhooks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/WebhookPolicy"
+          }
+        },
+        "autolinks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AutolinkPolicy"
+          }
+        },
+        "deploy_keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DeployKeyPolicy"
+          }
+        },
+        "pages": {
+          "$ref": "#/definitions/PagesPolicy"
+        },
         "files": {
           "type": "array",
           "items": {
@@ -3020,10 +3461,156 @@
             "null"
           ],
           "description": "Whether published releases and their assets become immutable. An owner can enforce this across its repositories, in which case a repository cannot turn it off and octoform reports that instead of attempting it."
+        },
+        "code_scanning": {
+          "$ref": "#/definitions/CodeScanningPolicy",
+          "description": "Options of the default setup, which has to be on."
+        },
+        "code_security": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Not to be declared together with `advanced_security`."
+        },
+        "advanced_security": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Not to be declared together with `code_security`."
+        },
+        "secret_scanning_non_provider_patterns": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "secret_scanning_ai_detection": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "secret_scanning_delegated_alert_dismissal": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "secret_scanning_delegated_bypass": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "secret_scanning_bypass_reviewers": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/BypassReviewerPolicy"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The complete list, which needs the delegated bypass on."
         }
       },
       "additionalProperties": false,
       "description": "Desired state for repository security features."
+    },
+    "CodeScanningPolicy": {
+      "type": "object",
+      "properties": {
+        "languages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CodeScanningLanguage"
+          },
+          "description": "The complete set, never empty."
+        },
+        "query_suite": {
+          "type": "string",
+          "enum": [
+            "default",
+            "extended"
+          ]
+        },
+        "threat_model": {
+          "type": "string",
+          "enum": [
+            "remote",
+            "remote_and_local"
+          ]
+        },
+        "runner": {
+          "$ref": "#/definitions/CodeScanningRunnerPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Options of the code scanning default setup."
+    },
+    "CodeScanningLanguage": {
+      "type": "string",
+      "enum": [
+        "actions",
+        "c-cpp",
+        "csharp",
+        "go",
+        "java-kotlin",
+        "javascript-typescript",
+        "python",
+        "ruby",
+        "swift"
+      ],
+      "description": "A language the default setup of code scanning analyzes."
+    },
+    "CodeScanningRunnerPolicy": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "labeled"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "description": "Needed by `labeled`, and only by it."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "Where the default setup of code scanning runs."
+    },
+    "BypassReviewerPolicy": {
+      "type": "object",
+      "properties": {
+        "team": {
+          "type": "string",
+          "description": "The slug of a team."
+        },
+        "role": {
+          "type": "string",
+          "description": "The name of an organization role."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "always",
+            "exempt"
+          ],
+          "description": "`always` when left out."
+        }
+      },
+      "additionalProperties": false,
+      "description": "A team or an organization role that reviews requests to bypass push protection."
     },
     "RepoPolicy": {
       "type": "object",
@@ -3653,6 +4240,13 @@
           },
           "description": "Variables by name, which GitHub compares without case."
         },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CSecretDeclaration%3E"
+          },
+          "description": "Secrets by name, which GitHub compares without case."
+        },
         "mode": {
           "$ref": "#/definitions/CollectionMode",
           "description": "`absent` removes the environment, with its secrets and variables."
@@ -3744,6 +4338,20 @@
       "additionalProperties": false,
       "description": "A variable written as a mapping."
     },
+    "Managed<SecretDeclaration>": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/SecretDeclaration"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "not": {}
+        }
+      ],
+      "description": "A managed setting is tri-state:\n\n  true       enforce it on   false      enforce it off   undefined  not managed at all, leave whatever the repository has\n\n`null` is accepted as an explicit \"stop managing this\", which is how a repository-level entry cancels a policy it would otherwise inherit from its type or from the defaults. Both collapse to `undefined` once resolved."
+    },
     "ActionsPolicy": {
       "type": "object",
       "properties": {
@@ -3813,6 +4421,13 @@
             "$ref": "#/definitions/Managed%3CVariableDeclaration%3E"
           },
           "description": "Variables by name, which GitHub compares without case."
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CSecretDeclaration%3E"
+          },
+          "description": "Secrets by name, which GitHub compares without case."
         }
       },
       "additionalProperties": false,
@@ -3887,6 +4502,126 @@
       },
       "additionalProperties": false,
       "description": "The subject claim of the OpenID Connect token issued to workflows."
+    },
+    "DependabotPolicy": {
+      "type": "object",
+      "properties": {
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Managed%3CSecretDeclaration%3E"
+          },
+          "description": "Secrets by name, which GitHub compares without case."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Dependabot configuration of a repository."
+    },
+    "AutolinkPolicy": {
+      "type": "object",
+      "properties": {
+        "prefix": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "description": "An `http` or `https` URL holding `<num>`. Needed unless `mode` is `absent`."
+        },
+        "alphanumeric": {
+          "type": "boolean",
+          "description": "Whether the reference may hold letters. GitHub creates one with `true`."
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes the autolink, and takes no other key but `prefix`."
+        }
+      },
+      "required": [
+        "prefix"
+      ],
+      "additionalProperties": false,
+      "description": "A reference in a repository that links elsewhere, identified by its prefix."
+    },
+    "DeployKeyPolicy": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Needed unless `mode` is `absent`."
+        },
+        "key": {
+          "type": "string",
+          "description": "One line of an SSH public key."
+        },
+        "read_only": {
+          "type": "boolean",
+          "description": "`true` when left out."
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes the key, and takes no other key but `key`."
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "additionalProperties": false,
+      "description": "A public key that reaches one repository, identified by its type and material."
+    },
+    "PagesPolicy": {
+      "type": "object",
+      "properties": {
+        "build": {
+          "type": "string",
+          "enum": [
+            "workflow",
+            "branch"
+          ],
+          "description": "Needed to create a site."
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PagesSourcePolicy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Belongs to `build: branch`, which needs it."
+        },
+        "domain": {
+          "type": "string",
+          "description": "The custom domain, a host name. An empty string removes it."
+        },
+        "https_enforced": {
+          "type": "boolean"
+        },
+        "mode": {
+          "$ref": "#/definitions/CollectionMode",
+          "description": "`absent` removes the site, and takes no other key."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The GitHub Pages site of a repository."
+    },
+    "PagesSourcePolicy": {
+      "type": "object",
+      "properties": {
+        "branch": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "enum": [
+            "/",
+            "/docs"
+          ],
+          "description": "`/` when left out."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The branch and directory a site is published from."
     },
     "FilePolicy": {
       "type": "object",
@@ -4004,6 +4739,30 @@
         },
         "actions": {
           "$ref": "#/definitions/ActionsPolicy"
+        },
+        "dependabot": {
+          "$ref": "#/definitions/DependabotPolicy"
+        },
+        "webhooks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/WebhookPolicy"
+          }
+        },
+        "autolinks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AutolinkPolicy"
+          }
+        },
+        "deploy_keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DeployKeyPolicy"
+          }
+        },
+        "pages": {
+          "$ref": "#/definitions/PagesPolicy"
         },
         "files": {
           "type": "array",
