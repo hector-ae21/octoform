@@ -121,6 +121,9 @@
         "codespaces": {
           "$ref": "#/definitions/OrganizationCodespacesPolicy"
         },
+        "copilot": {
+          "$ref": "#/definitions/OrganizationCopilotPolicy"
+        },
         "webhooks": {
           "type": "array",
           "items": {
@@ -948,6 +951,58 @@
       },
       "additionalProperties": false,
       "description": "Desired Codespaces configuration of an organization."
+    },
+    "OrganizationCopilotPolicy": {
+      "type": "object",
+      "properties": {
+        "code_review": {
+          "$ref": "#/definitions/OrganizationCopilotCodeReviewPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Copilot settings of an organization."
+    },
+    "OrganizationCopilotCodeReviewPolicy": {
+      "type": "object",
+      "properties": {
+        "default_effort": {
+          "type": "string",
+          "description": "A review effort GitHub offers the organization, or `inherit`."
+        },
+        "runner": {
+          "$ref": "#/definitions/CopilotRunnerPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Copilot code review settings of an organization."
+    },
+    "CopilotRunnerPolicy": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "labeled"
+          ]
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "For a labeled runner, which needs these or a group. Complete."
+        },
+        "group": {
+          "type": "string",
+          "description": "For a labeled runner."
+        },
+        "allow_repository_customization": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Which runner reviews code with Copilot. A runner inherited from the coding agent that already has the declared values is left as inherited."
     },
     "WebhookPolicy": {
       "type": "object",
@@ -2017,6 +2072,9 @@
         },
         "codespaces": {
           "$ref": "#/definitions/CodespacesPolicy"
+        },
+        "copilot": {
+          "$ref": "#/definitions/CopilotPolicy"
         },
         "webhooks": {
           "type": "array",
@@ -3326,6 +3384,48 @@
       "additionalProperties": false,
       "description": "Desired Codespaces configuration of a repository."
     },
+    "CopilotPolicy": {
+      "type": "object",
+      "properties": {
+        "code_review": {
+          "$ref": "#/definitions/CopilotCodeReviewPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Copilot settings of a repository."
+    },
+    "CopilotCodeReviewPolicy": {
+      "type": "object",
+      "properties": {
+        "effort": {
+          "type": "string",
+          "description": "A review effort GitHub offers the repository, or `inherit`."
+        },
+        "severity_filter": {
+          "$ref": "#/definitions/CopilotSeverityFilter"
+        },
+        "custom_instructions": {
+          "type": "boolean"
+        },
+        "mcp": {
+          "type": "boolean"
+        },
+        "cross_repo_context": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Desired Copilot code review settings of a repository. They do not turn the review on."
+    },
+    "CopilotSeverityFilter": {
+      "type": "string",
+      "enum": [
+        "no_filter",
+        "low",
+        "low_and_medium"
+      ],
+      "description": "Which severities of Copilot code review comments are held back."
+    },
     "AutolinkPolicy": {
       "type": "object",
       "properties": {
@@ -3554,6 +3654,9 @@
         },
         "codespaces": {
           "$ref": "#/definitions/CodespacesPolicy"
+        },
+        "copilot": {
+          "$ref": "#/definitions/CopilotPolicy"
         },
         "webhooks": {
           "type": "array",

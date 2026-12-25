@@ -894,6 +894,24 @@ export interface DependabotPolicy {
   secrets?: Record<string, Managed<SecretDeclaration>>;
 }
 
+/** Which severities of Copilot code review comments are held back. */
+export type CopilotSeverityFilter = 'no_filter' | 'low' | 'low_and_medium';
+
+/** Desired Copilot code review settings of a repository. They do not turn the review on. */
+export interface CopilotCodeReviewPolicy {
+  /** A review effort GitHub offers the repository, or `inherit`. */
+  effort?: string;
+  severity_filter?: CopilotSeverityFilter;
+  custom_instructions?: boolean;
+  mcp?: boolean;
+  cross_repo_context?: boolean;
+}
+
+/** Desired Copilot settings of a repository. */
+export interface CopilotPolicy {
+  code_review?: CopilotCodeReviewPolicy;
+}
+
 /** Desired Codespaces configuration of a repository. */
 export interface CodespacesPolicy {
   /** Secrets by name, which GitHub compares without case. */
@@ -993,6 +1011,7 @@ export interface PolicySet {
   actions?: ActionsPolicy;
   dependabot?: DependabotPolicy;
   codespaces?: CodespacesPolicy;
+  copilot?: CopilotPolicy;
   webhooks?: WebhookPolicy[];
   autolinks?: AutolinkPolicy[];
   deploy_keys?: DeployKeyPolicy[];
@@ -1152,6 +1171,31 @@ export interface OrganizationCodespacesPolicy {
   secrets?: Record<string, Managed<OrganizationSecretDeclaration>>;
 }
 
+/**
+ * Which runner reviews code with Copilot. A runner inherited from the coding
+ * agent that already has the declared values is left as inherited.
+ */
+export interface CopilotRunnerPolicy {
+  type?: 'standard' | 'labeled';
+  /** For a labeled runner, which needs these or a group. Complete. */
+  labels?: string[];
+  /** For a labeled runner. */
+  group?: string;
+  allow_repository_customization?: boolean;
+}
+
+/** Desired Copilot code review settings of an organization. */
+export interface OrganizationCopilotCodeReviewPolicy {
+  /** A review effort GitHub offers the organization, or `inherit`. */
+  default_effort?: string;
+  runner?: CopilotRunnerPolicy;
+}
+
+/** Desired Copilot settings of an organization. */
+export interface OrganizationCopilotPolicy {
+  code_review?: OrganizationCopilotCodeReviewPolicy;
+}
+
 /** A setting of a security configuration, as GitHub spells it. */
 export type SecurityConfigurationValue = 'enabled' | 'disabled' | 'not_set';
 
@@ -1230,6 +1274,7 @@ export interface OrganizationPolicy {
   actions?: OrganizationActionsPolicy;
   dependabot?: OrganizationDependabotPolicy;
   codespaces?: OrganizationCodespacesPolicy;
+  copilot?: OrganizationCopilotPolicy;
   webhooks?: WebhookPolicy[];
   profile?: OrganizationProfile;
   members?: OrganizationMemberPolicy;

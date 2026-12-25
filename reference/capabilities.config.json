@@ -465,6 +465,24 @@
     }
   ],
   "routePermissions": {
+    "GET /orgs/{org}/copilot/code-review/settings": [
+      "classic-read-org"
+    ],
+    "PATCH /orgs/{org}/copilot/code-review/settings": [
+      "classic-admin-org"
+    ],
+    "GET /orgs/{org}/copilot/code-review/runner": [
+      "classic-read-org"
+    ],
+    "PUT /orgs/{org}/copilot/code-review/runner": [
+      "classic-admin-org"
+    ],
+    "GET /repos/{owner}/{repo}/copilot/code-review/settings": [
+      "repository-administration-read"
+    ],
+    "PATCH /repos/{owner}/{repo}/copilot/code-review/settings": [
+      "repository-administration-write"
+    ],
     "GET /repos/{owner}/{repo}/codespaces/secrets": [
       "classic-repo",
       "repository-codespaces-secrets-write"
@@ -1526,6 +1544,10 @@
   "unlistedRoutes": {
     "GET /apps/{app_slug}": "GitHub's permission data does not list this route, so no fine-grained permission is stated.",
     "GET /installation/repositories": "GitHub's permission data does not list this route, which answers only to a token of an app installation. Repository Metadata read is stated by octoform, not by GitHub.",
+    "GET /orgs/{org}/copilot/code-review/runner": "GitHub's permission data does not list this route, which takes neither a GitHub App nor a fine-grained token, so no fine-grained permission is stated.",
+    "GET /orgs/{org}/copilot/code-review/settings": "GitHub's permission data does not list this route, which takes neither a GitHub App nor a fine-grained token, so no fine-grained permission is stated.",
+    "PATCH /orgs/{org}/copilot/code-review/settings": "GitHub's permission data does not list this route, which takes neither a GitHub App nor a fine-grained token, so no fine-grained permission is stated.",
+    "PUT /orgs/{org}/copilot/code-review/runner": "GitHub's permission data does not list this route, which takes neither a GitHub App nor a fine-grained token, so no fine-grained permission is stated.",
     "GET /orgs/{org}": "GitHub's permission data does not list this route. Organization Administration read is stated by octoform, not by GitHub.",
     "GET /repos/{owner}/{repo}/rulesets": "GitHub's permission data does not list this route. Repository Administration read is stated by octoform, not by GitHub.",
     "GET /repos/{owner}/{repo}/rulesets/{ruleset_id}": "GitHub's permission data does not list this route. Repository Administration read is stated by octoform, not by GitHub.",
@@ -2305,6 +2327,80 @@
         "The value comes from an environment variable named OCTOFORM_SECRET_*, never from the configuration.",
         "A stored value cannot be read, so it is sent again only past updated_since.",
         "A secret the policy does not name is left alone; removing one is spelled mode: absent.",
+        "A personal account has none."
+      ]
+    },
+    {
+      "id": "repository-copilot-code-review",
+      "area": "repository",
+      "support": "conditional",
+      "configPaths": [
+        "copilot.code_review"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/copilot/code-review/settings"
+      ],
+      "writeRoutes": [
+        "PATCH /repos/{owner}/{repo}/copilot/code-review/settings"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "These settings do not turn Copilot code review on.",
+        "Where Copilot code review is not available the settings cannot be read, so the changes are blocked.",
+        "An effort GitHub does not offer the repository is blocked, and so is what it refuses as fixed above.",
+        "GitHub sets the severity filter and the cross-repository context only where the feature is available."
+      ]
+    },
+    {
+      "id": "organization-copilot-code-review",
+      "area": "organization",
+      "support": "organization-only",
+      "configPaths": [
+        "organization.copilot.code_review"
+      ],
+      "commands": [
+        "plan",
+        "apply"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/copilot/code-review/settings",
+        "GET /orgs/{org}/copilot/code-review/runner"
+      ],
+      "writeRoutes": [
+        "PATCH /orgs/{org}/copilot/code-review/settings",
+        "PUT /orgs/{org}/copilot/code-review/runner"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-read-org"
+      ],
+      "writePermissions": [
+        "classic-admin-org"
+      ],
+      "limitations": [
+        "These settings do not turn Copilot code review on.",
+        "GitHub takes only a classic token here: a GitHub App or fine-grained token cannot read or change them.",
+        "A default effort an enterprise or the organization manages elsewhere is blocked.",
+        "A runner inherited from the coding agent that already has the declared values is left as inherited.",
         "A personal account has none."
       ]
     },

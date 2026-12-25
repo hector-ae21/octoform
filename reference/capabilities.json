@@ -789,6 +789,43 @@
       ]
     },
     {
+      "id": "organization-copilot-code-review",
+      "area": "organization",
+      "support": "organization-only",
+      "configPaths": [
+        "organization.copilot.code_review"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/copilot/code-review/runner",
+        "GET /orgs/{org}/copilot/code-review/settings"
+      ],
+      "writeRoutes": [
+        "PATCH /orgs/{org}/copilot/code-review/settings",
+        "PUT /orgs/{org}/copilot/code-review/runner"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-read-org"
+      ],
+      "writePermissions": [
+        "classic-admin-org"
+      ],
+      "limitations": [
+        "These settings do not turn Copilot code review on.",
+        "GitHub takes only a classic token here: a GitHub App or fine-grained token cannot read or change them.",
+        "A default effort an enterprise or the organization manages elsewhere is blocked.",
+        "A runner inherited from the coding agent that already has the declared values is left as inherited.",
+        "A personal account has none."
+      ]
+    },
+    {
       "id": "organization-custom-properties",
       "area": "classification",
       "support": "organization-only",
@@ -1868,6 +1905,43 @@
         "The account octoform authenticates as cannot revoke its own admin access.",
         "A login the policy does not name is never revoked; revoking is spelled none.",
         "For reading invitations, GitHub lists a Private repository invitations permission beside Administration read and flags additional permissions."
+      ]
+    },
+    {
+      "id": "repository-copilot-code-review",
+      "area": "repository",
+      "support": "conditional",
+      "configPaths": [
+        "copilot.code_review"
+      ],
+      "commands": [
+        "apply",
+        "plan"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/copilot/code-review/settings"
+      ],
+      "writeRoutes": [
+        "PATCH /repos/{owner}/{repo}/copilot/code-review/settings"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "These settings do not turn Copilot code review on.",
+        "Where Copilot code review is not available the settings cannot be read, so the changes are blocked.",
+        "An effort GitHub does not offer the repository is blocked, and so is what it refuses as fixed above.",
+        "GitHub sets the severity filter and the cross-repository context only where the feature is available."
       ]
     },
     {

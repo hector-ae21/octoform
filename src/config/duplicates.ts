@@ -216,6 +216,10 @@ export function duplicateProblem(scope: OwnerScope, prefix: string): string | un
   for (const [name, secret] of Object.entries(codespaces?.secrets ?? {})) {
     refuse(secret?.repositories, `organization.codespaces.secrets.${name}.repositories`);
   }
+  refuse(
+    scope.organization?.copilot?.code_review?.runner?.labels,
+    'organization.copilot.code_review.runner.labels',
+  );
   for (const [slug, team] of Object.entries(scope.organization?.teams ?? {})) {
     for (const role of ['maintainers', 'members'] as const) {
       refuse(team?.membership?.[role], `organization.teams.${slug}.membership.${role}`);

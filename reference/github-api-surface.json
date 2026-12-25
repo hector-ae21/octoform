@@ -16,7 +16,7 @@
   },
   "summary": {
     "total": 1429,
-    "implemented": 265,
+    "implemented": 271,
     "deprecated": 48,
     "byTransport": {
       "graphql": 288,
@@ -31,24 +31,24 @@
     },
     "byStatus": {
       "excluded": 12,
-      "implemented": 265,
-      "not-planned": 1099,
-      "planned": 53
+      "implemented": 271,
+      "not-planned": 1096,
+      "planned": 50
     },
     "byTarget": {
       "0.3.1": 37,
       "0.5.0": 57,
       "0.6.0": 73,
       "0.7.0": 62,
-      "0.8.0": 89,
-      "none": 1111
+      "0.8.0": 92,
+      "none": 1108
     },
     "byImplementedIn": {
       "0.3.1": 37,
       "0.5.0": 57,
       "0.6.0": 73,
       "0.7.0": 62,
-      "0.8.0": 36
+      "0.8.0": 42
     }
   },
   "operations": [
@@ -3052,10 +3052,10 @@
       "tag": "copilot",
       "summary": "Get the Copilot code review runner configuration for an organization",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": false,
       "documentation": "https://docs.github.com/rest/copilot/copilot-code-review#get-the-copilot-code-review-runner-configuration-for-an-organization"
@@ -3069,7 +3069,7 @@
       "summary": "Set the Copilot code review runner configuration for an organization",
       "disposition": "sensitive-declarative",
       "target": "0.8.0",
-      "status": "planned",
+      "status": "implemented-v0.8.0",
       "rationale": "Durable Copilot access, policy, and content exclusion.",
       "rule": "copilot-mutation",
       "deprecated": false,
@@ -3084,10 +3084,10 @@
       "tag": "copilot",
       "summary": "Get Copilot code review settings for an organization",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": false,
       "documentation": "https://docs.github.com/rest/copilot/copilot-code-review#get-copilot-code-review-settings-for-an-organization"
@@ -3101,7 +3101,7 @@
       "summary": "Update Copilot code review settings for an organization",
       "disposition": "sensitive-declarative",
       "target": "0.8.0",
-      "status": "planned",
+      "status": "implemented-v0.8.0",
       "rationale": "Durable Copilot access, policy, and content exclusion.",
       "rule": "copilot-mutation",
       "deprecated": false,
@@ -10204,10 +10204,10 @@
       "tag": "copilot",
       "summary": "Get Copilot code review settings for a repository",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/copilot/copilot-code-review#get-copilot-code-review-settings-for-a-repository"
@@ -10221,7 +10221,7 @@
       "summary": "Update Copilot code review settings for a repository",
       "disposition": "sensitive-declarative",
       "target": "0.8.0",
-      "status": "planned",
+      "status": "implemented-v0.8.0",
       "rationale": "Durable Copilot access, policy, and content exclusion.",
       "rule": "copilot-mutation",
       "deprecated": false,

@@ -3,6 +3,7 @@
 import { access } from './access/adapter.js';
 import { autolinks } from './autolinks/adapter.js';
 import { codespaces } from './codespaces/adapter.js';
+import { copilot } from './copilot/adapter.js';
 import { actions } from './actions/adapter.js';
 import { deployKeys } from './deploy-keys/adapter.js';
 import { dependabot } from './dependabot/adapter.js';
@@ -15,6 +16,7 @@ import { milestones } from './milestones/adapter.js';
 import { pages } from './pages/adapter.js';
 import { organizationActions } from './organization-actions/adapter.js';
 import { organizationCodespaces } from './organization-codespaces/adapter.js';
+import { organizationCopilot } from './organization-copilot/adapter.js';
 import { organizationDependabot } from './organization-dependabot/adapter.js';
 import { organizationSecurity } from './organization-security/adapter.js';
 import { organizationRulesets } from './organization-rulesets/adapter.js';
@@ -34,6 +36,7 @@ export const RESOURCES = createRegistry({
     registered(actions),
     registered(dependabot),
     registered(codespaces),
+    registered(copilot),
     registered(webhooks),
     registered(autolinks),
     registered(deployKeys),
@@ -54,6 +57,7 @@ export const RESOURCES = createRegistry({
     registered(organizationActions),
     registered(organizationDependabot),
     registered(organizationCodespaces),
+    registered(organizationCopilot),
     registered(organizationWebhooks),
     registered(organizationSecurity),
     registered(teams),

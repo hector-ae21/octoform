@@ -808,6 +808,22 @@ const FILE_POLICY: ObjectShape = {
   },
 };
 
+const COPILOT_CODE_REVIEW_POLICY: ObjectShape = {
+  name: 'CopilotCodeReviewPolicy',
+  fields: {
+    effort: scalar,
+    severity_filter: enumeration('no_filter', 'low', 'low_and_medium'),
+    custom_instructions: toggle,
+    mcp: toggle,
+    cross_repo_context: toggle,
+  },
+};
+
+const COPILOT_POLICY: ObjectShape = {
+  name: 'CopilotPolicy',
+  fields: { code_review: object(() => COPILOT_CODE_REVIEW_POLICY) },
+};
+
 const POLICY_SET: ObjectShape = {
   name: 'PolicySet',
   fields: {
@@ -829,6 +845,7 @@ const POLICY_SET: ObjectShape = {
     actions: object(() => ACTIONS_POLICY),
     dependabot: object(() => DEPENDABOT_POLICY),
     codespaces: object(() => CODESPACES_POLICY),
+    copilot: object(() => COPILOT_POLICY),
     webhooks: objectList(() => WEBHOOK_POLICY),
     autolinks: objectList(() => AUTOLINK_POLICY),
     deploy_keys: objectList(() => DEPLOY_KEY_POLICY),
@@ -1067,6 +1084,26 @@ const ORGANIZATION_CODESPACES_POLICY: ObjectShape = {
   fields: { secrets: organizationSecrets },
 };
 
+const COPILOT_RUNNER_POLICY: ObjectShape = {
+  name: 'CopilotRunnerPolicy',
+  fields: {
+    type: enumeration('standard', 'labeled'),
+    labels: scalarList,
+    group: scalar,
+    allow_repository_customization: toggle,
+  },
+};
+
+const ORGANIZATION_COPILOT_CODE_REVIEW_POLICY: ObjectShape = {
+  name: 'OrganizationCopilotCodeReviewPolicy',
+  fields: { default_effort: scalar, runner: object(() => COPILOT_RUNNER_POLICY) },
+};
+
+const ORGANIZATION_COPILOT_POLICY: ObjectShape = {
+  name: 'OrganizationCopilotPolicy',
+  fields: { code_review: object(() => ORGANIZATION_COPILOT_CODE_REVIEW_POLICY) },
+};
+
 const ORGANIZATION_ACTIONS_POLICY: ObjectShape = {
   name: 'OrganizationActionsPolicy',
   fields: {
@@ -1192,6 +1229,7 @@ const ORGANIZATION_POLICY: ObjectShape = {
     actions: object(() => ORGANIZATION_ACTIONS_POLICY),
     dependabot: object(() => ORGANIZATION_DEPENDABOT_POLICY),
     codespaces: object(() => ORGANIZATION_CODESPACES_POLICY),
+    copilot: object(() => ORGANIZATION_COPILOT_POLICY),
     webhooks: objectList(() => WEBHOOK_POLICY),
     profile: object(() => ORGANIZATION_PROFILE),
     members: object(() => ORGANIZATION_MEMBER_POLICY),

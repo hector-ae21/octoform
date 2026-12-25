@@ -28,6 +28,9 @@ a zero major means. Security fixes are always a patch bump. See
 - Codespaces secrets of a repository and of an organization, under
   `codespaces.secrets` and `organization.codespaces.secrets`, declared as the
   Actions secrets are.
+- Copilot code review settings of a repository and of an organization, under
+  `copilot.code_review` and `organization.copilot.code_review`: review effort,
+  severity filter, what the review may use and which runner reviews.
 
 ## [0.7.0] - 2026-12-25
 
