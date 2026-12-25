@@ -8,6 +8,7 @@ import type {
   ExistingRuleset,
   PlanOptions,
   PolicySet,
+  RulesetPolicy,
   RepoDetail,
 } from '../src/types/index.js';
 
@@ -753,6 +754,45 @@ test('the conflict is reported even when neither side would otherwise change', (
 
   assert.equal(changes.length, 2, 'both are reported, though neither differs');
   assert.ok(changes.every((change) => change.blocked !== undefined));
+});
+
+test('a disabled ruleset, or an excluded branch, is not a conflict', () => {
+  const state = repo({ structure: { branchProtection: { main: null }, rulesets: [] } });
+  const overlapping = (ruleset: Partial<RulesetPolicy>): boolean =>
+    planned(
+      state,
+      {
+        branch_protection: [{ branch: 'main', enforce_admins: true }],
+        rulesets: [{ name: 'all', target_branches: ['~ALL'], block_deletion: true, ...ruleset }],
+      },
+      OPTIONS,
+    ).some((change) => change.blocked !== undefined);
+
+  assert.ok(overlapping({}));
+  assert.ok(overlapping({ enforcement: 'evaluate' }));
+  assert.ok(overlapping({ exclude: ['develop'] }));
+  assert.ok(!overlapping({ enforcement: 'disabled' }));
+  assert.ok(!overlapping({ exclude: ['main'] }));
+  assert.ok(!overlapping({ exclude: ['refs/heads/ma*'] }));
+  assert.ok(!overlapping({ exclude: ['~DEFAULT_BRANCH'] }));
+  assert.ok(!overlapping({ exclude: ['~ALL'] }));
+});
+
+test('each side of a conflict is told about the other in a sentence', () => {
+  const state = repo({ structure: { branchProtection: { main: null }, rulesets: [] } });
+  const changes = planned(
+    state,
+    {
+      branch_protection: [{ branch: 'main', enforce_admins: true }],
+      rulesets: [{ name: 'all', target_branches: ['main'], block_deletion: true }],
+    },
+    OPTIONS,
+  );
+  const reason = (key: string): string =>
+    String(changes.find((change) => change.key === key)?.blocked);
+
+  assert.match(reason('branch_protection.main'), /^the ruleset "all" also governs "main";/u);
+  assert.match(reason('rulesets.all'), /^branch_protection also governs "main";/u);
 });
 
 test('a ruleset governing other refs is not a conflict', () => {

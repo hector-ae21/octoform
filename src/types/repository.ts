@@ -684,6 +684,8 @@ export interface ExistingInvitation {
   id: number;
   /** The level the invitation offers, in octoform's canonical spelling. */
   level: string;
+  /** Set when GitHub says it can no longer be accepted. */
+  expired?: true;
 }
 
 /**

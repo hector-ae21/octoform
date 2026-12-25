@@ -24,7 +24,10 @@ export function planCollaborators(
   for (const [name, wanted] of Object.entries(declared)) {
     if (!isManaged(wanted)) continue;
     const collaborator = entryNamed(current, name);
-    const invitation = entryNamed(invitations, name);
+    const listed = entryNamed(invitations, name);
+    /** An expired invitation offers nothing, so it counts as none at all. */
+    const expired = listed?.[1].expired ? listed[1] : undefined;
+    const invitation = expired ? undefined : listed;
     const login = collaborator?.[0] ?? invitation?.[0] ?? name;
     const key = `access.users.${login}`;
 
@@ -141,9 +144,9 @@ export function planCollaborators(
 
     changes.push({
       key,
-      from: null,
+      from: expired ? `expired invitation as ${expired.level}` : null,
       to: canonicalLevel(wanted),
-      payload: { login, level: wanted },
+      payload: { login, level: wanted, ...(expired ? { expired: expired.id } : {}) },
     });
   }
 }

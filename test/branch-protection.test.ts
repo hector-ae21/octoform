@@ -94,6 +94,31 @@ test('protection describes itself by what it enforces', () => {
   assert.equal(describeProtection({}), 'protected, with nothing octoform manages set');
 });
 
+test('a wildcard crosses a slash only when it is doubled', () => {
+  const covers = (pattern: string, branch: string): boolean =>
+    coversBranch([pattern], branch, 'main');
+
+  assert.equal(covers('release/*', 'release/1/fix'), false);
+  assert.equal(covers('*', 'release/1'), false);
+  assert.equal(covers('release?1', 'release/1'), false);
+  assert.ok(covers('release-?', 'release-1'));
+  assert.ok(covers('release/**', 'release/1/fix'));
+  assert.ok(covers('**/fix', 'fix'));
+  assert.ok(covers('**/fix', 'release/1/fix'));
+  assert.equal(covers('**/fix', 'hotfix'), false);
+  assert.ok(covers('a/**/b', 'a/b'));
+  assert.ok(covers('a/**/b', 'a/x/y/b'));
+  assert.equal(covers('a/**/b', 'ab'), false);
+  assert.ok(covers('v[0-9].x', 'v1.x'));
+  assert.equal(covers('v[0-9].x', 'va.x'), false);
+  assert.ok(covers('v[!0-9]', 'va'));
+  assert.ok(covers('v[^0-9]', 'va'));
+  assert.equal(covers('a[!x]b', 'a/b'), false);
+  assert.equal(covers('v[9-0]', 'v1'), false);
+  assert.ok(covers('a[b', 'a[b'));
+  assert.ok(covers('refs/heads/release/*', 'release/1'));
+});
+
 test('a ruleset pattern is matched against the branch it would also govern', () => {
   assert.ok(coversBranch(['~ALL'], 'anything', 'main'));
   assert.ok(coversBranch(['~DEFAULT_BRANCH'], 'main', 'main'));

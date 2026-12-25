@@ -289,6 +289,83 @@ for (const [name, before, key, operation, expected] of cases) {
   });
 }
 
+const commented: Array<[string, string, string, EditOperation, string]> = [
+  [
+    'a list keeps the comments of the items that stay, wherever they go',
+    repo(
+      'repo:',
+      '  topics:',
+      '    # one',
+      '    - a # why a',
+      '    # two',
+      "    - 'b' # why b",
+      '    - c # why c',
+    ),
+    'repo.topics',
+    set(['b', 'd', 'c']),
+    repo(
+      'repo:',
+      '  topics:',
+      '    # one',
+      '    # two',
+      "    - 'b' # why b",
+      '    - d',
+      '    - c # why c',
+    ),
+  ],
+  [
+    'a mapping keeps the comments of the pairs that stay',
+    repo(
+      'features:',
+      '  issues: true # keep',
+      '  # about the wiki',
+      '  wiki: true # gone',
+      '  # about projects',
+      '  projects: false # kept too',
+    ),
+    'features',
+    set({ issues: true, wiki: false, projects: false }),
+    repo(
+      'features:',
+      '  issues: true # keep',
+      '  wiki: false',
+      '  # about projects',
+      '  projects: false # kept too',
+    ),
+  ],
+  [
+    'an entry of a list keeps the comments of its pairs that stay',
+    repo(
+      'rulesets:',
+      '  - name: main # the name',
+      '    # who',
+      '    target: branch # kind',
+      '    enforcement: active # on',
+    ),
+    'rulesets[main]',
+    set({ name: 'main', target: 'branch', enforcement: 'disabled' }),
+    repo(
+      'rulesets:',
+      '  - name: main # the name',
+      '    # who',
+      '    target: branch # kind',
+      '    enforcement: disabled # on',
+    ),
+  ],
+];
+
+for (const [name, raw, key, operation, expected] of commented) {
+  test(name, () => {
+    assert.deepEqual(edit(raw, key, operation), { ok: true, text: expected });
+    const crlf = (text: string): string => text.replaceAll('\n', '\r\n');
+    assert.deepEqual(edit(crlf(raw), key, operation), { ok: true, text: crlf(expected) });
+    assert.deepEqual(edit(raw.slice(0, -1), key, operation), {
+      ok: true,
+      text: expected.slice(0, -1),
+    });
+  });
+}
+
 test('an edit that says nothing new returns the text as it is', () => {
   const raw = repo('ensure_branches: [a]', "repo: { description: 'd' }");
   const operations: Array<[string, EditOperation]> = [
