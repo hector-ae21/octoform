@@ -2,8 +2,8 @@ name: Release
 
 # The normal path is dispatched by ci.yml on the immutable tag created from a
 # protected version branch. The pull request has already passed the complete
-# verification matrix, so this workflow validates release identity and builds
-# only the package that it is about to publish.
+# verification matrix, so this workflow validates release identity and the
+# generated references, and builds only the package that it is about to publish.
 on:
   workflow_dispatch:
     inputs:
@@ -22,7 +22,7 @@ jobs:
   validate:
     name: validate release
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
     outputs:
@@ -32,10 +32,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The whole history, to find which branches hold the released commit.
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
 
       - name: Read package metadata
         id: pkg
@@ -66,6 +70,15 @@ jobs:
               ;;
           esac
 
+      - name: The tag must be on a version branch
+        if: steps.mode.outputs.publish == 'true'
+        run: |
+          branches="$(git branch --remotes --contains "$GITHUB_SHA" --list 'origin/v*.x')"
+          if [ -z "$branches" ]; then
+            echo "::error::Commit $GITHUB_SHA of $GITHUB_REF_NAME is in no version branch"
+            exit 1
+          fi
+
       - name: Release metadata must be consistent
         run: node scripts/release-metadata.mjs check
 
@@ -85,6 +98,15 @@ jobs:
       - name: Version must not be published from another commit
         if: steps.mode.outputs.publish == 'true'
         run: node scripts/release-metadata.mjs dist-tag
+
+      - run: npm ci --ignore-scripts
+
+      # Stale references must stop the release before the version exists on
+      # the registry, because they are attached to it afterwards. Checked here,
+      # in a job that cannot publish, since it runs the generators and their
+      # dependencies.
+      - name: Generated references must be current
+        run: npm run verify:generated
 
   # Publish via npm trusted publishing (OIDC) — no long-lived npm token stored
   # in the repo. This requires a trusted publisher to be configured on
@@ -123,11 +145,6 @@ jobs:
           npm --version
 
       - run: npm ci --ignore-scripts
-
-      # Stale references must stop the release before the version exists on
-      # the registry, because they are attached to it afterwards.
-      - name: Generated references must be current
-        run: npm run verify:generated
 
       - name: Extract CHANGELOG section for this version
         if: needs.validate.outputs.should_publish == 'true'
