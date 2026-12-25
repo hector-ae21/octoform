@@ -308,7 +308,7 @@ describe('edit set', () => {
       ),
       run.stderr,
     );
-    assert.deepEqual(run.requests, []);
+    assert.deepEqual(run.writes, []);
     assert.match(read(outside, 'wiki.yml'), /wiki: true/u);
   });
 
@@ -326,7 +326,7 @@ describe('edit set', () => {
     const run = await held.run([...wiki, '--yes']);
     assert.equal(run.status, 4, run.stderr);
     assert.match(run.stderr, /linked\.yml cannot be written: it is a symbolic link\./u);
-    assert.deepEqual(run.requests, []);
+    assert.deepEqual(run.writes, []);
     assert.equal(read(held, 'wiki.yml'), content);
     assert.equal(read(held), config);
   });
