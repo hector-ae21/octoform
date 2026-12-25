@@ -42,6 +42,12 @@
           "$ref": "#/definitions/RedeliveryDocument"
         },
         {
+          "$ref": "#/definitions/InteractionsDocument"
+        },
+        {
+          "$ref": "#/definitions/InspectAppsDocument"
+        },
+        {
           "$ref": "#/definitions/InspectConfigDocument"
         },
         {
@@ -1985,6 +1991,312 @@
       ],
       "additionalProperties": false,
       "description": "The result of `ops webhooks redeliver` for one owner."
+    },
+    "InteractionsDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "ops interactions show",
+            "ops interactions limit",
+            "ops interactions clear"
+          ]
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CInteractionsOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<InteractionsOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/InteractionsOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "InteractionsOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "show",
+            "limit",
+            "clear"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "shown",
+            "limited",
+            "cleared",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "repository": {
+          "type": "string",
+          "description": "Absent for the organization."
+        },
+        "inForce": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/InteractionLimit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What was in force when it was read, `null` for no limit. Absent when not read."
+        },
+        "requested": {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "string"
+            },
+            "duration": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "limit",
+            "duration"
+          ],
+          "additionalProperties": false,
+          "description": "What `limit` asked for."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "outcome"
+      ],
+      "description": "The result of `ops interactions` for one owner."
+    },
+    "InteractionLimit": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string",
+          "description": "Where it is set: `repository`, `organization` or `user`."
+        },
+        "expiresAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "limit",
+        "origin"
+      ],
+      "additionalProperties": false,
+      "description": "A limit on interactions in force."
+    },
+    "InspectAppsDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "const": "inspect apps"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CInspectAppsOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<InspectAppsOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/InspectAppsOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "InspectAppsOutput": {
+      "type": "object",
+      "properties": {
+        "apps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/InstalledApp"
+          }
+        }
+      },
+      "required": [
+        "apps"
+      ],
+      "additionalProperties": false,
+      "description": "The result of `inspect apps` for one owner."
+    },
+    "InstalledApp": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "id": {
+          "type": "number"
+        },
+        "repositorySelection": {
+          "type": "string",
+          "enum": [
+            "all",
+            "selected"
+          ]
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Each as `name:level`, sorted."
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "suspended": {
+          "type": "boolean"
+        },
+        "suspendedAt": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "id",
+        "repositorySelection",
+        "permissions",
+        "events",
+        "suspended",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false,
+      "description": "A GitHub App installed in an organization."
     },
     "InspectConfigDocument": {
       "type": "object",

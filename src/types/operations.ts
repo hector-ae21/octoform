@@ -37,10 +37,28 @@ export interface RunnerRemovalOptions extends OperationOptions, CollectionOption
 /** How a redelivery was invoked. */
 export interface RedeliveryOptions extends OperationOptions, CollectionOptions {}
 
+/** The kinds of user a limit on interactions can leave able to interact. */
+export type InteractionGroup = 'existing_users' | 'contributors_only' | 'collaborators_only';
+
+/** How long a limit on interactions lasts. */
+export type InteractionDuration =
+  'one_day' | 'three_days' | 'one_week' | 'one_month' | 'six_months';
+
+/** The limit on interactions that was asked for. */
+export interface InteractionRequest {
+  limit: InteractionGroup;
+  duration: InteractionDuration;
+}
+
+/** How a change to the limit on interactions was invoked. */
+export interface InteractionOptions extends OperationOptions, CollectionOptions {}
+
 /** The collection an operation acts on, ready to be asked for. */
 export interface OperationCollection {
   /** The repository as GitHub spells it, unless this is the organization. */
   repository?: string;
+  /** The visibility of that repository, when GitHub says it. */
+  visibility?: string;
   /** The route every request on the collection starts with. */
   path: '/repos/{owner}/{repo}' | '/orgs/{org}';
   params: Record<string, string>;
@@ -68,4 +86,5 @@ export interface StoppedOperation {
 export interface OperationRepository {
   name: string;
   defaultBranch: string;
+  visibility?: string;
 }

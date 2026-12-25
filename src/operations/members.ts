@@ -27,7 +27,7 @@ import { errorCode, errorExitStatus } from '../exit-status.js';
 import { TEXT_IO, complain } from '../report/io.js';
 import { readOrganizationPeople } from '../github/client.js';
 import { readInvitation, removalProblems } from '../core/members.js';
-import { confirmAndSend, ended as finished } from './operation.js';
+import { confirmAndSend, ended as finished, stopped } from './operation.js';
 import { findName, includesName, isBotLogin, sameName } from '../core/names.js';
 import { errorStatus } from '../transports/errors.js';
 import { printable } from '../report/format.js';
@@ -381,10 +381,13 @@ export async function runWithdraw(
   })) as OrganizationPeople['pending'];
   const found = pending.find((raw) => raw.login && sameName(raw.login, requested));
   if (found?.id === undefined) {
-    io.say(
-      `${printable(requested)} has no invitation to ${printable(scope.owner)} waiting. Nothing was sent.`,
+    const missing = stopped(
+      'failed',
+      'github.not-found',
+      (quote) =>
+        `${quote(scope.owner)} has no invitation waiting for "${quote(requested)}". One sent to an email address has no login, and is withdrawn on GitHub.`,
     );
-    return ended(EXIT_SUCCESS, 'withdraw', requested, 'unchanged');
+    return ended(missing.status, 'withdraw', requested, missing.outcome, missing.error);
   }
 
   const { id } = found;

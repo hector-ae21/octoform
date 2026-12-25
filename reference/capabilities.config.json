@@ -438,6 +438,34 @@
     }
   ],
   "routePermissions": {
+    "GET /repos/{owner}/{repo}/interaction-limits": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "PUT /repos/{owner}/{repo}/interaction-limits": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "DELETE /repos/{owner}/{repo}/interaction-limits": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "GET /orgs/{org}/interaction-limits": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "PUT /orgs/{org}/interaction-limits": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "DELETE /orgs/{org}/interaction-limits": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
+    "GET /orgs/{org}/installations": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
     "GET /repos/{owner}/{repo}/actions/runners": [
       "classic-repo",
       "repository-administration-read"
@@ -1907,7 +1935,7 @@
         "One endpoint removes an active member and cancels a pending invitation, and GitHub emails the person in both cases.",
         "Membership held through an enterprise team survives removal and has to be removed there.",
         "Converting to an outside collaborator may be restricted by enterprise administrators.",
-        "ops members withdraw finds a pending invitation by login, so one sent to an email address alone is not found by it."
+        "ops members withdraw finds a pending invitation by login. One sent to an email address alone has none, and is withdrawn on GitHub."
       ]
     },
     {
@@ -2053,6 +2081,85 @@
         "Payloads and headers are never printed or kept.",
         "A classic token needs admin:org_hook for the webhooks of an organization.",
         "The webhooks of an organization have no counterpart on a personal account."
+      ]
+    },
+    {
+      "id": "interaction-limit-operations",
+      "area": "access",
+      "support": "supported",
+      "configPaths": [],
+      "commands": [
+        "ops interactions show",
+        "ops interactions limit",
+        "ops interactions clear"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}",
+        "GET /orgs/{org}/properties/values",
+        "GET /orgs/{org}/interaction-limits",
+        "GET /repos/{owner}/{repo}/interaction-limits"
+      ],
+      "writeRoutes": [
+        "PUT /orgs/{org}/interaction-limits",
+        "DELETE /orgs/{org}/interaction-limits",
+        "PUT /repos/{owner}/{repo}/interaction-limits",
+        "DELETE /repos/{owner}/{repo}/interaction-limits"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-metadata-read",
+        "organization-custom-properties-read",
+        "repository-administration-read",
+        "classic-admin-org",
+        "organization-administration-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write",
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "Operations rather than declarations: each acts once on one named target, and apply never does any of it.",
+        "The owner has to be declared, and a repository the configuration excludes or declares with manage: false is refused.",
+        "A limit lasts for the time chosen, and there is no default duration.",
+        "Only public repositories can be limited.",
+        "A repository whose limit is set on its organization or account cannot be changed there.",
+        "A limit on the organization replaces the limits of its repositories.",
+        "The limit of a personal account as a whole is not managed.",
+        "A write is not sent again after a network or server failure, since it may have taken effect."
+      ]
+    },
+    {
+      "id": "organization-app-inventory",
+      "area": "discovery",
+      "support": "organization-only",
+      "configPaths": [],
+      "commands": [
+        "inspect apps"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/installations"
+      ],
+      "writeRoutes": [],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ],
+      "writePermissions": [],
+      "limitations": [
+        "Read-only: it reports and changes nothing.",
+        "Refused on a personal account.",
+        "Only an owner of the organization can list its installations."
       ]
     },
     {

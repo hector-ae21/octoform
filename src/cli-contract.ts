@@ -242,6 +242,16 @@ export const CLI_CONTRACT: CliContract = {
       classicScopes: ['read:org'],
     },
     {
+      path: ['inspect', 'apps'],
+      usage:
+        'octoform inspect apps         [--config <path>] [--owner <login>]... [--format <text|json>] [--strict] [--fail-fast]',
+      summary:
+        'List the GitHub Apps installed in the organization, with their permissions and events. Organizations only. Changes nothing.',
+      mode: 'read-only',
+      options: ['config', 'owner', 'format', 'strict', 'fail-fast', 'help'],
+      classicScopes: ['admin:org'],
+    },
+    {
       path: ['members', 'invite'],
       usage:
         'octoform members invite  --user <login> [--role <role>] [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]',
@@ -413,6 +423,35 @@ export const CLI_CONTRACT: CliContract = {
       options: ['config', 'owner', 'repo', 'url', 'delivery', 'yes', 'strict', 'format', 'help'],
       classicScopes: ['repo'],
     },
+    {
+      path: ['ops', 'interactions', 'show'],
+      usage:
+        'octoform ops interactions show   [--repo <name>] [--config <path>] [--owner <login>] [--strict] [--format <text|json>]',
+      summary:
+        'Print the limit on interactions of the organization, or of one repository. Changes nothing.',
+      mode: 'read-only',
+      options: ['config', 'owner', 'repo', 'strict', 'format', 'help'],
+      classicScopes: ['repo'],
+    },
+    {
+      path: ['ops', 'interactions', 'limit'],
+      usage:
+        'octoform ops interactions limit  --to <group> --for <duration> [--repo <name>] [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]',
+      summary:
+        'Limit for a time who can interact with the public repositories of the organization, or with one. Asks first.',
+      mode: 'confirmed-write',
+      options: ['config', 'owner', 'repo', 'to', 'for', 'yes', 'strict', 'format', 'help'],
+      classicScopes: ['repo'],
+    },
+    {
+      path: ['ops', 'interactions', 'clear'],
+      usage:
+        'octoform ops interactions clear  [--repo <name>] [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]',
+      summary: 'Remove the limit on interactions. Asks first.',
+      mode: 'confirmed-write',
+      options: ['config', 'owner', 'repo', 'yes', 'strict', 'format', 'help'],
+      classicScopes: ['repo'],
+    },
   ],
   options: [
     {
@@ -480,6 +519,17 @@ export const CLI_CONTRACT: CliContract = {
       id: 'delivery',
       syntax: '--delivery <id>',
       description: 'ops webhooks redeliver: the id of the delivery',
+    },
+    {
+      id: 'to',
+      syntax: '--to <group>',
+      description:
+        'ops interactions limit: existing_users, contributors_only or collaborators_only',
+    },
+    {
+      id: 'for',
+      syntax: '--for <duration>',
+      description: 'ops interactions limit: one_day, three_days, one_week, one_month or six_months',
     },
     {
       id: 'yes',
@@ -588,8 +638,8 @@ export const CLI_CONTRACT: CliContract = {
     'A configuration that names several owners runs each of them in turn, in the order it names them.',
     'config validate and config migrate never contact GitHub.',
     'ops acts at once on one named target and leaves no desired state; apply never does any of it. members is another name of ops members, except for withdraw.',
-    'ops workflow, ops run, ops runners, ops webhooks and ops members withdraw take one account, and refuse a repository the configuration excludes or declares with manage: false.',
-    'Without --repo, ops runners and ops webhooks act on the organization. A classic token then needs admin:org for its runners and admin:org_hook for its webhooks.',
+    'ops workflow, ops run, ops runners, ops webhooks, ops interactions and ops members withdraw take one account, and refuse a repository the configuration excludes or declares with manage: false.',
+    'Without --repo, ops runners, ops webhooks and ops interactions act on the organization. A classic token then needs admin:org for its runners and interaction limits, and admin:org_hook for its webhooks.',
     'A write is not sent again after a network or server failure, since it may have taken effect.',
     'By default a failed owner is reported and the rest of the selection continues; --fail-fast stops after the first one that fails or is refused, and names those not run.',
     'With several owners the exit status is the most severe one: 5, then 3, 2, 4, 1 and 0.',

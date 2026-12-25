@@ -118,3 +118,23 @@ export interface InspectedRepository {
   /** Whether rulesets can be managed here, and what said so. */
   rulesets: CapabilityResult;
 }
+
+/** A GitHub App installed in an organization. */
+export interface InstalledApp {
+  slug: string;
+  id: number;
+  repositorySelection: 'all' | 'selected';
+  /** Each as `name:level`, sorted. */
+  permissions: string[];
+  events: string[];
+  suspended: boolean;
+  suspendedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** The apps installed in one organization. */
+export interface InspectedApps {
+  owner: string;
+  apps: InstalledApp[];
+}

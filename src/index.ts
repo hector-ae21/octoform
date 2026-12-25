@@ -78,6 +78,11 @@ export { disableWorkflow, dispatchWorkflow, enableWorkflow } from './operations/
 export { cancelRun, rerunRun } from './operations/runs.js';
 export { listRunners, removeRunner } from './operations/runners.js';
 export { listDeliveries, redeliverWebhook } from './operations/webhooks.js';
+export {
+  clearInteractionLimit,
+  limitInteractions,
+  showInteractionLimit,
+} from './operations/interactions.js';
 export { validateConfig, migrateConfig } from './commands/config.js';
 export { selectOwners, parseRepoSelector, narrowToQualifiedRepo } from './config/selectors.js';
 export { migrateToMultiOwner } from './config/migrate.js';
@@ -85,6 +90,8 @@ export {
   inspectConfig,
   inspectCapabilities,
   inspectMembers,
+  inspectApps,
+  reportInspectedApps,
   reportInspectedConfig,
   reportInspectedCapabilities,
   reportInspectedMembers,
@@ -242,6 +249,17 @@ export type {
   DeliveryListOutput,
   RedeliveryDocument,
   RedeliveryOutput,
+  InteractionDuration,
+  InteractionGroup,
+  InteractionOptions,
+  InteractionRequest,
+  InteractionLimit,
+  InteractionsDocument,
+  InteractionsOutput,
+  InstalledApp,
+  InspectedApps,
+  InspectAppsDocument,
+  InspectAppsOutput,
   MergeQueueRule,
   MergeCommitMessage,
   MergeCommitTitle,

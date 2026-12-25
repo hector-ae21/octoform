@@ -5,6 +5,15 @@ import { CLI_CONTRACT } from '../cli-contract.js';
 import { ConfigError } from '../config/resolve.js';
 import type { CliArguments, CliCommandContract } from '../types/index.js';
 
+const INTERACTION_GROUPS = ['existing_users', 'contributors_only', 'collaborators_only'] as const;
+const INTERACTION_DURATIONS = [
+  'one_day',
+  'three_days',
+  'one_week',
+  'one_month',
+  'six_months',
+] as const;
+
 /** @throws ConfigError when an argument cannot be understood. */
 export function parseArgs(argv: string[]): CliArguments {
   const args: CliArguments = {
@@ -53,6 +62,10 @@ export function parseArgs(argv: string[]): CliArguments {
         valueOf(arg, argv[++i]),
         'a delivery id, a positive integer',
       );
+    } else if (arg === '--to') {
+      args.to = choice(arg, valueOf(arg, argv[++i]), INTERACTION_GROUPS);
+    } else if (arg === '--for') {
+      args.duration = choice(arg, valueOf(arg, argv[++i]), INTERACTION_DURATIONS);
     } else if (arg === '--input') {
       (args.inputs ??= []).push(input(valueOf(arg, argv[++i]), args.inputs));
     } else if (arg === '--owner') {
@@ -140,6 +153,19 @@ function positive(option: string, value: string, expected: string): number {
     );
   }
   return parsed;
+}
+
+function choice<Value extends string>(
+  option: string,
+  value: string,
+  choices: readonly Value[],
+): Value {
+  const found = choices.find((entry) => entry === value);
+  if (found !== undefined) return found;
+  throw new ConfigError(
+    `${option} must be one of ${choices.join(', ')}, got "${external(value)}"`,
+    'usage.invalid-value',
+  );
 }
 
 /** A positive integer kept as typed, however large. */

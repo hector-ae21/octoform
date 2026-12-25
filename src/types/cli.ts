@@ -1,6 +1,7 @@
 /** Types describing the stable customer-facing command-line contract. */
 
 import type { OwnerScope } from './config.js';
+import type { InteractionDuration, InteractionGroup, InteractionRequest } from './operations.js';
 import type { Problem } from './output.js';
 
 /** A command-line option exposed by Octoform. */
@@ -85,6 +86,8 @@ export interface CliArguments {
   url?: string;
   /** The id as typed: it can exceed the integers a number holds exactly. */
   delivery?: string;
+  to?: InteractionGroup;
+  duration?: InteractionDuration;
   format: 'text' | 'json';
   /** The options given, by their id in the CLI contract. */
   flags: string[];
@@ -100,7 +103,9 @@ export type OnlineCommand =
   | { name: 'runners'; action: 'remove'; runner: string }
   | { name: 'webhooks'; action: 'deliveries'; url: string }
   | { name: 'webhooks'; action: 'redeliver'; url: string; delivery: string }
-  | { name: 'inspect'; listing: 'capabilities' | 'members' };
+  | { name: 'interactions'; action: 'show' | 'clear' }
+  | { name: 'interactions'; action: 'limit'; requested: InteractionRequest }
+  | { name: 'inspect'; listing: 'apps' | 'capabilities' | 'members' };
 
 /** Why the arguments name no command that can run. */
 export interface UsageRefusal {

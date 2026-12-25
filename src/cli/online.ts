@@ -10,11 +10,16 @@ import {
 import { applyOwner } from '../commands/apply.js';
 import { auditOwner } from '../commands/audit.js';
 import { classifyOwner } from '../commands/classify.js';
-import { inspectCapabilities, inspectMembers } from '../commands/inspect.js';
+import { inspectApps, inspectCapabilities, inspectMembers } from '../commands/inspect.js';
 import { runConvert, runInvite, runRemove, runWithdraw } from '../operations/members.js';
 import { runCancel, runRerun } from '../operations/runs.js';
 import { runRunnerList, runRunnerRemoval } from '../operations/runners.js';
 import { runDeliveries, runRedeliver } from '../operations/webhooks.js';
+import {
+  runInteractionClear,
+  runInteractionLimit,
+  runInteractionShow,
+} from '../operations/interactions.js';
 import { runDisable, runDispatch, runEnable } from '../operations/workflows.js';
 import { plan, summarizePlan } from '../commands/plan.js';
 import { syncProperties } from '../commands/properties.js';
@@ -24,7 +29,11 @@ import { worstStatus } from '../exit-status.js';
 import { authenticatedLogin, detectOwnerKind, discoverOwner } from '../github/client.js';
 import { renderAudit } from '../report/audit.js';
 import { printable } from '../report/format.js';
-import { reportInspectedCapabilities, reportInspectedMembers } from '../report/inspect.js';
+import {
+  reportInspectedApps,
+  reportInspectedCapabilities,
+  reportInspectedMembers,
+} from '../report/inspect.js';
 import { isUserlessTokenRefusal } from '../transports/errors.js';
 import { requireScopes } from '../transports/rest.js';
 import { classicScopesOf } from './arguments.js';
@@ -82,6 +91,7 @@ export async function runOnline(
     command.name === 'run' ||
     command.name === 'runners' ||
     command.name === 'webhooks' ||
+    command.name === 'interactions' ||
     isWithdrawal(command);
   if (oneTarget) requireOneOwner(config, args);
   if (args.command === 'plan' && args.out !== undefined) checkPlanTarget(args.out);
@@ -140,7 +150,10 @@ export async function runOnline(
       return await runRunners(session, command);
     case 'webhooks':
       return await runWebhooks(session, command);
+    case 'interactions':
+      return await runInteractions(session, command);
     case 'inspect':
+      if (command.listing === 'apps') return await runInspectApps(session);
       return command.listing === 'members'
         ? await runInspectMembers(session)
         : await runInspectCapabilities(session);
@@ -395,6 +408,51 @@ async function runWebhooks(
   );
 }
 
+async function runInteractions(
+  { args, run, octokit, selection, each, enter }: Session,
+  command: Extract<OnlineCommand, { name: 'interactions' }>,
+): Promise<number> {
+  await enter(['repo'], command.action === 'show' ? 'read' : 'write');
+  const where = selection.repoName === undefined ? {} : { repo: selection.repoName };
+  if (command.action === 'show') {
+    return await each((scope) => runInteractionShow(octokit, scope, where, run.io));
+  }
+  const options = { ...where, yes: args.yes };
+  if (command.action !== 'limit') {
+    return await each((scope) => runInteractionClear(octokit, scope, options, run.io));
+  }
+  const { requested } = command;
+  return await each((scope) => runInteractionLimit(octokit, scope, requested, options, run.io));
+}
+
+/** The refusal of an inspection that only an organization has something to answer. */
+async function refusePersonal(
+  octokit: Octokit,
+  owner: string,
+  subject: string,
+): Promise<CommandOutcome | undefined> {
+  if ((await detectOwnerKind(octokit, owner)) === 'org') return undefined;
+  const message = (name: string): string =>
+    `"${name}" is a personal account, which has no ${subject} to inspect.`;
+  complain(message(printable(owner)));
+  return {
+    status: EXIT_USAGE_ERROR,
+    error: { code: 'config.not-applicable', message: message(owner) },
+  };
+}
+
+async function runInspectApps({ run, octokit, each, enter }: Session): Promise<number> {
+  await enter(['admin:org'], 'read');
+  return await each(async (scope) => {
+    const refused = await refusePersonal(octokit, scope.owner, 'organization app installations');
+    if (refused) return refused;
+    const report = await inspectApps(octokit, scope);
+    if (!run.machine) reportInspectedApps(report);
+    const { owner: _owner, ...result } = report;
+    return { status: EXIT_SUCCESS, result };
+  });
+}
+
 async function runInspectMembers({ run, octokit, each, enter }: Session): Promise<number> {
   await enter(['read:org'], 'read');
   return await each(async (scope) => {
@@ -403,15 +461,8 @@ async function runInspectMembers({ run, octokit, each, enter }: Session): Promis
      * invitations. Printing empty listings for it would look like an answer
      * rather than a category error.
      */
-    if ((await detectOwnerKind(octokit, scope.owner)) !== 'org') {
-      const message = (owner: string): string =>
-        `"${owner}" is a personal account, which has no members to inspect.`;
-      complain(message(printable(scope.owner)));
-      return {
-        status: EXIT_USAGE_ERROR,
-        error: { code: 'config.not-applicable', message: message(scope.owner) },
-      };
-    }
+    const refused = await refusePersonal(octokit, scope.owner, 'members');
+    if (refused) return refused;
     const report = await inspectMembers(octokit, scope);
     if (!run.machine) reportInspectedMembers(report);
     const { owner: _owner, ...result } = report;

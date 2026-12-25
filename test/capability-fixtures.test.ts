@@ -302,6 +302,8 @@ const NOT_PLANNED_PER_REPOSITORY: ReadonlySet<string> = new Set([
   'workflow-run-operations',
   'runner-operations',
   'webhook-delivery-operations',
+  'interaction-limit-operations',
+  'organization-app-inventory',
   'personal-access-token-governance',
   'audit-expectations',
   'authenticated-identity',

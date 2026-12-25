@@ -3,7 +3,7 @@
 import type { ERROR_CODES } from '../cli-contract.js';
 import type { AppliedChange, ApplySummary } from './apply.js';
 import type { OwnerScope } from './config.js';
-import type { InspectedCapabilities, InspectedMembers } from './inspect.js';
+import type { InspectedApps, InspectedCapabilities, InspectedMembers } from './inspect.js';
 import type { PlanError, SkippedRepository } from './plan.js';
 import type { Change } from './repository.js';
 
@@ -220,6 +220,27 @@ export interface RedeliveryOutput extends OperationOutput<'redeliver', 'redelive
   delivery: string;
 }
 
+/** A limit on interactions in force. */
+export interface InteractionLimit {
+  limit: string;
+  /** Where it is set: `repository`, `organization` or `user`. */
+  origin: string;
+  expiresAt?: string;
+}
+
+/** The result of `ops interactions` for one owner. */
+export interface InteractionsOutput extends OperationOutput<
+  'show' | 'limit' | 'clear',
+  'shown' | 'limited' | 'cleared'
+> {
+  /** Absent for the organization. */
+  repository?: string;
+  /** What was in force when it was read, `null` for no limit. Absent when not read. */
+  inForce?: InteractionLimit | null;
+  /** What `limit` asked for. */
+  requested?: { limit: string; duration: string };
+}
+
 /** The result of `inspect config` for one owner. */
 export interface InspectConfigOutput {
   resolved: OwnerScope;
@@ -227,6 +248,9 @@ export interface InspectConfigOutput {
 
 /** The result of `inspect members` for one owner. */
 export type InspectMembersOutput = Omit<InspectedMembers, 'owner'>;
+
+/** The result of `inspect apps` for one owner. */
+export type InspectAppsOutput = Omit<InspectedApps, 'owner'>;
 
 /** The result of `config validate`. */
 export interface ValidateOutput {
@@ -333,6 +357,16 @@ export interface RedeliveryDocument extends DocumentHeader {
   owners: Array<OwnerEntry<RedeliveryOutput>>;
 }
 
+export interface InteractionsDocument extends DocumentHeader {
+  command: 'ops interactions show' | 'ops interactions limit' | 'ops interactions clear';
+  owners: Array<OwnerEntry<InteractionsOutput>>;
+}
+
+export interface InspectAppsDocument extends DocumentHeader {
+  command: 'inspect apps';
+  owners: Array<OwnerEntry<InspectAppsOutput>>;
+}
+
 export interface InspectConfigDocument extends DocumentHeader {
   command: 'inspect config';
   owners: Array<OwnerEntry<InspectConfigOutput>>;
@@ -379,6 +413,8 @@ export type CliOutput =
   | RunnerRemovalDocument
   | DeliveryListDocument
   | RedeliveryDocument
+  | InteractionsDocument
+  | InspectAppsDocument
   | InspectConfigDocument
   | InspectCapabilitiesDocument
   | InspectMembersDocument

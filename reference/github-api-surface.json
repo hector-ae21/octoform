@@ -16,7 +16,7 @@
   },
   "summary": {
     "total": 1429,
-    "implemented": 248,
+    "implemented": 255,
     "deprecated": 48,
     "byTransport": {
       "graphql": 288,
@@ -31,8 +31,8 @@
     },
     "byStatus": {
       "excluded": 12,
-      "implemented": 248,
-      "not-planned": 1111,
+      "implemented": 255,
+      "not-planned": 1104,
       "planned": 58
     },
     "byTarget": {
@@ -40,15 +40,15 @@
       "0.5.0": 57,
       "0.6.0": 73,
       "0.7.0": 62,
-      "0.8.0": 77,
-      "none": 1123
+      "0.8.0": 84,
+      "none": 1116
     },
     "byImplementedIn": {
       "0.3.1": 37,
       "0.5.0": 57,
       "0.6.0": 73,
       "0.7.0": 62,
-      "0.8.0": 19
+      "0.8.0": 26
     }
   },
   "operations": [
@@ -3964,10 +3964,10 @@
       "tag": "orgs",
       "summary": "List app installations for an organization",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/orgs/orgs#list-app-installations-for-an-organization"
@@ -3980,8 +3980,8 @@
       "tag": "interactions",
       "summary": "Remove interaction restrictions for an organization",
       "disposition": "sensitive-declarative",
-      "target": null,
-      "status": "not-planned",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
       "rationale": "Desired state without a scheduled release. Interaction limits and pull request creation caps.",
       "rule": "interactions-mutation",
       "deprecated": false,
@@ -3996,10 +3996,10 @@
       "tag": "interactions",
       "summary": "Get interaction restrictions for an organization",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/interactions/orgs#get-interaction-restrictions-for-an-organization"
@@ -4012,8 +4012,8 @@
       "tag": "interactions",
       "summary": "Set interaction restrictions for an organization",
       "disposition": "sensitive-declarative",
-      "target": null,
-      "status": "not-planned",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
       "rationale": "Desired state without a scheduled release. Interaction limits and pull request creation caps.",
       "rule": "interactions-mutation",
       "deprecated": false,
@@ -11692,8 +11692,8 @@
       "tag": "interactions",
       "summary": "Remove interaction restrictions for a repository",
       "disposition": "sensitive-declarative",
-      "target": null,
-      "status": "not-planned",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
       "rationale": "Desired state without a scheduled release. Interaction limits and pull request creation caps.",
       "rule": "interactions-mutation",
       "deprecated": false,
@@ -11708,10 +11708,10 @@
       "tag": "interactions",
       "summary": "Get interaction restrictions for a repository",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/interactions/repos#get-interaction-restrictions-for-a-repository"
@@ -11724,8 +11724,8 @@
       "tag": "interactions",
       "summary": "Set interaction restrictions for a repository",
       "disposition": "sensitive-declarative",
-      "target": null,
-      "status": "not-planned",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
       "rationale": "Desired state without a scheduled release. Interaction limits and pull request creation caps.",
       "rule": "interactions-mutation",
       "deprecated": false,
