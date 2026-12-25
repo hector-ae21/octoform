@@ -201,23 +201,6 @@
           },
           {
             "repo": "app",
-            "key": "ensure_branches.main",
-            "from": null,
-            "to": "branch from main",
-            "payload": {
-              "branch": "main",
-              "from": "main"
-            },
-            "id": "acme/app#ensure_branches.main",
-            "owner": "acme",
-            "operation": "create",
-            "risk": "normal",
-            "prerequisites": [
-              "acme/app#default_branch.name"
-            ]
-          },
-          {
-            "repo": "app",
             "key": "ensure_branches.develop",
             "from": null,
             "to": "branch from main",

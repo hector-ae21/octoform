@@ -22,7 +22,7 @@ import {
   runInteractionShow,
 } from '../operations/interactions.js';
 import { runDisable, runDispatch, runEnable } from '../operations/workflows.js';
-import { plan, summarizePlan } from '../commands/plan.js';
+import { planOwner, summarizePlan } from '../commands/plan.js';
 import { syncProperties } from '../commands/properties.js';
 import { buildPlanArtifact, checkPlanTarget, writePlanArtifact } from '../config/plan-artifact.js';
 import { loadConfigWithSources } from '../config/resolve.js';
@@ -259,11 +259,11 @@ async function runPlan(session: Session): Promise<number> {
   const planResults = new Map<string, PlanResult>();
   const ownerIds = new Map<string, number>();
   const status = await each(async (scope) => {
-    const result = await plan(
+    const result = await planOwner(
       octokit,
       scope,
       { repo: selection.repoName, type: args.type, concurrency: args.concurrency },
-      { quiet: run.machine },
+      { quiet: run.machine, reuseReads: true },
     );
     if (args.out) {
       ownerIds.set(scope.owner, (await discoverOwner(octokit, scope.owner)).id);

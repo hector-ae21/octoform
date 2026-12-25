@@ -11,22 +11,11 @@
     "GET /orgs/acme/interaction-limits/pulls/creation-cap",
     "GET /orgs/acme/repos?per_page=100&type=all",
     "GET /repos/acme/alpha",
-    "GET /repos/acme/alpha/automated-security-fixes",
-    "GET /repos/acme/alpha/code-scanning/default-setup",
-    "GET /repos/acme/alpha/immutable-releases",
     "GET /repos/acme/alpha/interaction-limits/pulls/bypass-list?per_page=100",
     "GET /repos/acme/alpha/interaction-limits/pulls/creation-cap",
-    "GET /repos/acme/alpha/private-vulnerability-reporting",
-    "GET /repos/acme/alpha/vulnerability-alerts",
     "GET /repos/acme/beta",
-    "GET /repos/acme/beta/automated-security-fixes",
-    "GET /repos/acme/beta/code-scanning/default-setup",
-    "GET /repos/acme/beta/immutable-releases",
     "GET /repos/acme/beta/interaction-limits/pulls/bypass-list?per_page=100",
     "GET /repos/acme/beta/interaction-limits/pulls/creation-cap",
-    "GET /repos/acme/beta/private-vulnerability-reporting",
-    "GET /repos/acme/beta/vulnerability-alerts",
-    "GET /user",
     "GET /user"
   ]
 }

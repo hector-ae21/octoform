@@ -32,7 +32,6 @@
     "GET /repos/acme/beta/private-vulnerability-reporting",
     "GET /repos/acme/beta/vulnerability-alerts",
     "GET /user",
-    "GET /user",
     "POST /graphql {\"query\":\"query RepositorySettings($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { id hasSponsorshipsEnabled hasPullRequestsEnabled issueCreationPolicy pullRequestCreationPolicy } }\",\"variables\":{\"owner\":\"acme\",\"name\":\"alpha\"}}",
     "POST /graphql {\"query\":\"query RepositorySettings($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { id hasSponsorshipsEnabled hasPullRequestsEnabled issueCreationPolicy pullRequestCreationPolicy } }\",\"variables\":{\"owner\":\"acme\",\"name\":\"beta\"}}"
   ]

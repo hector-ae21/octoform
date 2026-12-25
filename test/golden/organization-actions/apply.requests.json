@@ -41,19 +41,8 @@
     "GET /orgs/acme/properties/schema?per_page=100",
     "GET /orgs/acme/repos?per_page=100&type=all",
     "GET /repos/acme/api",
-    "GET /repos/acme/api/automated-security-fixes",
-    "GET /repos/acme/api/code-scanning/default-setup",
-    "GET /repos/acme/api/immutable-releases",
-    "GET /repos/acme/api/private-vulnerability-reporting",
-    "GET /repos/acme/api/vulnerability-alerts",
     "GET /repos/acme/web",
     "GET /repos/acme/web",
-    "GET /repos/acme/web/automated-security-fixes",
-    "GET /repos/acme/web/code-scanning/default-setup",
-    "GET /repos/acme/web/immutable-releases",
-    "GET /repos/acme/web/private-vulnerability-reporting",
-    "GET /repos/acme/web/vulnerability-alerts",
-    "GET /user",
     "GET /user"
   ]
 }

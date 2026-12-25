@@ -27,6 +27,13 @@ a zero major means. Security fixes are always a patch bump. See
   `branch_protection` or `files` without the field that names it is refused.
 - The `default_value` of a property definition takes a list, as the published
   schema already did.
+- A run asks GitHub for less. A security setting with an endpoint of its own is
+  read only when the policy declares it, the account behind the token is asked
+  for once, and `plan` reads each organization once and takes property values
+  from the organization's listing. Commands that show every setting still read
+  all of them.
+- `getRepoDetail`, when given a policy, leaves out the security settings with
+  an endpoint of their own that the policy does not declare.
 
 ### Added
 
@@ -38,6 +45,19 @@ a zero major means. Security fixes are always a patch bump. See
   `config.changed`, `config.not-written`, `config.not-synchronized` and
   `run.blocked`.
 - `octoform --version` and `-v`, which print the version.
+
+### Fixed
+
+- When the request limit is spent and resets later than a run waits, nothing
+  more is sent. The error names the reset. `plan` lists the repositories it
+  could not read and plans nothing for them, `apply` writes nothing more, and
+  `apply --plan` no longer takes a reading cut short for a change in GitHub.
+- `ensure_branches` naming the branch the default branch is renamed to no
+  longer plans its creation, which GitHub refused after the rename.
+- Protecting or publishing that branch waits for the rename.
+- A blocked rename of the default branch now blocks the other `ensure_branches`
+  entries, unless a branch of the new name is known to exist. What needs a
+  blocked branch, its protection, its files or its Pages site, is blocked too.
 
 ## [0.8.0] - 2026-12-25
 

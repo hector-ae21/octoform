@@ -11,7 +11,7 @@ import { structuralDigest } from '../config/digest.js';
 import { readPlanArtifact, toPlainChange, verifyPlanArtifact } from '../config/plan-artifact.js';
 import { loadConfigWithSources } from '../config/resolve.js';
 import { authenticatedLogin, discoverOwner } from '../github/client.js';
-import { rememberLogin } from '../transports/identity.js';
+import { spentLimit } from '../transports/resilience.js';
 import { checkToken } from '../transports/rest.js';
 import { sameName } from '../core/names.js';
 import {
@@ -114,7 +114,6 @@ export async function applyPlan(
   const octokit = options.connect();
   const token = await checkToken(octokit, options.scopes);
   options.entered(token.rateLimit);
-  if (token.login !== undefined) rememberLogin(octokit, token.login);
 
   const ownerIds = new Map<string, number>();
   for (const owner of artifact.owners) {
@@ -304,6 +303,9 @@ async function movedSince(
       },
       { quiet: true },
     );
+    /** A reading the limit cut short says nothing about whether the plan still holds. */
+    const limit = spentLimit(octokit);
+    if (limit) throw limit;
 
     const unread = new Set<string>();
     for (const error of fresh.errors) {

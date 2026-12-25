@@ -20,8 +20,16 @@ import type {
   UnattributedOutcome,
 } from '../../types/index.js';
 
+interface Declared {
+  pages: PagesPolicy;
+  /** The name the default branch is declared to have. */
+  renamedTo?: string;
+}
+
 interface Observed {
   pages: ExistingPages | false;
+  /** Read for `ensure_branches`, and absent when the policy ensures none. */
+  branches?: Record<string, boolean>;
 }
 
 /** The routes are held in variables so their typing does not fix the parameters here. */
@@ -97,7 +105,7 @@ const REQUESTS: ReadonlyArray<readonly [PagesPayload['kind'], 'POST' | 'PUT' | '
   ['https', 'PUT'],
 ];
 
-export const pages: ResourceAdapter<'repository', PagesPolicy, Observed, PagesPayload> = {
+export const pages: ResourceAdapter<'repository', Declared, Observed, PagesPayload> = {
   id: 'pages',
   scope: 'repository',
   keys: ['pages', 'pages.'],
@@ -116,11 +124,14 @@ export const pages: ResourceAdapter<'repository', PagesPolicy, Observed, PagesPa
     },
   ],
 
-  declared: ({ pages: policy }) =>
-    policy && Object.values(policy).some(isManaged) ? policy : undefined,
+  declared: ({ pages: policy, default_branch }) => {
+    if (!policy || !Object.values(policy).some(isManaged)) return undefined;
+    const renamedTo = default_branch?.name;
+    return { pages: policy, ...(isManaged(renamedTo) ? { renamedTo } : {}) };
+  },
 
   observe: {
-    parts: ['pages'],
+    parts: ['pages', 'branches'],
     async read({ octokit, owner, repo, failed }) {
       return {
         pages: await readSite(octokit, owner, repo, (error) => {
@@ -131,7 +142,18 @@ export const pages: ResourceAdapter<'repository', PagesPolicy, Observed, PagesPa
     },
   },
 
-  plan: ({ declared, observed, target }) => planPages(declared, observed.pages, target),
+  plan({ declared, observed, target }) {
+    const name = declared.renamedTo;
+    const { branches } = observed;
+    const exists = (branch: string): boolean =>
+      target.default_branch === branch || (branches !== UNREADABLE && branches?.[branch] === true);
+    return planPages(
+      declared.pages,
+      observed.pages,
+      target,
+      name === undefined ? undefined : { name, exists: exists(name) },
+    );
+  },
 
   async apply({ octokit, owner, repo }, changes) {
     const outcomes: ChangeOutcome[] = [];

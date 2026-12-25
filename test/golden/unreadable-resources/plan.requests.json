@@ -2,7 +2,6 @@
   "writes": [],
   "reads": [
     "GET /orgs/acme",
-    "GET /orgs/acme",
     "GET /orgs/acme/organization-roles",
     "GET /orgs/acme/organization-roles",
     "GET /orgs/acme/organization-roles",
@@ -18,7 +17,6 @@
     "GET /orgs/acme/teams?per_page=100",
     "GET /orgs/acme/teams?per_page=100",
     "GET /repos/acme/alpha",
-    "GET /repos/acme/alpha/automated-security-fixes",
     "GET /repos/acme/alpha/branches/develop",
     "GET /repos/acme/alpha/branches/develop",
     "GET /repos/acme/alpha/branches/develop",
@@ -27,7 +25,6 @@
     "GET /repos/acme/alpha/branches/other/protection",
     "GET /repos/acme/alpha/branches/other/protection",
     "GET /repos/acme/alpha/branches/other/protection",
-    "GET /repos/acme/alpha/code-scanning/default-setup",
     "GET /repos/acme/alpha/collaborators?affiliation=direct&per_page=100",
     "GET /repos/acme/alpha/collaborators?affiliation=direct&per_page=100",
     "GET /repos/acme/alpha/collaborators?affiliation=direct&per_page=100",
@@ -53,7 +50,6 @@
     "GET /repos/acme/alpha/milestones?state=all&per_page=100",
     "GET /repos/acme/alpha/milestones?state=all&per_page=100",
     "GET /repos/acme/alpha/milestones?state=all&per_page=100",
-    "GET /repos/acme/alpha/private-vulnerability-reporting",
     "GET /repos/acme/alpha/properties/values",
     "GET /repos/acme/alpha/properties/values",
     "GET /repos/acme/alpha/properties/values",
@@ -74,7 +70,6 @@
     "GET /repos/acme/broken",
     "GET /repos/acme/broken",
     "GET /repos/acme/broken",
-    "GET /user",
     "GET /user"
   ]
 }

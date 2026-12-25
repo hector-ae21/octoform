@@ -8,15 +8,15 @@ import type { FakeRequest, FakeState } from './support/fake-github.js';
 import { scaledConfig, scaledOwners } from './support/scale.js';
 import type { Scale } from './support/types.js';
 
-/** The token check and the login of the run, which ask `GET /user` separately. */
-const PER_RUN = { 'GET /user': 2 };
+/** The token check, which also names the account the run acts as. */
+const PER_RUN = { 'GET /user': 1 };
 
 /**
- * `GET /orgs/{org}` is asked twice: once to tell an organization from a user,
- * and once to read its profile and member settings.
+ * `GET /orgs/{org}` tells an organization from a user, and its answer is also
+ * the profile and member settings.
  */
 const PER_ACCOUNT = {
-  'GET /orgs/{org}': 2,
+  'GET /orgs/{org}': 1,
   'GET /orgs/{org}/properties/schema': 1,
   'GET /orgs/{org}/actions/permissions': 1,
   'GET /orgs/{org}/actions/permissions/workflow': 1,
@@ -30,18 +30,14 @@ const PER_PAGE_OF_REPOSITORIES = {
 };
 
 /**
- * One read of the repository, the five security settings that are always read,
- * and what the policy declares: three Actions settings, direct collaborators,
- * invitations, teams, labels, properties, the ruleset list and the one ruleset
- * it manages.
+ * One read of the repository and what the policy declares: one security setting
+ * with an endpoint of its own, three Actions settings, direct collaborators,
+ * invitations, teams, labels, the ruleset list and the one ruleset it manages.
+ * Property values come from the organization's listing.
  */
 const PER_REPOSITORY = {
   'GET /repos/{org}/{repo}': 1,
   'GET /repos/{org}/{repo}/vulnerability-alerts': 1,
-  'GET /repos/{org}/{repo}/code-scanning/default-setup': 1,
-  'GET /repos/{org}/{repo}/automated-security-fixes': 1,
-  'GET /repos/{org}/{repo}/private-vulnerability-reporting': 1,
-  'GET /repos/{org}/{repo}/immutable-releases': 1,
   'GET /repos/{org}/{repo}/actions/permissions': 1,
   'GET /repos/{org}/{repo}/actions/permissions/workflow': 1,
   'GET /repos/{org}/{repo}/actions/permissions/artifact-and-log-retention': 1,
@@ -49,13 +45,12 @@ const PER_REPOSITORY = {
   'GET /repos/{org}/{repo}/invitations': 1,
   'GET /repos/{org}/{repo}/teams': 1,
   'GET /repos/{org}/{repo}/labels': 1,
-  'GET /repos/{org}/{repo}/properties/values': 1,
   'GET /repos/{org}/{repo}/rulesets': 1,
   'GET /repos/{org}/{repo}/rulesets/{id}': 1,
 };
 
-/** The most requests one repository has open at once: its security settings. */
-const REQUESTS_PER_REPOSITORY_AT_ONCE = 5;
+/** The most requests one repository has open at once: those of one family of settings. */
+const REQUESTS_PER_REPOSITORY_AT_ONCE = 3;
 
 const route = ({ method, path }: FakeRequest): string =>
   `${method} ${path
@@ -110,12 +105,7 @@ describe('plan at scale', { concurrency: true }, () => {
       const repeated = Object.entries(
         tally(run.requests.map(({ method, path, query }) => `${method} ${path}${query ?? ''}`)),
       ).filter(([, count]) => count > 1);
-      assert.deepEqual(Object.fromEntries(repeated), {
-        'GET /user': 2,
-        ...Object.fromEntries(
-          Object.keys(scaledOwners(scale)).map((login) => [`GET /orgs/${login}`, 2]),
-        ),
-      });
+      assert.deepEqual(repeated, []);
       assert.ok((state.mostRepositoriesAtOnce ?? 0) <= 4);
     });
   }

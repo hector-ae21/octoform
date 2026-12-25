@@ -3,6 +3,7 @@
 import type { Octokit } from '@octokit/rest';
 import { nameKey } from '../core/names.js';
 import { errorStatus } from '../transports/errors.js';
+import { metSpentLimit } from '../transports/resilience.js';
 import type { OnReadError, RunningAccount } from '../types/index.js';
 
 /**
@@ -46,7 +47,10 @@ export function runningAccount(
       asked.set(key, answer);
     }
     const held = await answer;
-    if (failures.has(key)) onError?.(failures.get(key));
+    if (failures.has(key)) {
+      metSpentLimit(failures.get(key));
+      onError?.(failures.get(key));
+    }
     return held;
   };
 

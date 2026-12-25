@@ -12180,6 +12180,17 @@
 								"kind": "text",
 								"text": " means the values could not be\nread, because the token or the organization's plan does not allow it, which\nis not the same as no repository having one."
 							}
+						],
+						"blockTags": [
+							{
+								"tag": "@throws",
+								"content": [
+									{
+										"kind": "text",
+										"text": "RateLimitError when the request limit stopped the listing."
+									}
+								]
+							}
 						]
 					},
 					"parameters": [

@@ -365,6 +365,11 @@ export interface FakeState {
   scopes?: string;
   /** The request budget GitHub reports; none when absent. */
   rateLimit?: { remaining: number; limit: number; reset: number };
+  /**
+   * The primary request limit: once `after` requests have been recorded, every
+   * further one is refused with this status until `reset`, in epoch seconds.
+   */
+  spentLimit?: { after: number; status: 403 | 429; reset: number };
   /** How far ahead of the real one the clock of the process is. */
   minutesLater?: number;
   /** Keep repository requests open for a turn, and count how many coincide. */
@@ -1694,6 +1699,9 @@ function routes(state: FakeState): Array<[string, Handler]> {
           if (held.refusedBranches?.includes(branch)) {
             return { status: 422, data: { message: 'Validation Failed' } };
           }
+          if (hasBranch(o, r, held, branch)) {
+            return { status: 422, data: { message: 'Reference already exists' } };
+          }
           (held.branches ??= []).push(branch);
           return ok();
         }),
@@ -2855,6 +2863,18 @@ export function serve(state: FakeState, unserved?: Answer): typeof fetch {
     if (state.holdRepositoryRequests) await hold(path);
 
     const line = `${method} ${path}`;
+    const spent = state.spentLimit;
+    if (spent && state.requests.length > spent.after) {
+      return new Response(JSON.stringify({ message: 'API rate limit exceeded' }), {
+        status: spent.status,
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          'x-ratelimit-remaining': '0',
+          'x-ratelimit-reset': String(spent.reset),
+        },
+      });
+    }
+
     let answer: Answer | undefined;
     const failure = state.failures[line];
     if (failure === 0) throw new TypeError(state.messages?.[line] ?? 'fetch failed');
