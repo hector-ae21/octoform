@@ -3,6 +3,7 @@
 import { UNREADABLE } from '../../config/sentinels.js';
 import { drafted } from '../drafts.js';
 import { attempt } from '../outcomes.js';
+import { adoptActionsPolicies } from './adopt.js';
 import { sendActionsPolicy } from './apply.js';
 import { planActionsPolicies } from './plan.js';
 import { readActionsPolicies, resolveActors } from './read.js';
@@ -32,6 +33,16 @@ export const actionsPolicies: ResourceAdapter<
   PolicyPayload
 > = {
   id: 'actions_policies',
+  async adopt({ octokit, owner, repo, teamSlugs }) {
+    const { policies, omitted } = await adoptActionsPolicies(
+      octokit,
+      scopeOf(owner, repo.name),
+      'actions_policies',
+      teamSlugs,
+      (policy) => ({ policy }),
+    );
+    return { ...(policies.length > 0 ? { policy: { actions_policies: policies } } : {}), omitted };
+  },
   scope: 'repository',
   keys: [PREFIX],
   after: ['actions'],

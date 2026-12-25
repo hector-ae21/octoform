@@ -1,6 +1,7 @@
 /** The workflow execution protection policies of an organization. */
 
 import { UNREADABLE } from '../../config/sentinels.js';
+import { adoptActionsPolicies } from '../actions-policies/adopt.js';
 import { sendActionsPolicy } from '../actions-policies/apply.js';
 import { planActionsPolicies } from '../actions-policies/plan.js';
 import { readActionsPolicies, resolveActors } from '../actions-policies/read.js';
@@ -12,6 +13,7 @@ import {
   sameRepositories,
   selectionProblems,
 } from '../organization-rulesets/model.js';
+import { writtenSelection } from '../organization-rulesets/adopt.js';
 import { attempt } from '../outcomes.js';
 import type { PolicyPayload } from '../actions-policies/plan.js';
 import type { PolicyScope } from '../actions-policies/read.js';
@@ -48,6 +50,24 @@ export const organizationActionsPolicies: ResourceAdapter<
   Payload
 > = {
   id: 'organization_actions_policies',
+  async adopt({ octokit, owner, teamSlugs }) {
+    const { policies, omitted } = await adoptActionsPolicies<OrganizationActionsProtectionPolicy>(
+      octokit,
+      scopeOf(owner),
+      'organization.actions_policies',
+      teamSlugs,
+      (policy, current) => {
+        if (current.repositoryIds) {
+          return { reason: 'it selects repositories by id, which the configuration cannot write' };
+        }
+        const repositories = writtenSelection(current.repositories);
+        return repositories
+          ? { policy: { ...policy, repositories } }
+          : { reason: 'it selects repositories in a way the configuration cannot write' };
+      },
+    );
+    return { ...(policies.length > 0 ? { policy: { actions_policies: policies } } : {}), omitted };
+  },
   scope: 'organization',
   keys: [PREFIX],
   /** A policy can select repositories by a property and allow a team the same run creates. */

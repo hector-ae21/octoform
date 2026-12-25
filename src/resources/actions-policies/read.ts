@@ -1,4 +1,4 @@
-/** The declared Actions policies of one scope, and the ids of their actors. */
+/** The Actions policies of one scope, and the ids of the actors declared ones name. */
 
 import type { Octokit } from '@octokit/rest';
 import { paginateAll } from '../../transports/rest.js';
@@ -22,8 +22,8 @@ export interface PolicyScope {
 }
 
 /**
- * The stored policies that have a declared name. Those inherited from a wider
- * scope are left out.
+ * The stored policies that have a declared name, or all of them when none are
+ * given. Those inherited from a wider scope are left out.
  *
  * The listing returns summaries without conditions or rules, so each one is
  * fetched again by id.
@@ -31,10 +31,10 @@ export interface PolicyScope {
 export async function readActionsPolicies(
   octokit: Octokit,
   scope: PolicyScope,
-  declared: readonly ActionsProtectionPolicy[],
+  declared: readonly ActionsProtectionPolicy[] | undefined,
   onError?: OnReadError,
 ): Promise<ExistingActionsPolicy[] | undefined> {
-  const names = new Set(declared.map(({ name }) => name));
+  const names = declared && new Set(declared.map(({ name }) => name));
   try {
     const summaries = (await paginateAll(octokit, `GET ${scope.route}`, {
       ...scope.parameters,
@@ -42,7 +42,7 @@ export async function readActionsPolicies(
     })) as Array<{ id: number; name: string; source_type?: string }>;
     const own = summaries.filter(
       ({ name, source_type }) =>
-        names.has(name) && (source_type === undefined || source_type === scope.source),
+        (names?.has(name) ?? true) && (source_type === undefined || source_type === scope.source),
     );
     return await Promise.all(
       own.map(async ({ id }) => {
