@@ -447,11 +447,12 @@ export const CLI_CONTRACT: CliContract = {
     {
       path: ['inspect', 'config'],
       usage:
-        'octoform inspect config       [--config <path>] [--owner <login>]... [--format <text|json>]',
+        'octoform inspect config       [--config <path>] [--owner <login>]... [--repo <name>] [--type <type>] [--format <text|json>]',
       summary:
-        'Print the fully resolved configuration for the selection, without credential values, which are refused when it loads. Never contacts GitHub.',
+        'Print the fully resolved configuration for the selection, without credential values, which are refused when it loads. With --repo, what applies to that repository and which layer and file wrote each value; --type says which type it has, when a custom property would. Never contacts GitHub.',
       mode: 'read-only',
-      options: ['config', 'owner', 'format', 'help'],
+      options: ['config', 'owner', 'repo', 'type', 'format', 'help'],
+      requires: { type: 'repo' },
       classicScopes: [],
     },
     {
@@ -747,7 +748,12 @@ export const CLI_CONTRACT: CliContract = {
       description:
         'Limit to, or for ops and edit name, one repository; accepts "owner/name" to disambiguate; repeatable for init',
     },
-    { id: 'type', syntax: '--type <type>', description: 'Limit to repositories of one type' },
+    {
+      id: 'type',
+      syntax: '--type <type>',
+      description:
+        'Limit to repositories of one type; for inspect config, the type the repository has',
+    },
     {
       id: 'user',
       syntax: '--user <login>',
