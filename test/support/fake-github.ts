@@ -86,6 +86,24 @@ export interface FakeRepository {
   variables?: Array<{ name: string; value: string }>;
   /** The settings only GraphQL serves, by field name. */
   graphql?: Record<string, unknown>;
+  workflows?: FakeWorkflow[];
+  runs?: FakeRun[];
+}
+
+export interface FakeWorkflow {
+  id: number;
+  name: string;
+  path: string;
+  state: string;
+}
+
+export interface FakeRun {
+  id: number;
+  name: string;
+  run_number: number;
+  head_branch: string;
+  status: string;
+  conclusion: string | null;
 }
 
 export interface FakeRunnerGroup {
@@ -146,6 +164,7 @@ export interface FakeHook {
 }
 
 export interface FakeInvitation {
+  id?: number;
   login?: string | null;
   email?: string;
   role?: string;
@@ -283,6 +302,26 @@ function routes(state: FakeState): Array<[string, Handler]> {
   ): Answer => {
     const repo = repoOf(login, name);
     return repo ? answer(repo) : missing;
+  };
+  const withWorkflow = (
+    login: string,
+    name: string,
+    asked: string,
+    answer: (workflow: FakeWorkflow) => Answer,
+  ): Answer => {
+    const found = repoOf(login, name)?.workflows?.find(
+      (entry) => String(entry.id) === asked || entry.path.split('/').pop() === asked,
+    );
+    return found ? answer(found) : missing;
+  };
+  const withRun = (
+    login: string,
+    name: string,
+    id: string,
+    answer: (run: FakeRun) => Answer,
+  ): Answer => {
+    const found = repoOf(login, name)?.runs?.find((entry) => entry.id === Number(id));
+    return found ? answer(found) : missing;
   };
   const withOrg = (login: string, answer: (org: FakeOwner) => Answer): Answer => {
     const found = owner(login);
@@ -968,6 +1007,66 @@ function routes(state: FakeState): Array<[string, Handler]> {
           ? withRepo(o, r, (held) => ok(repository(o, r, held)))
           : ok({ id: 1, name: moved.slice(moved.indexOf('/') + 1), full_name: moved });
       },
+    ],
+    [
+      `GET ${repo}/actions/workflows/([^/]+)`,
+      ([o = '', r = '', id = '']) => withWorkflow(o, r, id, (workflow) => ok(workflow)),
+    ],
+    [
+      `PUT ${repo}/actions/workflows/([^/]+)/(enable|disable)`,
+      ([o = '', r = '', id = '', action = '']) =>
+        withWorkflow(o, r, id, (workflow) => {
+          workflow.state = action === 'enable' ? 'active' : 'disabled_manually';
+          return empty;
+        }),
+    ],
+    [
+      `POST ${repo}/actions/workflows/([^/]+)/dispatches`,
+      ([o = '', r = '', id = '']) =>
+        withWorkflow(o, r, id, () => {
+          const run = state.nextId++;
+          const page = `https://github.com/${o}/${r}/actions/runs/${run}`;
+          return ok({
+            workflow_run_id: run,
+            run_url: `https://api.github.com/repos/${o}/${r}/actions/runs/${run}`,
+            html_url: page,
+          });
+        }),
+    ],
+    [
+      `GET ${repo}/actions/runs/(\\d+)`,
+      ([o = '', r = '', id = '']) => withRun(o, r, id, (run) => ok(run)),
+    ],
+    [
+      `POST ${repo}/actions/runs/(\\d+)/cancel`,
+      ([o = '', r = '', id = '']) =>
+        withRun(o, r, id, (run) => {
+          if (run.status === 'completed') {
+            return { status: 409, data: { message: 'Cannot cancel a completed workflow run' } };
+          }
+          run.status = 'completed';
+          run.conclusion = 'cancelled';
+          return { status: 202, data: {} };
+        }),
+    ],
+    [
+      `POST ${repo}/actions/runs/(\\d+)/(?:rerun|rerun-failed-jobs)`,
+      ([o = '', r = '', id = '']) =>
+        withRun(o, r, id, (run) => {
+          run.status = 'queued';
+          run.conclusion = null;
+          return { status: 201, data: {} };
+        }),
+    ],
+    [
+      `DELETE ${org}/invitations/(\\d+)`,
+      ([o = '', id = '']) =>
+        withOrg(o, (held) => {
+          const at = held.invitations?.findIndex((entry) => entry.id === Number(id)) ?? -1;
+          if (at < 0) return missing;
+          held.invitations?.splice(at, 1);
+          return empty;
+        }),
     ],
     [
       `PATCH ${repo}`,

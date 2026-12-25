@@ -136,7 +136,9 @@
         "ruleset-required-workflows",
         "secret-scanning-settings",
         "team-repository-access",
-        "vulnerability-alerts"
+        "vulnerability-alerts",
+        "workflow-operations",
+        "workflow-run-operations"
       ]
     },
     {
@@ -201,7 +203,9 @@
       "description": "Organization repository property definitions and values.",
       "capabilityIds": [
         "organization-custom-properties",
-        "organization-property-definitions"
+        "organization-property-definitions",
+        "workflow-operations",
+        "workflow-run-operations"
       ]
     },
     {
@@ -392,11 +396,13 @@
       "scope": "repository",
       "name": "Actions",
       "access": "read",
-      "description": "Reading the OpenID Connect subject customization, the cache size limit and the environments of one repository.",
+      "description": "Reading the OpenID Connect subject customization, the cache size limit, the environments, and the workflows and their runs of one repository.",
       "capabilityIds": [
         "deployment-environments",
         "repository-actions-cache-storage",
-        "repository-actions-oidc"
+        "repository-actions-oidc",
+        "workflow-operations",
+        "workflow-run-operations"
       ]
     },
     {
@@ -406,9 +412,11 @@
       "scope": "repository",
       "name": "Actions",
       "access": "write",
-      "description": "Changing the OpenID Connect subject customization of one repository.",
+      "description": "Changing the OpenID Connect subject customization of one repository, and dispatching, enabling, disabling, canceling and rerunning its workflows.",
       "capabilityIds": [
-        "repository-actions-oidc"
+        "repository-actions-oidc",
+        "workflow-operations",
+        "workflow-run-operations"
       ]
     },
     {
@@ -619,7 +627,9 @@
         "repository-topics",
         "ruleset-required-workflows",
         "secret-scanning-settings",
-        "team-repository-access"
+        "team-repository-access",
+        "workflow-operations",
+        "workflow-run-operations"
       ]
     },
     {
@@ -845,6 +855,17 @@
       "permissionProfiles": [
         "classic-admin-org-hook",
         "organization-webhooks-write"
+      ]
+    },
+    {
+      "route": "DELETE /orgs/{org}/invitations/{invitation_id}",
+      "access": "write",
+      "capabilityIds": [
+        "organization-membership-commands"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-members-write"
       ]
     },
     {
@@ -1606,7 +1627,9 @@
       "route": "GET /orgs/{org}/properties/values",
       "access": "read",
       "capabilityIds": [
-        "organization-custom-properties"
+        "organization-custom-properties",
+        "workflow-operations",
+        "workflow-run-operations"
       ],
       "permissionProfiles": [
         "classic-repo",
@@ -1762,7 +1785,9 @@
         "repository-metadata",
         "repository-topics",
         "ruleset-required-workflows",
-        "secret-scanning-settings"
+        "secret-scanning-settings",
+        "workflow-operations",
+        "workflow-run-operations"
       ],
       "permissionProfiles": [
         "classic-repo",
@@ -1880,6 +1905,17 @@
       ]
     },
     {
+      "route": "GET /repos/{owner}/{repo}/actions/runs/{run_id}",
+      "access": "read",
+      "capabilityIds": [
+        "workflow-run-operations"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-actions-read"
+      ]
+    },
+    {
       "route": "GET /repos/{owner}/{repo}/actions/secrets",
       "access": "read",
       "capabilityIds": [
@@ -1910,6 +1946,17 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-variables-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/actions/workflows/{workflow_id}",
+      "access": "read",
+      "capabilityIds": [
+        "workflow-operations"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-actions-read"
       ]
     },
     {
@@ -2654,6 +2701,39 @@
       ]
     },
     {
+      "route": "POST /repos/{owner}/{repo}/actions/runs/{run_id}/cancel",
+      "access": "write",
+      "capabilityIds": [
+        "workflow-run-operations"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-actions-write"
+      ]
+    },
+    {
+      "route": "POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun",
+      "access": "write",
+      "capabilityIds": [
+        "workflow-run-operations"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-actions-write"
+      ]
+    },
+    {
+      "route": "POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs",
+      "access": "write",
+      "capabilityIds": [
+        "workflow-run-operations"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-actions-write"
+      ]
+    },
+    {
       "route": "POST /repos/{owner}/{repo}/actions/variables",
       "access": "write",
       "capabilityIds": [
@@ -2662,6 +2742,17 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-variables-write"
+      ]
+    },
+    {
+      "route": "POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches",
+      "access": "write",
+      "capabilityIds": [
+        "workflow-operations"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-actions-write"
       ]
     },
     {
@@ -3247,6 +3338,28 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-secrets-write"
+      ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/disable",
+      "access": "write",
+      "capabilityIds": [
+        "workflow-operations"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-actions-write"
+      ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/enable",
+      "access": "write",
+      "capabilityIds": [
+        "workflow-operations"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-actions-write"
       ]
     },
     {

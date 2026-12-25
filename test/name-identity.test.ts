@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { removeMember } from '../src/commands/members.js';
+import { removeMember } from '../src/operations/members.js';
 import { ConfigError, isExcluded, loadConfig, resolvePolicy } from '../src/config/resolve.js';
 import { narrowToQualifiedRepo, selectOwners } from '../src/config/selectors.js';
 import { UNREADABLE } from '../src/config/sentinels.js';

@@ -1,0 +1,98 @@
+/**
+ * What every operation shares: it asks, sends its one write, and reports how it
+ * ended.
+ */
+
+import { abortMessage, confirm } from '../cli-prompt.js';
+import { EXIT_BLOCKED, EXIT_CHANGES_PENDING, EXIT_FAILED } from '../cli-exit-codes.js';
+import { errorCode } from '../exit-status.js';
+import { printable } from '../report/format.js';
+import { complain } from '../report/io.js';
+import { errorStatus } from '../transports/errors.js';
+import type {
+  ErrorCode,
+  Io,
+  OperationOptions,
+  OperationOutput,
+  OwnerRun,
+  StoppedOperation,
+} from '../types/index.js';
+
+/** How one run ended, as the document reports it. */
+export function ended<Result extends OperationOutput>(
+  status: number,
+  result: Result,
+  error?: OwnerRun<Result>['error'],
+): OwnerRun<Result> {
+  return { status, result, ...(error === undefined ? {} : { error }) };
+}
+
+/**
+ * Say why nothing is sent.
+ *
+ * @param message - Built with `quote` around every value that came from outside.
+ */
+export function stopped(
+  outcome: 'refused' | 'failed',
+  code: ErrorCode,
+  message: (quote: (value: string) => string) => string,
+): StoppedOperation {
+  complain(message(printable));
+  return { status: EXIT_BLOCKED, outcome, error: { code, message: message(String) } };
+}
+
+/**
+ * What a read of the target answers, or `undefined` when there is none. Any
+ * other failure is thrown.
+ */
+export async function readTarget<Target>(
+  read: () => Promise<{ data: unknown }>,
+): Promise<Target | undefined> {
+  try {
+    return (await read()).data as Target;
+  } catch (error) {
+    if (errorStatus(error) !== 404) throw error;
+    return undefined;
+  }
+}
+
+/**
+ * Say what will happen, ask unless `yes` is set, and send the write once.
+ *
+ * @param plan - What will happen, ready to print.
+ * @param check - How to find out whether a write that got no answer took effect.
+ */
+export async function confirmAndSend(
+  plan: string,
+  check: string,
+  write: () => Promise<{ data: unknown }>,
+  options: OperationOptions,
+  io: Io,
+): Promise<{ data: unknown } | StoppedOperation> {
+  io.say(plan);
+  if (!options.yes) {
+    const answer = await confirm('Do it?', io.asks);
+    if (answer !== 'yes') {
+      const message = abortMessage(answer, 'Aborted. Nothing was sent.');
+      io.say(message);
+      return {
+        status: EXIT_CHANGES_PENDING,
+        outcome: 'declined',
+        error: { code: 'run.declined', message },
+      };
+    }
+  }
+
+  try {
+    return await write();
+  } catch (error) {
+    const status = errorStatus(error);
+    const unanswered = status === undefined || status === 408 || status >= 500;
+    const reason = (error as Error).message;
+    const message = unanswered
+      ? `${reason}. It may have taken effect and was not sent again; ${check}.`
+      : reason;
+    complain(`FAILED: ${printable(message)}`);
+    return { status: EXIT_FAILED, outcome: 'failed', error: { code: errorCode(error), message } };
+  }
+}

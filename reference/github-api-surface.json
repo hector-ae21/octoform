@@ -16,7 +16,7 @@
   },
   "summary": {
     "total": 1429,
-    "implemented": 229,
+    "implemented": 238,
     "deprecated": 48,
     "byTransport": {
       "graphql": 288,
@@ -31,23 +31,24 @@
     },
     "byStatus": {
       "excluded": 12,
-      "implemented": 229,
-      "not-planned": 1119,
-      "planned": 69
+      "implemented": 238,
+      "not-planned": 1117,
+      "planned": 62
     },
     "byTarget": {
       "0.3.1": 37,
       "0.5.0": 57,
       "0.6.0": 73,
       "0.7.0": 62,
-      "0.8.0": 69,
-      "none": 1131
+      "0.8.0": 71,
+      "none": 1129
     },
     "byImplementedIn": {
       "0.3.1": 37,
       "0.5.0": 57,
       "0.6.0": 73,
-      "0.7.0": 62
+      "0.7.0": 62,
+      "0.8.0": 9
     }
   },
   "operations": [
@@ -4092,7 +4093,7 @@
       "summary": "Cancel an organization invitation",
       "disposition": "operational",
       "target": "0.8.0",
-      "status": "planned",
+      "status": "implemented-v0.8.0",
       "rationale": "Explicit cancellation of a pending organization invitation.",
       "rule": "invitation-cancellation",
       "deprecated": false,
@@ -7403,10 +7404,10 @@
       "tag": "actions",
       "summary": "Get a workflow run",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/actions/workflow-runs#get-a-workflow-run"
@@ -7516,7 +7517,7 @@
       "summary": "Cancel a workflow run",
       "disposition": "operational",
       "target": "0.8.0",
-      "status": "planned",
+      "status": "implemented-v0.8.0",
       "rationale": "Explicit workflow dispatch, rerun, cancellation, and enablement.",
       "rule": "workflow-operations",
       "deprecated": false,
@@ -7660,7 +7661,7 @@
       "summary": "Re-run failed jobs from a workflow run",
       "disposition": "operational",
       "target": "0.8.0",
-      "status": "planned",
+      "status": "implemented-v0.8.0",
       "rationale": "Explicit workflow dispatch, rerun, cancellation, and enablement.",
       "rule": "workflow-operations",
       "deprecated": false,
@@ -7676,7 +7677,7 @@
       "summary": "Re-run a workflow",
       "disposition": "operational",
       "target": "0.8.0",
-      "status": "planned",
+      "status": "implemented-v0.8.0",
       "rationale": "Explicit workflow dispatch, rerun, cancellation, and enablement.",
       "rule": "workflow-operations",
       "deprecated": false,
@@ -7883,10 +7884,10 @@
       "tag": "actions",
       "summary": "Get a workflow",
       "disposition": "observational",
-      "target": null,
-      "status": "not-planned",
-      "rationale": "Read-only; adopted when a managed resource needs it.",
-      "rule": "rest-read",
+      "target": "0.8.0",
+      "status": "implemented-v0.8.0",
+      "rationale": "Read-only inventory, capability evidence, or audit data.",
+      "rule": "managed-reads",
       "deprecated": false,
       "githubApps": true,
       "documentation": "https://docs.github.com/rest/actions/workflows#get-a-workflow"
@@ -7900,7 +7901,7 @@
       "summary": "Disable a workflow",
       "disposition": "operational",
       "target": "0.8.0",
-      "status": "planned",
+      "status": "implemented-v0.8.0",
       "rationale": "Explicit workflow dispatch, rerun, cancellation, and enablement.",
       "rule": "workflow-operations",
       "deprecated": false,
@@ -7916,7 +7917,7 @@
       "summary": "Create a workflow dispatch event",
       "disposition": "operational",
       "target": "0.8.0",
-      "status": "planned",
+      "status": "implemented-v0.8.0",
       "rationale": "Explicit workflow dispatch, rerun, cancellation, and enablement.",
       "rule": "workflow-operations",
       "deprecated": false,
@@ -7932,7 +7933,7 @@
       "summary": "Enable a workflow",
       "disposition": "operational",
       "target": "0.8.0",
-      "status": "planned",
+      "status": "implemented-v0.8.0",
       "rationale": "Explicit workflow dispatch, rerun, cancellation, and enablement.",
       "rule": "workflow-operations",
       "deprecated": false,

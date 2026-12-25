@@ -67,7 +67,15 @@ export { plan, summarizePlan } from './commands/plan.js';
 export { apply, summarizeApply } from './commands/apply.js';
 export { classify } from './commands/classify.js';
 export { propertiesSync } from './commands/properties.js';
-export { INVITATION_ROLES, convertMember, inviteMember, removeMember } from './commands/members.js';
+export {
+  INVITATION_ROLES,
+  convertMember,
+  inviteMember,
+  removeMember,
+  withdrawInvitation,
+} from './operations/members.js';
+export { disableWorkflow, dispatchWorkflow, enableWorkflow } from './operations/workflows.js';
+export { cancelRun, rerunRun } from './operations/runs.js';
 export { validateConfig, migrateConfig } from './commands/config.js';
 export { selectOwners, parseRepoSelector, narrowToQualifiedRepo } from './config/selectors.js';
 export { migrateToMultiOwner } from './config/migrate.js';
@@ -211,6 +219,14 @@ export type {
   LabelPolicy,
   Managed,
   MembershipOptions,
+  OperationOptions,
+  OperationOutput,
+  DispatchOptions,
+  RerunOptions,
+  WorkflowDocument,
+  WorkflowOutput,
+  RunDocument,
+  RunOutput,
   MergeQueueRule,
   MergeCommitMessage,
   MergeCommitTitle,

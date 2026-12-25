@@ -42,6 +42,7 @@ export const ERROR_CODES = {
   'run.declined': 'The question was declined, or got no answer.',
   'run.needs-permission': 'Destructive changes were not authorized by their flag.',
   'run.refused': 'The command refused to do what was asked, to protect the account.',
+  'run.state-conflict': 'What GitHub holds does not allow the operation as it stands.',
   'run.unexpected': 'Something failed that octoform did not expect.',
   'run.unsupported-node': 'This Node.js is older than octoform requires.',
   'run.stale-build': 'The build is older than the source it was built from.',
@@ -270,6 +271,99 @@ export const CLI_CONTRACT: CliContract = {
       options: ['config', 'owner', 'user', 'yes', 'strict', 'fail-fast', 'format', 'help'],
       classicScopes: ['admin:org'],
     },
+    {
+      path: ['ops', 'members', 'invite'],
+      usage:
+        'octoform ops members invite    --user <login> [--role <role>] [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]',
+      summary: 'The same as members invite.',
+      mode: 'confirmed-write',
+      options: ['config', 'owner', 'user', 'role', 'yes', 'strict', 'fail-fast', 'format', 'help'],
+      classicScopes: ['admin:org'],
+    },
+    {
+      path: ['ops', 'members', 'remove'],
+      usage:
+        'octoform ops members remove    --user <login> [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]',
+      summary: 'The same as members remove.',
+      mode: 'confirmed-write',
+      options: ['config', 'owner', 'user', 'yes', 'strict', 'fail-fast', 'format', 'help'],
+      classicScopes: ['admin:org'],
+    },
+    {
+      path: ['ops', 'members', 'convert'],
+      usage:
+        'octoform ops members convert   --user <login> [--config <path>] [--owner <login>] [--yes] [--strict] [--fail-fast] [--format <text|json>]',
+      summary: 'The same as members convert.',
+      mode: 'confirmed-write',
+      options: ['config', 'owner', 'user', 'yes', 'strict', 'fail-fast', 'format', 'help'],
+      classicScopes: ['admin:org'],
+    },
+    {
+      path: ['ops', 'members', 'withdraw'],
+      usage:
+        'octoform ops members withdraw  --user <login> [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]',
+      summary:
+        'Cancel the invitation one person has not answered yet. Asks first. Organizations only.',
+      mode: 'confirmed-write',
+      options: ['config', 'owner', 'user', 'yes', 'strict', 'format', 'help'],
+      classicScopes: ['admin:org'],
+    },
+    {
+      path: ['ops', 'workflow', 'dispatch'],
+      usage:
+        'octoform ops workflow dispatch --repo <name> --workflow <file|id> [--ref <ref>] [--input <name=value>]... [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]',
+      summary: 'Start a run of one workflow on a branch or tag. Asks first.',
+      mode: 'confirmed-write',
+      options: [
+        'config',
+        'owner',
+        'repo',
+        'workflow',
+        'ref',
+        'input',
+        'yes',
+        'strict',
+        'format',
+        'help',
+      ],
+      classicScopes: ['repo'],
+    },
+    {
+      path: ['ops', 'workflow', 'enable'],
+      usage:
+        'octoform ops workflow enable   --repo <name> --workflow <file|id> [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]',
+      summary: 'Enable one disabled workflow. Asks first.',
+      mode: 'confirmed-write',
+      options: ['config', 'owner', 'repo', 'workflow', 'yes', 'strict', 'format', 'help'],
+      classicScopes: ['repo'],
+    },
+    {
+      path: ['ops', 'workflow', 'disable'],
+      usage:
+        'octoform ops workflow disable  --repo <name> --workflow <file|id> [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]',
+      summary: 'Disable one workflow until it is enabled again. Asks first.',
+      mode: 'confirmed-write',
+      options: ['config', 'owner', 'repo', 'workflow', 'yes', 'strict', 'format', 'help'],
+      classicScopes: ['repo'],
+    },
+    {
+      path: ['ops', 'run', 'cancel'],
+      usage:
+        'octoform ops run cancel        --repo <name> --run <id> [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]',
+      summary: 'Cancel one workflow run that has not finished. Asks first.',
+      mode: 'confirmed-write',
+      options: ['config', 'owner', 'repo', 'run', 'yes', 'strict', 'format', 'help'],
+      classicScopes: ['repo'],
+    },
+    {
+      path: ['ops', 'run', 'rerun'],
+      usage:
+        'octoform ops run rerun         --repo <name> --run <id> [--failed] [--config <path>] [--owner <login>] [--yes] [--strict] [--format <text|json>]',
+      summary: 'Run one finished workflow run again, whole or only its failed jobs. Asks first.',
+      mode: 'confirmed-write',
+      options: ['config', 'owner', 'repo', 'run', 'failed', 'yes', 'strict', 'format', 'help'],
+      classicScopes: ['repo'],
+    },
   ],
   options: [
     {
@@ -286,19 +380,42 @@ export const CLI_CONTRACT: CliContract = {
     {
       id: 'repo',
       syntax: '--repo <name>',
-      description: 'Limit to one repository; accepts "owner/name" to disambiguate',
+      description:
+        'Limit to, or for ops name, one repository; accepts "owner/name" to disambiguate',
     },
     { id: 'type', syntax: '--type <type>', description: 'Limit to repositories of one type' },
     {
       id: 'user',
       syntax: '--user <login>',
-      description: 'members: the one person the command is about',
+      description: 'members, ops members: the one person the command is about',
     },
     {
       id: 'role',
       syntax: '--role <role>',
       description: 'members invite: admin, direct_member or billing_manager',
       default: 'direct_member',
+    },
+    {
+      id: 'workflow',
+      syntax: '--workflow <file|id>',
+      description: 'ops workflow: the file name or id of the workflow',
+    },
+    {
+      id: 'ref',
+      syntax: '--ref <ref>',
+      description: 'ops workflow dispatch: the branch or tag to run on',
+      default: 'the default branch',
+    },
+    {
+      id: 'input',
+      syntax: '--input <name=value>',
+      description: 'ops workflow dispatch: one input of the workflow (repeatable)',
+    },
+    { id: 'run', syntax: '--run <id>', description: 'ops run: the id of the workflow run' },
+    {
+      id: 'failed',
+      syntax: '--failed',
+      description: 'ops run rerun: only the failed jobs and the ones that depend on them',
     },
     {
       id: 'yes',
@@ -406,6 +523,9 @@ export const CLI_CONTRACT: CliContract = {
     'Fine-grained tokens are authorized by GitHub per endpoint because they do not expose classic scope headers.',
     'A configuration that names several owners runs each of them in turn, in the order it names them.',
     'config validate and config migrate never contact GitHub.',
+    'ops acts at once on one named target and leaves no desired state; apply never does any of it. members is another name of ops members, except for withdraw.',
+    'ops workflow, ops run and ops members withdraw take one account, and refuse a repository the configuration excludes or declares with manage: false.',
+    'A write is not sent again after a network or server failure, since it may have taken effect.',
     'By default a failed owner is reported and the rest of the selection continues; --fail-fast stops after the first one that fails or is refused, and names those not run.',
     'With several owners the exit status is the most severe one: 5, then 3, 2, 4, 1 and 0.',
     '--repo has to name a repository a selected owner has, and --type a type the configuration declares or uses.',
