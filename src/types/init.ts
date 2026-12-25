@@ -20,6 +20,14 @@ export interface InitOmission extends Omission {
   repository?: string;
 }
 
+/** Omissions, apart from those that hold for every repository. */
+export interface SplitOmissions {
+  /** Said once for all the repositories. Empty when there is only one. */
+  everywhere: Omission[];
+  /** Those of the owner, and of some repositories only. */
+  rest: InitOmission[];
+}
+
 /** What one resource family reads back as configuration. */
 export interface Adoption<Policy> {
   /** The declarations that match what is stored. Absent when there are none. */

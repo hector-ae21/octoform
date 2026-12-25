@@ -1,5 +1,6 @@
 /** The console report of `init`. */
 
+import { splitOmissions } from '../config/generate.js';
 import { printable } from './format.js';
 import type { InitResult } from '../types/index.js';
 
@@ -21,7 +22,11 @@ export function renderInit(result: InitResult, say: (line: string) => void): voi
     say(`Could not read ${printable(repository)}, left out: ${printable(message)}`);
   }
   if (result.omitted.length > 0) say('Left out:');
-  for (const { repository, family, reason } of result.omitted) {
+  const { everywhere, rest } = splitOmissions(result.omitted, result.repositories);
+  for (const { family, reason } of everywhere) {
+    say(`  every repository: ${printable(family)}: ${printable(reason)}`);
+  }
+  for (const { repository, family, reason } of rest) {
     const where = repository === undefined ? '' : `${printable(repository)}: `;
     say(`  ${where}${printable(family)}: ${printable(reason)}`);
   }

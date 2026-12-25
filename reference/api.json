@@ -3314,6 +3314,15 @@
 										"text": "GeneratedPlanError when the plan of the file cannot be made empty."
 									}
 								]
+							},
+							{
+								"tag": "@throws",
+								"content": [
+									{
+										"kind": "text",
+										"text": "StoppedError when a read met the rate limit or a token no longer\n  accepted."
+									}
+								]
 							}
 						]
 					},

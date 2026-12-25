@@ -1,6 +1,7 @@
 /** What the families share when they read back what GitHub holds as configuration. */
 
 import { UNANSWERED, readFailure } from './diagnostics.js';
+import { StoppedError } from '../transports/errors.js';
 import type { OnReadError, Omission } from '../types/index.js';
 
 /** Why a family that could not be read is left out. */
@@ -12,6 +13,7 @@ export function unreadOmission(family: string, error?: unknown): Omission {
 /** Record a failed read of a family as an omission. */
 export function omitting(omitted: Omission[], family: string): OnReadError {
   return (error) => {
+    if (error instanceof StoppedError) throw error;
     omitted.push(unreadOmission(family, error));
   };
 }

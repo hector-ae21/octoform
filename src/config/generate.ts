@@ -15,6 +15,7 @@ import type {
   Omission,
   OwnerBlock,
   PolicySet,
+  SplitOmissions,
   ValueShape,
 } from '../types/index.js';
 
@@ -130,13 +131,46 @@ function wrapped(text: string): string {
   return text.replace(/(.{1,92})(?: |$)/g, '\n $1').slice(1);
 }
 
-/** The comment lines saying what was left out, one for each distinct omission. */
-function omissionLines(omitted: readonly InitOmission[]): string {
-  return [
-    ...new Set(
-      omitted.map(({ family, reason }) => wrapped(`Left out ${safe(family)}: ${safe(reason)}`)),
-    ),
-  ].join('\n');
+/**
+ * Set apart the omissions, same family and reason, that every one of several
+ * repositories has.
+ *
+ * @param omitted - Everything left out.
+ * @param repositories - The repositories of the file.
+ */
+export function splitOmissions(
+  omitted: readonly InitOmission[],
+  repositories: readonly string[],
+): SplitOmissions {
+  const keyOf = ({ family, reason }: Omission): string => JSON.stringify([family, reason]);
+  const holders = new Map<string, Set<string>>();
+  for (const entry of omitted) {
+    if (entry.repository === undefined) continue;
+    const key = keyOf(entry);
+    holders.set(key, (holders.get(key) ?? new Set()).add(entry.repository));
+  }
+  const everywhere = new Map<string, Omission>();
+  const rest = omitted.filter((entry) => {
+    const key = keyOf(entry);
+    const shared =
+      entry.repository !== undefined &&
+      repositories.length > 1 &&
+      holders.get(key)?.size === repositories.length;
+    if (shared) everywhere.set(key, { family: entry.family, reason: entry.reason });
+    return !shared;
+  });
+  return { everywhere: [...everywhere.values()], rest };
+}
+
+/** The comment lines saying what was left out, one for each distinct reason. */
+function omissionLines(omitted: readonly Omission[], opening = 'Left out'): string {
+  const families = new Map<string, Set<string>>();
+  for (const { family, reason } of omitted) {
+    families.set(reason, (families.get(reason) ?? new Set()).add(family));
+  }
+  return [...families]
+    .map(([reason, named]) => wrapped(`${opening} ${safe([...named].join(', '))}: ${safe(reason)}`))
+    .join('\n');
 }
 
 function commentKey(map: unknown, key: string, comment: string): void {
@@ -221,18 +255,16 @@ export function renderGenerated(
   const ownersMap = document.getIn(['owners'], true);
   const ownerMap = document.getIn(['owners', owner], true);
   const reposMap = document.getIn(['owners', owner, 'repos'], true);
-  const ofOwner = content.omitted.filter(({ repository }) => repository === undefined);
+  const { everywhere, rest } = splitOmissions(content.omitted, names);
+  const ofOwner = rest.filter(({ repository }) => repository === undefined);
+  commentKey(ownerMap, 'repos', omissionLines(everywhere, 'Left out of every repository:'));
   if (content.organization && Object.keys(content.organization).length > 0) {
     commentKey(ownerMap, 'organization', omissionLines(ofOwner));
   } else {
     commentKey(ownersMap, owner, omissionLines(ofOwner));
   }
   for (const name of names) {
-    commentKey(
-      reposMap,
-      name,
-      omissionLines(content.omitted.filter(({ repository }) => repository === name)),
-    );
+    commentKey(reposMap, name, omissionLines(rest.filter(({ repository }) => repository === name)));
   }
 
   return document.toString({ lineWidth: 0 });

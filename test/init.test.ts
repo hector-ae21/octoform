@@ -286,6 +286,118 @@ describe('what init writes', () => {
   });
 });
 
+describe('a read that GitHub stops', { concurrency: 4 }, () => {
+  const world2 = (): Fixture =>
+    world({
+      acme: account('org', {
+        alpha: repository({ settings: { has_wiki: false } }),
+        beta: repository(),
+      }),
+    });
+  const stops = [
+    {
+      name: 'a spent request limit',
+      status: 5,
+      code: 'github.rate-limit',
+      stop: (target: Fixture, after: number): void =>
+        target.edit((state) => {
+          const reset = Math.floor(Date.now() / 1000) + 3600;
+          state.spentLimit = { after: state.requests.length + after, status: 403, reset };
+        }),
+    },
+    {
+      name: 'a token no longer accepted',
+      status: 3,
+      code: 'auth.rejected',
+      stop: (target: Fixture, after: number): void =>
+        target.edit((state) => {
+          state.revoked = { token: 'fake-token', after: state.requests.length + after };
+        }),
+    },
+  ];
+  /** How far through the run GitHub stops answering. */
+  const points = [
+    { when: 'early', at: () => 3 },
+    { when: 'halfway', at: (total: number) => Math.floor(total / 2) },
+    { when: 'three quarters through', at: (total: number) => Math.floor((total * 3) / 4) },
+    { when: 'at the last request', at: (total: number) => total - 1 },
+  ];
+
+  for (const { name, status, code, stop } of stops) {
+    for (const { when, at } of points) {
+      test(`${name}, ${when}, writes nothing`, async () => {
+        const total = (await init(world2(), 'acme')).requests.length;
+        const target = world2();
+        stop(target, at(total));
+
+        const run = await init(target, 'acme');
+
+        assert.equal(run.status, status, run.stdout + run.stderr);
+        assert.equal((JSON.parse(run.stdout) as { error: { code: string } }).error.code, code);
+        assert.equal(existsSync(join(target.dir, OUT)), false);
+      });
+    }
+  }
+});
+
+describe('what every repository leaves out', () => {
+  const failing = (routes: string[]): Fixture => {
+    const target = world({
+      acme: account('org', { alpha: repository(), beta: repository() }),
+    });
+    target.edit((state) => {
+      state.failures = Object.fromEntries(routes.map((route) => [route, 403]));
+    });
+    return target;
+  };
+  const everywhere = [
+    'GET /repos/acme/alpha/environments',
+    'GET /repos/acme/beta/environments',
+    'GET /repos/acme/alpha/autolinks',
+    'GET /repos/acme/beta/autolinks',
+    'GET /repos/acme/alpha/hooks',
+  ];
+
+  test('is said once in the file, on the repositories', async () => {
+    const target = failing(everywhere);
+
+    const run = await init(target, 'acme');
+
+    const comments = text(target).replace(/\n\s*# /g, ' ');
+    assert.equal(comments.match(/autolinks/g)?.length, 1, text(target));
+    assert.match(
+      comments,
+      /Left out of every repository: autolinks, environments: could not be read: [^\n]*\n {4}repos:/,
+    );
+    assert.match(comments, /repos: Left out webhooks: could not be read: [^\n]*\n {6}alpha:/);
+    const omitted = resultOf(run).omitted.filter(({ family }) => family === 'environments');
+    assert.deepEqual(
+      omitted.map((entry) => entry.repository),
+      ['alpha', 'beta'],
+    );
+  });
+
+  test('is said once in the text report', async () => {
+    const target = failing(everywhere);
+
+    const run = await target.run(['init', '--owner', 'acme', '--out', OUT]);
+
+    assert.match(run.stdout, /^ {2}every repository: environments: could not be read: /m);
+    assert.match(run.stdout, /^ {2}every repository: autolinks: could not be read: /m);
+    assert.match(run.stdout, /^ {2}alpha: webhooks: could not be read: /m);
+    assert.doesNotMatch(run.stdout, /(alpha|beta): (environments|autolinks):/);
+  });
+
+  test('stays with the repository when there is only one', async () => {
+    const target = failing(everywhere);
+
+    const run = await target.run(['init', '--owner', 'acme', '--out', OUT, '--repo', 'alpha']);
+
+    assert.doesNotMatch(run.stdout + text(target), /every repository/);
+    assert.match(run.stdout, /^ {2}alpha: environments: /m);
+  });
+});
+
 describe('what init refuses', () => {
   test('an existing file, before anything is asked of GitHub', async () => {
     const target = world({ solo: account('user', {}) });

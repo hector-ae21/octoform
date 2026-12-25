@@ -15,7 +15,8 @@ import { external } from '../report/format.js';
 import { planCommand } from '../report/init.js';
 import { RESOURCES } from '../resources/index.js';
 import { readTeams } from '../resources/teams/read.js';
-import { RateLimitError } from '../transports/errors.js';
+import { StoppedError } from '../transports/errors.js';
+import { withinEveryLimit } from '../transports/resilience.js';
 import { planOwner } from './plan.js';
 import type {
   AdoptedPolicies,
@@ -162,7 +163,7 @@ async function gather(
         );
         return { name: repo.name, ...found };
       } catch (error) {
-        if (error instanceof RateLimitError) throw error;
+        if (error instanceof StoppedError) throw error;
         return { name: repo.name, message: (error as Error).message };
       }
     },
@@ -276,12 +277,16 @@ async function settle(
  * @throws ConfigError when something is at the path already, or a repository
  *   asked for does not exist.
  * @throws GeneratedPlanError when the plan of the file cannot be made empty.
+ * @throws StoppedError when a read met the rate limit or a token no longer
+ *   accepted.
  */
 export async function initConfig(octokit: Octokit, options: InitOptions): Promise<InitResult> {
   refuseExisting(options.path);
   const path = resolvePath(options.path);
-  const content = await gather(octokit, options, path);
-  const text = await settle(octokit, options, path, content);
+  const { content, text } = await withinEveryLimit(async () => {
+    const content = await gather(octokit, options, path);
+    return { content, text: await settle(octokit, options, path, content) };
+  });
   try {
     createFile(path, text, 0o644);
   } catch (error) {
