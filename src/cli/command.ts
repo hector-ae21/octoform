@@ -38,9 +38,9 @@ export function onlineCommand(args: CliArguments): OnlineCommand | UsageRefusal 
       }
       return membership(subcommand, args.user, command);
     case 'inspect':
-      return subcommand === 'members' || subcommand === 'capabilities'
+      return subcommand === 'apps' || subcommand === 'members' || subcommand === 'capabilities'
         ? { name: command, listing: subcommand }
-        : wrongSubcommand('inspect config | inspect capabilities | inspect members');
+        : wrongSubcommand('inspect config | inspect capabilities | inspect members | inspect apps');
     default:
       return refused(`Unknown command: ${external(command ?? '')}`);
   }
@@ -68,7 +68,19 @@ function membership(
 
 /** The operation `ops <area> <action>` names, with the target it has to be given. */
 function operationCommand(args: CliArguments): OnlineCommand | UsageRefusal {
-  const { subcommand: area, action, user, repo, workflow, run, runner, url, delivery } = args;
+  const {
+    subcommand: area,
+    action,
+    user,
+    repo,
+    workflow,
+    run,
+    runner,
+    url,
+    delivery,
+    to,
+    duration,
+  } = args;
   const choose = (typed: string | undefined, level: string, choices: string): UsageRefusal =>
     refused(
       typed
@@ -109,11 +121,18 @@ function operationCommand(args: CliArguments): OnlineCommand | UsageRefusal {
       if (!url) return needs('--url <address>');
       if (action === 'deliveries') return { name: area, action, url };
       return delivery ? { name: area, action, url, delivery } : needs('--delivery <id>');
+    case 'interactions':
+      if (action === 'show' || action === 'clear') return { name: area, action };
+      if (action !== 'limit') return choose(action, 'ops interactions', 'show | limit | clear');
+      if (!to) return needs('--to <group>');
+      return duration
+        ? { name: area, action, requested: { limit: to, duration } }
+        : needs('--for <duration>');
     default:
       return choose(
         area,
         'ops',
-        'ops members | ops workflow | ops run | ops runners | ops webhooks',
+        'ops members | ops workflow | ops run | ops runners | ops webhooks | ops interactions',
       );
   }
 }

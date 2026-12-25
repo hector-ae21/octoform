@@ -73,7 +73,8 @@ export async function openRepository(
     );
   }
 
-  return { name: found.name, defaultBranch: found.default_branch };
+  const { name, default_branch: defaultBranch, visibility } = found;
+  return { name, defaultBranch, ...(visibility === undefined ? {} : { visibility }) };
 }
 
 /**
@@ -89,9 +90,10 @@ export async function openCollection(
   if (repo !== undefined) {
     const repository = await openRepository(octokit, scope, repo);
     if ('error' in repository) return repository;
-    const { name } = repository;
+    const { name, visibility } = repository;
     return {
       repository: name,
+      ...(visibility === undefined ? {} : { visibility }),
       path: '/repos/{owner}/{repo}',
       params: { owner, repo: name },
       place: `${owner}/${name}`,

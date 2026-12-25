@@ -1,4 +1,5 @@
 export {
+  reportInspectedApps,
   reportInspectedCapabilities,
   reportInspectedConfig,
   reportInspectedMembers,
@@ -10,14 +11,20 @@ import {
   discoverOwner,
   readOrganizationPeople,
 } from '../github/client.js';
+import { EXIT_AUTH_ERROR } from '../cli-exit-codes.js';
+import { errorExitStatus } from '../exit-status.js';
+import { errorStatus } from '../transports/errors.js';
+import { paginateAll } from '../transports/rest.js';
 import { capability } from '../github/capabilities.js';
 import { describeNotApplicable, notApplicable } from '../config/applicability.js';
 import { notInTheOrganization, peopleNamedBy, readInvitation } from '../core/members.js';
 import type {
+  InspectedApps,
   InspectedCapabilities,
   InspectedMembers,
   InspectedOwner,
   InspectedRepository,
+  InstalledApp,
   OwnerScope,
 } from '../types/index.js';
 
@@ -136,5 +143,55 @@ export async function inspectMembers(
     pendingInvitations,
     failedInvitations: people.failed.map((raw) => readInvitation(raw, now)),
     notInTheOrganization: notInTheOrganization(peopleNamedBy(scope), known),
+  };
+}
+
+/** An installation as GitHub lists it. */
+interface Installation {
+  id: number;
+  app_slug: string;
+  repository_selection: InstalledApp['repositorySelection'];
+  permissions: Record<string, string>;
+  events: string[];
+  suspended_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * The GitHub Apps installed in an organization. Read-only.
+ *
+ * @throws With the status GitHub answered; a refusal names the scope or
+ *   permission the listing needs.
+ */
+export async function inspectApps(octokit: Octokit, scope: OwnerScope): Promise<InspectedApps> {
+  let listed: Installation[];
+  try {
+    listed = (await paginateAll(octokit, 'GET /orgs/{org}/installations', {
+      org: scope.owner,
+    })) as Installation[];
+  } catch (error) {
+    const status = errorStatus(error);
+    const refused =
+      status === 404 || (status === 403 && errorExitStatus(error) === EXIT_AUTH_ERROR);
+    if (!refused) throw error;
+    const message = `${(error as Error).message}. Listing the apps of an organization takes an owner of it, with the admin:org scope on a classic token or organization_administration: read on a fine-grained one.`;
+    throw Object.assign(new Error(message, { cause: error }), { status });
+  }
+  return {
+    owner: scope.owner,
+    apps: listed.map((installation) => ({
+      slug: installation.app_slug,
+      id: installation.id,
+      repositorySelection: installation.repository_selection,
+      permissions: Object.entries(installation.permissions)
+        .map(([name, level]) => `${name}:${level}`)
+        .sort(),
+      events: [...installation.events].sort(),
+      suspended: Boolean(installation.suspended_at),
+      ...(installation.suspended_at ? { suspendedAt: installation.suspended_at } : {}),
+      createdAt: installation.created_at,
+      updatedAt: installation.updated_at,
+    })),
   };
 }

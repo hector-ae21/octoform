@@ -89,6 +89,7 @@ export interface FakeRepository {
   workflows?: FakeWorkflow[];
   runs?: FakeRun[];
   runners?: FakeRunner[];
+  interactionLimit?: FakeInteractionLimit;
 }
 
 export interface FakeWorkflow {
@@ -105,6 +106,26 @@ export interface FakeRun {
   head_branch: string;
   status: string;
   conclusion: string | null;
+}
+
+/** A limit on interactions, as GitHub answers it. */
+export interface FakeInteractionLimit {
+  limit: string;
+  origin: string;
+  expires_at?: string;
+}
+
+export interface FakeInstallation {
+  id: number;
+  app_slug: string;
+  repository_selection: string;
+  permissions: Record<string, string>;
+  events: string[];
+  suspended_at: string | null;
+  created_at: string;
+  updated_at: string;
+  access_tokens_url?: string;
+  html_url?: string;
 }
 
 export interface FakeRunner {
@@ -213,6 +234,8 @@ export interface FakeConfiguration {
 export interface FakeOwner {
   /** Where GitHub sends a request for a repository that moved, by its old name. */
   redirects?: Record<string, string>;
+  interactionLimit?: FakeInteractionLimit;
+  installations?: FakeInstallation[];
   /** Self-hosted runners of the organization. */
   runners?: FakeRunner[];
   securityConfigurations?: FakeConfiguration[];
@@ -591,6 +614,42 @@ function routes(state: FakeState): Array<[string, Handler]> {
       ],
     ];
   };
+
+  /** The routes of one scope's limit on interactions. */
+  const limitRoutes = (
+    base: string,
+    parts: number,
+    origin: string,
+    holding: (
+      match: string[],
+      answer: (held: { interactionLimit?: FakeInteractionLimit }) => Answer,
+    ) => Answer,
+  ): Array<[string, Handler]> => [
+    [
+      `GET ${base}/interaction-limits`,
+      (match) => holding(match.slice(0, parts), (held) => ok(held.interactionLimit ?? {})),
+    ],
+    [
+      `PUT ${base}/interaction-limits`,
+      (match, body) =>
+        holding(match.slice(0, parts), (held) => {
+          held.interactionLimit = {
+            limit: String(body.limit),
+            origin,
+            expires_at: '2027-01-01T00:00:00Z',
+          };
+          return ok(held.interactionLimit);
+        }),
+    ],
+    [
+      `DELETE ${base}/interaction-limits`,
+      (match) =>
+        holding(match.slice(0, parts), (held) => {
+          delete held.interactionLimit;
+          return empty;
+        }),
+    ],
+  ];
 
   /** The routes of one scope's self-hosted runners. */
   const runnerRoutes = (
@@ -2143,6 +2202,16 @@ function routes(state: FakeState): Array<[string, Handler]> {
     ...hookRoutes(org, 1, ([o = ''], answer) => withOrg(o, answer)),
     ...runnerRoutes(repo, 2, ([o = '', r = ''], answer) => withRepo(o, r, answer)),
     ...runnerRoutes(org, 1, ([o = ''], answer) => withOrg(o, answer)),
+    ...limitRoutes(repo, 2, 'repository', ([o = '', r = ''], answer) => withRepo(o, r, answer)),
+    ...limitRoutes(org, 1, 'organization', ([o = ''], answer) => withOrg(o, answer)),
+    [
+      `GET ${org}/installations`,
+      ([o = '']) =>
+        withOrg(o, (held) => {
+          const installations = held.installations ?? [];
+          return ok({ total_count: installations.length, installations });
+        }),
+    ],
     [
       'POST /graphql',
       (_match, body) => {
@@ -2518,6 +2587,7 @@ const PAGE_SIZES: Readonly<Record<string, readonly [number, number]>> = {
   secrets: [30, 100],
   branch_policies: [30, 100],
   runner_groups: [30, 100],
+  installations: [30, 100],
   available_custom_deployment_protection_rule_integrations: [30, 100],
 };
 

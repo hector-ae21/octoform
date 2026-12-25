@@ -8,6 +8,8 @@ import { fixture } from './support/cli-harness.js';
 import type { CliRun, Fixture } from './support/cli-harness.js';
 import type {
   FakeDelivery,
+  FakeInstallation,
+  FakeInteractionLimit,
   FakeOwner,
   FakeRepository,
   FakeRequest,
@@ -50,6 +52,12 @@ const delivery = (id: number | string, over: Partial<FakeDelivery> = {}): FakeDe
   request: { headers: { 'X-Secret': 'header-marker' }, payload: { note: 'payload-marker' } },
   response: { headers: { 'X-Reply': 'header-marker' }, payload: 'payload-marker' },
   ...over,
+});
+
+const interactionLimit = (origin: string): FakeInteractionLimit => ({
+  limit: 'contributors_only',
+  origin,
+  expires_at: '2026-12-31T00:00:00Z',
 });
 
 const runners = (): FakeRunner[] => [
@@ -109,6 +117,7 @@ const repository = (over: Partial<FakeRepository> = {}): FakeRepository => ({
   ],
   runners: runners(),
   hooks: hooks(),
+  interactionLimit: interactionLimit('repository'),
   ...over,
 });
 
@@ -121,6 +130,7 @@ const organization = (over: Partial<FakeOwner> = {}): FakeOwner => ({
   rulesets: [],
   runners: runners(),
   hooks: hooks(),
+  interactionLimit: interactionLimit('organization'),
   teams: {},
   roles: [],
   admins: ['admin'],
@@ -177,6 +187,18 @@ const run = (action: string, id: string, ...more: string[]): string[] => [
   ...more,
 ];
 const base = '/repos/acme/api/actions';
+const limiting = (repo: string, to = 'collaborators_only'): string[] => [
+  'ops',
+  'interactions',
+  'limit',
+  '--repo',
+  repo,
+  '--to',
+  to,
+  '--for',
+  'one_week',
+];
+const clearing = (repo: string): string[] => ['ops', 'interactions', 'clear', '--repo', repo];
 const removal = (name: string, ...more: string[]): string[] => [
   'ops',
   'runners',
@@ -277,12 +299,33 @@ const ACTIONS: Action[] = [
     repository: true,
   },
   {
+    command: limiting('api'),
+    incomplete: ['ops', 'interactions', 'limit', '--repo', 'api', '--to', 'existing_users'],
+    superfluous: ['--failed'],
+    write: {
+      method: 'PUT',
+      path: '/repos/acme/api/interaction-limits',
+      body: { limit: 'collaborators_only', expiry: 'one_week' },
+    },
+    outcome: 'limited',
+    absent: limiting('nothing'),
+    repository: true,
+  },
+  {
+    command: clearing('api'),
+    incomplete: ['ops', 'interactions'],
+    superfluous: ['--for', 'one_day'],
+    write: { method: 'DELETE', path: '/repos/acme/api/interaction-limits' },
+    outcome: 'cleared',
+    absent: clearing('nothing'),
+    repository: true,
+  },
+  {
     command: ['ops', 'members', 'withdraw', '--user', 'Eva'],
     incomplete: ['ops', 'members', 'withdraw'],
     superfluous: ['--role', 'admin'],
     write: { method: 'DELETE', path: '/orgs/acme/invitations/41' },
     outcome: 'withdrawn',
-    settled: ['ops', 'members', 'withdraw', '--user', 'luis'],
     absent: ['ops', 'members', 'withdraw', '--user', 'nobody'],
     repository: false,
   },
@@ -368,13 +411,8 @@ describe('operations', { concurrency: true }, () => {
     test(`${title(action.absent)}: nothing to act on`, async () => {
       const found = await one().run([...action.absent, '--yes', ...json]);
 
-      if (action.repository) {
-        assert.equal(found.status, 4, found.stdout + found.stderr);
-        assert.equal(entry(found).error?.code, 'github.not-found');
-      } else {
-        assert.equal(found.status, 0, found.stdout + found.stderr);
-        assert.equal(entry(found).result?.outcome, 'unchanged');
-      }
+      assert.equal(found.status, 4, found.stdout + found.stderr);
+      assert.equal(entry(found).error?.code, 'github.not-found');
       assert.deepEqual(found.writes, []);
     });
 
@@ -794,3 +832,254 @@ for (const args of [
     assert.deepEqual(found.requests, []);
   });
 }
+
+test('ops members withdraw finds neither a member nor an invitation to an address', async () => {
+  const owner = organization({
+    invitations: [{ id: 43, email: 'new@example.com', role: 'direct_member' }],
+  });
+  for (const user of ['luis', 'new@example.com']) {
+    const found = await one(config, owner).run([
+      'ops',
+      'members',
+      'withdraw',
+      '--user',
+      user,
+      '--yes',
+      ...json,
+    ]);
+
+    assert.equal(found.status, 4, found.stdout + found.stderr);
+    assert.equal(entry(found).error?.code, 'github.not-found');
+    assert.match(entry(found).error?.message ?? '', /is withdrawn on GitHub/u);
+    assert.deepEqual(found.writes, []);
+  }
+});
+
+for (const where of [[], ['--repo', 'api']]) {
+  const place = where.length === 0 ? 'acme' : 'acme/api';
+  const path = where.length === 0 ? '/orgs/acme' : '/repos/acme/api';
+  const origin = where.length === 0 ? 'organization' : 'repository';
+  const show = ['ops', 'interactions', 'show', ...where];
+
+  test(`ops interactions show of ${place} reports the limit and writes nothing`, async () => {
+    const found = await one().run([...show, ...json]);
+
+    assert.equal(found.status, 0, found.stdout + found.stderr);
+    assert.deepEqual(entry(found).result?.inForce, {
+      limit: 'contributors_only',
+      origin,
+      expiresAt: '2026-12-31T00:00:00Z',
+    });
+    assert.match(found.stderr, new RegExp(`on ${place} are limited to contributors_only`, 'u'));
+    assert.deepEqual(found.writes, []);
+  });
+
+  test(`ops interactions of ${place} without a limit: none shown, nothing to clear`, async () => {
+    const api = repository();
+    delete api.interactionLimit;
+    const owner = organization({ repos: { api } });
+    delete owner.interactionLimit;
+    const shown = await one(config, owner).run([...show, ...json]);
+    const cleared = await one(config, owner).run([
+      'ops',
+      'interactions',
+      'clear',
+      ...where,
+      ...json,
+    ]);
+
+    assert.equal(entry(shown).result?.inForce, null);
+    assert.equal(cleared.status, 0, cleared.stdout + cleared.stderr);
+    assert.equal(entry(cleared).result?.outcome, 'unchanged');
+    assert.match(cleared.stderr, /Nothing to clear\./u);
+    assert.deepEqual(cleared.writes, []);
+  });
+
+  test(`ops interactions limit of ${place} sends an identical limit again`, async () => {
+    const found = await one().run(
+      ['ops', 'interactions', 'limit', '--to', 'contributors_only', '--for', 'one_day', ...where],
+      'y\n',
+    );
+
+    assert.equal(found.status, 0, found.stdout + found.stderr);
+    assert.match(found.stdout, /In force now: contributors_only until 2026-12-31/u);
+    assert.match(found.stdout, /sending it starts its time again/u);
+    assert.equal(/replaces the limits of its repositories/u.test(found.stdout), !where.length);
+    assert.match(found.stdout, /Limited until 2027-01-01/u);
+    assert.deepEqual(found.writes, [
+      {
+        method: 'PUT',
+        path: `${path}/interaction-limits`,
+        body: { limit: 'contributors_only', expiry: 'one_day' },
+      },
+    ]);
+  });
+
+  test(`ops interactions clear of ${place} removes its limit`, async () => {
+    const found = await one().run(['ops', 'interactions', 'clear', ...where, '--yes']);
+
+    assert.equal(found.status, 0, found.stdout + found.stderr);
+    assert.deepEqual(found.writes, [{ method: 'DELETE', path: `${path}/interaction-limits` }]);
+  });
+}
+
+for (const origin of ['organization', 'user']) {
+  for (const command of [limiting('api'), clearing('api')]) {
+    test(`ops interactions ${command[2]} refuses a limit set on the ${origin}`, async () => {
+      const api = repository({ interactionLimit: interactionLimit(origin) });
+      const found = await one(config, organization({ repos: { api } })).run([
+        ...command,
+        '--yes',
+        ...json,
+      ]);
+
+      assert.equal(found.status, 4, found.stdout + found.stderr);
+      assert.equal(entry(found).error?.code, 'run.state-conflict');
+      assert.match(entry(found).error?.message ?? '', /is set on the (organization|account) acme/u);
+      assert.deepEqual(found.writes, []);
+    });
+  }
+}
+
+test('ops interactions limit refuses a private repository before asking', async () => {
+  const api = repository({ settings: { visibility: 'private', private: true } });
+  const found = await one(config, organization({ repos: { api } })).run([
+    ...limiting('api'),
+    ...json,
+  ]);
+
+  assert.equal(found.status, 4, found.stdout + found.stderr);
+  assert.equal(entry(found).error?.code, 'run.state-conflict');
+  assert.match(entry(found).error?.message ?? '', /public repositories only/u);
+  assert.doesNotMatch(found.stderr, /Do it\?/u);
+  assert.deepEqual(found.writes, []);
+});
+
+for (const [command, write] of [
+  [limiting('api'), 'PUT /repos/acme/api/interaction-limits'],
+  [clearing('api'), 'DELETE /repos/acme/api/interaction-limits'],
+  [['ops', 'members', 'withdraw', '--user', 'eva'], 'DELETE /orgs/acme/invitations/41'],
+] as const) {
+  test(`${command.slice(0, 3).join(' ')}: a write without an answer is sent once`, async () => {
+    const target = one();
+    target.edit((state) => {
+      state.failures = { [write]: 0 };
+    });
+    const found = await target.run([...command, '--yes', ...json]);
+
+    assert.equal(found.status, 5, found.stdout + found.stderr);
+    assert.match(entry(found).error?.message ?? '', /was not sent again/u);
+    assert.equal(found.writes.length, 1);
+  });
+}
+
+for (const args of [
+  ['ops', 'interactions', 'show'],
+  ['ops', 'interactions', 'limit', '--to', 'existing_users', '--for', 'one_day', '--yes'],
+  ['ops', 'interactions', 'clear', '--yes'],
+]) {
+  test(`${args.slice(0, 3).join(' ')} of a personal account needs --repo`, async () => {
+    const found = await one(config, organization({ kind: 'user' })).run([...args, ...json]);
+
+    assert.equal(found.status, 2, found.stdout + found.stderr);
+    assert.equal(entry(found).error?.code, 'config.not-applicable');
+    assert.deepEqual(found.writes, []);
+    assert.ok(found.requests.every((request) => !request.path.includes('interaction-limits')));
+  });
+}
+
+for (const args of [
+  ['ops', 'interactions', 'limit', '--for', 'one_day'],
+  ['ops', 'interactions', 'limit', '--to', 'everyone', '--for', 'one_day'],
+  ['ops', 'interactions', 'limit', '--to', 'existing_users', '--for', 'one_year'],
+  ['ops', 'interactions', 'show', '--to', 'existing_users'],
+]) {
+  test(`${args.join(' ')} is a usage error`, async () => {
+    const found = await one().run(args);
+
+    assert.equal(found.status, 2, found.stdout + found.stderr);
+    assert.deepEqual(found.requests, []);
+  });
+}
+
+const installation = (id: number, over: Partial<FakeInstallation> = {}): FakeInstallation => ({
+  id,
+  app_slug: `app-${id}`,
+  repository_selection: 'all',
+  permissions: { issues: 'write', contents: 'read' },
+  events: ['push', 'issues'],
+  suspended_at: null,
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-02-01T00:00:00Z',
+  access_tokens_url: `https://api.github.com/${TOKEN}`,
+  html_url: `https://github.com/${TOKEN}`,
+  ...over,
+});
+
+test('inspect apps reads every page and reports each installation', async () => {
+  const installations = [
+    ...Array.from({ length: 100 }, (_, at) => installation(at + 1)),
+    installation(101, {
+      app_slug: 'evil\u001b[2J',
+      repository_selection: 'selected',
+      suspended_at: '2026-03-01T00:00:00Z',
+    }),
+  ];
+  const target = one(config, organization({ installations }));
+  const found = await target.run(['inspect', 'apps', ...json]);
+  const apps = (entry(found).result as unknown as { apps: unknown[] }).apps;
+
+  assert.equal(found.status, 0, found.stdout + found.stderr);
+  assert.equal(apps.length, 101);
+  assert.deepEqual(apps[0], {
+    slug: 'app-1',
+    id: 1,
+    repositorySelection: 'all',
+    permissions: ['contents:read', 'issues:write'],
+    events: ['issues', 'push'],
+    suspended: false,
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-02-01T00:00:00Z',
+  });
+  assert.doesNotMatch(found.stdout + found.stderr, new RegExp(TOKEN));
+  assert.deepEqual(found.writes, []);
+
+  const text = await target.run(['inspect', 'apps']);
+  assert.match(text.stdout, /evil\\x1b\[2J \(installation 101\), suspended since 2026-03-01/u);
+  assert.match(text.stdout, /permissions: contents:read, issues:write/u);
+  assert.ok(!text.stdout.includes('\u001b'));
+});
+
+for (const status of [403, 404]) {
+  test(`inspect apps answered ${status} names what the listing takes`, async () => {
+    const target = one();
+    target.edit((state) => {
+      state.failures = { 'GET /orgs/acme/installations': status };
+    });
+    const found = await target.run(['inspect', 'apps', ...json]);
+
+    assert.equal(found.status, status === 403 ? 3 : 5, found.stdout + found.stderr);
+    assert.match(
+      entry(found).error?.message ?? '',
+      /admin:org .* organization_administration: read/u,
+    );
+  });
+}
+
+test('inspect apps needs the admin:org scope on a classic token', async () => {
+  const target = one();
+  target.edit((state) => {
+    state.scopes = 'repo, read:org';
+  });
+  const found = await target.run(['inspect', 'apps', ...json]);
+
+  assert.equal(found.status, 3, found.stdout + found.stderr);
+  assert.equal(document(found).error?.code, 'auth.scope');
+});
+
+test('inspect apps of a personal account is refused', async () => {
+  const found = await one(config, organization({ kind: 'user' })).run(['inspect', 'apps', ...json]);
+
+  assert.equal(found.status, 2, found.stdout + found.stderr);
+  assert.equal(entry(found).error?.code, 'config.not-applicable');
+});

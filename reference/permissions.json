@@ -39,9 +39,11 @@
       "access": "write",
       "description": "Additional classic scope required before organization custom-property writes.",
       "capabilityIds": [
+        "interaction-limit-operations",
         "organization-actions",
         "organization-actions-secrets",
         "organization-actions-variables",
+        "organization-app-inventory",
         "organization-custom-properties",
         "organization-dependabot-repository-access",
         "organization-dependabot-secrets",
@@ -107,6 +109,7 @@
         "deployment-environments",
         "ensured-branches",
         "immutable-releases",
+        "interaction-limit-operations",
         "merge-settings",
         "organization-custom-properties",
         "owner-kind",
@@ -154,7 +157,9 @@
       "access": "read",
       "description": "Reading the organization's own profile, member policies and security settings, and what Dependabot may read.",
       "capabilityIds": [
+        "interaction-limit-operations",
         "organization-actions",
+        "organization-app-inventory",
         "organization-dependabot-repository-access",
         "organization-immutable-releases",
         "organization-member-policies",
@@ -173,6 +178,7 @@
       "access": "write",
       "description": "Organization ruleset capability discovery, and writing the organization's own profile, member policies, security settings and what Dependabot may read.",
       "capabilityIds": [
+        "interaction-limit-operations",
         "organization-actions",
         "organization-dependabot-repository-access",
         "organization-immutable-releases",
@@ -206,6 +212,7 @@
       "access": "read",
       "description": "Organization repository property definitions and values.",
       "capabilityIds": [
+        "interaction-limit-operations",
         "organization-custom-properties",
         "organization-property-definitions",
         "runner-operations",
@@ -443,6 +450,7 @@
         "code-scanning-default-setup",
         "deployment-environments",
         "immutable-releases",
+        "interaction-limit-operations",
         "repository-actions",
         "repository-autolinks",
         "repository-collaborators",
@@ -471,6 +479,7 @@
         "deployment-environment-team-reviewers",
         "deployment-environments",
         "immutable-releases",
+        "interaction-limit-operations",
         "merge-settings",
         "private-vulnerability-reporting",
         "repository-actions",
@@ -624,6 +633,7 @@
         "audit-expectations",
         "code-scanning-default-setup",
         "default-branch-rename",
+        "interaction-limit-operations",
         "merge-settings",
         "organization-actions",
         "organization-immutable-releases",
@@ -885,6 +895,17 @@
       ]
     },
     {
+      "route": "DELETE /orgs/{org}/interaction-limits",
+      "access": "write",
+      "capabilityIds": [
+        "interaction-limit-operations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
       "route": "DELETE /orgs/{org}/invitations/{invitation_id}",
       "access": "write",
       "capabilityIds": [
@@ -1134,6 +1155,17 @@
       "access": "write",
       "capabilityIds": [
         "immutable-releases"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "DELETE /repos/{owner}/{repo}/interaction-limits",
+      "access": "write",
+      "capabilityIds": [
+        "interaction-limit-operations"
       ],
       "permissionProfiles": [
         "classic-repo",
@@ -1601,6 +1633,28 @@
       ]
     },
     {
+      "route": "GET /orgs/{org}/installations",
+      "access": "read",
+      "capabilityIds": [
+        "organization-app-inventory"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
+      "route": "GET /orgs/{org}/interaction-limits",
+      "access": "read",
+      "capabilityIds": [
+        "interaction-limit-operations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
       "route": "GET /orgs/{org}/invitations",
       "access": "read",
       "capabilityIds": [
@@ -1699,6 +1753,7 @@
       "route": "GET /orgs/{org}/properties/values",
       "access": "read",
       "capabilityIds": [
+        "interaction-limit-operations",
         "organization-custom-properties",
         "runner-operations",
         "webhook-delivery-operations",
@@ -1848,6 +1903,7 @@
         "audit-expectations",
         "code-scanning-default-setup",
         "default-branch-rename",
+        "interaction-limit-operations",
         "merge-settings",
         "organization-actions",
         "organization-immutable-releases",
@@ -2277,6 +2333,17 @@
       "access": "read",
       "capabilityIds": [
         "immutable-releases"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/interaction-limits",
+      "access": "read",
+      "capabilityIds": [
+        "interaction-limit-operations"
       ],
       "permissionProfiles": [
         "classic-repo",
@@ -3247,6 +3314,17 @@
       ]
     },
     {
+      "route": "PUT /orgs/{org}/interaction-limits",
+      "access": "write",
+      "capabilityIds": [
+        "interaction-limit-operations"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
       "route": "PUT /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}",
       "access": "write",
       "capabilityIds": [
@@ -3579,6 +3657,17 @@
       "access": "write",
       "capabilityIds": [
         "immutable-releases"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/interaction-limits",
+      "access": "write",
+      "capabilityIds": [
+        "interaction-limit-operations"
       ],
       "permissionProfiles": [
         "classic-repo",

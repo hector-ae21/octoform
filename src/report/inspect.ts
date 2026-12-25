@@ -3,6 +3,7 @@
 import { printable } from './format.js';
 import { TEXT_IO } from './io.js';
 import type {
+  InspectedApps,
   InspectedCapabilities,
   InspectedMembers,
   InspectedOwner,
@@ -61,6 +62,21 @@ export function reportInspectedMembers(
     for (const person of report.notInTheOrganization) {
       say(`    ${printable(person.login)}: ${person.named.map(printable).join(', ')}`);
     }
+  }
+  say('');
+}
+
+/** Print the apps installed in one organization as text. */
+export function reportInspectedApps(report: InspectedApps, say: Io['say'] = TEXT_IO.say): void {
+  say(`Organization: ${printable(report.owner)}`);
+  if (report.apps.length === 0) say('  no installed apps');
+  for (const app of report.apps) {
+    const state = app.suspendedAt ? `, suspended since ${printable(app.suspendedAt)}` : '';
+    say(`  ${printable(app.slug)} (installation ${app.id})${state}`);
+    say(`    repositories: ${printable(app.repositorySelection)}`);
+    say(`    permissions: ${list(app.permissions)}`);
+    say(`    events: ${list(app.events)}`);
+    say(`    installed ${printable(app.createdAt)}, updated ${printable(app.updatedAt)}`);
   }
   say('');
 }

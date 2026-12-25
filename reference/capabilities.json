@@ -491,6 +491,58 @@
       ]
     },
     {
+      "id": "interaction-limit-operations",
+      "area": "access",
+      "support": "supported",
+      "configPaths": [],
+      "commands": [
+        "ops interactions clear",
+        "ops interactions limit",
+        "ops interactions show"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/interaction-limits",
+        "GET /orgs/{org}/properties/values",
+        "GET /repos/{owner}/{repo}",
+        "GET /repos/{owner}/{repo}/interaction-limits"
+      ],
+      "writeRoutes": [
+        "DELETE /orgs/{org}/interaction-limits",
+        "DELETE /repos/{owner}/{repo}/interaction-limits",
+        "PUT /orgs/{org}/interaction-limits",
+        "PUT /repos/{owner}/{repo}/interaction-limits"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "classic-repo",
+        "organization-administration-read",
+        "organization-custom-properties-read",
+        "repository-administration-read",
+        "repository-metadata-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "classic-repo",
+        "organization-administration-write",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "Operations rather than declarations: each acts once on one named target, and apply never does any of it.",
+        "The owner has to be declared, and a repository the configuration excludes or declares with manage: false is refused.",
+        "A limit lasts for the time chosen, and there is no default duration.",
+        "Only public repositories can be limited.",
+        "A repository whose limit is set on its organization or account cannot be changed there.",
+        "A limit on the organization replaces the limits of its repositories.",
+        "The limit of a personal account as a whole is not managed.",
+        "A write is not sent again after a network or server failure, since it may have taken effect."
+      ]
+    },
+    {
       "id": "merge-settings",
       "area": "repository",
       "support": "supported",
@@ -667,6 +719,33 @@
       "limitations": [
         "Variables are not secrets: plans print their values.",
         "A declared repository name that now leads to a renamed or transferred repository blocks the change."
+      ]
+    },
+    {
+      "id": "organization-app-inventory",
+      "area": "discovery",
+      "support": "organization-only",
+      "configPaths": [],
+      "commands": [
+        "inspect apps"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/installations"
+      ],
+      "writeRoutes": [],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ],
+      "writePermissions": [],
+      "limitations": [
+        "Read-only: it reports and changes nothing.",
+        "Refused on a personal account.",
+        "Only an owner of the organization can list its installations."
       ]
     },
     {
@@ -939,7 +1018,7 @@
         "One endpoint removes an active member and cancels a pending invitation, and GitHub emails the person in both cases.",
         "Membership held through an enterprise team survives removal and has to be removed there.",
         "Converting to an outside collaborator may be restricted by enterprise administrators.",
-        "ops members withdraw finds a pending invitation by login, so one sent to an email address alone is not found by it."
+        "ops members withdraw finds a pending invitation by login. One sent to an email address alone has none, and is withdrawn on GitHub."
       ]
     },
     {

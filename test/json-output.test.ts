@@ -125,6 +125,7 @@ const online = [
   ['members', 'convert', '--user', 'x'],
   ['inspect', 'capabilities'],
   ['inspect', 'members'],
+  ['inspect', 'apps'],
 ];
 
 const offline = [

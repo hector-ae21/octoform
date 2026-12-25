@@ -157,6 +157,7 @@ function operationalRoutes(): RegExp[] {
     'workflow-run-operations',
     'runner-operations',
     'webhook-delivery-operations',
+    'interaction-limit-operations',
   ]);
   const routesOf = (wanted: boolean): string[] =>
     capabilities

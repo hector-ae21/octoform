@@ -73,6 +73,13 @@
         "additionalPermissions": false
       }
     ],
+    "DELETE /orgs/{org}/interaction-limits": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /orgs/{org}/invitations/{invitation_id}": [
       {
         "permission": "members",
@@ -233,6 +240,13 @@
       }
     ],
     "DELETE /repos/{owner}/{repo}/immutable-releases": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "DELETE /repos/{owner}/{repo}/interaction-limits": [
       {
         "permission": "administration",
         "access": "write",
@@ -509,6 +523,20 @@
     "GET /orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}": [
       {
         "permission": "organization_hooks",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/installations": [
+      {
+        "permission": "organization_administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /orgs/{org}/interaction-limits": [
+      {
+        "permission": "organization_administration",
         "access": "read",
         "additionalPermissions": false
       }
@@ -913,6 +941,13 @@
       }
     ],
     "GET /repos/{owner}/{repo}/immutable-releases": [
+      {
+        "permission": "administration",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/interaction-limits": [
       {
         "permission": "administration",
         "access": "read",
@@ -1510,6 +1545,13 @@
         "additionalPermissions": false
       }
     ],
+    "PUT /orgs/{org}/interaction-limits": [
+      {
+        "permission": "organization_administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "PUT /orgs/{org}/organization-roles/teams/{team_slug}/{role_id}": [
       {
         "permission": "members",
@@ -1724,6 +1766,13 @@
       }
     ],
     "PUT /repos/{owner}/{repo}/immutable-releases": [
+      {
+        "permission": "administration",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/interaction-limits": [
       {
         "permission": "administration",
         "access": "write",
