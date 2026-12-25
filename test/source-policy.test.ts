@@ -55,6 +55,26 @@ test('history and identifiers keep their spelling', async () => {
   assert.equal(result.status, 0, result.stderr);
 });
 
+for (const [path, specifier] of [
+  ['src/resources/labels/apply.ts', '../../operations/runs.js'],
+  ['src/core/plan.ts', '../operations/operation.js'],
+  ['src/commands/execute.ts', '../operations/members.js'],
+  ['src/github/apply.ts', '../operations/workflows.js'],
+  ['src/operations/runs.ts', '../commands/execute.js'],
+  ['src/operations/runs.ts', '../resources/engine.js'],
+] as const) {
+  test(`${path} importing ${specifier} fails the source policy`, async () => {
+    const result = await verify({ [path]: `export * from '${specifier}';\n` });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /do not import/);
+  });
+}
+
+test('the command line may import an operation', async () => {
+  const result = await verify({ 'src/cli/online.ts': "import '../operations/runs.js';\n" });
+  assert.equal(result.status, 0, result.stderr);
+});
+
 async function verify(contents: Record<string, string>) {
   const root = await mkdtemp(resolve(tmpdir(), 'octoform-source-policy-'));
   try {

@@ -27,6 +27,7 @@ import { errorCode, errorExitStatus } from '../exit-status.js';
 import { TEXT_IO, complain } from '../report/io.js';
 import { readOrganizationPeople } from '../github/client.js';
 import { readInvitation, removalProblems } from '../core/members.js';
+import { confirmAndSend, ended as finished } from './operation.js';
 import { findName, includesName, isBotLogin, sameName } from '../core/names.js';
 import { errorStatus } from '../transports/errors.js';
 import { printable } from '../report/format.js';
@@ -84,11 +85,7 @@ function ended(
   outcome: MembersOutput['outcome'],
   error?: { code: ErrorCode; message: string },
 ): OwnerRun<MembersOutput> {
-  return {
-    status,
-    result: { person, action, outcome },
-    ...(error === undefined ? {} : { error }),
-  };
+  return finished<MembersOutput>(status, { person, action, outcome }, error);
 }
 
 /**
@@ -358,4 +355,53 @@ export async function runConvert(
       message: (error as Error).message,
     });
   }
+}
+
+/** Cancel the invitation somebody has not answered yet. */
+export async function withdrawInvitation(
+  octokit: Octokit,
+  scope: OwnerScope,
+  login: string,
+  options: MembershipOptions = {},
+): Promise<number> {
+  return (await runWithdraw(octokit, scope, login, options, TEXT_IO)).status;
+}
+
+/** {@link withdrawInvitation}, returning what it did and printing and asking where `io` says. */
+export async function runWithdraw(
+  octokit: Octokit,
+  scope: OwnerScope,
+  requested: string,
+  options: MembershipOptions,
+  io: Io,
+): Promise<OwnerRun<MembersOutput>> {
+  const pending = (await octokit.paginate('GET /orgs/{org}/invitations', {
+    org: scope.owner,
+    per_page: 100,
+  })) as OrganizationPeople['pending'];
+  const found = pending.find((raw) => raw.login && sameName(raw.login, requested));
+  if (found?.id === undefined) {
+    io.say(
+      `${printable(requested)} has no invitation to ${printable(scope.owner)} waiting. Nothing was sent.`,
+    );
+    return ended(EXIT_SUCCESS, 'withdraw', requested, 'unchanged');
+  }
+
+  const { id } = found;
+  const invitation = readInvitation(found);
+  const login = invitation.login ?? requested;
+  const sent = await confirmAndSend(
+    `Withdraw the invitation to ${printable(login)} to join ${printable(scope.owner)} as ${printable(invitation.role)}, waiting ${invitation.waitingDays} day(s).`,
+    'run the command again, which reads the waiting invitations first',
+    () =>
+      octokit.request('DELETE /orgs/{org}/invitations/{invitation_id}', {
+        org: scope.owner,
+        invitation_id: id,
+      }),
+    options,
+    io,
+  );
+  if ('error' in sent) return ended(sent.status, 'withdraw', login, sent.outcome, sent.error);
+  io.say('Invitation withdrawn.');
+  return ended(EXIT_SUCCESS, 'withdraw', login, 'withdrawn');
 }

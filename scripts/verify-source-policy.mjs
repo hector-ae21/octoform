@@ -1,5 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { extname, relative, resolve } from 'node:path';
+import { dirname, extname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TSDocParser } from '@microsoft/tsdoc';
 import ts from 'typescript';
@@ -14,6 +14,17 @@ const privateMarkers = [
   ['.codex', 'personal', 'octoform', 'proposal'].join('/'),
 ];
 const allowedDirectives = new Set();
+const executor =
+  /^src[/](?:commands[/](?:apply|apply-plan|execute)|github[/]apply|resources[/]engine)\.ts$/;
+/** Which files may not import which, so that applying a configuration cannot reach an operation. */
+const forbiddenImports = [
+  {
+    from: /^src[/](?:resources[/]|core[/]|commands[/](?:apply|apply-plan|execute|plan)\.ts$|github[/]apply\.ts$)/,
+    to: /^src[/]operations[/]/,
+    why: 'planning and applying do not import operations',
+  },
+  { from: /^src[/]operations[/]/, to: executor, why: 'operations do not import the executor' },
+];
 /** British forms that printed and published text spells the American way. */
 const britishSpelling =
   /\b(?:organis(?:ation|ations|e|ed|es|ing)|(?:behavi|col|fav|hon|neighb)our(?:s|al|ed|ing)?|catalogue[sd]?|(?:un)?recognis(?:e|ed|es|ing)|(?:un)?(?:labell|cancell)(?:ed|ing)|modell(?:ed|ing)|unmodelling|normalis(?:e|ed|es|ing|ation)|artefacts?|licence[sd]?|analys(?:ed|ing))\b/i;
@@ -34,6 +45,7 @@ for (const directory of codeRoots) {
     if (!codeExtensions.has(extname(path))) continue;
     await verifyComments(path);
     await verifyStringSpelling(path);
+    await verifyImports(path);
   }
 }
 
@@ -106,6 +118,19 @@ async function verifyStringSpelling(path) {
     ts.forEachChild(node, visit);
   };
   visit(source);
+}
+
+async function verifyImports(path) {
+  const rules = forbiddenImports.filter((rule) => rule.from.test(name(path)));
+  if (rules.length === 0) return;
+  const { importedFiles } = ts.preProcessFile(await readFile(path, 'utf8'), true, true);
+  for (const { fileName } of importedFiles) {
+    if (!fileName.startsWith('.')) continue;
+    const target = name(resolve(dirname(path), fileName)).replace(/\.js$/, '.ts');
+    for (const rule of rules) {
+      if (rule.to.test(target)) violations.push(`${name(path)}: imports ${target}; ${rule.why}`);
+    }
+  }
 }
 
 /** Escaped line breaks, as JSON writes them, do not join a word to the one before. */

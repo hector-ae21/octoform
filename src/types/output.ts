@@ -131,19 +131,39 @@ export interface PropertiesOutput {
   declined?: boolean;
 }
 
-/** The result of `members invite`, `remove` and `convert` for one owner. */
-export interface MembersOutput {
+/** What one operation did to its one target, for one owner. */
+export interface OperationOutput<Action extends string = string, Done extends string = string> {
+  action: Action;
+  /** What was done, or why nothing was. */
+  outcome: Done | 'unchanged' | 'declined' | 'refused' | 'failed';
+}
+
+/** The result of `members` and `ops members` for one owner. */
+export interface MembersOutput extends OperationOutput<
+  'invite' | 'remove' | 'convert' | 'withdraw',
+  'invited' | 'removed' | 'withdrawn' | 'converted'
+> {
   person: string;
-  action: 'invite' | 'remove' | 'convert';
-  outcome:
-    | 'invited'
-    | 'removed'
-    | 'withdrawn'
-    | 'converted'
-    | 'unchanged'
-    | 'declined'
-    | 'refused'
-    | 'failed';
+}
+
+/** The result of `ops workflow` for one owner. */
+export interface WorkflowOutput extends OperationOutput<
+  'dispatch' | 'enable' | 'disable',
+  'dispatched' | 'enabled' | 'disabled'
+> {
+  repository: string;
+  /** The file name or id that was asked for. */
+  workflow: string;
+  /** The branch or tag of a dispatch. */
+  ref?: string;
+  /** The run a dispatch started. */
+  run?: number;
+}
+
+/** The result of `ops run` for one owner. */
+export interface RunOutput extends OperationOutput<'cancel' | 'rerun', 'canceled' | 'restarted'> {
+  repository: string;
+  run: number;
 }
 
 /** The result of `inspect config` for one owner. */
@@ -218,8 +238,25 @@ export interface PropertiesDocument extends DocumentHeader {
 }
 
 export interface MembersDocument extends DocumentHeader {
-  command: 'members invite' | 'members remove' | 'members convert';
+  command:
+    | 'members invite'
+    | 'members remove'
+    | 'members convert'
+    | 'ops members invite'
+    | 'ops members remove'
+    | 'ops members convert'
+    | 'ops members withdraw';
   owners: Array<OwnerEntry<MembersOutput>>;
+}
+
+export interface WorkflowDocument extends DocumentHeader {
+  command: 'ops workflow dispatch' | 'ops workflow enable' | 'ops workflow disable';
+  owners: Array<OwnerEntry<WorkflowOutput>>;
+}
+
+export interface RunDocument extends DocumentHeader {
+  command: 'ops run cancel' | 'ops run rerun';
+  owners: Array<OwnerEntry<RunOutput>>;
 }
 
 export interface InspectConfigDocument extends DocumentHeader {
@@ -262,6 +299,8 @@ export type CliOutput =
   | ClassifyDocument
   | PropertiesDocument
   | MembersDocument
+  | WorkflowDocument
+  | RunDocument
   | InspectConfigDocument
   | InspectCapabilitiesDocument
   | InspectMembersDocument

@@ -66,6 +66,13 @@
         "additionalPermissions": false
       }
     ],
+    "DELETE /orgs/{org}/invitations/{invitation_id}": [
+      {
+        "permission": "members",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "DELETE /orgs/{org}/memberships/{username}": [
       {
         "permission": "members",
@@ -688,6 +695,13 @@
         "additionalPermissions": false
       }
     ],
+    "GET /repos/{owner}/{repo}/actions/runs/{run_id}": [
+      {
+        "permission": "actions",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
     "GET /repos/{owner}/{repo}/actions/secrets": [
       {
         "permission": "secrets",
@@ -705,6 +719,13 @@
     "GET /repos/{owner}/{repo}/actions/variables": [
       {
         "permission": "actions_variables",
+        "access": "read",
+        "additionalPermissions": false
+      }
+    ],
+    "GET /repos/{owner}/{repo}/actions/workflows/{workflow_id}": [
+      {
+        "permission": "actions",
         "access": "read",
         "additionalPermissions": false
       }
@@ -1147,9 +1168,37 @@
         "additionalPermissions": false
       }
     ],
+    "POST /repos/{owner}/{repo}/actions/runs/{run_id}/cancel": [
+      {
+        "permission": "actions",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun": [
+      {
+        "permission": "actions",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs": [
+      {
+        "permission": "actions",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
     "POST /repos/{owner}/{repo}/actions/variables": [
       {
         "permission": "actions_variables",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches": [
+      {
+        "permission": "actions",
         "access": "write",
         "additionalPermissions": false
       }
@@ -1532,6 +1581,20 @@
     "PUT /repos/{owner}/{repo}/actions/secrets/{secret_name}": [
       {
         "permission": "secrets",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/disable": [
+      {
+        "permission": "actions",
+        "access": "write",
+        "additionalPermissions": false
+      }
+    ],
+    "PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/enable": [
+      {
+        "permission": "actions",
         "access": "write",
         "additionalPermissions": false
       }

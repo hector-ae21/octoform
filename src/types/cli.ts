@@ -56,6 +56,8 @@ export interface CliContract {
 export interface CliArguments {
   command?: string;
   subcommand?: string;
+  /** The third word, which only `ops` takes. */
+  action?: string;
   config: string;
   help: boolean;
   owners: string[];
@@ -73,6 +75,12 @@ export interface CliArguments {
   expiresIn?: number;
   user?: string;
   role?: string;
+  workflow?: string;
+  ref?: string;
+  /** Each `--input`, as its name and value. */
+  inputs?: Array<[string, string]>;
+  run?: number;
+  failed: boolean;
   format: 'text' | 'json';
   /** The options given, by their id in the CLI contract. */
   flags: string[];
@@ -81,7 +89,9 @@ export interface CliArguments {
 /** A command that asks GitHub, with what only that command takes. */
 export type OnlineCommand =
   | { name: 'audit' | 'plan' | 'apply' | 'classify' | 'properties' }
-  | { name: 'members'; action: 'invite' | 'remove' | 'convert'; login: string }
+  | { name: 'members'; action: 'invite' | 'remove' | 'convert' | 'withdraw'; login: string }
+  | { name: 'workflow'; action: 'dispatch' | 'enable' | 'disable'; workflow: string }
+  | { name: 'run'; action: 'cancel' | 'rerun'; run: number }
   | { name: 'inspect'; listing: 'capabilities' | 'members' };
 
 /** Why the arguments name no command that can run. */

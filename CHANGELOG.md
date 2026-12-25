@@ -9,6 +9,15 @@ a zero major means. Security fixes are always a patch bump. See
 
 ## [Unreleased]
 
+### Added
+
+- `octoform ops <area> <action>`, which acts once on one named target.
+  `ops members invite`, `remove` and `convert` are the `members` commands.
+- `ops members withdraw --user <login>` cancels a pending invitation.
+- `ops workflow dispatch`, `enable` and `disable`, and `ops run cancel` and
+  `rerun`, with `--failed` for the failed jobs only.
+- The `--format json` code `run.state-conflict`.
+
 ## [0.7.0] - 2026-12-25
 
 Secrets, webhooks, autolinks, deploy keys, GitHub Pages and the remaining

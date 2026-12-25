@@ -1269,6 +1269,17 @@
         "POST /repos/{owner}/{repo}/pages",
         "PUT /repos/{owner}/{repo}/pages",
         "DELETE /repos/{owner}/{repo}/pages"
+      ],
+      "0.8.0": [
+        "DELETE /orgs/{org}/invitations/{invitation_id}",
+        "GET /repos/{owner}/{repo}/actions/workflows/{workflow_id}",
+        "GET /repos/{owner}/{repo}/actions/runs/{run_id}",
+        "PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/enable",
+        "PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/disable",
+        "POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches",
+        "POST /repos/{owner}/{repo}/actions/runs/{run_id}/cancel",
+        "POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun",
+        "POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs"
       ]
     },
     "reviewedOperations": [

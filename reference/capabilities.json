@@ -900,7 +900,11 @@
       "commands": [
         "members convert",
         "members invite",
-        "members remove"
+        "members remove",
+        "ops members convert",
+        "ops members invite",
+        "ops members remove",
+        "ops members withdraw"
       ],
       "ownerKinds": [
         "organization"
@@ -912,6 +916,7 @@
         "GET /users/{username}"
       ],
       "writeRoutes": [
+        "DELETE /orgs/{org}/invitations/{invitation_id}",
         "DELETE /orgs/{org}/memberships/{username}",
         "POST /orgs/{org}/invitations",
         "PUT /orgs/{org}/outside_collaborators/{username}"
@@ -933,7 +938,8 @@
         "Removing or converting the account the run is authenticated as is refused, since it could not put itself back.",
         "One endpoint removes an active member and cancels a pending invitation, and GitHub emails the person in both cases.",
         "Membership held through an enterprise team survives removal and has to be removed there.",
-        "Converting to an outside collaborator may be restricted by enterprise administrators."
+        "Converting to an outside collaborator may be restricted by enterprise administrators.",
+        "ops members withdraw finds a pending invitation by login, so one sent to an email address alone is not found by it."
       ]
     },
     {
@@ -2528,6 +2534,92 @@
       ],
       "limitations": [
         "A forbidden or unavailable endpoint is reported as unreadable state."
+      ]
+    },
+    {
+      "id": "workflow-operations",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [],
+      "commands": [
+        "ops workflow disable",
+        "ops workflow dispatch",
+        "ops workflow enable"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/properties/values",
+        "GET /repos/{owner}/{repo}",
+        "GET /repos/{owner}/{repo}/actions/workflows/{workflow_id}"
+      ],
+      "writeRoutes": [
+        "POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches",
+        "PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/disable",
+        "PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/enable"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "organization-custom-properties-read",
+        "repository-actions-read",
+        "repository-metadata-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-actions-write"
+      ],
+      "limitations": [
+        "Operations rather than declarations: each acts once on one named target, and apply never does any of it.",
+        "The owner has to be declared, and a repository the configuration excludes or declares with manage: false is refused.",
+        "The target is read first; when it already is as asked, nothing is sent.",
+        "A write is not sent again after a network or server failure, since it may have taken effect.",
+        "Only an active workflow is dispatched, and it has to declare workflow_dispatch.",
+        "An input shaped like a GitHub token is refused."
+      ]
+    },
+    {
+      "id": "workflow-run-operations",
+      "area": "actions",
+      "support": "supported",
+      "configPaths": [],
+      "commands": [
+        "ops run cancel",
+        "ops run rerun"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/properties/values",
+        "GET /repos/{owner}/{repo}",
+        "GET /repos/{owner}/{repo}/actions/runs/{run_id}"
+      ],
+      "writeRoutes": [
+        "POST /repos/{owner}/{repo}/actions/runs/{run_id}/cancel",
+        "POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun",
+        "POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "organization-custom-properties-read",
+        "repository-actions-read",
+        "repository-metadata-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-actions-write"
+      ],
+      "limitations": [
+        "Operations rather than declarations: each acts once on one named target, and apply never does any of it.",
+        "The owner has to be declared, and a repository the configuration excludes or declares with manage: false is refused.",
+        "The target is read first; when it already is as asked, nothing is sent.",
+        "A write is not sent again after a network or server failure, since it may have taken effect.",
+        "Only a finished run is run again, and only an unfinished one is canceled."
       ]
     }
   ]

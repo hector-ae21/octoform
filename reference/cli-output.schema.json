@@ -24,6 +24,12 @@
           "$ref": "#/definitions/MembersDocument"
         },
         {
+          "$ref": "#/definitions/WorkflowDocument"
+        },
+        {
+          "$ref": "#/definitions/RunDocument"
+        },
+        {
           "$ref": "#/definitions/InspectConfigDocument"
         },
         {
@@ -144,6 +150,7 @@
         "run.declined",
         "run.needs-permission",
         "run.refused",
+        "run.state-conflict",
         "run.unexpected",
         "run.unsupported-node",
         "run.stale-build",
@@ -1121,7 +1128,11 @@
           "enum": [
             "members invite",
             "members remove",
-            "members convert"
+            "members convert",
+            "ops members invite",
+            "ops members remove",
+            "ops members convert",
+            "ops members withdraw"
           ]
         },
         "owners": {
@@ -1172,15 +1183,13 @@
     "MembersOutput": {
       "type": "object",
       "properties": {
-        "person": {
-          "type": "string"
-        },
         "action": {
           "type": "string",
           "enum": [
             "invite",
             "remove",
-            "convert"
+            "convert",
+            "withdraw"
           ]
         },
         "outcome": {
@@ -1194,16 +1203,260 @@
             "declined",
             "refused",
             "failed"
-          ]
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "person": {
+          "type": "string"
         }
       },
       "required": [
-        "person",
         "action",
-        "outcome"
+        "outcome",
+        "person"
       ],
       "additionalProperties": false,
-      "description": "The result of `members invite`, `remove` and `convert` for one owner."
+      "description": "The result of `members` and `ops members` for one owner."
+    },
+    "WorkflowDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "ops workflow dispatch",
+            "ops workflow enable",
+            "ops workflow disable"
+          ]
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CWorkflowOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<WorkflowOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/WorkflowOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "WorkflowOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "dispatch",
+            "enable",
+            "disable"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "dispatched",
+            "enabled",
+            "disabled",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "repository": {
+          "type": "string"
+        },
+        "workflow": {
+          "type": "string",
+          "description": "The file name or id that was asked for."
+        },
+        "ref": {
+          "type": "string",
+          "description": "The branch or tag of a dispatch."
+        },
+        "run": {
+          "type": "number",
+          "description": "The run a dispatch started."
+        }
+      },
+      "required": [
+        "action",
+        "outcome",
+        "repository",
+        "workflow"
+      ],
+      "additionalProperties": false,
+      "description": "The result of `ops workflow` for one owner."
+    },
+    "RunDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "octoformVersion": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "The exit code of the process."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        },
+        "error": {
+          "$ref": "#/definitions/Problem",
+          "description": "Why the run ended before any owner."
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "ops run cancel",
+            "ops run rerun"
+          ]
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OwnerEntry%3CRunOutput%3E"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "exitCode",
+        "octoformVersion",
+        "owners",
+        "schemaVersion"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerEntry<RunOutput>": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "number",
+          "description": "Absent for an owner that was not run."
+        },
+        "result": {
+          "$ref": "#/definitions/RunOutput"
+        },
+        "error": {
+          "$ref": "#/definitions/Problem"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Problem"
+          }
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "additionalProperties": false,
+      "description": "One owner's part of a document."
+    },
+    "RunOutput": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "cancel",
+            "rerun"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "canceled",
+            "restarted",
+            "unchanged",
+            "declined",
+            "refused",
+            "failed"
+          ],
+          "description": "What was done, or why nothing was."
+        },
+        "repository": {
+          "type": "string"
+        },
+        "run": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "action",
+        "outcome",
+        "repository",
+        "run"
+      ],
+      "additionalProperties": false,
+      "description": "The result of `ops run` for one owner."
     },
     "InspectConfigDocument": {
       "type": "object",

@@ -68,6 +68,7 @@ export interface InspectedMembers {
  * and only one of them fills in the failure fields.
  */
 export interface RawInvitation {
+  id?: number;
   login?: string | null;
   email?: string | null;
   role?: string;

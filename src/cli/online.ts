@@ -11,7 +11,9 @@ import { applyOwner } from '../commands/apply.js';
 import { auditOwner } from '../commands/audit.js';
 import { classifyOwner } from '../commands/classify.js';
 import { inspectCapabilities, inspectMembers } from '../commands/inspect.js';
-import { runConvert, runInvite, runRemove } from '../commands/members.js';
+import { runConvert, runInvite, runRemove, runWithdraw } from '../operations/members.js';
+import { runCancel, runRerun } from '../operations/runs.js';
+import { runDisable, runDispatch, runEnable } from '../operations/workflows.js';
 import { plan, summarizePlan } from '../commands/plan.js';
 import { syncProperties } from '../commands/properties.js';
 import { buildPlanArtifact, checkPlanTarget, writePlanArtifact } from '../config/plan-artifact.js';
@@ -31,6 +33,7 @@ import {
   noteOrganizationLeftOut,
   printScopeSummary,
   refuseUnknownType,
+  requireOneOwner,
   resolveSelection,
 } from './selection.js';
 import type {
@@ -72,6 +75,8 @@ export async function runOnline(
   const { config, sourceDigests, singleOwnerForm } = loadConfigWithSources(args.config);
   run.configurationLoaded(singleOwnerForm);
   refuseUnknownType(config, args);
+  const oneTarget = command.name === 'workflow' || command.name === 'run' || isWithdrawal(command);
+  if (oneTarget) requireOneOwner(config, args);
   if (args.command === 'plan' && args.out !== undefined) checkPlanTarget(args.out);
   const octokit = run.client();
   const selection = await resolveSelection(octokit, config, args);
@@ -120,6 +125,10 @@ export async function runOnline(
       );
     case 'members':
       return await runMembers(session, command.action, command.login);
+    case 'workflow':
+      return await runWorkflow(session, command.action, command.workflow);
+    case 'run':
+      return await runWorkflowRun(session, command.action, command.run);
     case 'inspect':
       return command.listing === 'members'
         ? await runInspectMembers(session)
@@ -280,7 +289,7 @@ async function runApply({ run, args, octokit, selection, each, enter }: Session)
 
 async function runMembers(
   { run, args, octokit, each, enter }: Session,
-  action: 'invite' | 'remove' | 'convert',
+  action: 'invite' | 'remove' | 'convert' | 'withdraw',
   login: string,
 ): Promise<number> {
   await enter(['admin:org'], 'write');
@@ -289,7 +298,12 @@ async function runMembers(
    * refuse a command that would take away the ability to undo it.
    */
   const actor = await authenticatedLogin(octokit);
-  const command = { invite: runInvite, remove: runRemove, convert: runConvert }[action];
+  const command = {
+    invite: runInvite,
+    remove: runRemove,
+    convert: runConvert,
+    withdraw: runWithdraw,
+  }[action];
   return await each(async (scope) => {
     if ((await detectOwnerKind(octokit, scope.owner)) !== 'org') {
       const message = (owner: string): string =>
@@ -307,6 +321,38 @@ async function runMembers(
     };
     return await command(octokit, scope, login, options, run.io);
   });
+}
+
+function isWithdrawal(command: OnlineCommand): boolean {
+  return command.name === 'members' && command.action === 'withdraw';
+}
+
+async function runWorkflow(
+  { run, args, octokit, selection, each, enter }: Session,
+  action: 'dispatch' | 'enable' | 'disable',
+  workflow: string,
+): Promise<number> {
+  await enter(['repo'], 'write');
+  const repo = selection.repoName as string;
+  const options = {
+    yes: args.yes,
+    ...(args.ref === undefined ? {} : { ref: args.ref }),
+    ...(args.inputs === undefined ? {} : { inputs: Object.fromEntries(args.inputs) }),
+  };
+  const command = { dispatch: runDispatch, enable: runEnable, disable: runDisable }[action];
+  return await each((scope) => command(octokit, scope, repo, workflow, options, run.io));
+}
+
+async function runWorkflowRun(
+  { run, args, octokit, selection, each, enter }: Session,
+  action: 'cancel' | 'rerun',
+  id: number,
+): Promise<number> {
+  await enter(['repo'], 'write');
+  const repo = selection.repoName as string;
+  const options = { yes: args.yes, failed: args.failed };
+  const command = action === 'cancel' ? runCancel : runRerun;
+  return await each((scope) => command(octokit, scope, repo, id, options, run.io));
 }
 
 async function runInspectMembers({ run, octokit, each, enter }: Session): Promise<number> {

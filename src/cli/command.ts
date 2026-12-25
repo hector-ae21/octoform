@@ -8,11 +8,8 @@ import type { CliArguments, OnlineCommand, UsageRefusal } from '../types/index.j
  * arguments, so a refusal comes before any configuration, token or request.
  */
 export function onlineCommand(args: CliArguments): OnlineCommand | UsageRefusal {
-  const { command, subcommand, user } = args;
-  const refused = (
-    refusal: string,
-    code: UsageRefusal['code'] = 'usage.unknown-command',
-  ): UsageRefusal => ({ refusal, code });
+  const { command, subcommand } = args;
+  if (command === 'ops') return operationCommand(args);
   const wrongSubcommand = (choices: string): UsageRefusal =>
     refused(
       subcommand
@@ -39,17 +36,69 @@ export function onlineCommand(args: CliArguments): OnlineCommand | UsageRefusal 
       if (subcommand !== 'invite' && subcommand !== 'remove' && subcommand !== 'convert') {
         return wrongSubcommand('members invite | members remove | members convert');
       }
-      return user
-        ? { name: command, action: subcommand, login: user }
-        : refused(
-            'members needs --user <login>: these commands are about one person.',
-            'usage.missing-value',
-          );
+      return membership(subcommand, args.user, command);
     case 'inspect':
       return subcommand === 'members' || subcommand === 'capabilities'
         ? { name: command, listing: subcommand }
         : wrongSubcommand('inspect config | inspect capabilities | inspect members');
     default:
       return refused(`Unknown command: ${external(command ?? '')}`);
+  }
+}
+
+function refused(
+  refusal: string,
+  code: UsageRefusal['code'] = 'usage.unknown-command',
+): UsageRefusal {
+  return { refusal, code };
+}
+
+function membership(
+  action: 'invite' | 'remove' | 'convert' | 'withdraw',
+  user: string | undefined,
+  command: string,
+): OnlineCommand | UsageRefusal {
+  return user
+    ? { name: 'members', action, login: user }
+    : refused(
+        `${command} needs --user <login>: these commands are about one person.`,
+        'usage.missing-value',
+      );
+}
+
+/** The operation `ops <area> <action>` names, with the target it has to be given. */
+function operationCommand(args: CliArguments): OnlineCommand | UsageRefusal {
+  const { subcommand: area, action, user, repo, workflow, run } = args;
+  const choose = (typed: string | undefined, level: string, choices: string): UsageRefusal =>
+    refused(
+      typed
+        ? `Unknown subcommand: ${level} ${external(typed)}`
+        : `${level} needs a subcommand: ${choices}`,
+    );
+  const needs = (option: string): UsageRefusal =>
+    refused(`ops ${area} ${action} needs ${option}.`, 'usage.missing-value');
+
+  switch (area) {
+    case 'members':
+      return action === 'invite' ||
+        action === 'remove' ||
+        action === 'convert' ||
+        action === 'withdraw'
+        ? membership(action, user, 'ops members')
+        : choose(action, 'ops members', 'invite | remove | convert | withdraw');
+    case 'workflow':
+      if (action !== 'dispatch' && action !== 'enable' && action !== 'disable') {
+        return choose(action, 'ops workflow', 'dispatch | enable | disable');
+      }
+      if (!repo) return needs('--repo <name>');
+      return workflow ? { name: area, action, workflow } : needs('--workflow <file|id>');
+    case 'run':
+      if (action !== 'cancel' && action !== 'rerun') {
+        return choose(action, 'ops run', 'cancel | rerun');
+      }
+      if (!repo) return needs('--repo <name>');
+      return run === undefined ? needs('--run <id>') : { name: area, action, run };
+    default:
+      return choose(area, 'ops', 'ops members | ops workflow | ops run');
   }
 }

@@ -17,6 +17,7 @@ export function parseArgs(argv: string[]): CliArguments {
     strict: false,
     write: false,
     failFast: false,
+    failed: false,
     format: 'text',
     flags: [],
   };
@@ -42,6 +43,12 @@ export function parseArgs(argv: string[]): CliArguments {
       args.write = true;
     } else if (arg === '--fail-fast') {
       args.failFast = true;
+    } else if (arg === '--failed') {
+      args.failed = true;
+    } else if (arg === '--run') {
+      args.run = positive(arg, valueOf(arg, argv[++i]), 'a run id, a positive integer');
+    } else if (arg === '--input') {
+      (args.inputs ??= []).push(input(valueOf(arg, argv[++i]), args.inputs));
     } else if (arg === '--owner') {
       args.owners.push(valueOf(arg, argv[++i]));
     } else if (arg === '--concurrency') {
@@ -68,7 +75,9 @@ export function parseArgs(argv: string[]): CliArguments {
       arg === '--out' ||
       arg === '--plan' ||
       arg === '--user' ||
-      arg === '--role'
+      arg === '--role' ||
+      arg === '--workflow' ||
+      arg === '--ref'
     ) {
       const value = valueOf(arg, argv[++i]);
       if (arg === '--config') args.config = value;
@@ -77,6 +86,8 @@ export function parseArgs(argv: string[]): CliArguments {
       else if (arg === '--plan') args.planFile = value;
       else if (arg === '--user') args.user = value;
       else if (arg === '--role') args.role = value;
+      else if (arg === '--workflow') args.workflow = value;
+      else if (arg === '--ref') args.ref = value;
       else args.type = value;
     } else if (arg.startsWith('-')) {
       throw new ConfigError(`Unknown option: ${external(arg)}`, 'usage.unknown-option');
@@ -84,6 +95,8 @@ export function parseArgs(argv: string[]): CliArguments {
       args.command = arg;
     } else if (!args.subcommand) {
       args.subcommand = arg;
+    } else if (args.command === 'ops' && !args.action) {
+      args.action = arg;
     } else {
       throw new ConfigError(`Unexpected argument: ${external(arg)}`, 'usage.unknown-command');
     }
@@ -95,6 +108,17 @@ export function parseArgs(argv: string[]): CliArguments {
 function valueOf(option: string, value: string | undefined): string {
   if (!value) throw new ConfigError(`${option} needs a value`, 'usage.missing-value');
   return value;
+}
+
+/** One `--input`. The messages leave out what was typed, which may be sensitive. */
+function input(typed: string, held: ReadonlyArray<[string, string]> = []): [string, string] {
+  const at = typed.indexOf('=');
+  if (at < 1) throw new ConfigError('--input takes name=value', 'usage.invalid-value');
+  const name = typed.slice(0, at);
+  if (held.some(([other]) => other === name)) {
+    throw new ConfigError('--input names the same input twice', 'usage.invalid-value');
+  }
+  return [name, typed.slice(at + 1)];
 }
 
 function positive(option: string, value: string, expected: string): number {
@@ -110,17 +134,12 @@ function positive(option: string, value: string, expected: string): number {
 
 /** The classic token scopes the CLI contract declares a command needs. */
 export function classicScopesOf(command: string): string[] {
-  return [...(findCommand(command, undefined)?.classicScopes ?? [])];
+  return [...(findCommand(command)?.classicScopes ?? [])];
 }
 
 /** The declared command the words name, if they name one. */
-export function findCommand(
-  command: string | undefined,
-  subcommand: string | undefined,
-): CliCommandContract | undefined {
-  return CLI_CONTRACT.commands.find(
-    ({ path }) => path[0] === command && (path[1] ?? subcommand) === subcommand,
-  );
+export function findCommand(...words: Array<string | undefined>): CliCommandContract | undefined {
+  return CLI_CONTRACT.commands.find(({ path }) => path.every((word, at) => word === words[at]));
 }
 
 /**
@@ -128,7 +147,7 @@ export function findCommand(
  * declares it. Nothing for a command the contract does not know.
  */
 export function ignoredFlags(args: CliArguments): string | undefined {
-  const command = findCommand(args.command, args.subcommand);
+  const command = findCommand(args.command, args.subcommand, args.action);
   if (!command) return undefined;
   const name = command.path.join(' ');
   const outside = (used: readonly string[]): string =>
@@ -171,5 +190,6 @@ export function typedCommand(argv: readonly string[]): string {
   const words = argv.filter(
     (arg, at) => !arg.startsWith('-') && !takesValue.has(argv[at - 1] ?? ''),
   );
-  return findCommand(words[0], words[1])?.path.join(' ') ?? words.slice(0, 2).join(' ');
+  const typed = words.slice(0, words[0] === 'ops' ? 3 : 2);
+  return findCommand(...words)?.path.join(' ') ?? typed.join(' ');
 }
