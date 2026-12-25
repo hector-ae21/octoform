@@ -7,13 +7,72 @@ change bumped the middle number rather than the first; from `1.0.0` it bumps the
 first. Security fixes are always a patch bump. See
 [SECURITY.md](.github/SECURITY.md) for which versions get them.
 
-## [Unreleased]
+## [1.0.1] - 2026-12-25
+
+Plans that say what GitHub will do. A review of `1.0.0` found cases where a plan
+could weaken a protection, came back on every run, or failed in the middle.
+Configurations, commands and output from `1.0.0` need no change.
 
 ### Changed
 
 - `0.x` gets no more fixes. `1.0.0` said that it would get security fixes for one
   year. Update to `1.x`: configurations, commands and output from `0.9` need no
   change.
+- The README and the schemas link to one edition of the documentation for every
+  `1.x`.
+
+### Fixed
+
+- A field with no value in an entry of a list means "not managed", as it does
+  everywhere else. An empty `required_approvals:` in a ruleset lowered the
+  approvals to 0, an empty `bypass:` removed every exception, and an empty
+  `restrict_pushes:` lifted the restriction.
+- A ruleset that a repository inherits from its organization is not taken for a
+  ruleset of the repository with the same name.
+- Full ref names in rulesets, such as `refs/heads/main`, match the short ones
+  that GitHub returns. They were planned again on every run.
+- The check for a ruleset and `branch_protection` on the same branch leaves out
+  rulesets that are disabled or that exclude the branch.
+- The switch to `selected` repositories, in the Actions settings and the runner
+  groups of an organization, is blocked when its list of repositories is. It was
+  applied alone.
+- Security configurations are detached in groups of 250 repositories, the most
+  that one request takes.
+- A milestone keeps the day in `due`. GitHub stored the day before, so it was
+  planned again on every run.
+- A `due` that is not a date, and a repository description with a newline, block
+  that change with the reason. They made the run fail.
+- A change of the type of a custom property is blocked, because GitHub does not
+  allow it, and so is a stored default outside the new allowed values. The
+  default of a `multi_select` is sent as a list.
+- `prevent_self_review: true` in an environment without reviewers is not planned
+  again on every run. GitHub does not store it.
+- A team whose name leads to another slug is blocked, with the key to use. It was
+  created again on every run. `rename_from` works without a `name`, and a team
+  that moves under a new parent waits for it.
+- An invitation to a repository that expired is replaced.
+- Topics with capitals are not planned again on every run.
+- A type declared with nothing under it can be used.
+- `edit team remove` and `edit role revoke` end with status 4 when the change
+  they ask for is blocked. They said that GitHub already matched.
+- `edit` keeps the comments of the entries that do not change, and says how many
+  comments a change removes. `edit set` refuses a text that YAML would shorten.
+- `inspect members` and `inspect capabilities` fail when something could not be
+  read, instead of reporting it as unknown or not visible.
+- `config migrate --write` changes every file or none, and keeps comments, line
+  endings and long lines.
+- `properties sync` leaves alone the repositories that are excluded, not managed,
+  archived or missing. `classify --apply` leaves alone the ones not managed.
+- A token with `admin:org` passes the check for `read:org`.
+- Two questions in one run can be answered from a pipe.
+- `--option=value` is accepted, as well as `--option value`.
+- A lost answer to `members invite` is reported as an invitation that may have
+  been sent.
+
+### Security
+
+- The job that publishes the package no longer builds it or runs its scripts. The
+  package is built in a job without permission to publish.
 
 ## [1.0.0] - 2026-12-25
 
