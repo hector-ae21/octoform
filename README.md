@@ -366,6 +366,10 @@ contract, and the rule that product-specific behavior belongs in configuration.
 
 Thanks to all [contributors](https://github.com/hector-ae21/octoform/graphs/contributors).
 
+## Support
+
+If this project is useful to you, you can support its maintenance on [Ko-fi](https://ko-fi.com/hectorae21).
+
 ## License
 
 [MIT](LICENSE)
