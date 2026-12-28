@@ -7,6 +7,24 @@ change bumped the middle number rather than the first; from `1.0.0` it bumps the
 first. Security fixes are always a patch bump. See
 [SECURITY.md](.github/SECURITY.md) for which versions get them.
 
+## [1.3.1] - 2026-12-28
+
+A request that would reach another address is no longer sent. Commands and
+output from `1.3` need no change, and neither does a configuration unless it
+holds a name or a path that is refused now.
+
+### Security
+
+- A name that is `.` or `..`, such as that of a label or an environment, is refused
+  before anything is sent. It used to resolve inside the path of the request, so
+  that the request acted on another resource. The change that holds it fails, or
+  its read is reported as failed, saying which part of the route it is.
+- A configuration is refused when it loads, naming the key, if it holds `.` or
+  `..` as the name of something a request names by its address: a repository, a
+  branch, an environment, a label, a user, a team, an app or a custom property.
+  The same applies to a `files[].path` or a `file_exists` with a `.` or `..`
+  segment, such as `./a` or `a/../b`.
+
 ## [1.3.0] - 2026-12-25
 
 Plans that are saved, reviewed and applied from a program. Configurations,

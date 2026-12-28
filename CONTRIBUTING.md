@@ -175,7 +175,8 @@ and customer guidance or architectural rationale in the versioned
 Line comments, ordinary block comments, disabled code, narration, TODO prose,
 and references to private planning material are rejected automatically. The
 allowlist for compiler, linter, and instrumentation comment directives is
-currently empty. A shebang is executable syntax rather than a comment and is
+currently empty. The check reads the files Git tracks or would track, so what
+`.gitignore` excludes is not checked. A shebang is executable syntax rather than a comment and is
 the only non-TSDoc marker present in shipped code.
 
 The supported programmatic surface is exported from `src/index.ts`. TypeDoc

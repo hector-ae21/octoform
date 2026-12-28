@@ -208,7 +208,8 @@ test('prereleases are left out of the comparison', () => {
 });
 
 test('a command is found only in the absolute folders of PATH', async () => {
-  const folder = await mkdtemp(resolve(tmpdir(), 'octoform-executable-'));
+  /** Beside the tests, so that a relative path to it exists on every drive layout. */
+  const folder = await mkdtemp(resolve('.test-build', 'octoform-executable-'));
   try {
     const file = resolve(folder, 'tool.cmd');
     await writeFile(file, '');

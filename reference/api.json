@@ -14184,7 +14184,15 @@
 							},
 							{
 								"kind": "text",
-								"text": ". Nothing else is searched — not shell\nhistory, not a git credential store, not an unrelated environment\nvariable — so where the token came from is always one of these three\nplaces, never a guess.\n\nIts requests wait out short rate limits, and reads are sent again after a\nnetwork failure or a server error. A mutation that may have been executed is\nnever sent twice.\n\nWhitespace around the token is dropped. A token that still holds whitespace\nor a control character is refused without being shown, since the error for\nan invalid header quotes its value."
+								"text": ". Nothing else is searched — not shell\nhistory, not a git credential store, not an unrelated environment\nvariable — so where the token came from is always one of these three\nplaces, never a guess.\n\nIts requests wait out short rate limits, and reads are sent again after a\nnetwork failure or a server error. A mutation that may have been executed is\nnever sent twice.\n\nA request whose path would resolve to another one, as with a name that is\n"
+							},
+							{
+								"kind": "code",
+								"text": "`..`"
+							},
+							{
+								"kind": "text",
+								"text": ", is refused without being sent.\n\nWhitespace around the token is dropped. A token that still holds whitespace\nor a control character is refused without being shown, since the error for\nan invalid header quotes its value."
 							}
 						]
 					},

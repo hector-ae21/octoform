@@ -34,8 +34,12 @@ export type ValueShape =
       readonly minimum?: number;
       /** The largest integer accepted. */
       readonly maximum?: number;
-      /** How a name has to be written, when it has one form. */
-      readonly form?: 'owner/name';
+      /**
+       * How a name has to be written, when it has one form. A `segment` is one
+       * segment of the path of a request and a `file-path` several, so neither
+       * takes `.` or `..`; the parts of `owner/name` do not either.
+       */
+      readonly form?: 'owner/name' | 'segment' | 'file-path';
     }
   /** One of the closed set of `values`, or an object of the given shape. */
   | {
@@ -53,6 +57,8 @@ export type ValueShape =
       readonly values?: readonly string[];
       /** The smallest integer accepted. */
       readonly minimum?: number;
+      /** Whether each item is one segment of the path of a request. */
+      readonly form?: 'segment';
     }
   | { readonly kind: 'object'; readonly of: () => ObjectShape }
   | { readonly kind: 'object-list'; readonly of: () => ObjectShape }
@@ -64,6 +70,8 @@ export type ValueShape =
       readonly kind: 'map';
       readonly of: () => ValueShape;
       readonly foldsCase?: true;
+      /** Whether each key is one segment of the path of a request. */
+      readonly names?: 'segment';
       /** Whether what the map holds is data to compare against, `null` included. */
       readonly literal?: true;
       /** What is wrong with one entry, phrased to follow its path, when something is. */

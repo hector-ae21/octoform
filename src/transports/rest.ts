@@ -2,6 +2,7 @@
 
 import { Octokit } from '@octokit/rest';
 import { isUserlessTokenRefusal } from './errors.js';
+import { refuseRedirectedPaths } from './request-path.js';
 import { authenticatedLogin, rememberLogin } from './identity.js';
 import { applyResilience } from './resilience.js';
 import type {
@@ -40,6 +41,9 @@ export class AuthError extends Error {
  * network failure or a server error. A mutation that may have been executed is
  * never sent twice.
  *
+ * A request whose path would resolve to another one, as with a name that is
+ * `..`, is refused without being sent.
+ *
  * Whitespace around the token is dropped. A token that still holds whitespace
  * or a control character is refused without being shown, since the error for
  * an invalid header quotes its value.
@@ -71,6 +75,7 @@ export function createClient(token?: string | TokenProvider, options: ClientOpti
     }
   });
   applyResilience(octokit, options);
+  refuseRedirectedPaths(octokit);
   return octokit;
 }
 

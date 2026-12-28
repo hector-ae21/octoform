@@ -1,7 +1,7 @@
 import { asWritten, external } from '../report/format.js';
 import { accessSync, constants, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, extname, isAbsolute, relative, resolve as resolvePath, sep } from 'node:path';
-import { CONFIG, OWNER_BLOCK, POLICY_SET, REPO_ENTRY, textProblem } from './shape.js';
+import { CONFIG, OWNER_BLOCK, POLICY_SET, REPO_ENTRY, isDotSegment, textProblem } from './shape.js';
 import { carried, mergeByShape, withoutNullEntryFields } from './merge.js';
 import { sourceDigest } from './digest.js';
 import { readYaml } from './yaml.js';
@@ -344,6 +344,7 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
           `${external(file)}: ${describe(path)} has to be owner/name, not "${external(String(value))}".`,
         );
       }
+      requireAddressable(value, shape.form, file, path);
       requireMember(value, shape.values, file, path);
       return;
     case 'value-or-object':
@@ -366,6 +367,7 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
           );
         }
         if (!shape.values) requireType(item, shape, file, at);
+        requireAddressable(item, shape.form, file, at);
         requireMember(item, shape.values, file, at);
       }
       return;
@@ -383,6 +385,12 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
         throw new ConfigError(`${external(file)}: ${describe(path)} must be a mapping`);
       }
       if (shape.foldsCase) refuseSameName(Object.keys(value), file, path);
+      if (shape.names === 'segment') {
+        const dot = Object.keys(value).find(isDotSegment);
+        if (dot !== undefined) {
+          refuseProblem(`has an entry named "${dot}", which ${UNADDRESSABLE}`, file, path);
+        }
+      }
       for (const [key, item] of Object.entries(value)) {
         if (item === null || item === undefined) continue;
         const problem = shape.entryProblem?.(key, item);
@@ -394,6 +402,22 @@ function validateValue(value: unknown, shape: ValueShape, file: string, path: st
       }
       return;
   }
+}
+
+const UNADDRESSABLE = 'no request can name';
+
+/** Refuse a value that would send a request to another address than the one it names. */
+function requireAddressable(
+  value: unknown,
+  form: 'owner/name' | 'segment' | 'file-path' | undefined,
+  file: string,
+  path: string,
+): void {
+  if (form === undefined) return;
+  const parts = form === 'segment' ? [value] : String(value).split('/');
+  if (!parts.some(isDotSegment)) return;
+  const what = form === 'segment' ? 'must not be "." or ".."' : 'must not have "." or ".." in it';
+  refuseProblem(`${what}: the request would reach another address`, file, path);
 }
 
 function requireMember(

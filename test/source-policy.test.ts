@@ -99,7 +99,22 @@ test('an operation reached through another module fails the source policy', asyn
   assert.match(result.stderr, /through src\/report\/shared\.ts and src\/report\/more\.ts/);
 });
 
-async function verify(contents: Record<string, string>) {
+test('what Git ignores is not checked, and what it would track is', async () => {
+  const ignored = {
+    '.gitignore': '/local.yml\n',
+    'local.yml': 'Its behaviour is local.\n',
+  };
+  const passing = await verify(ignored, true);
+  assert.equal(passing.status, 0, passing.stderr);
+
+  const failing = await verify({ ...ignored, 'new.yml': 'Its behaviour is new.\n' }, true);
+  assert.equal(failing.status, 1);
+  assert.match(failing.stderr, /new\.yml:1: British spelling/);
+  assert.doesNotMatch(failing.stderr, /local\.yml/);
+});
+
+/** @param versioned - Whether the files are in a Git repository. */
+async function verify(contents: Record<string, string>, versioned = false) {
   const root = await mkdtemp(resolve(tmpdir(), 'octoform-source-policy-'));
   try {
     for (const [path, content] of Object.entries(contents)) {
@@ -107,6 +122,7 @@ async function verify(contents: Record<string, string>) {
       await mkdir(dirname(target), { recursive: true });
       await writeFile(target, content, 'utf8');
     }
+    if (versioned) assert.equal(spawnSync('git', ['init', '--quiet'], { cwd: root }).status, 0);
     return spawnSync(process.execPath, [verifier, root], { encoding: 'utf8' });
   } finally {
     await rm(root, { recursive: true, force: true });

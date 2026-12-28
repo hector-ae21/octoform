@@ -3,6 +3,7 @@
 import {
   MissingBodyError,
   RateLimitError,
+  RequestPathError,
   TokenRefusedError,
   errorStatus,
 } from '../transports/errors.js';
@@ -58,7 +59,8 @@ export function allOf(problems: readonly Blocked[]): Blocked | undefined {
 
 /**
  * Why a read failed, from what it threw. Nothing of the request is repeated:
- * only the status and GitHub's own message.
+ * only the status and GitHub's own message, or the route of a request that was
+ * answered without a body or not sent.
  */
 export function readFailure(error: unknown): ReadFailure {
   if (error instanceof RateLimitError) {
@@ -67,7 +69,7 @@ export function readFailure(error: unknown): ReadFailure {
   if (error instanceof TokenRefusedError) {
     return { code: 'read.forbidden', reason: error.message };
   }
-  if (error instanceof MissingBodyError) {
+  if (error instanceof MissingBodyError || error instanceof RequestPathError) {
     return { code: 'read.failed', reason: error.message };
   }
   const status = errorStatus(error);
