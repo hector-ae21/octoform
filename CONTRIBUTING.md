@@ -37,7 +37,7 @@ npm run reference-artifacts  # refreshes schema, CLI, capability and permission 
 npm run audit:github-api  # compares reviewed REST and GraphQL contracts with GitHub
 ```
 
-Node 22 or newer.
+Node 22.13 or newer.
 
 `npm run verify` is the canonical pre-PR command. It never rewrites tracked
 files: formatting and generated references run in check mode, test and build
