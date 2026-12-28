@@ -1,4 +1,5 @@
 import type { Octokit } from '@octokit/rest';
+import { checkConcurrency } from '../core/concurrency.js';
 import { classicScopesOf } from '../cli/arguments.js';
 import { findRepository, refuseUnknownType, resolveSelection } from '../cli/selection.js';
 import {
@@ -81,8 +82,8 @@ export async function writeSavedPlan(
  * @param configPath - The configuration file. A saved plan records it and is
  *   only applied while it is unchanged.
  * @param path - Where the plan is written.
- * @throws ConfigError when the configuration, the selection or the path is
- *   refused.
+ * @throws ConfigError when the configuration, the selection, the path or
+ *   `options.concurrency` is refused.
  * @throws When an owner cannot be planned, in which case no file is written.
  *
  * @example
@@ -98,6 +99,7 @@ export async function savePlan(
   path: string,
   options: SavePlanOptions = {},
 ): Promise<SavedPlan> {
+  checkConcurrency(options.concurrency);
   const expiryMinutes = options.expiryMinutes ?? DEFAULT_PLAN_EXPIRY_MINUTES;
   if (!Number.isInteger(expiryMinutes) || expiryMinutes < 1) {
     throw new ConfigError('"expiryMinutes" must be a positive integer.', 'usage.invalid-value');

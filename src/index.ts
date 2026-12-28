@@ -47,6 +47,7 @@ export {
   REST_API_VERSION,
   AuthError,
 } from './transports/rest.js';
+export { RateLimitError, StoppedError } from './transports/errors.js';
 export { capability } from './github/capabilities.js';
 export { planRepo } from './core/plan.js';
 export { planOrganization } from './core/organization.js';
