@@ -63,6 +63,26 @@ export class MissingBodyError extends Error {
 }
 
 /**
+ * A request whose path would resolve to another one, such as one with a `..`
+ * segment. It was not sent.
+ */
+export class RequestPathError extends Error {
+  /**
+   * @param route - The method and the route as written, safe to print.
+   * @param parameters - The parameters of the route that hold a dot segment.
+   */
+  constructor(route: string, parameters: readonly string[]) {
+    const which = parameters.map((name) => `"${name}"`).join(' and ');
+    const held = which === '' ? 'a part of its path is' : `${which} is`;
+    super(
+      `Not sent: ${route} would reach another address, because ${held} "." or "..". ` +
+        'Check the name in the setting or argument this comes from.',
+    );
+    this.name = 'RequestPathError';
+  }
+}
+
+/**
  * The HTTP status of a thrown Octokit error, or `undefined` for anything that
  * is not one — a network failure, for instance, has no status to classify by
  * and must not be mistaken for a `404`.

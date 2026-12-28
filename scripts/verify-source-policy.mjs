@@ -1,11 +1,15 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, statSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
-import { dirname, extname, relative, resolve } from 'node:path';
+import { dirname, extname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TSDocParser } from '@microsoft/tsdoc';
 import ts from 'typescript';
+import { executablePath } from './release-metadata.mjs';
 
 const defaultRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const root = resolve(process.argv[2] ?? defaultRoot);
+const versioned = existsSync(resolve(root, '.git')) ? listVersioned() : undefined;
 const codeRoots = ['src', 'bin', 'scripts'];
 const codeExtensions = new Set(['.ts', '.js', '.mjs']);
 const ignoredDirectories = new Set(['.git', '.test-build', 'dist', 'node_modules']);
@@ -175,6 +179,10 @@ function verifySpelling(path, text) {
 }
 
 async function files(directory) {
+  if (versioned) {
+    const under = directory === root ? '' : `${directory}${sep}`;
+    return versioned.filter((path) => path.startsWith(under));
+  }
   let entries;
   try {
     entries = await readdir(directory, { withFileTypes: true });
@@ -190,6 +198,25 @@ async function files(directory) {
     if (entry.isFile()) paths.push(path);
   }
   return paths;
+}
+
+/**
+ * The files Git tracks or would track under the root, so that what it ignores
+ * is not checked.
+ */
+function listVersioned() {
+  const git = executablePath(process.platform === 'win32' ? 'git.exe' : 'git');
+  const listed = spawnSync(git, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (listed.status !== 0) throw new Error(`git could not list the files of ${root}`);
+  return listed.stdout
+    .split('\0')
+    .filter(Boolean)
+    .map((path) => resolve(root, path))
+    .filter((path) => statSync(path, { throwIfNoEntry: false })?.isFile());
 }
 
 function lineAndColumn(source, position) {

@@ -21,6 +21,32 @@ const text: Field = { shape: { kind: 'scalar', type: 'string' }, merge: 'scalar'
 const toggle: Field = { shape: { kind: 'scalar', type: 'boolean' }, merge: 'scalar' };
 const textList: Field = { shape: { kind: 'scalar-list', type: 'string' }, merge: 'replace' };
 
+/** A name that is one segment of the path of a request. */
+const segment: Field = {
+  shape: { kind: 'scalar', type: 'string', form: 'segment' },
+  merge: 'scalar',
+};
+const segmentList: Field = {
+  shape: { kind: 'scalar-list', type: 'string', form: 'segment' },
+  merge: 'replace',
+};
+
+/** A path of a repository, which the path of a request holds. */
+const filePath: Field = {
+  shape: { kind: 'scalar', type: 'string', form: 'file-path' },
+  merge: 'scalar',
+};
+
+/** A map whose keys are each one segment of the path of a request. */
+function segmentKeys(field: Field): Field {
+  return field.shape.kind === 'map'
+    ? { ...field, shape: { ...field.shape, names: 'segment' } }
+    : field;
+}
+
+/** Whether a name would be resolved by a URL instead of naming something. */
+export const isDotSegment = (name: unknown): boolean => name === '.' || name === '..';
+
 /** A whole number within the bounds GitHub documents for the setting. */
 function integer(minimum: number, maximum?: number): Field {
   return {
@@ -183,7 +209,7 @@ const CODE_SCANNING_POLICY: ObjectShape = {
 
 const BYPASS_REVIEWER_POLICY: ObjectShape = {
   name: 'BypassReviewerPolicy',
-  fields: { team: text, role: text, mode: enumeration('always', 'exempt') },
+  fields: { team: segment, role: text, mode: enumeration('always', 'exempt') },
   problem: ({ team, role }) => {
     const named = [team, role].filter((value) => value !== undefined && value !== null);
     return named.length === 1 && typeof named[0] === 'string' && named[0] !== ''
@@ -226,14 +252,14 @@ const REPO_POLICY: ObjectShape = {
     visibility: enumeration('public', 'private'),
     archived: toggle,
     template: toggle,
-    name: text,
-    rename_from: textList,
+    name: segment,
+    rename_from: segmentList,
   },
 };
 
 const DEFAULT_BRANCH_POLICY: ObjectShape = {
   name: 'DefaultBranchPolicy',
-  fields: { name: text, rename_from: textList },
+  fields: { name: segment, rename_from: segmentList },
 };
 
 const PATTERN_RULE: ObjectShape = {
@@ -334,9 +360,9 @@ const RULESET_BYPASS: ObjectShape = {
   name: 'RulesetBypass',
   fields: {
     mode: enumeration('always', 'pull_request', 'exempt'),
-    users: textList,
-    teams: textList,
-    apps: textList,
+    users: segmentList,
+    teams: segmentList,
+    apps: segmentList,
     roles: { shape: { kind: 'scalar-list', type: 'integer', minimum: 1 }, merge: 'replace' },
     deploy_keys: toggle,
     organization_admins: toggle,
@@ -413,9 +439,9 @@ function actionsPolicyProblem(policy: Readonly<Record<string, unknown>>): string
 const ACTIONS_POLICY_ACTORS: ObjectShape = {
   name: 'ActionsPolicyActors',
   fields: {
-    users: textList,
-    teams: textList,
-    apps: textList,
+    users: segmentList,
+    teams: segmentList,
+    apps: segmentList,
     roles: { shape: { kind: 'scalar-list', type: 'integer', minimum: 1 }, merge: 'replace' },
   },
 };
@@ -439,14 +465,14 @@ const ACTIONS_PROTECTION_POLICY: ObjectShape = {
 
 const BRANCH_RESTRICTIONS: ObjectShape = {
   name: 'BranchRestrictions',
-  fields: { users: textList, teams: textList, apps: textList },
+  fields: { users: segmentList, teams: segmentList, apps: segmentList },
 };
 
 const BRANCH_PROTECTION_POLICY: ObjectShape = {
   name: 'BranchProtectionPolicy',
   problem: namedBy('branch'),
   fields: {
-    branch: text,
+    branch: segment,
     required_checks: textList,
     strict_required_checks: toggle,
     enforce_admins: toggle,
@@ -471,17 +497,20 @@ const BRANCH_PROTECTION_POLICY: ObjectShape = {
 
 const ACCESS_POLICY: ObjectShape = {
   name: 'AccessPolicy',
-  fields: { users: keyedByName(mapOfText), teams: keyedByName(mapOfText) },
+  fields: {
+    users: segmentKeys(keyedByName(mapOfText)),
+    teams: segmentKeys(keyedByName(mapOfText)),
+  },
 };
 
 const LABEL_POLICY: ObjectShape = {
   name: 'LabelPolicy',
   problem: namedBy('name'),
   fields: {
-    name: text,
+    name: segment,
     color: text,
     description: text,
-    rename_from: textList,
+    rename_from: segmentList,
     mode: enumeration('present', 'absent'),
   },
 };
@@ -895,9 +924,9 @@ const ENVIRONMENT_POLICY: ObjectShape = {
   name: 'EnvironmentPolicy',
   problem: namedBy('name'),
   fields: {
-    name: text,
-    reviewers: textList,
-    team_reviewers: textList,
+    name: segment,
+    reviewers: segmentList,
+    team_reviewers: segmentList,
     prevent_self_review: toggle,
     wait_minutes: {
       shape: { kind: 'scalar', type: 'integer', minimum: 0, maximum: 43200 },
@@ -911,7 +940,7 @@ const ENVIRONMENT_POLICY: ObjectShape = {
       },
       merge: 'scalar',
     },
-    protection_apps: textList,
+    protection_apps: segmentList,
     variables,
     secrets,
     mode: enumeration('present', 'absent'),
@@ -950,7 +979,7 @@ const FILE_POLICY: ObjectShape = {
   name: 'FilePolicy',
   problem: namedBy('path'),
   fields: {
-    path: text,
+    path: filePath,
     from: text,
     mode: enumeration('create-if-missing'),
     message: text,
@@ -985,7 +1014,7 @@ const PULL_REQUEST_CAP_FIELDS = {
 
 const REPOSITORY_PULL_REQUEST_CAP_POLICY: ObjectShape = {
   name: 'RepositoryPullRequestCapPolicy',
-  fields: { ...PULL_REQUEST_CAP_FIELDS, bypass: textList },
+  fields: { ...PULL_REQUEST_CAP_FIELDS, bypass: segmentList },
   problem: ({ bypass }) =>
     Array.isArray(bypass) && bypass.length > 100
       ? 'lists more than 100 logins in "bypass", which is the most GitHub holds'
@@ -1007,7 +1036,7 @@ const POLICY_SET: ObjectShape = {
     security: object(() => SECURITY_POLICY),
     repo: object(() => REPO_POLICY),
     default_branch: object(() => DEFAULT_BRANCH_POLICY),
-    ensure_branches: textList,
+    ensure_branches: segmentList,
     branch_protection: objectList(() => BRANCH_PROTECTION_POLICY),
     rulesets: objectList(() => RULESET_POLICY),
     actions_policies: objectList(() => ACTIONS_PROTECTION_POLICY),
@@ -1038,7 +1067,7 @@ export { POLICY_SET, REPO_ENTRY };
 
 const CLASSIFY_RULE_CONDITION: ObjectShape = {
   name: 'ClassifyRuleCondition',
-  fields: { file_exists: text, json: freeMap, visibility: enumeration('public', 'private') },
+  fields: { file_exists: filePath, json: freeMap, visibility: enumeration('public', 'private') },
 };
 
 const CLASSIFY_RULE: ObjectShape = {
@@ -1162,8 +1191,8 @@ const ORGANIZATION_ACTIONS_PROTECTION_POLICY: ObjectShape = {
 const TEAM_MEMBERSHIP: ObjectShape = {
   name: 'TeamMembership',
   fields: {
-    maintainers: textList,
-    members: textList,
+    maintainers: segmentList,
+    members: segmentList,
     authoritative: toggle,
   },
 };
@@ -1175,23 +1204,23 @@ const TEAM_POLICY: ObjectShape = {
     description: text,
     privacy: enumeration('secret', 'closed'),
     notifications: toggle,
-    parent: text,
+    parent: segment,
     membership: object(() => TEAM_MEMBERSHIP),
-    rename_from: textList,
+    rename_from: segmentList,
     mode: enumeration('present', 'absent'),
   },
 };
 
 const ROLE_HOLDERS: ObjectShape = {
   name: 'RoleHolders',
-  fields: { users: textList, teams: textList, authoritative: toggle },
+  fields: { users: segmentList, teams: segmentList, authoritative: toggle },
 };
 
 const SELF_HOSTED_RUNNERS_POLICY: ObjectShape = {
   name: 'SelfHostedRunnersPolicy',
   fields: {
     enabled_repositories: enumeration('all', 'none', 'selected'),
-    repositories: textList,
+    repositories: segmentList,
   },
 };
 
@@ -1204,7 +1233,7 @@ const RUNNER_GROUP_POLICY: ObjectShape = {
   name: 'RunnerGroupPolicy',
   fields: {
     visibility: enumeration('all', 'private', 'selected'),
-    repositories: textList,
+    repositories: segmentList,
     allows_public_repositories: toggle,
     workflows: textList,
     mode: enumeration('present', 'absent'),
@@ -1226,6 +1255,9 @@ function accessProblem(visibility: unknown, repositories: unknown): string | und
     !(Array.isArray(repositories) && repositories.every((item) => typeof item === 'string'))
   ) {
     return 'has "repositories" that are not a list of names';
+  }
+  if (Array.isArray(repositories) && repositories.some(isDotSegment)) {
+    return 'has "repositories" with a name that is "." or ".."';
   }
   return undefined;
 }
@@ -1259,7 +1291,7 @@ const ORGANIZATION_DEPENDABOT_POLICY: ObjectShape = {
   name: 'OrganizationDependabotPolicy',
   fields: {
     default_level: enumeration('public', 'internal'),
-    repositories: textList,
+    repositories: segmentList,
     secrets: organizationSecrets,
   },
 };
@@ -1303,7 +1335,7 @@ const ORGANIZATION_ACTIONS_POLICY: ObjectShape = {
   name: 'OrganizationActionsPolicy',
   fields: {
     enabled_repositories: enumeration('all', 'none', 'selected'),
-    repositories: textList,
+    repositories: segmentList,
     allowed_actions: enumeration('all', 'local_only', 'selected'),
     selected_actions: object(() => SELECTED_ACTIONS_POLICY),
     sha_pinning_required: toggle,
@@ -1382,7 +1414,7 @@ const SECURITY_CONFIGURATION_POLICY: ObjectShape = {
     settings: object(() => SECURITY_CONFIGURATION_SETTINGS),
     enforcement: enumeration('enforced', 'unenforced'),
     default_for: enumeration('all', 'none', 'public', 'private_and_internal'),
-    repositories: textList,
+    repositories: segmentList,
     mode: enumeration('present', 'absent'),
   },
   problem: (configuration) => {
@@ -1398,7 +1430,7 @@ const IMMUTABLE_RELEASES_POLICY: ObjectShape = {
   name: 'ImmutableReleasesPolicy',
   fields: {
     enforced_repositories: enumeration('all', 'none', 'selected'),
-    repositories: textList,
+    repositories: segmentList,
   },
 };
 
@@ -1429,10 +1461,10 @@ const ORGANIZATION_POLICY: ObjectShape = {
     webhooks: objectList(() => WEBHOOK_POLICY),
     profile: object(() => ORGANIZATION_PROFILE),
     members: object(() => ORGANIZATION_MEMBER_POLICY),
-    properties: mapOfObjects(() => PROPERTY_DEFINITION),
+    properties: segmentKeys(mapOfObjects(() => PROPERTY_DEFINITION)),
     rulesets: objectList(() => ORGANIZATION_RULESET_POLICY),
     actions_policies: objectList(() => ORGANIZATION_ACTIONS_PROTECTION_POLICY),
-    teams: keyedByName(mapOfObjects(() => TEAM_POLICY)),
+    teams: segmentKeys(keyedByName(mapOfObjects(() => TEAM_POLICY))),
     roles: mapOfObjects(() => ROLE_HOLDERS),
   },
 };
@@ -1443,7 +1475,7 @@ const OWNER_FIELDS: Readonly<Record<string, Field>> = {
   audit: object(() => AUDIT_CONFIG),
   defaults: object(() => POLICY_SET),
   types: mapOfObjects(() => POLICY_SET),
-  repos: keyedByName(mapOfObjects(() => REPO_ENTRY)),
+  repos: segmentKeys(keyedByName(mapOfObjects(() => REPO_ENTRY))),
   exclude: object(() => EXCLUDE_CONFIG),
 };
 
