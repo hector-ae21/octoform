@@ -14,7 +14,7 @@ import {
 } from '../github/client.js';
 import { withinLimit } from '../transports/resilience.js';
 import { capability } from '../github/capabilities.js';
-import { DEFAULT_CONCURRENCY, mapWithConcurrency } from '../core/concurrency.js';
+import { DEFAULT_CONCURRENCY, checkConcurrency, mapWithConcurrency } from '../core/concurrency.js';
 import { planRepo, policyLeavesAlone } from '../core/plan.js';
 import { planOrganization } from '../core/organization.js';
 import { linkToOrganization, observeResources } from '../resources/engine.js';
@@ -46,6 +46,9 @@ export type { PlanResult } from '../types/index.js';
  * returned: `apply` calls this to get the same diff without plan's own
  * "nothing was changed" framing, which would be actively wrong to print
  * moments before it changes something.
+ *
+ * @throws ConfigError when `only.concurrency` is not a positive integer, before
+ *   anything is asked of GitHub.
  */
 export async function plan(
   octokit: Octokit,
@@ -74,6 +77,7 @@ export async function planOwner(
   only: PlanSelector | undefined,
   opts: { quiet?: boolean; reuseReads: boolean },
 ): Promise<PlanResult> {
+  checkConcurrency(only?.concurrency);
   const kind = await detectOwnerKind(octokit, scope.owner);
   /**
    * Read once for the whole run: every repository asks the same question of

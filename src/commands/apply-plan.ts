@@ -15,6 +15,7 @@ import { authenticatedLogin, discoverOwner } from '../github/client.js';
 import { packageVersion } from '../shared/version.js';
 import { refusedToken, stoppedRequests } from '../transports/resilience.js';
 import { checkToken } from '../transports/rest.js';
+import { checkConcurrency } from '../core/concurrency.js';
 import { sameName } from '../core/names.js';
 import {
   asShown,
@@ -86,7 +87,8 @@ export interface ApplyPlanOptions extends ApplySavedPlanOptions {
  * A refusal is returned in `error`, or in the `error` of each owner.
  *
  * @param planFile - Path of the saved plan.
- * @throws ConfigError when the file cannot be read as a saved plan.
+ * @throws ConfigError when the file cannot be read as a saved plan, or when
+ *   `options.concurrency` is not a positive integer.
  * @throws AuthError when the token lacks a scope the command needs.
  *
  * @example
@@ -100,6 +102,7 @@ export async function applySavedPlan(
   planFile: string,
   options: ApplySavedPlanOptions,
 ): Promise<ApplySavedPlanResult> {
+  checkConcurrency(options.concurrency);
   const io = options.io ?? { say: () => {}, asks: process.stdout };
   return await applyPlan(planFile, {
     ...options,

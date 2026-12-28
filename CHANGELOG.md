@@ -7,6 +7,22 @@ change bumped the middle number rather than the first; from `1.0.0` it bumps the
 first. Security fixes are always a patch bump. See
 [SECURITY.md](.github/SECURITY.md) for which versions get them.
 
+## [1.3.2] - 2026-12-28
+
+A `concurrency` that would skip work is refused by the library. Configurations,
+commands and output from `1.3` need no change.
+
+### Fixed
+
+- `plan`, `apply`, `savePlan` and `applySavedPlan` refuse a `concurrency` that is
+  not a positive integer with a `ConfigError`, before anything is asked of
+  GitHub. `NaN` used to examine nothing and report no changes. `Infinity` and
+  fractions are refused too, as `--concurrency` already did.
+- The library exports `StoppedError` and `RateLimitError`, which it could already
+  throw, so that a program can tell them apart.
+- The notes on exit codes, in the help and the reference, speak of the `1.x` line
+  instead of `v0`.
+
 ## [1.3.1] - 2026-12-28
 
 A request that would reach another address is no longer sent. Commands and

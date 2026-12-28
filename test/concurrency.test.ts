@@ -26,6 +26,13 @@ test('mapWithConcurrency reaches its limit, never exceeds it and keeps the order
   assert.deepEqual(results, ['0:5', '1:4', '2:3', '3:2', '4:1', '5:0', '6:2']);
 });
 
+test('mapWithConcurrency does every item whatever the limit', async () => {
+  for (const limit of [Number.NaN, 0, -1, 0.5, Number.POSITIVE_INFINITY]) {
+    const results = await mapWithConcurrency([1, 2, 3], limit, async (item) => item * 2);
+    assert.deepEqual(results, [2, 4, 6], String(limit));
+  }
+});
+
 /** The most repositories a `plan` was asking GitHub about at the same time. */
 async function atOnce(flags: string[]): Promise<number | undefined> {
   const names = Array.from({ length: 10 }, (_, index) => `repo-${index}`);

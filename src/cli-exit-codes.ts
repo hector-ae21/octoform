@@ -1,8 +1,8 @@
 /**
- * Frozen exit-code classes for the `v0` line.
+ * Frozen exit-code classes for the `1.x` line.
  *
  * Numbers never change meaning once published here, and a script that
- * branches on one of these can trust it across every release under `v0`: the
+ * branches on one of these can trust it across every release under `1.x`: the
  * difference between "there was drift" (1), "something was blocked" (4) and
  * "something failed" (5) is the whole reason this exists instead of a single
  * generic non-zero code.

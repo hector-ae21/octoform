@@ -39,6 +39,9 @@ export type { ApplyOptions, ApplyRunResult } from '../types/index.js';
  *
  * A repository that could not be examined is named and counted, and keeps the
  * status from being a success.
+ *
+ * @throws ConfigError when `options.concurrency` is not a positive integer,
+ *   before anything is asked of GitHub.
  */
 export async function apply(
   octokit: Octokit,
