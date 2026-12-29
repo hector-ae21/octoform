@@ -99,13 +99,14 @@ the request counts are what `test/scale.test.ts` holds.
 ## Executables and container image
 
 The release builds a single executable for each platform, with the Node.js
-version written in `scripts/executable-node-version`, and attaches them to the
-GitHub release, whose `SHA256SUMS` lists the references and then the archives.
-Nothing is published when one of them fails. It then builds the container image
-and pushes it to GitHub Container Registry and to Docker Hub, which needs the
-repository secret `DOCKERHUB_TOKEN`.
+version written in `scripts/executable-node-version`
+(`scripts/executable-node-version-linux` for the Linux ones), and attaches them
+to the GitHub release, whose `SHA256SUMS` lists the references and then the
+archives. Nothing is published when one of them fails. It then builds the
+container image and pushes it to GitHub Container Registry and to Docker Hub,
+which needs the repository secret `DOCKERHUB_TOKEN`.
 
-To try the executable of your own system, use that version of Node.js, from
+To try the executable of your own system, use its version of Node.js, from
 nodejs.org, and run `npm run build:executable` and `npm run test:executable`.
 On Linux, `node scripts/verify-linux.mjs` also runs it, with Docker, on
 distributions that have no added library.

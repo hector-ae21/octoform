@@ -18,7 +18,9 @@ import { executableTarget, tar } from './executable-target.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const manifest = await json(join(root, 'package.json'));
-const nodeVersion = (await readFile(join(root, 'scripts/executable-node-version'), 'utf8')).trim();
+const suffix = process.platform === 'linux' ? '-linux' : '';
+const versionFile = join(root, `scripts/executable-node-version${suffix}`);
+const nodeVersion = (await readFile(versionFile, 'utf8')).trim();
 if (process.versions.node !== nodeVersion) {
   throw new Error(
     `Executables are built with Node.js ${nodeVersion}. This is Node.js ${process.versions.node}.`,
