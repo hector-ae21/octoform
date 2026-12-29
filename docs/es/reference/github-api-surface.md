@@ -4,7 +4,7 @@ description: Disposición revisada completa de las operaciones REST y mutaciones
 nav: Superficie de la API de GitHub
 ---
 
-Esta página resume el registro publicado con Octoform `1.6.0`. Los datos
+Esta página resume el registro publicado con Octoform `1.6.1`. Los datos
 completos a nivel de operación están en
 [`github-api-surface.json`](../../_assets/reference/github-api-surface.json), una copia del fichero que
 genera `scripts/generate-api-surface.mjs` en el

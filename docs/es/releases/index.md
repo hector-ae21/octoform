@@ -13,6 +13,7 @@ Lo que no lleva ese aviso funciona en toda la `1.x`.
 
 | Versión | En una frase | Novedades |
 | --- | --- | --- |
+| [`1.6.1`](changelog.md#161-2026-12-29) | Documentación trasladada | La documentación está en <https://docs.harrechea.dev/octoform/>, en inglés y en español |
 | [`1.6.0`](changelog.md#160-2026-12-29) | Ayuda por defecto | Sin argumentos, `octoform` [muestra su ayuda](../commands/execution-contract.md#exit-codes) y sale con `0` |
 | [`1.5.2`](changelog.md#152-2026-12-29) | Migración más segura | Corrección. [`config migrate --write`](../commands/config.md#config-migrate) no escribe nada cuando no puede comprobar los ficheros con `git` |
 | [`1.5.1`](changelog.md#151-2026-12-29) | Ejecutables de Linux | Corrección. Los de la `1.5.0` necesitaban `libatomic`, que muchos sistemas no tienen, y [allí no arrancaban](../getting-started/installation.md#linux-executables) |
@@ -98,7 +99,7 @@ La documentación de las versiones anteriores ya no se publica. Esto es lo que a
   recoge los cambios de comportamiento de Octoform y las notas de actualización.
 - Las [versiones del paquete npm](https://www.npmjs.com/package/@hector21/octoform?activeTab=versions)
   identifican los artefactos inmutables publicados de la aplicación.
-- El [manifiesto SHA-256 de la 1.6.0][checksums] verifica las referencias generadas
+- El [manifiesto SHA-256 de la 1.6.1][checksums] verifica las referencias generadas
   que se adjuntan a la última Release de la aplicación.
 
-[checksums]: https://github.com/hector-ae21/octoform/releases/download/v1.6.0/SHA256SUMS
+[checksums]: https://github.com/hector-ae21/octoform/releases/download/v1.6.1/SHA256SUMS

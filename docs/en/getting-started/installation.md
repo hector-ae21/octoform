@@ -4,7 +4,7 @@ description: Install a verified Octoform 1.x patch from npm, with Homebrew or Sc
 ---
 
 Choose the `MAJOR.MINOR` documentation line that matches the package, then pin
-an exact patch. This page currently verifies `1.6.0`; the
+an exact patch. This page currently verifies `1.6.1`; the
 [changelog](../releases/changelog.md) identifies when patch-specific guidance
 begins to apply.
 
@@ -29,7 +29,7 @@ npm --version
 Use this for evaluation, CI jobs, and occasional administration:
 
 ```console
-npx --yes @hector21/octoform@1.6.0 --help
+npx --yes @hector21/octoform@1.6.1 --help
 ```
 
 #### Install in a project
@@ -37,7 +37,7 @@ npx --yes @hector21/octoform@1.6.0 --help
 Use this when a repository owns its governance automation and lockfile:
 
 ```console
-npm install --save-dev --save-exact @hector21/octoform@1.6.0
+npm install --save-dev --save-exact @hector21/octoform@1.6.1
 npx octoform --help
 ```
 
@@ -47,7 +47,7 @@ Use this for an administrator-controlled workstation where global package
 updates are deliberate:
 
 ```console
-npm install --global @hector21/octoform@1.6.0
+npm install --global @hector21/octoform@1.6.1
 octoform --help
 ```
 
@@ -104,7 +104,7 @@ and processor that you downloaded.
 
 ```console
 sha256sum --check --ignore-missing SHA256SUMS
-tar -xzf octoform-1.6.0-linux-x64.tar.gz
+tar -xzf octoform-1.6.1-linux-x64.tar.gz
 ./octoform --version
 ```
 
@@ -112,14 +112,14 @@ tar -xzf octoform-1.6.0-linux-x64.tar.gz
 
 ```console
 shasum -a 256 --check --ignore-missing SHA256SUMS
-tar -xzf octoform-1.6.0-macos-arm64.tar.gz
+tar -xzf octoform-1.6.1-macos-arm64.tar.gz
 ./octoform --version
 ```
 
 #### Windows
 
 ```powershell
-$file = 'octoform-1.6.0-windows-x64.zip'
+$file = 'octoform-1.6.1-windows-x64.zip'
 $expected = (Select-String -Path SHA256SUMS -SimpleMatch $file).Line.Split(' ')[0]
 (Get-FileHash $file -Algorithm SHA256).Hash -eq $expected
 Expand-Archive $file -DestinationPath octoform
@@ -145,14 +145,14 @@ published as `ghcr.io/hector-ae21/octoform`, and as `hectorarrechea/octoform` on
 Docker Hub. Run it in the folder of your configuration:
 
 ```console
-docker run --rm -v "$PWD:/work" -e GITHUB_TOKEN ghcr.io/hector-ae21/octoform:1.6.0 plan
+docker run --rm -v "$PWD:/work" -e GITHUB_TOKEN ghcr.io/hector-ae21/octoform:1.6.1 plan
 ```
 
 The image runs as user 1000. To let `init`, `plan --out` or `edit` write a file in
 your folder on Linux, add `--user`:
 
 ```console
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -e GITHUB_TOKEN ghcr.io/hector-ae21/octoform:1.6.0 plan --out plan.json
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -e GITHUB_TOKEN ghcr.io/hector-ae21/octoform:1.6.1 plan --out plan.json
 ```
 
 Pass each `OCTOFORM_SECRET_` variable that a policy names with its own `-e`.

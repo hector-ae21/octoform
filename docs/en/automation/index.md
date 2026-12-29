@@ -41,7 +41,7 @@ checking out the repository:
 - name: Plan
   env:
     GITHUB_TOKEN: ${{ secrets.OCTOFORM_TOKEN }}
-  run: docker run --rm -v "$PWD:/work:ro" -e GITHUB_TOKEN ghcr.io/hector-ae21/octoform:1.6.0 plan
+  run: docker run --rm -v "$PWD:/work:ro" -e GITHUB_TOKEN ghcr.io/hector-ae21/octoform:1.6.1 plan
 ```
 
 As with any other way of running it, the step fails with exit status `1` when the
