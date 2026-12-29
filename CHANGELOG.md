@@ -7,6 +7,13 @@ change bumped the middle number rather than the first; from `1.0.0` it bumps the
 first. Security fixes are always a patch bump. See
 [SECURITY.md](.github/SECURITY.md) for which versions get them.
 
+## [1.6.0] - 2026-12-29
+
+### Changed
+
+- Without arguments, `octoform` prints its help and exits with status `0`. It exited `2`
+  before, so a script that relied on that failure must check its arguments itself.
+
 ## [1.5.2] - 2026-12-29
 
 ### Fixed

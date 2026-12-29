@@ -15,6 +15,9 @@ is listed here. A change that would break it waits for the next major version.
 `reference/` holds these contracts as files, and a test compares each change with
 the ones recorded for `1.0.0`.
 
+Since `1.6.0`, running with no arguments shows the help with exit status `0`; before,
+it was a usage error with exit status `2`.
+
 ## What can be added
 
 A minor version can add keys, commands, options, output fields, codes, exports and
