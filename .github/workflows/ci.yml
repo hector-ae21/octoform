@@ -80,12 +80,15 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: scripts/executable-node-version
+          node-version-file: scripts/executable-node-version${{ runner.os == 'Linux' && '-linux' || '' }}
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm run build:executable
       - run: npm run test:executable
+      - name: The executable must run on systems without added libraries
+        if: runner.os == 'Linux'
+        run: node scripts/verify-linux.mjs
 
   image:
     name: container image

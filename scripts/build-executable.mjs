@@ -1,14 +1,26 @@
 import { spawnSync } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { inject } from 'postject';
 import { executableTarget, tar } from './executable-target.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const manifest = await json(join(root, 'package.json'));
-const nodeVersion = (await readFile(join(root, 'scripts/executable-node-version'), 'utf8')).trim();
+const suffix = process.platform === 'linux' ? '-linux' : '';
+const versionFile = join(root, `scripts/executable-node-version${suffix}`);
+const nodeVersion = (await readFile(versionFile, 'utf8')).trim();
 if (process.versions.node !== nodeVersion) {
   throw new Error(
     `Executables are built with Node.js ${nodeVersion}. This is Node.js ${process.versions.node}.`,
@@ -27,18 +39,19 @@ try {
 
   const executable = join(content, target.executable);
   const configuration = join(workspace, 'sea.json');
+  const blob = join(workspace, 'sea.blob');
   await writeFile(
     configuration,
     JSON.stringify({
       main: bundle,
-      output: executable,
+      output: blob,
       disableExperimentalSEAWarning: true,
       useCodeCache: true,
       execArgvExtension: 'none',
     }),
   );
-  run(process.execPath, ['--build-sea', configuration]);
-  if (process.platform === 'darwin') run('codesign', ['--force', '--sign', '-', executable]);
+  run(process.execPath, ['--experimental-sea-config', configuration]);
+  await injectProgram(executable, await readFile(blob));
 
   await copyFile(join(root, 'LICENSE'), join(content, 'LICENSE'));
   await writeFile(join(content, 'THIRD_PARTY_LICENSES'), await thirdPartyLicenses(metafile));
@@ -91,6 +104,19 @@ async function bundleProgram(outfile) {
   if (result.warnings.length > 0) throw new Error('The bundle has warnings');
   if (!versioned) throw new Error('The version module was not found in the bundle');
   return result.metafile;
+}
+
+/** Makes a copy of this Node.js that runs the program of the blob. */
+async function injectProgram(executable, blob) {
+  await copyFile(process.execPath, executable);
+  await chmod(executable, 0o755);
+  const macos = process.platform === 'darwin';
+  if (macos) run('codesign', ['--remove-signature', executable]);
+  await inject(executable, 'NODE_SEA_BLOB', blob, {
+    sentinelFuse: 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2',
+    ...(macos ? { machoSegmentName: 'NODE_SEA' } : {}),
+  });
+  if (macos) run('codesign', ['--sign', '-', executable]);
 }
 
 /** The license of Node.js and of every npm package the bundle holds. */
