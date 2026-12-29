@@ -80,6 +80,42 @@ Install the scoped package globally; the executable remains `octoform`:
 
 Node.js 22 or newer is required. Node.js 22, 24, and 26 are tested.
 
+Besides the npm package, there are two ways to run Octoform without Node.js.
+
+### Executable
+
+Each [release](https://github.com/hector-ae21/octoform/releases) has one archive
+for every system (`linux`, `macos`, `windows`) and processor (`x64`,
+`arm64`), and a `SHA256SUMS` file to check it against. Unpack it and put
+`octoform` in a folder of your `PATH`. The Windows and macOS executables are not
+signed with a paid certificate, so the system may show a warning. The Linux ones
+need glibc: on Alpine, use the image. The executables ignore `NODE_OPTIONS`;
+`NODE_EXTRA_CA_CERTS` works as with the npm package.
+
+### Container image
+
+```bash
+docker run --rm -v "$PWD:/work" -e GITHUB_TOKEN ghcr.io/hector-ae21/octoform plan
+```
+
+The same image is on Docker Hub as `hectorarrechea/octoform`. It runs as user
+1000. To let `init`, `plan --out` or `edit` write a file in your folder on
+Linux, add `--user "$(id -u):$(id -g)"`. Each `OCTOFORM_SECRET_` variable a
+policy names has to be passed with its own `-e`. The image has no `git`, so
+`config migrate` cannot check the files for uncommitted changes there.
+
+In GitHub Actions, run the image from a step, after checking out the repository:
+
+```yaml
+- name: Plan
+  env:
+    GITHUB_TOKEN: ${{ secrets.OCTOFORM_TOKEN }}
+  run: docker run --rm -v "$PWD:/work:ro" -e GITHUB_TOKEN ghcr.io/hector-ae21/octoform:1.5.0 plan
+```
+
+As with any other way of running it, the step fails with exit status `1` when
+the plan finds changes.
+
 ## Safe quick start
 
 If the account already has settings, `octoform init --owner your-account` writes

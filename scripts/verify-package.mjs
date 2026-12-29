@@ -30,6 +30,7 @@ try {
     'LICENSE',
     'README.md',
     'bin/octoform.js',
+    'bin/refusal.js',
     'dist/index.d.ts',
     'dist/index.js',
     'package.json',

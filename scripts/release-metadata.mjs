@@ -123,6 +123,29 @@ export function distTag(version, published, { gitHead, commit } = {}) {
 }
 
 /**
+ * Lists the container image tags of a version that is being released.
+ *
+ * @param version - The `X.Y.Z` version being released.
+ * @param published - Every version already on the registry; prereleases are not compared.
+ * @returns The version itself, then `X.Y`, `X` and `latest`, each only when no higher
+ * version of its line is published.
+ */
+export function imageTags(version, published) {
+  const [major, minor] = version.split('.');
+  const others = published.filter((entry) => entry !== version && versionPattern.test(entry));
+  const highestOf = (line) =>
+    others
+      .filter((entry) => entry.startsWith(line))
+      .every((entry) => compareVersions(version, entry) > 0);
+  return [
+    version,
+    ...(highestOf(`${major}.${minor}.`) ? [`${major}.${minor}`] : []),
+    ...(highestOf(`${major}.`) ? [major] : []),
+    ...(highestOf('') ? ['latest'] : []),
+  ];
+}
+
+/**
  * Finds a command in the absolute folders of `PATH`, never in the current directory.
  *
  * @param file - The file name of the executable, with its extension on Windows.
@@ -243,7 +266,7 @@ async function readText(file) {
   return readFile(resolve(root, file), 'utf8');
 }
 
-async function main(command) {
+async function main(command, image) {
   const manifest = JSON.parse(await readText('package.json'));
   if (command === 'check') {
     const problems = checkRelease({
@@ -266,8 +289,14 @@ async function main(command) {
       : {};
     const { tag, isHighest, published } = distTag(version, versions, origin);
     console.log(`tag=${tag}\nis_highest=${isHighest}\npublished=${published}`);
+  } else if (command === 'image-tags' && image) {
+    if (!versionPattern.test(manifest.version)) {
+      return [`package.json version ${manifest.version} is not X.Y.Z`];
+    }
+    const versions = await registryVersions(manifest.name);
+    for (const tag of imageTags(manifest.version, versions)) console.log(`${image}:${tag}`);
   } else {
-    return ['Usage: node scripts/release-metadata.mjs check|notes|dist-tag'];
+    return ['Usage: node scripts/release-metadata.mjs check|notes|dist-tag|image-tags <image>'];
   }
   return [];
 }
@@ -280,7 +309,7 @@ function report(problems) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    report(await main(process.argv[2]));
+    report(await main(process.argv[2], process.argv[3]));
   } catch (error) {
     report([error instanceof Error ? error.message : String(error)]);
   }

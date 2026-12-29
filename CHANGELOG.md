@@ -7,6 +7,21 @@ change bumped the middle number rather than the first; from `1.0.0` it bumps the
 first. Security fixes are always a patch bump. See
 [SECURITY.md](.github/SECURITY.md) for which versions get them.
 
+## [1.5.0] - 2026-12-29
+
+Octoform can be run without Node.js. Configurations, commands and output from
+`1.4` need no change.
+
+### Added
+
+- Single executables for Linux, macOS and Windows, on x64 and arm64, attached to
+  each GitHub release and listed in its `SHA256SUMS`. They run without Node.js.
+  They ignore `NODE_OPTIONS`, and the Windows and macOS ones are not signed with
+  a paid certificate.
+- A container image for `linux/amd64` and `linux/arm64`, published as
+  `ghcr.io/hector-ae21/octoform` and `hectorarrechea/octoform` on Docker Hub. It
+  runs as a user that is not root.
+
 ## [1.4.0] - 2026-12-29
 
 The Dependabot runner and the AI scans of code scanning can be declared.
