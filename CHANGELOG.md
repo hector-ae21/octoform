@@ -7,6 +7,14 @@ change bumped the middle number rather than the first; from `1.0.0` it bumps the
 first. Security fixes are always a patch bump. See
 [SECURITY.md](.github/SECURITY.md) for which versions get them.
 
+## [1.5.2] - 2026-12-29
+
+### Fixed
+
+- `config migrate --write` overwrote the files without checking them when `git` could not
+  be run, as in the container image, or failed. It now refuses, writes nothing and exits
+  with status `2`. A file that `git` says is outside a working tree is written as before.
+
 ## [1.5.1] - 2026-12-29
 
 ### Fixed

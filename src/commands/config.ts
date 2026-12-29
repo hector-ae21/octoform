@@ -52,8 +52,9 @@ export function migrateConfig(path: string, options: MigrateOptions = {}): numbe
  * The files a migration changes, written when `options.write` is set.
  *
  * @throws ConfigError when there is nothing to migrate, a file cannot be read,
- *   or, when writing, one has uncommitted changes or cannot be written
- *   (`config.not-written`), in which case every file is left as it was.
+ *   or, when writing, one has uncommitted changes, cannot be checked for them
+ *   (`run.refused`) or cannot be written (`config.not-written`), in which case
+ *   every file is left as it was.
  */
 export function migration(path: string, options: MigrateOptions = {}): Migration {
   let raw: string;
@@ -80,7 +81,10 @@ export function migration(path: string, options: MigrateOptions = {}): Migration
    * converted the root and then refused an import would leave exactly the
    * broken state this whole feature exists to avoid.
    */
-  const states = files.map((file) => ({ ...file, dirty: uncommittedChanges(resolve(file.path)) }));
+  const states = files.map((file) => ({
+    ...file,
+    dirty: uncommittedChanges(resolve(file.path), file.shown),
+  }));
   const blocked = states.filter((file) => file.dirty === true);
   if (blocked.length > 0) {
     throw new ConfigError(
@@ -180,6 +184,10 @@ function strandedImports(path: string): string[] {
     .sort();
 }
 
+/** What git prints for a path that no working tree holds. */
+const OUTSIDE_WORKING_TREE =
+  /^fatal: (?:not a git repository \(or any|this operation must be run in a work tree)/mu;
+
 /**
  * The `git` to start. Windows looks for a bare name in the working directory
  * first, so there it is the first `git.exe` of the absolute folders of `PATH`,
@@ -195,23 +203,36 @@ function gitExecutable(): string | undefined {
 }
 
 /**
- * Whether `path` has uncommitted changes, or `undefined` when it is not
- * inside a git working tree at all — in which case there is no dirty-tree
- * protection to offer, and none to refuse over either.
+ * Whether `path` has uncommitted changes, or `undefined` when git says it is
+ * not inside a working tree, in which case there is nothing to refuse over.
+ *
+ * @throws ConfigError `run.refused` when git cannot be run or fails in any
+ *   other way, so that a file is never overwritten unchecked.
  */
-function uncommittedChanges(path: string): boolean | undefined {
+function uncommittedChanges(path: string, shown: string): boolean | undefined {
   const git = gitExecutable();
-  if (git === undefined) return undefined;
+  if (git === undefined) throw unchecked(shown, 'git was not found');
   try {
     const status = execFileSync(git, ['status', '--porcelain', '--', path], {
       cwd: dirname(path),
       encoding: 'utf8',
-      // Outside a working tree git says so on stderr, which is this function's
-      // answer rather than something the operator needs to read.
-      stdio: ['ignore', 'pipe', 'ignore'],
+      env: { ...process.env, LC_ALL: 'C' },
+      stdio: ['ignore', 'pipe', 'pipe'],
     });
     return status.trim().length > 0;
-  } catch {
-    return undefined;
+  } catch (error) {
+    const { code, stderr, message } = error as Error & { code?: string; stderr?: string };
+    if (code === 'ENOENT') throw unchecked(shown, 'git was not found');
+    if (OUTSIDE_WORKING_TREE.test(stderr ?? '')) return undefined;
+    throw unchecked(shown, stderr?.trim().split('\n')[0] || message);
   }
+}
+
+function unchecked(shown: string, reason: string): ConfigError {
+  return new ConfigError(
+    `${external(shown)} could not be checked for uncommitted changes: ${external(reason)}. ` +
+      `Nothing was written. Fix git, or run config migrate without --write and save the ` +
+      `printed result yourself.`,
+    'run.refused',
+  );
 }

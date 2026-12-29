@@ -17909,7 +17909,7 @@
 						"summary": [
 							{
 								"kind": "text",
-								"text": "Write the migrated file back to disk in place, instead of only printing\nit. Refused when the file has uncommitted changes in a git working tree."
+								"text": "Write the migrated file back to disk in place, instead of only printing\nit. Refused when the file has uncommitted changes in a git working tree, or\nwhen git cannot check it."
 							}
 						]
 					},

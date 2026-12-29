@@ -14,7 +14,7 @@ import fs, {
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { after, test } from 'node:test';
+import { after, test, type TestContext } from 'node:test';
 import { migrateConfig, validateConfig } from '../src/commands/config.js';
 import { ConfigError, loadConfig } from '../src/config/resolve.js';
 import { fixture } from './support/cli-harness.js';
@@ -351,4 +351,117 @@ test('an import reached through two paths is converted once', () => {
 
   assert.match(readFileSync(shared, 'utf8'), /^owners:/u);
   assert.equal(loadConfig(root).owners.length, 1);
+});
+
+/** A committed single-owner configuration in a new repository. */
+function committed(context: TestContext): { repo: string; root: string } {
+  const repo = mkdtempSync(join(tmpdir(), 'octoform-migrate-check-'));
+  context.after(() => rmSync(repo, { recursive: true, force: true }));
+  const run = (...args: string[]): void => {
+    execFileSync('git', args, { cwd: repo, stdio: 'ignore' });
+  };
+  run('init');
+  run('config', 'user.email', 'test@example.invalid');
+  run('config', 'user.name', 'Test');
+  const root = join(repo, 'octoform.yml');
+  writeFileSync(root, 'owner: my-account\n', 'utf8');
+  run('add', '.');
+  run('commit', '-m', 'initial');
+  return { repo, root };
+}
+
+/** Set environment variables until the test ends. */
+function environment(context: TestContext, values: Record<string, string>): void {
+  for (const [name, value] of Object.entries(values)) {
+    const kept = process.env[name];
+    process.env[name] = value;
+    context.after(() => {
+      if (kept === undefined) delete process.env[name];
+      else process.env[name] = kept;
+    });
+  }
+}
+
+/** Assert that writing is refused, naming `reason` when given, and that the file is untouched. */
+function refused(root: string, reason = /(?:)/u): void {
+  assert.throws(
+    () => silently(() => migrateConfig(root, { write: true })),
+    (error: unknown) =>
+      error instanceof ConfigError &&
+      error.code === 'run.refused' &&
+      /could not be checked for uncommitted changes/u.test(error.message) &&
+      reason.test(error.message) &&
+      /Nothing was written.*without --write/u.test(error.message),
+  );
+  assert.equal(readFileSync(root, 'utf8'), 'owner: my-account\n');
+}
+
+test('a committed file is written', (context) => {
+  const { root } = committed(context);
+
+  silently(() => migrateConfig(root, { write: true }));
+
+  assert.match(readFileSync(root, 'utf8'), /owners:/u);
+});
+
+test('writing is refused when git is not installed', (context) => {
+  const { repo, root } = committed(context);
+  environment(context, { PATH: join(repo, 'no-such-folder') });
+
+  refused(root, /git was not found/u);
+});
+
+test('writing is refused when git does not trust the owner of the repository', (context) => {
+  const { repo, root } = committed(context);
+  const settings = join(repo, 'global.gitconfig');
+  writeFileSync(settings, '', 'utf8');
+  environment(context, {
+    GIT_TEST_ASSUME_DIFFERENT_OWNER: '1',
+    GIT_CONFIG_GLOBAL: settings,
+    GIT_CONFIG_NOSYSTEM: '1',
+  });
+
+  refused(root);
+});
+
+test('writing is refused when git fails', (context) => {
+  const { repo, root } = committed(context);
+  writeFileSync(join(repo, '.git', 'config'), '[', 'utf8');
+
+  refused(root);
+});
+
+test('writing is refused when the working tree points to a repository that is not there', (context) => {
+  const { repo, root } = committed(context);
+  rmSync(join(repo, '.git'), { recursive: true, force: true });
+  writeFileSync(join(repo, '.git'), 'gitdir: absent\n', 'utf8');
+
+  refused(root);
+});
+
+test('a file outside a git working tree is written, and said to be unchecked', (context) => {
+  const folder = mkdtempSync(join(tmpdir(), 'octoform-migrate-outside-'));
+  context.after(() => rmSync(folder, { recursive: true, force: true }));
+  environment(context, { GIT_CEILING_DIRECTORIES: tmpdir() });
+  const root = join(folder, 'octoform.yml');
+  writeFileSync(root, 'owner: my-account\n', 'utf8');
+  const said: string[] = [];
+  context.mock.method(console, 'log', (line: string) => said.push(line));
+
+  migrateConfig(root, { write: true });
+
+  assert.match(readFileSync(root, 'utf8'), /owners:/u);
+  assert.match(said.join('\n'), /Not inside a git working tree/u);
+});
+
+test('config migrate that cannot check the file exits as a refused operation', async (context) => {
+  const target = fixture('owner: my-account\n', {});
+  const root = join(target.dir, 'octoform.yml');
+  environment(context, { PATH: join(target.dir, 'no-such-folder') });
+
+  const run = await target.run(['config', 'migrate', '--write', '--format', 'json']);
+
+  assert.equal(run.status, 2, run.stderr);
+  assert.partialDeepStrictEqual(JSON.parse(run.stdout), { error: { code: 'run.refused' } });
+  assert.equal(readFileSync(root, 'utf8'), 'owner: my-account\n');
 });
