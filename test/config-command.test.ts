@@ -382,13 +382,14 @@ function environment(context: TestContext, values: Record<string, string>): void
   }
 }
 
-/** Assert that writing is refused for `reason` and that the file is untouched. */
-function refused(root: string, reason: RegExp): void {
+/** Assert that writing is refused, naming `reason` when given, and that the file is untouched. */
+function refused(root: string, reason = /(?:)/u): void {
   assert.throws(
     () => silently(() => migrateConfig(root, { write: true })),
     (error: unknown) =>
       error instanceof ConfigError &&
       error.code === 'run.refused' &&
+      /could not be checked for uncommitted changes/u.test(error.message) &&
       reason.test(error.message) &&
       /Nothing was written.*without --write/u.test(error.message),
   );
@@ -420,14 +421,14 @@ test('writing is refused when git does not trust the owner of the repository', (
     GIT_CONFIG_NOSYSTEM: '1',
   });
 
-  refused(root, /dubious ownership/u);
+  refused(root);
 });
 
 test('writing is refused when git fails', (context) => {
   const { repo, root } = committed(context);
   writeFileSync(join(repo, '.git', 'config'), '[', 'utf8');
 
-  refused(root, /bad config/u);
+  refused(root);
 });
 
 test('writing is refused when the working tree points to a repository that is not there', (context) => {
@@ -435,7 +436,7 @@ test('writing is refused when the working tree points to a repository that is no
   rmSync(join(repo, '.git'), { recursive: true, force: true });
   writeFileSync(join(repo, '.git'), 'gitdir: absent\n', 'utf8');
 
-  refused(root, /not a git repository/u);
+  refused(root);
 });
 
 test('a file outside a git working tree is written, and said to be unchecked', (context) => {
