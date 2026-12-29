@@ -14,7 +14,8 @@ export interface Migration {
 export interface MigrateOptions {
   /**
    * Write the migrated file back to disk in place, instead of only printing
-   * it. Refused when the file has uncommitted changes in a git working tree.
+   * it. Refused when the file has uncommitted changes in a git working tree, or
+   * when git cannot check it.
    */
   write?: boolean;
 }
