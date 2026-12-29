@@ -79,6 +79,8 @@ try {
     [resolve(packageRoot, 'bin/octoform.js'), '--help'],
     packageRoot,
   );
+  const bare = run(process.execPath, [resolve(packageRoot, 'bin/octoform.js')], packageRoot);
+  if (bare !== help) throw new Error('Running without arguments must print the help');
   for (const command of shellBlocks.flatMap(commands)) {
     const [name, ...args] = command.split(/\s+/u);
     if (name !== 'octoform') throw new Error(`Unexpected executable in quick start: ${name}`);

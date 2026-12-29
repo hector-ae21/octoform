@@ -60,7 +60,7 @@ async function dispatch(argv: string[], run: Run): Promise<number> {
     return refuseUsage(run, message, errorCode(error));
   }
 
-  if (args.help) {
+  if (args.help || argv.length === 0) {
     run.textOnly();
     say(USAGE);
     return EXIT_SUCCESS;

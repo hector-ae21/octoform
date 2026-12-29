@@ -113,7 +113,7 @@ In GitHub Actions, run the image from a step, after checking out the repository:
 - name: Plan
   env:
     GITHUB_TOKEN: ${{ secrets.OCTOFORM_TOKEN }}
-  run: docker run --rm -v "$PWD:/work:ro" -e GITHUB_TOKEN ghcr.io/hector-ae21/octoform:1.5.2 plan
+  run: docker run --rm -v "$PWD:/work:ro" -e GITHUB_TOKEN ghcr.io/hector-ae21/octoform:1.6.0 plan
 ```
 
 As with any other way of running it, the step fails with exit status `1` when
@@ -303,7 +303,7 @@ naming which check failed. With `--format json`, every command
 writes one versioned document to standard output, also when it fails. Exit status is a frozen set of classes: `0` success, `1` drift found
 or a confirmation declined, `2` usage or configuration error, `3` authentication or
 permission failure, `4` an operation was blocked, `5` an operation or the run
-itself failed. The
+itself failed. Run without any arguments, `octoform` prints the help and exits `0`. The
 [command reference](https://hector-ae21.github.io/octoform-docs/1.x/commands/)
 documents every flag and output.
 

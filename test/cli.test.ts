@@ -30,8 +30,36 @@ test('asking for help about a command also succeeds', async () => {
   assert.equal(await exitCode(['plan', '--help']), 0);
 });
 
-test('no command at all is a usage error, even though it prints the same text', async () => {
-  assert.equal(await exitCode([]), 2);
+async function printed(argv: string[]): Promise<{ status: number; output: string }> {
+  const log = console.log;
+  const lines: unknown[][] = [];
+  console.log = (...line: unknown[]) => {
+    lines.push(line);
+  };
+  try {
+    const status = await main(argv);
+    return { status, output: lines.map((line) => line.join(' ')).join('\n') };
+  } finally {
+    console.log = log;
+  }
+}
+
+test('no arguments at all prints what --help prints and succeeds', async () => {
+  const bare = await printed([]);
+  assert.equal(bare.status, 0);
+  assert.ok(bare.output.length > 0);
+  assert.deepEqual(bare, await printed(['--help']));
+});
+
+test('options without a command are still a usage error', async () => {
+  const error = console.error;
+  console.error = () => {};
+  try {
+    assert.equal(await exitCode(['--format', 'json']), 2);
+    assert.equal(await exitCode(['--config', 'octoform.yml']), 2);
+  } finally {
+    console.error = error;
+  }
 });
 
 test('an unknown option is a usage error', async () => {

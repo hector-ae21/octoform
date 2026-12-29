@@ -58,6 +58,8 @@ try {
   const help = executable('--help');
   assert.equal(help.status, 0);
   assert.deepEqual(help, script('--help'));
+  assert.deepEqual(executable(), help);
+  assert.deepEqual(script(), help);
 
   const valid = executable('config', 'validate', '--config', 'correct.yml');
   assert.equal(valid.status, 0, valid.stdout);
