@@ -92,6 +92,15 @@ test('a release job that can write contents cannot install dependencies', async 
   assert.match(result.stderr, /a job with contents: write must not run/);
 });
 
+test('a release job that can write packages cannot install dependencies', async () => {
+  const result = await verifyRelease({
+    build: job({ packages: 'write' }, 'npm ci --ignore-scripts'),
+    publish: publisher('npm --version'),
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /a job with packages: write must not run/);
+});
+
 function job(permissions: Record<string, string>, run: string) {
   return { 'timeout-minutes': 1, permissions, steps: [{ run }] };
 }

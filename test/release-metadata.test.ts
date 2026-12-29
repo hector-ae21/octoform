@@ -6,8 +6,15 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 const script = pathToFileURL(resolve(process.cwd(), 'scripts/release-metadata.mjs')).href;
-const { checkRelease, distTag, executablePath, registryGitHead, registryVersions, releaseNotes } =
-  (await import(script)) as ReleaseMetadata;
+const {
+  checkRelease,
+  distTag,
+  executablePath,
+  imageTags,
+  registryGitHead,
+  registryVersions,
+  releaseNotes,
+} = (await import(script)) as ReleaseMetadata;
 
 const changelog = [
   '# Changelog',
@@ -207,6 +214,18 @@ test('prereleases are left out of the comparison', () => {
   });
 });
 
+test('an image takes the tags of the lines its version is the highest of', () => {
+  const published = ['1.1.2', '1.2.0', '1.10.0', '2.0.0', '3.0.0-beta.1'];
+  const cases: [string, string[]][] = [
+    ['2.1.0', ['2.1.0', '2.1', '2', 'latest']],
+    ['2.0.0', ['2.0.0', '2.0', '2', 'latest']],
+    ['1.11.0', ['1.11.0', '1.11', '1']],
+    ['1.2.1', ['1.2.1', '1.2']],
+    ['1.1.1', ['1.1.1']],
+  ];
+  for (const [version, tags] of cases) assert.deepEqual(imageTags(version, published), tags);
+});
+
 test('a command is found only in the absolute folders of PATH', async () => {
   /** Beside the tests, so that a relative path to it exists on every drive layout. */
   const folder = await mkdtemp(resolve('.test-build', 'octoform-executable-'));
@@ -265,6 +284,7 @@ interface ReleaseMetadata {
   checkRelease(release: Release): string[];
   releaseNotes(changelog: string, version: string): string;
   executablePath(file: string, path?: string): string;
+  imageTags(version: string, published: string[]): string[];
   registryVersions(
     name: string,
     options: { run: () => CommandResult; wait: () => Promise<void> },

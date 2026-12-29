@@ -400,7 +400,8 @@ function installed(
 ) {
   const root = mkdtempSync(join(tmpdir(), 'octoform-bin-'));
   for (const folder of ['bin', 'src', 'dist']) mkdirSync(join(root, folder));
-  copyFileSync('bin/octoform.js', join(root, 'bin', 'octoform.js'));
+  for (const file of ['octoform.js', 'refusal.js'])
+    copyFileSync(join('bin', file), join(root, 'bin', file));
   writeFileSync(join(root, 'package.json'), '{"type":"module","version":"0.0.0"}');
   writeFileSync(join(root, 'src', 'cli.ts'), '');
   if (cli !== undefined) writeFileSync(join(root, 'dist', 'cli.js'), cli);

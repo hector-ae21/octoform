@@ -96,6 +96,21 @@ requests, elapsed time and peak memory of each. It is not part of
 `npm run verify`. Time and memory depend on the machine and include the fake;
 the request counts are what `test/scale.test.ts` holds.
 
+## Executables and container image
+
+The release builds a single executable for each platform, with the Node.js
+version written in `scripts/executable-node-version`, and attaches them to the
+GitHub release, whose `SHA256SUMS` lists the references and then the archives.
+Nothing is published when one of them fails. It then builds the container image
+and pushes it to GitHub Container Registry and to Docker Hub, which needs the
+repository secret `DOCKERHUB_TOKEN`.
+
+To try the executable of your own system, use that version of Node.js, from
+nodejs.org, and run `npm run build:executable` and `npm run test:executable`.
+To try the image, run `npm run build`, `docker build -t octoform .` and
+`node scripts/verify-image.mjs octoform`. Both checks seal a secret against a
+stand-in for GitHub that runs locally, so neither needs a token.
+
 ## Running the CLI locally
 
 Create a local `octoform.yml` for an owner you control. Do not commit tokens,

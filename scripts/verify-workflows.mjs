@@ -116,13 +116,13 @@ function verifyReleaseWorkflow(workflow, label, violations) {
   for (const [jobName, job] of jobs) {
     const commands = npmCommands(job);
     const publishes = job.permissions?.['id-token'] === 'write';
-    const writes = publishes || job.permissions?.contents === 'write';
+    const written = ['contents', 'packages'].find((scope) => job.permissions?.[scope] === 'write');
     for (const { line, command } of commands) {
       const installs = ['ci', 'install', 'i', 'add', 'run', 'run-script'].includes(command);
       if (publishes && installs && !isPinnedNpmUpgrade(line)) {
         violations.push(`${label}:${jobName}: a job with id-token: write must not run: ${line}`);
-      } else if (writes && !publishes && installs) {
-        violations.push(`${label}:${jobName}: a job with contents: write must not run: ${line}`);
+      } else if (written && !publishes && installs) {
+        violations.push(`${label}:${jobName}: a job with ${written}: write must not run: ${line}`);
       }
       if (publishes && command === 'publish' && !/\s--ignore-scripts(?=\s|$)/.test(line)) {
         violations.push(`${label}:${jobName}: npm publish must use --ignore-scripts`);
