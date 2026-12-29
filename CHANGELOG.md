@@ -7,6 +7,13 @@ change bumped the middle number rather than the first; from `1.0.0` it bumps the
 first. Security fixes are always a patch bump. See
 [SECURITY.md](.github/SECURITY.md) for which versions get them.
 
+## [1.6.1] - 2026-12-29
+
+### Changed
+
+- The documentation moved to <https://docs.harrechea.dev/octoform/>, in English and Spanish. The links of
+  the package point there.
+
 ## [1.6.0] - 2026-12-29
 
 ### Changed

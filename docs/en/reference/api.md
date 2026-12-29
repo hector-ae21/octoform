@@ -6,12 +6,12 @@ description: Every function, class and constant that the Octoform package export
 The package `@hector21/octoform` is also a library. It does what the command line does from your own program: load a configuration, read GitHub, plan and apply.
 
 ```console
-npm install --save-exact @hector21/octoform@1.6.0
+npm install --save-exact @hector21/octoform@1.6.1
 ```
 
 It needs Node.js 22 or newer and is an ES module: use `import`. `require()` fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`. The type declarations are included.
 
-This page lists every function, class and constant that the package exports. It exports many more types than it describes here: the [TypeDoc JSON reference](https://github.com/hector-ae21/octoform/releases/download/v1.6.0/api.json) of the release lists all of them. The [entry point](https://github.com/hector-ae21/octoform/blob/v1.4.0/src/index.ts) is the source of the list.
+This page lists every function, class and constant that the package exports. It exports many more types than it describes here: the [TypeDoc JSON reference](https://github.com/hector-ae21/octoform/releases/download/v1.6.1/api.json) of the release lists all of them. The [entry point](https://github.com/hector-ae21/octoform/blob/v1.4.0/src/index.ts) is the source of the list.
 
 ## Examples
 

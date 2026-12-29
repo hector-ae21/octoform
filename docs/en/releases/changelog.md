@@ -8,6 +8,22 @@ Each entry names the exact version that introduced a change. For a short view, s
 
 [Changes of `0.x`](changelog-0.x.md) are on a page of their own.
 
+<a id="161-2026-12-29"></a>
+## 1.6.1 — 2026-12-29
+
+**Applies from:** `1.6.1`  
+**Compatibility:** configurations, commands and output from `1.6` need no change.
+
+### Changed
+
+- The documentation moved to <https://docs.harrechea.dev/octoform/>, in English and Spanish. The links of the package
+  point there.
+
+The [1.6.1 application Release][release-161] contains the package evidence and
+machine-readable references.
+
+[release-161]: https://github.com/hector-ae21/octoform/releases/tag/v1.6.1
+
 <a id="160-2026-12-29"></a>
 ## 1.6.0 — 2026-12-29
 

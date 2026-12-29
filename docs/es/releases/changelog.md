@@ -8,6 +8,23 @@ resumida, consulta [qué aporta cada versión](index.md#what-each-version-brings
 
 Los [cambios de `0.x`](changelog-0.x.md) están en una página aparte.
 
+<a id="161-2026-12-29"></a>
+## 1.6.1 — 2026-12-29
+
+**Se aplica desde:** `1.6.1`  
+**Compatibilidad:** no hace falta cambiar configuraciones, comandos ni salida de `1.6`.
+
+<a id="changed-161"></a>
+### Cambiado
+
+- La documentación se ha trasladado a <https://docs.harrechea.dev/octoform/>, en inglés y en español. Los enlaces del
+  paquete apuntan allí.
+
+La [Release 1.6.1 de la aplicación][release-161] contiene la evidencia del paquete
+y las referencias legibles por máquina.
+
+[release-161]: https://github.com/hector-ae21/octoform/releases/tag/v1.6.1
+
 <a id="160-2026-12-29"></a>
 ## 1.6.0 — 2026-12-29
 

@@ -47,7 +47,7 @@ de hacer checkout del repositorio:
 - name: Plan
   env:
     GITHUB_TOKEN: ${{ secrets.OCTOFORM_TOKEN }}
-  run: docker run --rm -v "$PWD:/work:ro" -e GITHUB_TOKEN ghcr.io/hector-ae21/octoform:1.6.0 plan
+  run: docker run --rm -v "$PWD:/work:ro" -e GITHUB_TOKEN ghcr.io/hector-ae21/octoform:1.6.1 plan
 ```
 
 Como con cualquier otra forma de ejecutarlo, el paso falla con el estado de salida `1`

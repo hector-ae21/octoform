@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  OCTOFORM: '@hector21/octoform@1.6.0'
+  OCTOFORM: '@hector21/octoform@1.6.1'
   TITLE: Governance drift
 
 jobs:

@@ -117,7 +117,7 @@ environment reviewers that are teams still take Members (read).
 ### The generated permission model
 
 `permissions.json` is attached to every
-[application Release](https://github.com/hector-ae21/octoform/releases/tag/v1.6.0)
+[application Release](https://github.com/hector-ae21/octoform/releases/tag/v1.6.1)
 and states, per route and per capability, which classic scope or fine-grained
 profile it needs, and whether the route is a read or a write. It is not part of
 the npm package.

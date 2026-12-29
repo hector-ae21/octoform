@@ -89,7 +89,12 @@ configuración, CLI, capacidades, permisos y API con sus sumas de comprobación.
 - Transporte GraphQL: se usa para leer y escribir cuatro ajustes de repositorio y
   para escribir `features.discussions`; solo se pide cuando una política gestiona
   alguno de ellos.
-- Edición de la documentación: `1.x`; comprobada con Octoform `1.6.0`.
+- Edición de la documentación: `1.x`; comprobada con Octoform `1.6.1`.
+
+<a id="what-changed-in-161"></a>
+## Qué cambió en `1.6.1`
+
+Solo cambiaron los enlaces: apuntan a la documentación en <https://docs.harrechea.dev/octoform/>. La librería es la misma.
 
 <a id="what-changed-in-160"></a>
 ## Qué cambió en `1.6.0`
@@ -329,4 +334,4 @@ evidencia auditada de la implementación para la línea `0.3`, que sigue publica
 Consulta el [registro de cambios](../releases/changelog.md) para ver la
 disponibilidad por parche.
 
-[typedoc]: https://github.com/hector-ae21/octoform/releases/download/v1.6.0/api.json
+[typedoc]: https://github.com/hector-ae21/octoform/releases/download/v1.6.1/api.json
