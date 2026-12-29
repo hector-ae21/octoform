@@ -1,0 +1,56 @@
+@startuml uc-run-operation
+!include _theme.iuml
+
+state runOperation as "UC-16 runOperation()" {
+
+  state " " as NamingOneTarget
+  state " " as Reading
+  state " " as Asking
+  state " " as Acting
+
+  [*] --> NamingOneTarget
+  note on link
+  <b>Repository operator</b> names one target and one action,
+  such as a workflow to run or a runner to remove
+  end note
+
+  NamingOneTarget --> Reading
+  note on link
+  <b>Octoform</b> refuses
+  • several accounts, when none is named
+  • a repository that the configuration leaves out
+  • a repository that was renamed
+  end note
+
+  Reading --> Asking
+  note on link
+  <b>Octoform</b> reads the target, and says what it will do
+  and what cannot be undone
+  end note
+
+  Asking --> Acting
+  note on link
+  <b>Repository operator</b> confirms, unless --yes already did;
+  a removal also takes --allow-destructive
+  end note
+
+  Acting --> [*]
+  note on link
+  <b>Octoform</b> sends the action once and reports the answer
+  end note
+}
+
+runOperation --> OPERATION_DONE
+note on link
+the action was sent once; exit 0
+end note
+
+runOperation -[#A78BFA]-> CONFIGURATION_RESOLVED
+note on link
+nothing to do, or a listing, exits 0 ·
+declining exits 1 · several accounts, exit 2 ·
+no token, or a refused one, exits 3 ·
+a refusal or a missing target exits 4 ·
+a refused or unanswered request exits 5
+end note
+@enduml

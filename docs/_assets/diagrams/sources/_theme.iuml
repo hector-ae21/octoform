@@ -1,0 +1,93 @@
+skinparam backgroundColor #07111F
+skinparam shadowing false
+skinparam roundCorner 12
+skinparam defaultFontName Arial
+skinparam defaultFontColor #DDEBFF
+skinparam ArrowColor #67E8F9
+skinparam ArrowFontColor #DDEBFF
+skinparam ArrowThickness 2
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+skinparam actor {
+  BackgroundColor #10284A
+  BorderColor #38BDF8
+  FontColor #F8FAFC
+}
+skinparam usecase {
+  BackgroundColor #10284A
+  BorderColor #A78BFA
+  FontColor #F8FAFC
+}
+skinparam component {
+  BackgroundColor #10284A
+  BorderColor #38BDF8
+  FontColor #F8FAFC
+}
+skinparam rectangle {
+  BackgroundColor #10284A
+  BorderColor #38BDF8
+  FontColor #F8FAFC
+}
+skinparam package {
+  BackgroundColor #0B1D35
+  BorderColor #A78BFA
+  FontColor #F8FAFC
+}
+skinparam cloud {
+  BackgroundColor #173B69
+  BorderColor #67E8F9
+  FontColor #F8FAFC
+}
+skinparam database {
+  BackgroundColor #173B69
+  BorderColor #67E8F9
+  FontColor #F8FAFC
+}
+skinparam file {
+  BackgroundColor #10284A
+  BorderColor #A78BFA
+  FontColor #F8FAFC
+}
+skinparam class {
+  BackgroundColor #10284A
+  BorderColor #38BDF8
+  HeaderBackgroundColor #173B69
+  FontColor #F8FAFC
+  AttributeFontColor #DDEBFF
+}
+skinparam sequence {
+  ActorBackgroundColor #10284A
+  ActorBorderColor #38BDF8
+  ActorFontColor #F8FAFC
+  LifeLineBorderColor #67E8F9
+  LifeLineBackgroundColor #10284A
+  ParticipantBackgroundColor #10284A
+  ParticipantBorderColor #38BDF8
+  ParticipantFontColor #F8FAFC
+  GroupBackgroundColor #0B1D35
+  GroupBorderColor #A78BFA
+  GroupFontColor #F8FAFC
+}
+skinparam activity {
+  BackgroundColor #10284A
+  BorderColor #38BDF8
+  FontColor #F8FAFC
+  DiamondBackgroundColor #173B69
+  DiamondBorderColor #A78BFA
+  DiamondFontColor #F8FAFC
+  StartColor #67E8F9
+  EndColor #A78BFA
+  BarColor #67E8F9
+}
+skinparam note {
+  BackgroundColor #18223C
+  BorderColor #A78BFA
+  FontColor #F8FAFC
+}
+skinparam state {
+  BackgroundColor #10284A
+  BorderColor #38BDF8
+  FontColor #F8FAFC
+  StartColor #67E8F9
+  EndColor #A78BFA
+}

@@ -187,8 +187,7 @@ someone who depends on them. After a compatible addition, record it again with
 Authored comments in `src/`, `bin/`, and `scripts/` must be valid TSDoc blocks
 written as `/** ... */`. Use them to document a declaration's public contract,
 parameters, results, errors, or constraints. Put behavioral evidence in tests
-and customer guidance or architectural rationale in the versioned
-[documentation repository](https://github.com/hector-ae21/octoform-docs).
+and customer guidance or architectural rationale in the [documentation](docs/).
 
 Line comments, ordinary block comments, disabled code, narration, TODO prose,
 and references to private planning material are rejected automatically. The
@@ -226,14 +225,15 @@ absolute filesystem paths, and recognizable credential material.
 3. Add or update tests. `core/` and `config/` are pure functions with no
    network calls — most new behavior belongs there and should be tested
    there, not by hitting the real API.
-4. Changes to customer-facing documentation and validated examples belong in
-   [octoform-docs](https://github.com/hector-ae21/octoform-docs). Run every
-   example against an account you control, then replace owners and repository
-   names with placeholders before proposing it. Changes to behavior must update
-   the application and documentation in coordinated pull requests.
+4. The documentation lives in [`docs/`](docs/), in English and Spanish, is
+   checked in every pull request and is published at
+   <https://docs.harrechea.dev/octoform/>. Run every example against an account
+   you control, then replace owners and repository names with placeholders
+   before proposing it. A change of behavior updates the application and both
+   languages of the documentation in the same pull request.
 5. Update [CHANGELOG.md](CHANGELOG.md) under `[Unreleased]` if the change is
    visible to a user of the CLI or the library. A change that breaks something
-   listed in [what stays the same in `1.x`](docs/compatibility.md) waits for the
+   listed in [what stays the same in `1.x`](docs/en/releases/compatibility.md) waits for the
    next major version.
 6. Open a pull request against the highest `vMAJOR.x` branch — `v1.x` today,
    which is also the default branch, so the pre-filled base is already the

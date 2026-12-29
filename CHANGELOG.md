@@ -216,7 +216,7 @@ test checks it. Configurations, commands and output from `0.9` need no change.
 
 ### Added
 
-- [What stays the same in `1.x`](docs/compatibility.md): the contracts that a minor
+- [What stays the same in `1.x`](docs/en/releases/compatibility.md): the contracts that a minor
   or patch version keeps, what can be added, and how something is retired.
 - `cli.json`, attached to each release, lists the values that an option accepts
   when the set is closed, and the one taken by default.
@@ -1244,7 +1244,7 @@ exported signature moved.
   to a *user* id, so it has no way to compare against — or safely write over
   — a team's protection. Reading that case as "no reviewers" would have made
   a normal-looking change quietly replace the team the moment `apply` ran.
-- A [domain-model diagram](https://hector-ae21.github.io/octoform-docs/0.3.1/architecture/software/domain-model/)
+- A domain-model diagram
   of the actual types behind `plan()` — what's declared, what's observed, and
   the `Change` produced by comparing them.
 
@@ -1294,7 +1294,7 @@ version carrying any of the changes here.
   whole policy explicitly rather than deferring it to 1.0.
 - A full reference for every configuration key and command, alongside the
   concepts the rest depends on. This historical documentation is preserved in
-  the immutable [Octoform 0.3.1 documentation](https://hector-ae21.github.io/octoform-docs/0.3.1/).
+  the immutable Octoform 0.3.1 documentation.
 
 ### Fixed
 

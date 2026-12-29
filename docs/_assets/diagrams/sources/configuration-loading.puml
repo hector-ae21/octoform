@@ -1,0 +1,38 @@
+@startuml configuration-loading
+!include _theme.iuml
+
+start
+:Resolve requested root path;
+:Enter file on active import stack;
+if (File already on active stack?) then (yes)
+  :Reject with the complete import chain;
+  stop
+endif
+:Read and parse YAML;
+:Check keys, kinds, closed values\nand credential-shaped values;
+
+while (Unprocessed import exists?) is (yes)
+  :Resolve path relative to declaring file;
+  :Load imported document recursively;
+  :Merge normalized import over earlier imports;
+endwhile (no)
+
+:Resolve each seed-file source relative\nto the document that declared it;
+:Overlay this document's own values;
+:Leave file from active import stack;
+
+if (One owner, or an owners map?) then (no)
+  :Reject composed configuration;
+  stop
+endif
+if (Every type and named policy declared?) then (no)
+  :Reject composed configuration;
+  stop
+endif
+if (Every seed file readable, and\ninside its declaring directory?) then (no)
+  :Reject composed configuration;
+  stop
+endif
+:Return normalized Config;
+stop
+@enduml

@@ -1,0 +1,34 @@
+@startuml realization-classify
+!include _theme.iuml
+hide footbox
+
+actor "Repository operator" as Operator
+participant "commands/classify.ts" as Classify
+participant "config/resolve.ts" as Config
+participant "github/client.ts" as Client
+participant "core/classify.ts" as Rules
+participant "GitHub API" as GitHub
+
+Operator -> Classify : octoform classify [--apply]
+Classify -> Client : account kind, repositories, recorded values
+Client -> GitHub : GET requests
+GitHub --> Client : inventory and property values
+
+alt recorded values cannot be read
+  Classify --> Operator : nothing proposed or written, exit 4
+else recorded values are known
+  Classify -> Config : leave out excluded and typed repositories
+  loop each unclassified repository
+    Classify -> Client : read the files the rules use
+    Client -> GitHub : GET contents
+    Classify -> Rules : classifyRepo(rules, visibility and files)
+    Rules --> Classify : type, no match, or not decidable
+  end
+  Classify --> Operator : proposals, unmatched and unread
+  opt --apply confirmed, on an organization with a declared property
+    Classify -> Client : one value per type, in batches
+    Client -> GitHub : PATCH property values
+    Classify --> Operator : outcome per batch
+  end
+end
+@enduml

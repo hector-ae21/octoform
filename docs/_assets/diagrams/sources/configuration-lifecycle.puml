@@ -1,0 +1,22 @@
+@startuml configuration-lifecycle
+!include _theme.iuml
+hide empty description
+[*] --> Unloaded
+Unloaded --> Loading : a command or an API call\nsupplies the path
+Loading --> Invalid : parse, shape, import, owner,\ncredential or seed-file error
+Loading --> Normalized : composed and valid
+Invalid --> [*] : ConfigError, exit 2
+Normalized --> Resolving : repository selected
+Resolving --> Skipped : archived, unless the\npolicy unarchives it
+Resolving --> Unresolved : recorded type\ncould not be read
+Resolving --> Effective : policy resolved
+Effective --> Observing : read the repository
+Observing --> Unexamined : the repository itself\ncould not be read
+Observing --> InventoryOnly : manage is false
+Observing --> Planned : every value read,\nor marked unreadable
+Skipped --> [*] : named as skipped
+Unresolved --> [*] : not examined, exit 4
+Unexamined --> [*] : not examined, exit 4
+InventoryOnly --> [*] : nothing planned
+Planned --> [*] : changes returned
+@enduml

@@ -1,0 +1,47 @@
+@startuml realization-plan
+!include _theme.iuml
+hide footbox
+
+actor "Repository operator" as Operator
+participant "cli.ts" as CLI
+participant "config/resolve.ts" as Config
+participant "commands/plan.ts" as Plan
+participant "github/client.ts" as Client
+participant "resources/engine.ts" as Engine
+participant "resources/*/adapter.ts" as Adapter
+participant "report/plan.ts" as Report
+
+Operator -> CLI : octoform plan [filters]
+CLI -> Config : loadConfigWithSources(path)
+Config --> CLI : ResolvedConfig, or a ConfigError
+CLI -> Plan : plan(scope, filter)
+Plan -> Client : account kind, actor, repositories, recorded types
+Client --> Plan : inventory, with unreadable values marked
+
+loop the account, then each selected repository, several at a time
+  Plan -> Config : resolvePolicy(scope, repository)
+  Config --> Plan : effective policy
+  Plan -> Engine : read what the policy declares
+  loop each resource family, in registry order
+    Engine -> Adapter : observe(declared)
+    Adapter --> Engine : value, or unreadable with the reason
+  end
+  Engine --> Plan : observed state
+  Plan -> Engine : compare
+  loop each resource family, in registry order
+    Engine -> Adapter : plan(declared, observed)
+    Adapter --> Engine : proposed, warned or blocked
+  end
+  Engine --> Plan : changes with identity and prerequisites
+end
+
+note over Plan
+  The account is left out of a run
+  narrowed by ~--repo or ~--type.
+end note
+
+Plan -> Report : changes, reasons and summary
+Report --> Operator : plan as text, or one JSON document
+Plan --> CLI : PlanResult
+CLI --> Operator : saved plan with ~--out, exit class
+@enduml

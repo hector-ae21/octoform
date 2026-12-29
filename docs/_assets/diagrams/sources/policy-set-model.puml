@@ -1,0 +1,86 @@
+@startuml policy-set-model
+!include _theme.iuml
+
+class PolicySet {
+  policies: string[]
+  manage: boolean
+  features: FeaturePolicy
+  merge: MergePolicy
+  security: SecurityPolicy
+  repo: RepoPolicy
+  default_branch: DefaultBranchPolicy
+  ensure_branches: string[]
+  properties: Map<name, value>
+}
+
+class AccessPolicy {
+  users: Map<login, level>
+  teams: Map<slug, level>
+}
+
+class RulesetPolicy {
+  name: string
+  target_branches, target_tags: string[]
+  target_pushes: boolean
+  exclude: string[]
+  enforcement: active | evaluate | disabled
+  bypass: RulesetBypass[]
+}
+
+class BranchProtectionPolicy {
+  branch: string
+  protection settings
+}
+
+class LabelPolicy {
+  name: string
+  color, description: string
+  rename_from: string[]
+  mode: present | absent
+}
+
+class MilestonePolicy {
+  title: string
+  description, due: string
+  state: open | closed
+  rename_from: string[]
+  mode: present | absent
+}
+
+class EnvironmentPolicy {
+  name: string
+  mode: present | absent
+  reviewers: login[]
+  team_reviewers: slug[]
+  prevent_self_review: boolean
+  wait_minutes: number
+  deploy_from: any | protected_branches | patterns
+  protection_apps: slug[]
+  variables: Map<name, value>
+}
+
+class ActionsPolicy {
+  enabled, allowed_actions, selected_actions
+  workflow_permissions, access_level
+  fork_pull_requests
+  retention_days, cache
+  oidc_subject
+  variables: Map<name, value>
+}
+
+class FilePolicy {
+  path: string
+  from: string
+  mode: create-if-missing
+  message, branch: string
+}
+
+PolicySet "1" *-- "0..1" AccessPolicy
+PolicySet "1" *-- "0..*" RulesetPolicy : by name
+PolicySet "1" *-- "0..*" BranchProtectionPolicy : by branch
+PolicySet "1" *-- "0..*" LabelPolicy : by name
+PolicySet "1" *-- "0..*" MilestonePolicy : by title
+PolicySet "1" *-- "0..*" EnvironmentPolicy : by name
+PolicySet "1" *-- "0..1" ActionsPolicy
+PolicySet "1" *-- "0..*" FilePolicy : by path
+@enduml

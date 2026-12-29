@@ -1,0 +1,45 @@
+@startuml realization-apply-saved-plan
+!include _theme.iuml
+hide footbox
+
+actor "Change reviewer" as Reviewer
+participant "cli.ts" as CLI
+participant "commands/\napply-plan.ts" as ApplyPlan
+participant "config/\nplan-artifact.ts" as Artifact
+participant "commands/\nplan.ts" as Plan
+participant "commands/\nexecute.ts" as Execute
+participant "GitHub API\nthrough src/resources/" as GitHub
+
+Reviewer -> CLI : octoform apply --plan <path>
+CLI -> CLI : refuse options that do\nnot go with ~--plan, exit 2
+CLI -> ApplyPlan : applyPlan(path, options)
+ApplyPlan -> Artifact : readPlanArtifact(path)
+Artifact --> ApplyPlan : PlanArtifact, or a ConfigError
+ApplyPlan -> GitHub : identity of each account and of the actor
+ApplyPlan -> Artifact : verifyPlanArtifact(artifact, identity)
+Artifact --> ApplyPlan : valid, or the reason it is not
+
+alt not valid
+  ApplyPlan --> Reviewer : refused with the reason, exit 2
+else no executable change recorded
+  ApplyPlan --> Reviewer : nothing to apply, exit 0, or 4 with blocked work
+else declined at the prompt
+  ApplyPlan --> Reviewer : nothing changed, exit 1
+else destructive changes not authorized
+  ApplyPlan --> Reviewer : nothing changed, exit 4
+else confirmed, or --yes
+  loop each account that has changes
+    ApplyPlan -> Plan : plan the recorded selection again
+    Plan -> GitHub : read current state
+    Plan --> ApplyPlan : fresh changes
+  end
+  alt a recorded change differs, is gone or cannot be read
+    ApplyPlan --> Reviewer : whole plan refused, exit 2
+  else every recorded change still holds
+    ApplyPlan -> Execute : recorded Change[], one account at a time
+    Execute -> GitHub : ordered writes
+    Execute --> ApplyPlan : one outcome per change
+    ApplyPlan --> Reviewer : outcomes and exit class
+  end
+end
+@enduml

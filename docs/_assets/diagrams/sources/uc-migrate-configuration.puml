@@ -1,0 +1,56 @@
+@startuml uc-migrate-configuration
+!include _theme.iuml
+
+state migrateConfiguration as "UC-02 migrateConfiguration()" {
+
+  state " " as RequestingConversion
+  state " " as CheckingImports
+  state " " as Previewing
+  state " " as Deciding
+
+  [*] --> RequestingConversion
+  note on link
+  <b>Policy author</b> asks to convert a file that names its
+  account in a root owner field
+  end note
+
+  RequestingConversion --> CheckingImports
+  note on link
+  <b>Octoform</b> reads the document and refuses one that already
+  declares owners, or that names no owner
+  end note
+
+  CheckingImports --> Previewing
+  note on link
+  <b>Octoform</b> looks for imports whose root binds policy to
+  the account, and converts them along with the file: left
+  as they are, the result would not load
+  end note
+
+  Previewing --> Deciding
+  note on link
+  <b>Octoform</b> prints every converted file and changes
+  nothing, because previewing is the default
+  end note
+
+  Deciding --> [*]
+  note on link
+  <b>Policy author</b> either keeps the preview, or asks for
+  --write to convert the files in place
+  end note
+}
+
+migrateConfiguration --> CONFIGURATION_RESOLVED
+note on link
+exit 0 · comments, ordering and formatting survive:
+the conversion moves blocks rather than
+re-serializing the document
+end note
+
+migrateConfiguration -[#A78BFA]-> NO_CONFIGURATION
+note on link
+refused, exit 2: nothing to convert, or
+--write with uncommitted changes in one of
+the files; no file is written
+end note
+@enduml

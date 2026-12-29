@@ -1,0 +1,45 @@
+@startuml operator-context
+!include _theme.iuml
+left to right direction
+hide empty description
+
+state "NO_CONFIGURATION" as NoConfig
+state "CONFIGURATION_RESOLVED" as Resolved
+
+state "Results of online runs" as Results {
+  state "CAPABILITIES_ESTABLISHED" as Capabilities
+  state "FINDINGS_REPORTED" as Findings
+  state "PLAN_PRESENTED" as PlanPresented
+  state "PLAN_SAVED" as PlanSaved
+  state "CHANGES_APPLIED" as Applied
+  state "TYPES_PROPOSED" as Types
+  state "PROPERTY_SCHEMA_SYNCHRONIZED" as Properties
+  state "MEMBERSHIP_REPORTED" as MembershipReported
+  state "MEMBERSHIP_CHANGED" as MembershipChanged
+  state "INSTALLATIONS_REPORTED" as AppsReported
+  state "OPERATION_DONE" as OperationDone
+}
+
+[*] -> NoConfig
+NoConfig -> Resolved : \nvalidateConfiguration()                                            \nmigrateConfiguration()                                            \ninitConfiguration()                                                  \n
+Resolved -> Resolved : \ninspectConfiguration()                                              \n
+
+Resolved --> Capabilities : inspectCapabilities()
+Resolved --> Findings : auditRepositories()
+Resolved --> PlanPresented : planChanges()
+Resolved --> PlanSaved : savePlan()
+Resolved --> Types : classifyRepositories()
+Resolved --> Properties : syncProperties()
+Resolved --> MembershipReported : inspectMembers()
+Resolved --> MembershipChanged : inviteMember()\nremoveMember()\nconvertMember()
+Resolved --> AppsReported : inspectApps()
+Resolved --> OperationDone : runOperation()
+
+Resolved --> Applied : editConfiguration()
+PlanPresented --> Applied : applyPlan()
+PlanSaved --> Applied : applySavedPlan()
+
+NoConfig --> [*]
+Resolved --> [*]
+Results --> [*]
+@enduml

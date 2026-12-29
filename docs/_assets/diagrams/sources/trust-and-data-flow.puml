@@ -1,0 +1,42 @@
+@startuml trust-and-data-flow
+!include _theme.iuml
+top to bottom direction
+
+package "Operator-controlled boundary" {
+  file "Reviewed policy\nand seed files" as Config
+  rectangle "Environment secret\nGITHUB_TOKEN / GH_TOKEN\nleast permission, rotated" as Secret
+  rectangle "Secret values\nOCTOFORM_SECRET_*\nonly where apply runs" as Values
+  component "Octoform process" as Process
+  file "Saved plan\nunsigned JSON" as SavedPlan
+  rectangle "Console\nand CI log" as Output
+}
+
+cloud "Network trust boundary" as Network
+
+package "GitHub-controlled boundary" {
+  component "GitHub API\nREST and GraphQL" as API
+  database "Account and\nrepository state" as State
+}
+
+Config --> Process : desired values\nand paths
+Secret --> Process : read into\nmemory
+Values --> Process : read when their\nchange is applied
+Process <-> SavedPlan : written, and\nread back
+Output <- Process : findings, plans\nand outcomes
+Process <--> Network : authenticated HTTPS requests;\nobserved values and evidence
+Network <--> API : bearer credential in transit;\nresponse or error
+API <-> State : authorized\nread or write
+
+note bottom of SavedPlan
+  Holds no credential, but names
+  private repositories and settings.
+  Its checks detect a change, not an
+  attacker who can rewrite the file.
+end note
+
+note bottom of Output
+  Review it before you share it.
+  Names and GitHub errors can
+  be sensitive.
+end note
+@enduml

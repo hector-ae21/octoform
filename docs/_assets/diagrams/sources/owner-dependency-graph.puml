@@ -1,0 +1,37 @@
+@startuml owner-dependency-graph
+!include _theme.iuml
+
+start
+
+:Collect every change the plan produced;
+
+:Record what each one waits for;
+note right
+  Only a prerequisite that this run also
+  plans counts. A parent team that already
+  exists is nothing to wait for. One that
+  neither exists nor is declared was blocked
+  while planning, and is not here.
+end note
+
+repeat
+  :Take the next change whose\nprerequisites were all attempted;
+
+  if (Did a prerequisite fail?) then (yes)
+    :Outcome: blocked, naming\nwhat it waited for;
+    note right
+      Blocked, not attempted. Sending a
+      child team to sit under a parent
+      that does not exist would fail in a
+      way nobody asked about.
+    end note
+  else (no)
+    :Send it; outcome: applied or failed;
+  endif
+repeat while (Anything left?) is (yes)
+->no;
+
+:Report one outcome per change;
+
+stop
+@enduml

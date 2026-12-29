@@ -1,0 +1,32 @@
+@startuml repository-selection
+!include _theme.iuml
+
+start
+:Detect whether owner is organization or user;
+if (Personal owner equals authenticated user?) then (yes)
+  :List authenticated user's repositories;
+else (no)
+  :List repositories exposed for configured owner;
+endif
+:Read recorded types from the\nclassification property;
+:Remove names in exclude.repos,\nand apply --repo;
+if (Type needed but unreadable?) then (yes)
+  :Report as not examined;
+  stop
+endif
+if (--type supplied, and the type differs?) then (yes)
+  :Leave out of the run;
+  stop
+endif
+if (Archived, and the policy does\nnot unarchive it?) then (yes)
+  :Name it as skipped;\nsend no further request;
+  stop
+endif
+:Read the repository, its security state\nand the resources the policy names;
+if (Effective manage is false?) then (yes)
+  :Plan nothing;
+else (no)
+  :Compare with the effective policy;
+endif
+stop
+@enduml

@@ -1,0 +1,362 @@
+{
+  "slug": "octoform",
+  "title": "Octoform",
+  "summary": {
+    "en": "Declarative plan and apply governance for GitHub organizations and repositories",
+    "es": "Gobernanza declarativa de organizaciones y repositorios de GitHub con plan y apply"
+  },
+  "package": "@hector21/octoform",
+  "brand": {
+    "mark": "brand/octoform-mark.png"
+  },
+  "theme": {
+    "light": {
+      "accent": "#075985",
+      "accentSoft": "#e0f2fa",
+      "highlight": "#6d28d9",
+      "warm": "#0891b2"
+    },
+    "dark": {
+      "accent": "#67e8f9",
+      "accentSoft": "#103249",
+      "highlight": "#c4b5fd",
+      "warm": "#0891b2"
+    },
+    "gradient": [
+      "#0891b2",
+      "#2563eb",
+      "#6d28d9"
+    ]
+  },
+  "nav": [
+    {
+      "label": {
+        "en": "Home",
+        "es": "Inicio"
+      },
+      "icon": "house",
+      "page": "index",
+      "items": []
+    },
+    {
+      "label": {
+        "en": "Get started",
+        "es": "Primeros pasos"
+      },
+      "icon": "rocket",
+      "page": "getting-started/index",
+      "items": [
+        "getting-started/installation",
+        "getting-started/authentication",
+        "getting-started/first-policy",
+        "getting-started/first-plan",
+        "getting-started/safe-apply",
+        "concepts/index"
+      ]
+    },
+    {
+      "label": {
+        "en": "Guides & examples",
+        "es": "Guías y ejemplos"
+      },
+      "icon": "compass",
+      "page": "guides/index",
+      "items": [
+        "guides/plan-and-apply",
+        "guides/organization-governance",
+        "guides/test-organization",
+        "guides/multi-account",
+        {
+          "label": {
+            "en": "CI/CD automation",
+            "es": "Automatización de CI/CD"
+          },
+          "page": "automation/index",
+          "items": [
+            "automation/github-app",
+            "automation/octoform-action",
+            "automation/validate-policy",
+            "automation/drift-report",
+            "automation/reviewed-apply"
+          ]
+        },
+        {
+          "label": {
+            "en": "Examples",
+            "es": "Ejemplos"
+          },
+          "page": "examples/index",
+          "items": [
+            "examples/organization",
+            "examples/teams-and-access",
+            "examples/multi-owner",
+            "examples/reviewed-plan",
+            "examples/minimal",
+            "examples/audit-only",
+            "examples/personal-account",
+            "examples/branch-patterns",
+            "examples/scheduled-audit",
+            "examples/shared-presets"
+          ]
+        },
+        "troubleshooting/index"
+      ]
+    },
+    {
+      "label": {
+        "en": "Reference",
+        "es": "Referencia"
+      },
+      "icon": "book-open",
+      "page": "reference/index",
+      "items": [
+        {
+          "label": {
+            "en": "Configuration",
+            "es": "Configuración"
+          },
+          "page": "configuration/index",
+          "items": [
+            "configuration/document-composition",
+            "configuration/selection-and-precedence",
+            "configuration/classification-and-audit",
+            "configuration/organization",
+            "configuration/custom-properties",
+            "configuration/organization-rulesets",
+            "configuration/organization-actions",
+            "configuration/organization-security",
+            "configuration/teams",
+            "configuration/roles",
+            "configuration/repository-settings",
+            "configuration/security-settings",
+            "configuration/branches-and-rulesets",
+            "configuration/ruleset-rules",
+            "configuration/branch-protection",
+            "configuration/access",
+            "configuration/collections",
+            "configuration/actions",
+            "configuration/actions-policies",
+            "configuration/environments",
+            "configuration/secrets",
+            "configuration/dependabot",
+            "configuration/webhooks",
+            "configuration/autolinks",
+            "configuration/deploy-keys",
+            "configuration/pages",
+            "configuration/copilot",
+            "configuration/interactions",
+            "configuration/files"
+          ]
+        },
+        {
+          "label": {
+            "en": "Command line",
+            "es": "Línea de comandos"
+          },
+          "page": "commands/index",
+          "items": [
+            "commands/init",
+            "commands/audit",
+            "commands/plan",
+            "commands/apply",
+            "commands/edit",
+            "commands/classify",
+            "commands/properties-sync",
+            "commands/config",
+            "commands/inspect",
+            "commands/members",
+            "commands/ops",
+            "commands/execution-contract"
+          ]
+        },
+        "reference/api",
+        {
+          "label": {
+            "en": "Audited evidence",
+            "es": "Evidencia auditada"
+          },
+          "items": [
+            "reference/v0.3.1-baseline",
+            "reference/codes",
+            "reference/github-api-surface"
+          ]
+        }
+      ]
+    },
+    {
+      "label": {
+        "en": "Architecture",
+        "es": "Arquitectura"
+      },
+      "icon": "network",
+      "page": "architecture/index",
+      "items": [
+        {
+          "label": {
+            "en": "Requirements",
+            "es": "Requisitos"
+          },
+          "page": "architecture/requirements/index",
+          "items": [
+            {
+              "label": {
+                "en": "Vision and context",
+                "es": "Visión y contexto"
+              },
+              "items": [
+                "architecture/requirements/vision",
+                "architecture/requirements/stakeholders",
+                "architecture/requirements/glossary",
+                "architecture/requirements/operator-context",
+                "architecture/requirements/system-context"
+              ]
+            },
+            "architecture/requirements/actors-and-use-cases",
+            {
+              "label": {
+                "en": "Use-case specifications",
+                "es": "Especificaciones de casos de uso"
+              },
+              "page": "architecture/requirements/use-cases/index",
+              "items": [
+                "architecture/requirements/use-cases/validate-configuration",
+                "architecture/requirements/use-cases/migrate-configuration",
+                "architecture/requirements/use-cases/inspect-configuration",
+                "architecture/requirements/use-cases/inspect-capabilities",
+                "architecture/requirements/use-cases/audit-repositories",
+                "architecture/requirements/use-cases/plan-changes",
+                "architecture/requirements/use-cases/save-plan",
+                "architecture/requirements/use-cases/apply-plan",
+                "architecture/requirements/use-cases/apply-saved-plan",
+                "architecture/requirements/use-cases/classify-repositories",
+                "architecture/requirements/use-cases/sync-properties",
+                "architecture/requirements/use-cases/inspect-members",
+                "architecture/requirements/use-cases/invite-member",
+                "architecture/requirements/use-cases/remove-member",
+                "architecture/requirements/use-cases/convert-member",
+                "architecture/requirements/use-cases/run-operation",
+                "architecture/requirements/use-cases/inspect-apps",
+                "architecture/requirements/use-cases/edit-configuration",
+                "architecture/requirements/use-cases/init-configuration"
+              ]
+            },
+            "architecture/requirements/supplementary-specification"
+          ]
+        },
+        {
+          "label": {
+            "en": "Software structure",
+            "es": "Estructura del software"
+          },
+          "items": [
+            "architecture/software/container-view",
+            "architecture/software/runtime-components",
+            "architecture/software/domain-model",
+            "architecture/software/deployment-view",
+            "architecture/software/use-case-realizations"
+          ]
+        },
+        {
+          "label": {
+            "en": "Behavior",
+            "es": "Comportamiento"
+          },
+          "items": [
+            "architecture/behavior/configuration-loading",
+            "architecture/behavior/policy-resolution",
+            "architecture/behavior/repository-selection",
+            "architecture/behavior/plan-and-apply",
+            "architecture/behavior/owner-reconciliation",
+            "architecture/behavior/state-models"
+          ]
+        },
+        {
+          "label": {
+            "en": "Trust and delivery",
+            "es": "Confianza y entrega"
+          },
+          "items": [
+            "architecture/trust/trust-and-data-flow",
+            "architecture/delivery/automation-patterns",
+            "architecture/delivery/release-pipelines"
+          ]
+        },
+        {
+          "label": {
+            "en": "Decisions and verification",
+            "es": "Decisiones y verificación"
+          },
+          "items": [
+            {
+              "label": {
+                "en": "Decision records",
+                "es": "Registro de decisiones"
+              },
+              "page": "architecture/decisions/index",
+              "items": [
+                "architecture/decisions/adr-001-omission-means-unmanaged",
+                "architecture/decisions/adr-002-no-local-state",
+                "architecture/decisions/adr-003-block-what-cannot-be-proven",
+                "architecture/decisions/adr-004-capability-from-evidence",
+                "architecture/decisions/adr-005-bind-a-saved-plan",
+                "architecture/decisions/adr-006-read-again-before-writing",
+                "architecture/decisions/adr-007-membership-outside-the-plan",
+                "architecture/decisions/adr-008-order-from-prerequisites",
+                "architecture/decisions/adr-009-graphql-only-where-needed",
+                "architecture/decisions/adr-010-no-rollback-command",
+                "architecture/decisions/adr-011-no-ecosystem-special-cases",
+                "architecture/decisions/adr-012-one-adapter-per-resource",
+                "architecture/decisions/adr-013-operations-outside-the-plan",
+                "architecture/decisions/adr-014-edit-the-file-first",
+                "architecture/decisions/adr-015-compare-the-contract"
+              ]
+            },
+            "architecture/verification/traceability-matrix",
+            "architecture/verification/risks-and-limits"
+          ]
+        }
+      ]
+    },
+    {
+      "label": {
+        "en": "Security",
+        "es": "Seguridad"
+      },
+      "icon": "shield-check",
+      "page": "security/index",
+      "items": [
+        "security/trust-and-data",
+        "security/credentials-and-permissions",
+        "security/secure-automation",
+        "security/incidents-and-recovery"
+      ]
+    },
+    {
+      "label": {
+        "en": "Releases",
+        "es": "Versiones"
+      },
+      "icon": "tag",
+      "page": "releases/index",
+      "items": [
+        "releases/changelog",
+        "releases/compatibility",
+        "releases/versioning",
+        "releases/updating",
+        {
+          "label": {
+            "en": "Versions 0.x",
+            "es": "Versiones 0.x"
+          },
+          "items": [
+            "releases/changelog-0.x",
+            "releases/updating-0.x"
+          ]
+        },
+        "releases/publication",
+        "contributing/index"
+      ]
+    }
+  ],
+  "redirects": {}
+}

@@ -1,0 +1,41 @@
+@startuml deployment-view
+!include _theme.iuml
+top to bottom direction
+skinparam node {
+  BackgroundColor #0B1D35
+  BorderColor #A78BFA
+  FontColor #F8FAFC
+}
+
+cloud "npm registry\n@hector21/octoform" as Registry
+cloud "GitHub releases\nexecutables" as Releases
+cloud "Container registries\nimage" as Images
+
+node "Operator workstation\nnpm package, executable or image" as Workstation {
+  file "Policy, imports, seed\nfiles and saved plans" as LocalFiles
+  rectangle "Token in the\nenvironment" as LocalToken
+  component "octoform CLI\nNode.js process" as LocalCLI
+}
+
+node "CI runner\nnpm package, executable or image" as Runner {
+  file "Checked-out policy\nand handed-over plan" as RunnerFiles
+  rectangle "Token from a\nprotected secret" as RunnerToken
+  component "octoform CLI\nNode.js process" as RunnerCLI
+}
+
+node "GitHub.com                                        " as GitHubCloud {
+  component "REST API  api.github.com\nGraphQL API  api.github.com/graphql" as APIs
+}
+
+Registry ..> Workstation : install over HTTPS
+Registry ..> Runner : install over HTTPS
+Releases ..> Workstation : download
+Images ..> Workstation : pull
+Images ..> Runner : pull
+LocalFiles --> LocalCLI
+LocalToken --> LocalCLI
+RunnerFiles --> RunnerCLI
+RunnerToken --> RunnerCLI
+LocalCLI --> APIs : HTTPS, bearer token
+RunnerCLI --> APIs : HTTPS, bearer token
+@enduml

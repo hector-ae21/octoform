@@ -1,0 +1,35 @@
+@startuml container-view
+!include _theme.iuml
+top to bottom direction
+
+actor "Repository operator" as Operator
+actor "Automation workflow" as Automation
+component "Integrating application" as Consumer
+
+package "Trusted workstation or CI runner                                                                                     " {
+  file "Policy files\nroot YAML, imports, seed files" as Config
+  component "Octoform Node.js process\nCLI adapter and ESM library" as Process
+  file "Saved plan\nunsigned JSON" as SavedPlan
+  rectangle "Output\ntext report or JSON" as Console
+  component "Octokit client\nREST transport" as Octokit
+  component "GraphQL transport" as GraphQLClient
+  rectangle "Process environment\nGITHUB_TOKEN or GH_TOKEN" as Token
+}
+
+package "GitHub.com" {
+  component "REST API" as REST
+  component "GraphQL API" as GraphQL
+}
+
+Operator --> Process : commands\nand answers
+Automation --> Process : commands
+Consumer --> Process : ESM calls
+Config -> Process : read
+Process <-> SavedPlan : written, and\nread back
+Process --> Octokit
+Process --> GraphQLClient : settings REST\ndoes not expose
+Process --> Console
+Token -up-> Process : read into\nmemory
+Octokit --> REST : HTTPS
+GraphQLClient --> GraphQL : HTTPS
+@enduml

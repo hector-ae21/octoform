@@ -1,0 +1,59 @@
+@startuml uc-classify-repositories
+!include _theme.iuml
+
+state classifyRepositories as "UC-10 classifyRepositories()" {
+
+  state " " as RequestingProposal
+  state " " as Evaluating
+  state " " as Proposing
+
+  [*] --> RequestingProposal
+  note on link
+  <b>Repository operator</b> asks which type each unclassified repository
+  should carry
+  end note
+
+  RequestingProposal --> Evaluating
+  note on link
+  <b>Octoform</b> evaluates the declared classification rules
+  in order, and stops at the first that matches
+  • excluded, archived and already typed repositories
+    are left out
+  • a repository whose files cannot be read is
+    named, never guessed
+  end note
+
+  Evaluating --> Proposing
+  note on link
+  <b>Octoform</b> presents the proposal and writes nothing,
+  because proposing is the default
+  end note
+
+  Proposing --> [*]
+  note on link
+  <b>Repository operator</b> either accepts the proposal as a report, or
+  asks for --apply to persist it
+  end note
+}
+
+classifyRepositories --> TYPES_PROPOSED
+note on link
+proposals reported, nothing was written; exit 0 ·
+some repositories could not be read, exit 4
+end note
+
+classifyRepositories -[#A78BFA]-> TYPES_PROPOSED
+note on link
+--apply wrote the values as an organization custom
+property, after a confirmation; exit 0, 1 when it
+was declined, or 5 when a write failed
+end note
+
+classifyRepositories -[#A78BFA]-> CONFIGURATION_RESOLVED
+note on link
+the recorded types could not be read, so nothing
+was proposed; exit 4 · --apply on an account that
+cannot record them, exit 2 · no token, or a
+refused one, exit 3
+end note
+@enduml

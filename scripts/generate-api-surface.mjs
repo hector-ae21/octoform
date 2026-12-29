@@ -11,6 +11,9 @@ const configPath = resolve(
   args.config ?? resolve(root, 'reference/github-api-surface.config.json'),
 );
 const jsonOutputPath = resolve(args.output ?? resolve(root, 'reference/github-api-surface.json'));
+const jsonCopyPaths = args.output
+  ? []
+  : [resolve(root, 'docs/_assets/reference/github-api-surface.json')];
 const packageVersion = parseJson(await readFile(resolve(root, 'package.json'), 'utf8')).version;
 const config = parseJson(await readFile(configPath, 'utf8'));
 const openApi = await loadOpenApi(config.rest.source, args.openapi);
@@ -37,10 +40,10 @@ const json = `${JSON.stringify(register, null, 2)}\n`;
 if (configChanged) await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`);
 
 if (args.check) {
-  await assertCurrent(jsonOutputPath, json);
+  for (const path of [jsonOutputPath, ...jsonCopyPaths]) await assertCurrent(path, json);
   console.log(`GitHub API surface is current: ${register.summary.total} operations.`);
 } else {
-  await writeFile(jsonOutputPath, json);
+  for (const path of [jsonOutputPath, ...jsonCopyPaths]) await writeFile(path, json);
   console.log(`Generated ${register.summary.total} GitHub API dispositions.`);
 }
 

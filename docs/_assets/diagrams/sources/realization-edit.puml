@@ -1,0 +1,35 @@
+@startuml realization-edit
+!include _theme.iuml
+hide footbox
+
+actor "Repository operator" as Operator
+participant "commands/edit.ts" as Edit
+participant "config/edit/" as Editor
+participant "config/resolve.ts" as Config
+participant "commands/plan.ts" as Plan
+participant "commands/execute.ts" as Execute
+participant "GitHub API" as GitHub
+
+Operator -> Edit : octoform edit set <key> <value>
+Edit -> Editor : which file holds the key, and its new text
+Editor --> Edit : file and text, or why it cannot be edited
+Edit -> Config : load the configuration with the new text
+Config --> Edit : resolved configuration, or an error
+Edit -> Editor : does it differ only in the key?
+
+Edit -> Plan : plan before, after and without the key
+Plan -> GitHub : GET requests, each one once
+Plan --> Edit : three plans
+
+alt refused or blocked
+  Edit --> Operator : reason, exit 4, nothing written
+else
+  Edit --> Operator : lines of the file, changes, what is pending
+  Operator -> Edit : confirms
+  Edit -> Plan : plan again, to see that nothing moved
+  Edit -> Editor : replace the file
+  Edit -> Execute : the changes of the edit
+  Execute -> GitHub : one request for each change
+  Edit --> Operator : outcome of each change
+end
+@enduml

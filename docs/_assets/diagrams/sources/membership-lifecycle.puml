@@ -1,0 +1,39 @@
+@startuml membership-lifecycle
+!include _theme.iuml
+hide empty description
+state "Not known to the organization" as Unknown
+state "Invited, waiting" as Invited
+state "Invitation failed" as Failed
+state "Member" as Member
+state "Owner" as Owner
+state "Outside collaborator" as Outside
+
+[*] --> Unknown
+
+Unknown --> Invited : members invite
+Outside --> Invited : members invite
+Invited --> Failed : GitHub records\na reason
+Failed --> Invited : members invite
+Invited --> Unknown : members remove
+Invited --> Member : the person accepts
+Member --> Owner : role changed\nin GitHub
+Owner --> Member : role changed\nin GitHub
+Member --> Outside : members convert
+Owner --> Outside : members convert
+Member --> Unknown : members remove
+Owner --> Unknown : members remove
+
+note right of Owner
+  <b>members remove and members convert refuse</b>
+  • the only remaining owner
+  • the account the run uses, owner or not
+  • any owner, when that account is unknown
+end note
+
+note left of Invited
+  <b>A command, not a declaration</b>
+  One login at a time, confirmed at the
+  prompt or with --yes. An invitation
+  sends the person an email.
+end note
+@enduml

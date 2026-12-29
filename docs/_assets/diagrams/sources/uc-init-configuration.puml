@@ -1,0 +1,47 @@
+@startuml uc-init-configuration
+!include _theme.iuml
+
+state initConfiguration as "UC-19 initConfiguration()" {
+
+  state " " as RequestingInitial
+  state " " as Reading
+  state " " as Checking
+
+  [*] --> RequestingInitial
+  note on link
+  <b>Policy author</b> names one account and, optionally,
+  some of its repositories
+  end note
+
+  RequestingInitial --> Reading
+  note on link
+  <b>Octoform</b> refuses a path that already exists,
+  then reads what the account stores
+  end note
+
+  Reading --> Checking
+  note on link
+  <b>Octoform</b> plans the configuration it would write,
+  and takes out what would propose a change
+  end note
+
+  Checking --> [*]
+  note on link
+  <b>Octoform</b> writes the file and names
+  what it left out, with the reason
+  end note
+}
+
+initConfiguration --> CONFIGURATION_RESOLVED
+note on link
+the plan of the file is empty; exit 0
+a repository could not be read; exit 4
+end note
+
+initConfiguration -[#A78BFA]-> NO_CONFIGURATION
+note on link
+nothing is written: the file exists, exit 2 · the token
+was refused, exit 3 · GitHub failed, or the plan
+could not be made empty, exit 5
+end note
+@enduml
