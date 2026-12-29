@@ -8,7 +8,10 @@ export const IMMUTABLE_PATH = '/orgs/{org}/settings/immutable-releases';
 export const IMMUTABLE_REPOSITORIES_PATH = `${IMMUTABLE_PATH}/repositories`;
 export const PATTERNS_PATH = '/orgs/{org}/secret-scanning/pattern-configurations';
 
+export const AI_SCAN_PATH = '/orgs/{org}/code-scanning/ai-scan';
+
 export const PREFIX = 'organization.security.';
 export const CONFIGURATIONS_KEY = `${PREFIX}configurations.`;
 export const IMMUTABLE_KEY = `${PREFIX}immutable_releases.`;
+export const AI_SCAN_KEY = `${PREFIX}ai_scan.`;
 export const PATTERNS_KEY = `${PREFIX}push_protection_patterns.`;

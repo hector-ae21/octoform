@@ -118,6 +118,91 @@
     }
   },
   {
+    "name": "ActionsPolicyActors",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "apps",
+          "optional": true,
+          "type": "string[]"
+        },
+        {
+          "name": "roles",
+          "optional": true,
+          "type": "number[]"
+        },
+        {
+          "name": "teams",
+          "optional": true,
+          "type": "string[]"
+        },
+        {
+          "name": "users",
+          "optional": true,
+          "type": "string[]"
+        }
+      ]
+    }
+  },
+  {
+    "name": "ActionsPolicyEnforcement",
+    "kind": "type",
+    "signature": {
+      "type": "\"active\" | \"disabled\" | \"evaluate\""
+    }
+  },
+  {
+    "name": "ActionsPolicyEvent",
+    "kind": "type",
+    "signature": {
+      "type": "\"branch_protection_rule\" | \"check_run\" | \"check_suite\" | \"create\" | \"delete\" | \"deployment\" | \"deployment_status\" | \"discussion\" | \"discussion_comment\" | \"fork\" | \"gollum\" | \"image_version\" | \"issue_comment\" | \"issues\" | \"label\" | \"merge_group\" | \"milestone\" | \"page_build\" | \"project\" | \"project_card\" | \"project_column\" | \"public\" | \"pull_request\" | \"pull_request_review\" | \"pull_request_review_comment\" | \"pull_request_target\" | \"push\" | \"registry_package\" | \"release\" | \"repository_dispatch\" | \"schedule\" | \"status\" | \"watch\" | \"workflow_call\" | \"workflow_dispatch\" | \"workflow_run\""
+    }
+  },
+  {
+    "name": "ActionsProtectionPolicy",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "allowed_actors",
+          "optional": true,
+          "type": "ActionsPolicyActors"
+        },
+        {
+          "name": "allowed_events",
+          "optional": true,
+          "type": "ActionsPolicyEvent[]"
+        },
+        {
+          "name": "enforcement",
+          "optional": true,
+          "type": "ActionsPolicyEnforcement"
+        },
+        {
+          "name": "exclude_workflows",
+          "optional": true,
+          "type": "string[]"
+        },
+        {
+          "name": "name",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "require_lockfile",
+          "optional": true,
+          "type": "boolean"
+        },
+        {
+          "name": "workflows",
+          "optional": true,
+          "type": "string[]"
+        }
+      ]
+    }
+  },
+  {
     "name": "Actor",
     "kind": "interface",
     "signature": {
@@ -126,6 +211,29 @@
           "name": "login",
           "optional": false,
           "type": "string"
+        }
+      ]
+    }
+  },
+  {
+    "name": "AiScanPolicy",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "pull_requests",
+          "optional": true,
+          "type": "Toggle"
+        },
+        {
+          "name": "repository",
+          "optional": true,
+          "type": "Toggle"
+        },
+        {
+          "name": "scheduled",
+          "optional": true,
+          "type": "Toggle"
         }
       ]
     }
@@ -516,6 +624,90 @@
           "name": "summary",
           "optional": false,
           "type": "ApplySummary"
+        }
+      ]
+    }
+  },
+  {
+    "name": "applySavedPlan",
+    "kind": "function",
+    "signature": {
+      "calls": [
+        {
+          "parameters": [
+            {
+              "name": "octokit",
+              "type": "Octokit & RestEndpointMethods & Api & {  }",
+              "optional": false
+            },
+            {
+              "name": "planFile",
+              "type": "string",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "ApplySavedPlanOptions",
+              "optional": false
+            }
+          ],
+          "returns": "Promise<ApplySavedPlanResult>"
+        }
+      ]
+    }
+  },
+  {
+    "name": "ApplySavedPlanOptions",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "allowDestructive",
+          "optional": true,
+          "type": "boolean"
+        },
+        {
+          "name": "concurrency",
+          "optional": true,
+          "type": "number"
+        },
+        {
+          "name": "configPath",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "io",
+          "optional": true,
+          "type": "Io"
+        },
+        {
+          "name": "yes",
+          "optional": false,
+          "type": "boolean"
+        }
+      ]
+    }
+  },
+  {
+    "name": "ApplySavedPlanResult",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "error",
+          "optional": true,
+          "type": "Problem"
+        },
+        {
+          "name": "owners",
+          "optional": false,
+          "type": "OwnerEntry<ApplyOutput>[]"
+        },
+        {
+          "name": "status",
+          "optional": false,
+          "type": "number"
         }
       ]
     }
@@ -2321,6 +2513,29 @@
     }
   },
   {
+    "name": "DependabotRunnerPolicy",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "group",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "optional": false,
+          "type": "\"labeled\" | \"standard\""
+        }
+      ]
+    }
+  },
+  {
     "name": "DeployKeyBody",
     "kind": "interface",
     "signature": {
@@ -3364,6 +3579,77 @@
     }
   },
   {
+    "name": "ExistingActionsPolicy",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "enforcement",
+          "optional": false,
+          "type": "ActionsPolicyEnforcement"
+        },
+        {
+          "name": "id",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "name",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "repositories",
+          "optional": true,
+          "type": "RulesetRepositories"
+        },
+        {
+          "name": "repositoryIds",
+          "optional": true,
+          "type": "number[]"
+        },
+        {
+          "name": "rules",
+          "optional": false,
+          "type": "StoredActionsRule[]"
+        },
+        {
+          "name": "workflows",
+          "optional": false,
+          "type": "{ exclude: string[]; include: string[] }"
+        }
+      ]
+    }
+  },
+  {
+    "name": "ExistingAiScan",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "pull_requests",
+          "optional": true,
+          "type": "boolean"
+        },
+        {
+          "name": "refused",
+          "optional": true,
+          "type": "ReadFailure"
+        },
+        {
+          "name": "repository",
+          "optional": true,
+          "type": "boolean"
+        },
+        {
+          "name": "scheduled",
+          "optional": true,
+          "type": "boolean"
+        }
+      ]
+    }
+  },
+  {
     "name": "ExistingArtifactRetention",
     "kind": "interface",
     "signature": {
@@ -3664,6 +3950,34 @@
     }
   },
   {
+    "name": "ExistingDependabotRunner",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "actionsDisabled",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "name": "group",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "optional": false,
+          "type": "\"labeled\" | \"standard\""
+        }
+      ]
+    }
+  },
+  {
     "name": "ExistingDeploymentPattern",
     "kind": "interface",
     "signature": {
@@ -3780,6 +4094,11 @@
     "kind": "interface",
     "signature": {
       "members": [
+        {
+          "name": "expired",
+          "optional": true,
+          "type": "true"
+        },
         {
           "name": "id",
           "optional": false,
@@ -5321,6 +5640,11 @@
     "signature": {
       "members": [
         {
+          "name": "repository",
+          "optional": true,
+          "type": "InspectedRepositoryPolicy"
+        },
+        {
           "name": "resolved",
           "optional": false,
           "type": "OwnerScope"
@@ -5481,6 +5805,11 @@
           "type": "string"
         },
         {
+          "name": "repository",
+          "optional": true,
+          "type": "InspectedRepositoryPolicy"
+        },
+        {
           "name": "resolved",
           "optional": false,
           "type": "OwnerScope"
@@ -5525,6 +5854,44 @@
           "name": "visibility",
           "optional": false,
           "type": "string"
+        }
+      ]
+    }
+  },
+  {
+    "name": "InspectedRepositoryPolicy",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "managed",
+          "optional": false,
+          "type": "boolean"
+        },
+        {
+          "name": "name",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "origins",
+          "optional": false,
+          "type": "Record<string, ValueOrigin[]>"
+        },
+        {
+          "name": "policy",
+          "optional": false,
+          "type": "PolicySet"
+        },
+        {
+          "name": "type",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "typeUnknown",
+          "optional": true,
+          "type": "true"
         }
       ]
     }
@@ -5871,6 +6238,24 @@
             }
           ],
           "returns": "Promise<number>"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Io",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "asks",
+          "optional": false,
+          "type": "WritableStream"
+        },
+        {
+          "name": "say",
+          "optional": false,
+          "type": "(line: string) => void"
         }
       ]
     }
@@ -6776,6 +7161,75 @@
     }
   },
   {
+    "name": "OrganizationActionsProtectionPolicy",
+    "kind": "interface",
+    "signature": {
+      "extends": [
+        "ActionsProtectionPolicy"
+      ],
+      "members": [
+        {
+          "name": "allowed_actors",
+          "optional": true,
+          "type": "ActionsPolicyActors"
+        },
+        {
+          "name": "allowed_events",
+          "optional": true,
+          "type": "ActionsPolicyEvent[]"
+        },
+        {
+          "name": "enforcement",
+          "optional": true,
+          "type": "ActionsPolicyEnforcement"
+        },
+        {
+          "name": "exclude_workflows",
+          "optional": true,
+          "type": "string[]"
+        },
+        {
+          "name": "name",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "repositories",
+          "optional": false,
+          "type": "RulesetRepositories"
+        },
+        {
+          "name": "require_lockfile",
+          "optional": true,
+          "type": "boolean"
+        },
+        {
+          "name": "workflows",
+          "optional": true,
+          "type": "string[]"
+        }
+      ]
+    }
+  },
+  {
+    "name": "OrganizationAiScanPolicy",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "pull_requests",
+          "optional": true,
+          "type": "Toggle"
+        },
+        {
+          "name": "repository",
+          "optional": true,
+          "type": "Toggle"
+        }
+      ]
+    }
+  },
+  {
     "name": "OrganizationCodespacesPolicy",
     "kind": "interface",
     "signature": {
@@ -6998,6 +7452,11 @@
           "name": "actions",
           "optional": true,
           "type": "OrganizationActionsPolicy"
+        },
+        {
+          "name": "actions_policies",
+          "optional": true,
+          "type": "OrganizationActionsProtectionPolicy[]"
         },
         {
           "name": "codespaces",
@@ -7388,6 +7847,11 @@
     "signature": {
       "members": [
         {
+          "name": "ai_scan",
+          "optional": true,
+          "type": "OrganizationAiScanPolicy"
+        },
+        {
           "name": "configurations",
           "optional": true,
           "type": "SecurityConfigurationPolicy[]"
@@ -7536,6 +8000,11 @@
           "type": "ExistingRuleset[]"
         },
         {
+          "name": "securityAiScan",
+          "optional": true,
+          "type": "ExistingAiScan"
+        },
+        {
           "name": "securityAttachments",
           "optional": true,
           "type": "Record<string, ExistingSecurityAttachment[]>"
@@ -7564,6 +8033,16 @@
           "name": "teams",
           "optional": true,
           "type": "Record<string, ExistingTeam>"
+        },
+        {
+          "name": "workflowPolicies",
+          "optional": true,
+          "type": "ExistingActionsPolicy[]"
+        },
+        {
+          "name": "workflowPolicyActors",
+          "optional": true,
+          "type": "Resolution"
         }
       ]
     }
@@ -8359,6 +8838,11 @@
           "type": "ActionsPolicy"
         },
         {
+          "name": "actions_policies",
+          "optional": true,
+          "type": "ActionsProtectionPolicy[]"
+        },
+        {
           "name": "autolinks",
           "optional": true,
           "type": "AutolinkPolicy[]"
@@ -8794,6 +9278,48 @@
         {
           "name": "max_open",
           "optional": true,
+          "type": "number"
+        }
+      ]
+    }
+  },
+  {
+    "name": "RateLimitError",
+    "kind": "class",
+    "signature": {
+      "extends": [
+        "StoppedError"
+      ],
+      "members": [
+        {
+          "name": "code",
+          "optional": false,
+          "type": "\"github.rate-limit\""
+        },
+        {
+          "name": "constructor",
+          "optional": false,
+          "calls": [
+            {
+              "parameters": [
+                {
+                  "name": "status",
+                  "type": "number",
+                  "optional": false
+                },
+                {
+                  "name": "resetsAt",
+                  "type": "number",
+                  "optional": false
+                }
+              ],
+              "returns": "RateLimitError"
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "optional": false,
           "type": "number"
         }
       ]
@@ -9262,6 +9788,11 @@
       ],
       "members": [
         {
+          "name": "aiScan",
+          "optional": true,
+          "type": "ExistingAiScan"
+        },
+        {
           "name": "archived",
           "optional": false,
           "type": "boolean"
@@ -9280,6 +9811,11 @@
           "name": "default_branch",
           "optional": false,
           "type": "string"
+        },
+        {
+          "name": "dependabotRunner",
+          "optional": true,
+          "type": "ExistingDependabotRunner"
         },
         {
           "name": "description",
@@ -9836,6 +10372,16 @@
           "name": "webhooks",
           "optional": true,
           "type": "ExistingWebhook[]"
+        },
+        {
+          "name": "workflowPolicies",
+          "optional": true,
+          "type": "ExistingActionsPolicy[]"
+        },
+        {
+          "name": "workflowPolicyActors",
+          "optional": true,
+          "type": "Resolution"
         },
         {
           "name": "workflowsNamingDefaultBranch",
@@ -10897,6 +11443,108 @@
     }
   },
   {
+    "name": "SavedPlan",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "artifact",
+          "optional": false,
+          "type": "PlanArtifact"
+        },
+        {
+          "name": "owners",
+          "optional": false,
+          "type": "SavedPlanOwner[]"
+        }
+      ]
+    }
+  },
+  {
+    "name": "SavedPlanOwner",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "owner",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "plan",
+          "optional": false,
+          "type": "PlanResult"
+        }
+      ]
+    }
+  },
+  {
+    "name": "savePlan",
+    "kind": "function",
+    "signature": {
+      "calls": [
+        {
+          "parameters": [
+            {
+              "name": "octokit",
+              "type": "Octokit & RestEndpointMethods & Api & {  }",
+              "optional": false
+            },
+            {
+              "name": "configPath",
+              "type": "string",
+              "optional": false
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SavePlanOptions",
+              "optional": true
+            }
+          ],
+          "returns": "Promise<SavedPlan>"
+        }
+      ]
+    }
+  },
+  {
+    "name": "SavePlanOptions",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "concurrency",
+          "optional": true,
+          "type": "number"
+        },
+        {
+          "name": "expiryMinutes",
+          "optional": true,
+          "type": "number"
+        },
+        {
+          "name": "owners",
+          "optional": true,
+          "type": "readonly string[]"
+        },
+        {
+          "name": "repo",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "optional": true,
+          "type": "string"
+        }
+      ]
+    }
+  },
+  {
     "name": "SecretDeclaration",
     "kind": "interface",
     "signature": {
@@ -11113,6 +11761,11 @@
           "type": "Toggle"
         },
         {
+          "name": "ai_scan",
+          "optional": true,
+          "type": "AiScanPolicy"
+        },
+        {
           "name": "automated_security_fixes",
           "optional": true,
           "type": "Toggle"
@@ -11131,6 +11784,11 @@
           "name": "code_security",
           "optional": true,
           "type": "Toggle"
+        },
+        {
+          "name": "dependabot_runner",
+          "optional": true,
+          "type": "DependabotRunnerPolicy"
         },
         {
           "name": "immutable_releases",
@@ -11350,6 +12008,84 @@
     "kind": "type",
     "signature": {
       "type": "\"COMMIT_OR_PR_TITLE\" | \"PR_TITLE\""
+    }
+  },
+  {
+    "name": "StoppedError",
+    "kind": "class",
+    "signature": {
+      "extends": [
+        "Error"
+      ],
+      "members": [
+        {
+          "name": "code",
+          "optional": false,
+          "type": "\"auth.rejected\" | \"github.rate-limit\""
+        },
+        {
+          "name": "constructor",
+          "optional": false,
+          "calls": [
+            {
+              "parameters": [
+                {
+                  "name": "message",
+                  "type": "string",
+                  "optional": false
+                },
+                {
+                  "name": "status",
+                  "type": "number",
+                  "optional": false
+                }
+              ],
+              "returns": "StoppedError"
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "optional": false,
+          "type": "number"
+        }
+      ]
+    }
+  },
+  {
+    "name": "StoredActionsActor",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "type",
+          "optional": false,
+          "type": "string"
+        }
+      ]
+    }
+  },
+  {
+    "name": "StoredActionsRule",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "parameters",
+          "optional": true,
+          "type": "Record<string, unknown>"
+        },
+        {
+          "name": "type",
+          "optional": false,
+          "type": "string"
+        }
+      ]
     }
   },
   {
@@ -11686,6 +12422,29 @@
     }
   },
   {
+    "name": "ValueOrigin",
+    "kind": "interface",
+    "signature": {
+      "members": [
+        {
+          "name": "canceled",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "name": "file",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "layer",
+          "optional": false,
+          "type": "string"
+        }
+      ]
+    }
+  },
+  {
     "name": "VariableDeclaration",
     "kind": "type",
     "signature": {
@@ -11745,6 +12504,11 @@
     "kind": "variable",
     "signature": {
       "members": [
+        {
+          "name": "ai-scan.credits",
+          "optional": false,
+          "type": "string"
+        },
         {
           "name": "change.irreversible",
           "optional": false,

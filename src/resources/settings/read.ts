@@ -8,6 +8,7 @@ import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { graphqlRequest, valueOrUnreadable } from '../../transports/graphql.js';
 import { UNANSWERED, readFailure, shortened } from '../diagnostics.js';
+import { readAiScan } from '../ai-scan.js';
 import { probe } from '../reads.js';
 import { CHANGED_BY_MUTATION } from './keys.js';
 import type {
@@ -18,6 +19,7 @@ import type {
   ReadFailure,
   ReadFailures,
   ExistingCodeScanning,
+  ExistingDependabotRunner,
   RepoDetail,
   RepoState,
   SettingValue,
@@ -253,6 +255,66 @@ async function codeScanningState(
   }
 }
 
+/** Whether GitHub Actions is off. An answer that does not say so counts as on. */
+async function actionsDisabled(octokit: Octokit, owner: string, repo: string): Promise<boolean> {
+  try {
+    const { data } = await octokit.request('GET /repos/{owner}/{repo}/actions/permissions', {
+      owner,
+      repo,
+    });
+    return (data as { enabled?: boolean }).enabled === false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The Dependabot runner. Whether Actions is off is asked only when labeled
+ * runners are wanted on a repository that uses standard ones and is, or is to
+ * be, other than public, since GitHub takes them nowhere else.
+ */
+async function dependabotRunnerState(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  visibility: unknown,
+  policy: PolicySet,
+  onError: OnReadError,
+): Promise<ExistingDependabotRunner | undefined> {
+  let held: ExistingDependabotRunner;
+  try {
+    const { data } = await octokit.request('GET /repos/{owner}/{repo}/dependabot/runner-settings', {
+      owner,
+      repo,
+    });
+    const answer = data as {
+      runner_type?: ExistingDependabotRunner['type'];
+      runner_labels?: string[];
+      runner_group?: string | null;
+    };
+    const { runner_type: type, runner_labels: labels, runner_group: group } = answer;
+    if (type === undefined) {
+      onError(UNANSWERED);
+      return undefined;
+    }
+    held = {
+      type,
+      ...(labels?.[0] ? { label: labels[0] } : {}),
+      ...(group ? { group } : {}),
+    };
+  } catch (error) {
+    onError(error);
+    return undefined;
+  }
+  const labeled =
+    policy.security?.dependabot_runner?.type === 'labeled' &&
+    held.type === 'standard' &&
+    (policy.repo?.visibility ?? visibility) !== 'public';
+  return labeled && (await actionsDisabled(octokit, owner, repo))
+    ? { ...held, actionsDisabled: true }
+    : held;
+}
+
 /** The security settings GitHub serves from an endpoint of their own. */
 type SeparateSetting =
   | 'vulnerability_alerts'
@@ -281,7 +343,8 @@ function needsSeparate(policy: PolicySet | undefined, setting: SeparateSetting):
  * @param policy - The declared policy, which decides whether the settings only
  *   GraphQL knows about and the security settings with an endpoint of their own
  *   are asked for. A separate security setting it does not declare is absent
- *   from the result. Without a policy every security setting is read.
+ *   from the result. Without a policy every security setting is read, except
+ *   the Dependabot runner and the AI scans, which are read when declared.
  */
 export async function readRepositorySettings(
   octokit: Octokit,
@@ -297,6 +360,8 @@ export async function readRepositorySettings(
     | 'readFailures'
     | 'has_pages'
     | 'codeScanning'
+    | 'dependabotRunner'
+    | 'aiScan'
     | 'bypassReviewers'
   >
 > {
@@ -412,6 +477,26 @@ export async function readRepositorySettings(
     settings['security.immutable_releases'] = immutableReleases.enabled;
   }
 
+  const dependabotRunner =
+    policy && isManaged(policy.security?.dependabot_runner)
+      ? await dependabotRunnerState(
+          octokit,
+          owner,
+          base.name,
+          settings['repo.visibility'],
+          policy,
+          unread('dependabot_runner'),
+        )
+      : undefined;
+  const aiScan = Object.values(policy?.security?.ai_scan ?? {}).some(isManaged)
+    ? await readAiScan(
+        octokit,
+        'GET /repos/{owner}/{repo}/code-scanning/ai-scan',
+        { owner, repo: base.name },
+        unread('ai_scan.'),
+      )
+    : undefined;
+
   const enforced: Record<string, string> = {};
   if (immutableReleases?.enforcedByOwner) {
     enforced['security.immutable_releases'] =
@@ -432,6 +517,8 @@ export async function readRepositorySettings(
     ...(Object.keys(readFailures).length > 0 ? { readFailures } : {}),
     ...(data.has_pages === undefined ? {} : { has_pages: data.has_pages }),
     ...(setup.options ? { codeScanning: setup.options } : {}),
+    ...(dependabotRunner ? { dependabotRunner } : {}),
+    ...(aiScan ? { aiScan } : {}),
     ...(reviewers
       ? {
           bypassReviewers: reviewers.map(({ reviewer_id, reviewer_type, mode }) => ({

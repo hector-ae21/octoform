@@ -577,6 +577,11 @@
     },
     {
       "shape": "OrganizationSecurityPolicy",
+      "field": "ai_scan",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "OrganizationSecurityPolicy",
       "field": "configurations",
       "merge": "replace"
     },
@@ -1087,8 +1092,18 @@
     },
     {
       "shape": "SecurityPolicy",
+      "field": "ai_scan",
+      "merge": "merge-by-key"
+    },
+    {
+      "shape": "SecurityPolicy",
       "field": "code_scanning",
       "merge": "merge-by-key"
+    },
+    {
+      "shape": "SecurityPolicy",
+      "field": "dependabot_runner",
+      "merge": "replace"
     },
     {
       "shape": "SecurityPolicy",
@@ -1141,5 +1156,5 @@
       "merge": "replace"
     }
   ],
-  "productVersion": "1.3.2"
+  "productVersion": "1.4.0"
 }

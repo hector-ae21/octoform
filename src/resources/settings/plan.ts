@@ -139,6 +139,8 @@ const PLANNED_ELSEWHERE: ReadonlySet<string> = new Set([
   'repo.name',
   'repo.rename_from',
   'security.code_scanning',
+  'security.dependabot_runner',
+  'security.ai_scan',
   'security.secret_scanning_bypass_reviewers',
 ]);
 

@@ -105,6 +105,7 @@ function sampleObject(shape: ObjectShape, tag: string, references: boolean): Map
       .map(([key, field]) => [key, sample(field.shape, tag, key, references)]),
   );
   if (shape.name === 'CodeScanningRunnerPolicy') return { type: 'labeled', label: tag };
+  if (shape.name === 'DependabotRunnerPolicy') return { type: 'labeled', label: tag, group: tag };
   /** Only a labeled runner takes labels and a group. */
   if (shape.name === 'CopilotRunnerPolicy') return { ...sampled, type: 'labeled' };
   if (shape.name === 'BypassReviewerPolicy') return { team: tag, mode: 'always' };
@@ -242,7 +243,9 @@ function layers(entry: SemanticsEntry, field: Field): [unknown, unknown, unknown
     case 'replace': {
       const base = sample(shape, 'base', entry.field);
       const over =
-        shape.kind === 'object' && !['PagesPolicy', 'CodeScanningPolicy'].includes(entry.shape)
+        shape.kind === 'object' &&
+        !['PagesPolicy', 'CodeScanningPolicy'].includes(entry.shape) &&
+        entry.field !== 'dependabot_runner'
           ? {}
           : sample(shape, 'over', entry.field);
       return [base, over, over];

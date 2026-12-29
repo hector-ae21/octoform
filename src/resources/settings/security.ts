@@ -1,10 +1,12 @@
 /**
- * The options of the code scanning default setup and the reviewers of the push
- * protection bypass, which are not single values of the repository.
+ * The options of the code scanning default setup, the Dependabot runner, the AI
+ * scans and the reviewers of the push protection bypass, which are not single
+ * values of the repository.
  */
 
 import { isManaged } from '../../config/resolve.js';
 import { UNREADABLE } from '../../config/sentinels.js';
+import { planAiScan } from '../ai-scan.js';
 import { blockedBy } from '../diagnostics.js';
 import type {
   Blocked,
@@ -15,6 +17,9 @@ import type {
   CodeScanningBody,
   CodeScanningPolicy,
   CodeScanningRunnerPolicy,
+  DependabotRunnerBody,
+  DependabotRunnerPolicy,
+  ExistingDependabotRunner,
   PlanOptions,
   PolicySet,
   RepoDetail,
@@ -160,6 +165,68 @@ function planCodeScanning(
   }
 }
 
+const dependabotText = ({ type, label, group }: ExistingDependabotRunner): string =>
+  type === 'labeled' ? `labeled ${label ?? ''}${group ? ` in group ${group}` : ''}` : type;
+
+function dependabotBody({ type, label, group }: DependabotRunnerPolicy): DependabotRunnerBody {
+  if (type === 'standard') return { runner_type: type };
+  return {
+    runner_type: type,
+    runner_labels: [label ?? ''],
+    ...(group ? { runner_group: group } : {}),
+  };
+}
+
+/** Why labeled runners do not apply to a repository, when they do not. */
+function unlabeled(visibility: unknown, held: ExistingDependabotRunner): Blocked | undefined {
+  if (visibility === 'public') {
+    return blockedBy(
+      'unsupported.visibility',
+      'labeled Dependabot runners do not apply to a public repository, which uses standard ones',
+    );
+  }
+  return held.actionsDisabled
+    ? blockedBy(
+        'unsupported.value',
+        'labeled Dependabot runners do not apply while GitHub Actions is disabled',
+      )
+    : undefined;
+}
+
+/**
+ * @param visibility - The visibility the repository has once the run has
+ *   written it.
+ */
+function planDependabotRunner(
+  wanted: DependabotRunnerPolicy,
+  held: ExistingDependabotRunner | undefined,
+  visibility: unknown,
+  changes: Proposals,
+): void {
+  const change = {
+    key: 'security.dependabot_runner',
+    to: dependabotText(wanted),
+    operation: 'update' as const,
+    risk: 'normal' as const,
+  };
+  if (!held) {
+    changes.push({ ...change, from: UNREADABLE, ...unread('the Dependabot runner') });
+    return;
+  }
+  const from = dependabotText(held);
+  const same =
+    held.type === wanted.type &&
+    (wanted.type === 'standard' ||
+      (held.label === wanted.label && (held.group ?? null) === (wanted.group ?? null)));
+  if (same) return;
+  const blocked = wanted.type === 'labeled' ? unlabeled(visibility, held) : undefined;
+  changes.push({
+    ...change,
+    from,
+    ...(blocked ?? { payload: { dependabotRunner: dependabotBody(wanted) } }),
+  });
+}
+
 /** The name under which a declared reviewer is looked up. */
 export const reviewerReference = ({ team, role }: BypassReviewerPolicy): string =>
   team === undefined ? `role:${role ?? ''}` : `team:${team}`;
@@ -264,7 +331,8 @@ function planBypassReviewers(
 }
 
 /**
- * Plan what belongs to the default setup and to the bypass.
+ * Plan what belongs to the default setup, to Dependabot, to the AI scans and to
+ * the bypass.
  *
  * @param changes - What the single values planned, which tells whether the
  *   protection these belong to can be changed.
@@ -283,5 +351,23 @@ export function planSecurity(
       : { blocked: change.blocked, blockedCode: change.blockedCode };
   };
   planCodeScanning(declared, target, refusalOf(SETUP), changes);
+  if (isManaged(declared.dependabot_runner)) {
+    const published = changes.find(
+      ({ key, blocked }) => key === 'repo.visibility' && blocked === undefined,
+    );
+    planDependabotRunner(
+      declared.dependabot_runner,
+      target.dependabotRunner,
+      published?.to ?? target.visibility,
+      changes,
+    );
+  }
+  for (const { payload, ...change } of planAiScan(
+    'security.ai_scan.',
+    declared.ai_scan ?? {},
+    target.aiScan,
+  )) {
+    changes.push({ ...change, ...(payload ? { payload: { aiScan: payload } } : {}) });
+  }
   planBypassReviewers(declared, target, lookup, ownerKind, refusalOf(BYPASS), changes);
 }

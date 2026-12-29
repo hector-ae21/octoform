@@ -1,9 +1,11 @@
 exit 4
 --- stdout
-12 change(s) to apply:
-Risk: 0 normal, 9 sensitive, 3 destructive.
+14 change(s) to apply:
+Risk: 0 normal, 11 sensitive, 3 destructive.
 
   (acme: the organization itself)
+    [sensitive] organization.security.ai_scan.pull_requests: false -> true
+    [sensitive] organization.security.ai_scan.repository: false -> true
     [sensitive] organization.security.configurations.Baseline.name: Old baseline -> Baseline
     [sensitive] organization.security.configurations.Baseline.dependency_graph: disabled -> enabled
     [sensitive] organization.security.configurations.Baseline.enforcement: unenforced -> enforced
@@ -24,6 +26,8 @@ Destructive changes:
   acme  [destructive] organization.security.configurations.Baseline.repositories: (none) -> alpha
   acme  [destructive] organization.security.configurations.Old: Old -> (unset)
 
+  acme  organization.security.ai_scan.pull_requests: done
+  acme  organization.security.ai_scan.repository: done
   acme  organization.security.configurations.Created: done
   acme  organization.security.configurations.Baseline.name: done
   acme  organization.security.configurations.Baseline.dependency_graph: done

@@ -1,5 +1,6 @@
 {
   "writes": [
+    "PATCH /orgs/acme/code-scanning/ai-scan {\"pr_scan\":\"enabled\",\"repository_scan\":\"enabled\"}",
     "POST /orgs/acme/code-security/configurations {\"name\":\"Created\"}",
     "PATCH /orgs/acme/code-security/configurations/1 {\"name\":\"Baseline\",\"dependency_graph\":\"enabled\",\"enforcement\":\"enforced\"}",
     "PUT /orgs/acme/code-security/configurations/1/defaults {\"default_for_new_repos\":\"public\"}",
@@ -13,6 +14,7 @@
   "reads": [
     "GET /orgs/acme",
     "GET /orgs/acme",
+    "GET /orgs/acme/code-scanning/ai-scan",
     "GET /orgs/acme/code-security/configurations/1/repositories?per_page=100",
     "GET /orgs/acme/code-security/configurations/2/repositories?per_page=100",
     "GET /orgs/acme/code-security/configurations/defaults",

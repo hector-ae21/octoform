@@ -12,6 +12,38 @@
         "result": {
           "changes": [
             {
+              "id": "acme#organization.security.ai_scan.pull_requests",
+              "owner": "acme",
+              "key": "organization.security.ai_scan.pull_requests",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": false,
+              "to": true,
+              "payload": {
+                "kind": "aiScan",
+                "body": {
+                  "pr_scan": "enabled"
+                }
+              }
+            },
+            {
+              "id": "acme#organization.security.ai_scan.repository",
+              "owner": "acme",
+              "key": "organization.security.ai_scan.repository",
+              "operation": "update",
+              "risk": "sensitive",
+              "prerequisites": [],
+              "from": false,
+              "to": true,
+              "payload": {
+                "kind": "aiScan",
+                "body": {
+                  "repository_scan": "enabled"
+                }
+              }
+            },
+            {
               "id": "acme#organization.security.configurations.Baseline.name",
               "owner": "acme",
               "key": "organization.security.configurations.Baseline.name",

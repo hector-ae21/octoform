@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "productVersion": "1.3.2",
+  "productVersion": "1.4.0",
   "sources": {
     "githubRestApiVersion": "2026-03-10",
     "apiSurface": "github-api-surface.json",
@@ -44,6 +44,7 @@
         "organization-actions-policies",
         "organization-actions-secrets",
         "organization-actions-variables",
+        "organization-ai-scan",
         "organization-app-inventory",
         "organization-codespaces-secrets",
         "organization-copilot-code-review",
@@ -105,9 +106,11 @@
         "authenticated-identity",
         "automated-security-fixes",
         "branch-protection",
+        "code-scanning-ai-scan",
         "code-scanning-default-setup",
         "create-if-missing-files",
         "default-branch-rename",
+        "dependabot-runner",
         "deployment-environment-secrets",
         "deployment-environment-team-reviewers",
         "deployment-environment-variables",
@@ -116,6 +119,7 @@
         "immutable-releases",
         "interaction-limit-operations",
         "merge-settings",
+        "organization-ai-scan",
         "organization-custom-properties",
         "owner-kind",
         "private-vulnerability-reporting",
@@ -168,6 +172,7 @@
       "capabilityIds": [
         "interaction-limit-operations",
         "organization-actions",
+        "organization-ai-scan",
         "organization-app-inventory",
         "organization-dependabot-repository-access",
         "organization-immutable-releases",
@@ -190,6 +195,7 @@
         "interaction-limit-operations",
         "organization-actions",
         "organization-actions-policies",
+        "organization-ai-scan",
         "organization-dependabot-repository-access",
         "organization-immutable-releases",
         "organization-member-policies",
@@ -484,7 +490,9 @@
       "capabilityIds": [
         "automated-security-fixes",
         "branch-protection",
+        "code-scanning-ai-scan",
         "code-scanning-default-setup",
+        "dependabot-runner",
         "deployment-environments",
         "immutable-releases",
         "interaction-limit-operations",
@@ -513,7 +521,9 @@
       "capabilityIds": [
         "automated-security-fixes",
         "branch-protection",
+        "code-scanning-ai-scan",
         "code-scanning-default-setup",
+        "dependabot-runner",
         "deployment-environment-team-reviewers",
         "deployment-environments",
         "immutable-releases",
@@ -684,8 +694,10 @@
       "description": "Repository discovery and public repository metadata.",
       "capabilityIds": [
         "audit-expectations",
+        "code-scanning-ai-scan",
         "code-scanning-default-setup",
         "default-branch-rename",
+        "dependabot-runner",
         "interaction-limit-operations",
         "merge-settings",
         "organization-actions",
@@ -781,6 +793,18 @@
       "description": "Creating, changing and removing the Actions secrets of one repository.",
       "capabilityIds": [
         "repository-actions-secrets"
+      ]
+    },
+    {
+      "id": "repository-security-events-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "security_events",
+      "scope": "repository",
+      "name": "Code scanning alerts",
+      "access": "read",
+      "description": "Reading the AI scan settings of one repository.",
+      "capabilityIds": [
+        "code-scanning-ai-scan"
       ]
     },
     {
@@ -1620,6 +1644,17 @@
       ]
     },
     {
+      "route": "GET /orgs/{org}/code-scanning/ai-scan",
+      "access": "read",
+      "capabilityIds": [
+        "organization-ai-scan"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-read"
+      ]
+    },
+    {
       "route": "GET /orgs/{org}/code-security/configurations",
       "access": "read",
       "capabilityIds": [
@@ -2077,8 +2112,10 @@
       "access": "read",
       "capabilityIds": [
         "audit-expectations",
+        "code-scanning-ai-scan",
         "code-scanning-default-setup",
         "default-branch-rename",
+        "dependabot-runner",
         "interaction-limit-operations",
         "merge-settings",
         "organization-actions",
@@ -2139,6 +2176,7 @@
       "route": "GET /repos/{owner}/{repo}/actions/permissions",
       "access": "read",
       "capabilityIds": [
+        "dependabot-runner",
         "repository-actions"
       ],
       "permissionProfiles": [
@@ -2347,6 +2385,17 @@
       ]
     },
     {
+      "route": "GET /repos/{owner}/{repo}/code-scanning/ai-scan",
+      "access": "read",
+      "capabilityIds": [
+        "code-scanning-ai-scan"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-security-events-read"
+      ]
+    },
+    {
       "route": "GET /repos/{owner}/{repo}/code-scanning/default-setup",
       "access": "read",
       "capabilityIds": [
@@ -2411,6 +2460,17 @@
         "repository-copilot-code-review"
       ],
       "permissionProfiles": [
+        "repository-administration-read"
+      ]
+    },
+    {
+      "route": "GET /repos/{owner}/{repo}/dependabot/runner-settings",
+      "access": "read",
+      "capabilityIds": [
+        "dependabot-runner"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
         "repository-administration-read"
       ]
     },
@@ -2824,6 +2884,17 @@
       ]
     },
     {
+      "route": "PATCH /orgs/{org}/code-scanning/ai-scan",
+      "access": "write",
+      "capabilityIds": [
+        "organization-ai-scan"
+      ],
+      "permissionProfiles": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ]
+    },
+    {
       "route": "PATCH /orgs/{org}/code-security/configurations/{configuration_id}",
       "access": "write",
       "capabilityIds": [
@@ -2948,6 +3019,17 @@
       "permissionProfiles": [
         "classic-repo",
         "repository-variables-write"
+      ]
+    },
+    {
+      "route": "PATCH /repos/{owner}/{repo}/code-scanning/ai-scan",
+      "access": "write",
+      "capabilityIds": [
+        "code-scanning-ai-scan"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
       ]
     },
     {
@@ -3998,6 +4080,17 @@
         "repository-workflows-write"
       ],
       "additionalPermissions": true
+    },
+    {
+      "route": "PUT /repos/{owner}/{repo}/dependabot/runner-settings",
+      "access": "write",
+      "capabilityIds": [
+        "dependabot-runner"
+      ],
+      "permissionProfiles": [
+        "classic-repo",
+        "repository-administration-write"
+      ]
     },
     {
       "route": "PUT /repos/{owner}/{repo}/dependabot/secrets/{secret_name}",

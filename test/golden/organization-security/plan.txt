@@ -1,8 +1,10 @@
 exit 4
 --- stdout
-12 change(s) across 0 repositories:
+14 change(s) across 0 repositories:
 
   (acme: the organization itself)
+    organization.security.ai_scan.pull_requests: false -> true
+    organization.security.ai_scan.repository: false -> true
     organization.security.configurations.Baseline.name: Old baseline -> Baseline
     organization.security.configurations.Baseline.dependency_graph: disabled -> enabled
     organization.security.configurations.Baseline.enforcement: unenforced -> enforced

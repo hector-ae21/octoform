@@ -2,10 +2,12 @@
 
 import type { Octokit } from '@octokit/rest';
 import { sameName } from '../../core/names.js';
+import { scanKept } from '../ai-scan.js';
 import { errorMessage, errorStatus } from '../../transports/errors.js';
 import { describeError } from '../outcomes.js';
 import { unmadeInOrganization } from '../refusals.js';
 import {
+  AI_SCAN_PATH,
   CONFIGURATION_PATH,
   CONFIGURATIONS_PATH,
   DETACH_PATH,
@@ -15,6 +17,7 @@ import {
 } from './endpoints.js';
 import { fetchPatterns, listConfigurations } from './read.js';
 import type {
+  AiScanBody,
   ChangeOutcome,
   OrganizationSecurityPayload,
   PlannedChange,
@@ -36,6 +39,8 @@ interface Context {
 interface Request {
   changes: Change[];
   run: () => Promise<unknown>;
+  /** Whether what `run` resolved to shows the request was not taken. */
+  kept?: (answer: unknown) => boolean;
   unmade?: (error: unknown) => UnattributedOutcome;
 }
 
@@ -46,6 +51,12 @@ const payloadOf = <Kind extends OrganizationSecurityPayload['kind']>(
   change.payload?.kind === kind
     ? (change.payload as Extract<OrganizationSecurityPayload, { kind: Kind }>)
     : undefined;
+
+const UNCHANGED: UnattributedOutcome = {
+  outcome: 'blocked',
+  error: 'GitHub accepted the request and left it as it was',
+  blockedCode: 'unsupported.plan',
+};
 
 /** How many repositories one detach request takes. */
 const DETACH_LIMIT = 250;
@@ -214,6 +225,23 @@ function immutableRequests({ send }: Context, changes: readonly Change[]): Reque
   });
 }
 
+/** The AI scans go in one request. */
+function aiScanRequests({ send }: Context, changes: readonly Change[]): Request[] {
+  const scans = changes.filter((change) => payloadOf(change, 'aiScan'));
+  if (scans.length === 0) return [];
+  const body: AiScanBody = Object.assign(
+    {},
+    ...scans.map((change) => payloadOf(change, 'aiScan')?.body),
+  );
+  return [
+    {
+      changes: scans,
+      run: () => send(`PATCH ${AI_SCAN_PATH}`, { ...body }),
+      kept: (answer) => scanKept(body, (answer as { data?: unknown }).data),
+    },
+  ];
+}
+
 /** The version is read just before, so that an edit made meanwhile is refused. */
 function patternRequests({ octokit, org, send }: Context, changes: readonly Change[]): Request[] {
   const patterns = changes.flatMap((change) => {
@@ -273,6 +301,7 @@ export async function applyOrganizationSecurity(
   };
   const outcomes = new Map<string, ChangeOutcome>();
   for (const request of [
+    ...aiScanRequests(context, changes),
     ...configurationRequests(context, changes),
     ...immutableRequests(context, changes),
     ...patternRequests(context, changes),
@@ -283,7 +312,8 @@ export async function applyOrganizationSecurity(
     if (pending.length === 0) continue;
     let result: UnattributedOutcome | { outcome: 'applied' } = { outcome: 'applied' };
     try {
-      await request.run();
+      const answer = await request.run();
+      if (request.kept?.(answer)) result = UNCHANGED;
     } catch (error) {
       result = (request.unmade ?? unmadeInOrganization)(error);
     }

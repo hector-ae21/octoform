@@ -46,7 +46,7 @@ organization, and supports:
 | Area | Desired state |
 | --- | --- |
 | Repository | Features, merge methods and message defaults, metadata, topics, forking, visibility, template, archive state, and rename |
-| Security | Vulnerability alerts, automated fixes, private reporting, secret scanning, code-scanning setup, immutable releases, and the security configurations of an organization |
+| Security | Vulnerability alerts, automated fixes, private reporting, secret scanning, code-scanning setup and AI scans, the Dependabot runner, immutable releases, and the security configurations of an organization |
 | Branches | Default-branch rename, ensured branches, repository rulesets, and classic branch protection |
 | Access | Direct collaborators and team grants, with revocation stated rather than inferred |
 | Collections | Labels, milestones, and repository custom-property values |

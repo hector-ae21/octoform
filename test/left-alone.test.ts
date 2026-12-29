@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
-import Ajv from 'ajv';
+import { Ajv } from 'ajv';
 import { fixture } from './support/cli-harness.js';
 import type { CliRun, Fixture } from './support/cli-harness.js';
 import type { FakeOwner, FakeRepository } from './support/fake-github.js';

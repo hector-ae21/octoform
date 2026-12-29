@@ -1,6 +1,6 @@
 {
   "name": "@hector21/octoform",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "description": "Declarative plan/apply governance for GitHub repositories: settings, branch rules, environments and files, from one YAML file",
   "keywords": [
     "github",
@@ -79,7 +79,7 @@
     "yaml": "^2.5.0"
   },
   "devDependencies": {
-    "ajv": "^6.15.0",
+    "ajv": "^8.20.0",
     "@microsoft/tsdoc": "^0.17.0",
     "@types/node": "^22.0.0",
     "@typescript-eslint/parser": "^8.67.0",

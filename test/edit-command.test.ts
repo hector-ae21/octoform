@@ -13,7 +13,7 @@ import {
 import { dirname, join } from 'node:path';
 import { describe, test } from 'node:test';
 import type { TestContext } from 'node:test';
-import Ajv from 'ajv';
+import { Ajv } from 'ajv';
 import { ERROR_CODES } from '../src/cli-contract.js';
 import { fixture } from './support/cli-harness.js';
 import type { CliRun, Fixture } from './support/cli-harness.js';

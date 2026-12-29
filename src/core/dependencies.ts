@@ -52,6 +52,9 @@ const PUBLIC_ONCE_ON: ReadonlySet<string> = new Set([
   'security.secret_scanning_ai_detection',
   'security.secret_scanning_delegated_alert_dismissal',
   'security.secret_scanning_delegated_bypass',
+  'security.ai_scan.pull_requests',
+  'security.ai_scan.repository',
+  'security.ai_scan.scheduled',
 ]);
 
 /** What is written to a public repository as a value, once it is public. */

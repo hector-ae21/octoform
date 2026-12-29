@@ -79,6 +79,7 @@
     "unsupported.visibility"
   ],
   "WARNING_CODES": [
+    "ai-scan.credits",
     "change.irreversible",
     "copilot.runner-replaced",
     "deploy-key.replaced",

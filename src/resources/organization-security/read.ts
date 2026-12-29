@@ -3,9 +3,13 @@
 import type { Octokit } from '@octokit/rest';
 import { UNREADABLE } from '../../config/sentinels.js';
 import { nameKey } from '../../core/names.js';
+import { readAiScan } from '../ai-scan.js';
+import { manages } from '../organization-family.js';
 import { paginateAll } from '../../transports/rest.js';
 import { lookUpRepositories, readRepositories } from '../selected-repositories.js';
 import {
+  AI_SCAN_KEY,
+  AI_SCAN_PATH,
   CONFIGURATIONS_KEY,
   CONFIGURATIONS_PATH,
   DEFAULTS_PATH,
@@ -207,6 +211,13 @@ export async function readOrganizationSecurity(
     } catch (error) {
       failed?.(PATTERNS_KEY, error);
     }
+  }
+
+  if (manages(declared.ai_scan)) {
+    const held = await readAiScan(octokit, `GET ${AI_SCAN_PATH}`, { org }, (error) =>
+      failed?.(AI_SCAN_KEY, error),
+    );
+    if (held) state.securityAiScan = held;
   }
 
   const names = [

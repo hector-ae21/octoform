@@ -150,6 +150,76 @@
             },
             {
               "repo": "alpha",
+              "key": "security.dependabot_runner",
+              "to": "labeled dependabot in group builders",
+              "from": "standard",
+              "payload": {
+                "dependabotRunner": {
+                  "runner_type": "labeled",
+                  "runner_labels": [
+                    "dependabot"
+                  ],
+                  "runner_group": "builders"
+                }
+              },
+              "id": "acme/alpha#security.dependabot_runner",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "security.ai_scan.pull_requests",
+              "to": true,
+              "from": false,
+              "payload": {
+                "aiScan": {
+                  "pr_scan": "enabled"
+                }
+              },
+              "id": "acme/alpha#security.ai_scan.pull_requests",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "security.ai_scan.repository",
+              "to": true,
+              "from": false,
+              "payload": {
+                "aiScan": {
+                  "repository_scan": "enabled"
+                }
+              },
+              "id": "acme/alpha#security.ai_scan.repository",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
+              "key": "security.ai_scan.scheduled",
+              "to": true,
+              "from": false,
+              "warning": "each scheduled scan uses AI credits",
+              "warningCode": "ai-scan.credits",
+              "payload": {
+                "aiScan": {
+                  "scheduled_repository_scan": "enabled"
+                }
+              },
+              "id": "acme/alpha#security.ai_scan.scheduled",
+              "owner": "acme",
+              "operation": "update",
+              "risk": "normal",
+              "prerequisites": []
+            },
+            {
+              "repo": "alpha",
               "key": "security.secret_scanning_bypass_reviewers",
               "from": [],
               "to": [

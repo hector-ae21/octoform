@@ -237,6 +237,7 @@
         "pages.may-be-public",
         "pages.no-certificate",
         "security-configuration.moves",
+        "ai-scan.credits",
         "webhook.plain-http",
         "webhook.unverified-tls"
       ],

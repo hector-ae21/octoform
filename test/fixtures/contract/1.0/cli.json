@@ -656,11 +656,15 @@
       "options": [
         "config",
         "owner",
+        "repo",
+        "type",
         "format",
         "help"
       ],
       "required": [],
-      "requires": {},
+      "requires": {
+        "type": "repo"
+      },
       "forms": {},
       "choices": {},
       "classicScopes": [],

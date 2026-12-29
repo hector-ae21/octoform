@@ -106,6 +106,10 @@ export interface SecurityPolicy {
   immutable_releases?: Toggle;
   /** Options of the default setup, which has to be on. */
   code_scanning?: CodeScanningPolicy;
+  /** Where Dependabot runs. */
+  dependabot_runner?: DependabotRunnerPolicy;
+  /** The AI scans of code scanning, each managed on its own. */
+  ai_scan?: AiScanPolicy;
   /** Not to be declared together with `advanced_security`. */
   code_security?: Toggle;
   /** Not to be declared together with `code_security`. */
@@ -144,6 +148,33 @@ export interface CodeScanningPolicy {
   query_suite?: 'default' | 'extended';
   threat_model?: 'remote' | 'remote_and_local';
   runner?: CodeScanningRunnerPolicy;
+}
+
+/** Where Dependabot runs. Labeled runners need a private or internal repository with Actions. */
+export interface DependabotRunnerPolicy {
+  type: 'standard' | 'labeled';
+  /** Needed by `labeled`, and only by it. */
+  label?: string;
+  /** Taken only by `labeled`. Left out, there is no group. */
+  group?: string;
+}
+
+/** The AI scans of a repository. */
+export interface AiScanPolicy {
+  /** The scan of pull requests. */
+  pull_requests?: Toggle;
+  /** The full scan of the repository. */
+  repository?: Toggle;
+  /** The weekly scan of the default branch, which needs `repository` and uses AI credits. */
+  scheduled?: Toggle;
+}
+
+/** The AI scans an organization allows its repositories. */
+export interface OrganizationAiScanPolicy {
+  /** The scan of pull requests. */
+  pull_requests?: Toggle;
+  /** The full scan of a repository. */
+  repository?: Toggle;
 }
 
 /** A team or an organization role that reviews requests to bypass push protection. */
@@ -1397,6 +1428,8 @@ export interface OrganizationSecurityPolicy {
   immutable_releases?: ImmutableReleasesPolicy;
   /** Whether push protection blocks each pattern, by GitHub's token type. */
   push_protection_patterns?: Record<string, 'enabled' | 'disabled' | 'not-set'>;
+  /** The AI scans of code scanning, which repositories inherit. */
+  ai_scan?: OrganizationAiScanPolicy;
 }
 
 /**
