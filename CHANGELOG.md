@@ -7,6 +7,13 @@ change bumped the middle number rather than the first; from `1.0.0` it bumps the
 first. Security fixes are always a patch bump. See
 [SECURITY.md](.github/SECURITY.md) for which versions get them.
 
+## [1.5.1] - 2026-12-29
+
+### Fixed
+
+- The Linux executables of 1.5.0 needed `libatomic`, which many systems do not have, and
+  did not start there. Every executable is now built with Node.js 24.24.0.
+
 ## [1.5.0] - 2026-12-29
 
 Octoform can be run without Node.js. Configurations, commands and output from

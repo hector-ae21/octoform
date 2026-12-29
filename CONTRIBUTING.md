@@ -107,6 +107,8 @@ repository secret `DOCKERHUB_TOKEN`.
 
 To try the executable of your own system, use that version of Node.js, from
 nodejs.org, and run `npm run build:executable` and `npm run test:executable`.
+On Linux, `node scripts/verify-linux.mjs` also runs it, with Docker, on
+distributions that have no added library.
 To try the image, run `npm run build`, `docker build -t octoform .` and
 `node scripts/verify-image.mjs octoform`. Both checks seal a secret against a
 stand-in for GitHub that runs locally, so neither needs a token.

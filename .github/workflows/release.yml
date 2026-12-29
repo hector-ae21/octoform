@@ -177,6 +177,9 @@ jobs:
 
       - run: node scripts/build-executable.mjs
       - run: node scripts/verify-executable.mjs
+      - name: The executable must run on systems without added libraries
+        if: runner.os == 'Linux'
+        run: node scripts/verify-linux.mjs
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
