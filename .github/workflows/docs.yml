@@ -1,0 +1,17 @@
+name: Docs
+
+on:
+  pull_request:
+    paths: ['docs/**', 'package.json']
+
+permissions: {}
+
+concurrency:
+  group: docs-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    permissions:
+      contents: read
+    uses: hector-ae21/docs/.github/workflows/check-docs.yml@82feae50f7e64c8c21346eb501da212aa53ef0d9 # main

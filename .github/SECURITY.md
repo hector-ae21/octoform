@@ -23,7 +23,7 @@ major is gone, that major is done:
 | `vMAJOR.x` branch exists, is not the default | previous major — security fixes only |
 | `vMAJOR.x` branch does not exist | unsupported — `npm deprecate` points elsewhere |
 
-[What stays the same in `1.x`](../docs/compatibility.md) lists the contracts that
+[What stays the same in `1.x`](../docs/en/releases/compatibility.md) lists the contracts that
 a new minor or patch version keeps.
 
 What each position in the version number means:

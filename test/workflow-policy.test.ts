@@ -101,6 +101,25 @@ test('a release job that can write packages cannot install dependencies', async 
   assert.match(result.stderr, /a job with packages: write must not run/);
 });
 
+test('a job may call a pinned workflow that only reads and receives no secrets', async () => {
+  const uses = `owner/repository/.github/workflows/check.yml@${'a'.repeat(40)}`;
+  const call = { uses, permissions: { contents: 'read' } };
+  const accepted = await verifyWorkflow('docs.yml', { docs: call });
+  assert.equal(accepted.status, 0, accepted.stderr);
+  const cases: [object, RegExp][] = [
+    [{ ...call, uses: uses.replace(/@.*/, '@main') }, /must use a complete commit SHA/],
+    [{ ...call, steps: [] }, /must not have steps/],
+    [{ uses }, /permissions must be an explicit mapping/],
+    [{ ...call, permissions: { contents: 'write' } }, /may only read/],
+    [{ ...call, secrets: 'inherit' }, /must not pass secrets/],
+  ];
+  for (const [rejected, expected] of cases) {
+    const result = await verifyWorkflow('docs.yml', { docs: rejected });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, expected);
+  }
+});
+
 function job(permissions: Record<string, string>, run: string) {
   return { 'timeout-minutes': 1, permissions, steps: [{ run }] };
 }

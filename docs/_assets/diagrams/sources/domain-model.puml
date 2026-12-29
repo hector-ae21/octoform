@@ -1,0 +1,113 @@
+@startuml domain-model
+!include _theme.iuml
+
+class Config {
+  version: number
+  imports: string[]
+  policies: Map
+  owner: string
+  owners: Map
+  organization: OrganizationPolicy
+  defaults: PolicySet
+  types: Map
+  repos: Map
+  classify: ClassifyConfig
+  audit: AuditConfig
+  exclude: ExcludeConfig
+}
+
+class OrganizationPolicy {
+  profile, members
+  properties: Map
+  rulesets: OrganizationRulesetPolicy[]
+  teams: Map
+  roles: Map
+  actions: OrganizationActionsPolicy
+}
+
+class PolicySet {
+  manage: boolean
+  settings and resources
+}
+
+class RepoState {
+  name: string
+  visibility: public | private | internal
+  archived: boolean
+  default_branch: string
+  type: string
+}
+
+class RepoDetail {
+  settings: Map
+}
+
+class RepoStructure {
+  environments: ExistingEnvironment[]
+  rulesets: ExistingRuleset[]
+  files: Map
+  branches: Map
+}
+
+class OrganizationState {
+  settings: Map
+  properties: Map
+  teams: Map
+  roles: Map
+  rulesets: ExistingRuleset[]
+}
+
+class CapabilityResult {
+  status: CapabilityStatus
+  reason: string
+  source: CapabilitySource
+  observedAt: string
+}
+
+class Change {
+  id: string
+  owner: string
+  repo: string [0..1]
+  key: string
+  operation: create | update | attach | detach | delete
+  risk: normal | sensitive | destructive | cost
+  prerequisites: string[]
+  from, to: unknown
+  blocked, warning: string [0..1]
+  blockedCode, warningCode: code [0..1]
+}
+
+class AppliedChange {
+  outcome: applied | failed | blocked
+  error: string [0..1]
+}
+
+class PlanArtifact {
+  schemaVersion, octoformVersion
+  configPath: string
+  actor: string
+  observedAt, expiresAt: string
+  configDigest: string
+  sourceDigests: Map
+}
+
+class PlanArtifactOwner {
+  login: string
+  id: number
+}
+
+Config "1" *-- "0..*" OrganizationPolicy : one per account
+Config "1" *-- "0..*" PolicySet : precedence layers
+RepoState <|-- RepoDetail
+RepoDetail "1" *-- "0..1" RepoStructure
+OrganizationPolicy ..> Change : desired values
+Change <.. OrganizationState : observed values
+PolicySet ..> Change : desired values
+RepoDetail ..> Change : observed values
+Change <.. CapabilityResult : availability
+Change "0..*" --> "0..*" Change : prerequisites
+PlanArtifact "1" *-- "1..*" PlanArtifactOwner
+PlanArtifactOwner "1" *-- "0..*" Change : changes
+PlanArtifactOwner "1" *-- "0..*" Change : blocked
+Change <|-- AppliedChange
+@enduml

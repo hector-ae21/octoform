@@ -1,0 +1,69 @@
+@startuml uc-apply-saved-plan
+!include _theme.iuml
+
+state applySavedPlan as "UC-09 applySavedPlan()" {
+
+  state " " as PresentingArtifact
+  state " " as Verifying
+  state " " as Confirming
+  state " " as Rereading
+  state " " as Executing
+
+  [*] --> PresentingArtifact
+  note on link
+  <b>Change reviewer</b> hands over a saved plan and asks for
+  exactly the operations it records
+  end note
+
+  PresentingArtifact --> Verifying
+  note on link
+  <b>Octoform</b> checks what the file claims
+  • the file schema and the Octoform version
+  • the expiry
+  • the authenticated actor
+  • each account's numeric identity
+  • the digest of every configuration source file
+  • the digest of the resolved configuration
+  end note
+
+  Verifying --> Confirming
+  note on link
+  <b>Octoform</b> shows the recorded changes and asks, with
+  the destructive ones listed together
+  end note
+
+  Confirming --> Rereading
+  note on link
+  <b>Change reviewer</b> authorizes the run, and <b>Octoform</b>
+  reads GitHub again for every recorded change
+  end note
+
+  Rereading --> Executing
+  note on link
+  <b>Octoform</b> performs exactly the recorded operations,
+  because each one would still be sent unchanged
+  end note
+
+  Executing --> [*]
+  note on link
+  <b>Change reviewer</b> receives an outcome for the plan they
+  approved, not for a plan produced in their absence
+  end note
+}
+
+applySavedPlan --> CHANGES_APPLIED
+note on link
+every recorded operation was attempted;
+exit 0, 4 or 5 by outcome
+end note
+
+applySavedPlan -[#A78BFA]-> CONFIGURATION_RESOLVED
+note on link
+a check failed or GitHub moved: the whole run
+refuses, names why, and exits 2 · declined at
+the prompt, exit 1 · no token, or a refused one,
+exit 3 · an account that no longer exists, exit 5 ·
+a stale plan is never silently repaired or
+re-planned
+end note
+@enduml

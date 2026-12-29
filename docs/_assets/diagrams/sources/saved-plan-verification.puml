@@ -1,0 +1,43 @@
+@startuml saved-plan-verification
+!include _theme.iuml
+
+start
+:Read the plan file and check its shape;
+:Ask GitHub for the authenticated actor\nand each account's numeric identity;
+
+if (Schema version, Octoform version\nand expiry hold?) then (no)
+  :Refuse: unsupported-schema-version,\noctoform-version-mismatch or expired; <<#173B69>>
+  stop
+endif
+
+if (Same actor, same accounts?) then (no)
+  :Refuse: actor-mismatch or\nowner-identity-mismatch; <<#173B69>>
+  stop
+endif
+
+if (Source files and resolved\nconfiguration unchanged?) then (no)
+  :Refuse: source-digest-mismatch or\nconfig-digest-mismatch; <<#173B69>>
+  stop
+endif
+
+:Show the recorded changes and ask;
+if (Confirmed, or --yes?) then (no)
+  :Exit 1 without mutation; <<#173B69>>
+  stop
+endif
+
+:Read GitHub again for every account\nwith changes, and plan it again;
+if (Every recorded change would\nstill be sent unchanged?) then (no)
+  :Refuse the whole plan, for every\naccount, naming what moved; <<#173B69>>
+  stop
+endif
+
+note right
+  A stale plan fails.
+  It is never silently
+  repaired or re-planned.
+end note
+
+:Send exactly the recorded operations;
+stop
+@enduml

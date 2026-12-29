@@ -14,7 +14,7 @@ LABEL org.opencontainers.image.title="Octoform" \
   org.opencontainers.image.description="Declarative plan/apply governance for GitHub repositories, from one YAML file" \
   org.opencontainers.image.source="https://github.com/hector-ae21/octoform" \
   org.opencontainers.image.licenses="MIT" \
-  org.opencontainers.image.documentation="https://hector-ae21.github.io/octoform-docs/"
+  org.opencontainers.image.documentation="https://docs.harrechea.dev/octoform/"
 COPY --from=dependencies /opt/octoform/node_modules /opt/octoform/node_modules
 COPY --from=dependencies /opt/commands/ /usr/local/bin/
 COPY package.json LICENSE /opt/octoform/

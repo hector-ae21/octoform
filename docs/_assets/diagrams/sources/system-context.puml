@@ -1,0 +1,23 @@
+@startuml system-context
+!include _theme.iuml
+top to bottom direction
+
+actor "Repository operator" as Operator
+actor "Automation workflow" as Automation
+actor "Integrating application" as Application
+
+rectangle "Octoform" as Octoform {
+  rectangle "Command-line interface\ncommands, confirmation, reports" as CLI
+  rectangle "Public ESM API\ntyped exports" as API
+  rectangle "Governance engine\nresolve policy, observe, plan, apply" as Engine
+}
+
+cloud "GitHub API\nREST and GraphQL" as GitHub
+
+Operator --> CLI : commands\nand answers
+Automation --> CLI : commands\nwith --yes to write
+Application --> API : function calls
+CLI <--> Engine : requests;\nfindings, plans, outcomes
+API <--> Engine : calls;\nresults, errors
+Engine <--> GitHub : reads and permitted writes;\ncurrent state and evidence
+@enduml

@@ -1,0 +1,39 @@
+@startuml automation-pipelines
+!include _theme.iuml
+
+start
+switch (Automation intent)
+case (Pull-request validation)
+  :Check out reviewed configuration;
+  :Use a read-only token;
+  :Run octoform plan;
+  :Publish the plan as a job report;
+  :Never invoke apply;
+case (Scheduled observation)
+  :Use a read-only token;
+  :Run octoform audit;
+  :Publish findings to the run summary;
+  note right
+    Audit findings exit 1, so drift gates the job
+    directly. A job that must not fail on findings
+    has to handle that class deliberately.
+  end note
+case (Protected application)
+  :Require a trusted branch or immutable ref;
+  :Run octoform plan ~--out as the\nidentity that will apply;
+  :Review the plan and keep the\nfile access-controlled;
+  if (Protected environment approved?) then (yes)
+    :Load the minimum write-capable secret;
+    :Run octoform apply ~--plan ~--yes;
+    note right
+      Refuses, and writes nothing,
+      when the plan is stale.
+    end note
+    :Publish per-change outcomes;
+  else (no)
+    :Stop without mutation;
+  endif
+endswitch
+:Retain only necessary, access-controlled logs;
+stop
+@enduml

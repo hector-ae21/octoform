@@ -1,0 +1,47 @@
+@startuml organization-people-model
+!include _theme.iuml
+class OrganizationPolicy {
+  teams: Map<slug, TeamPolicy>
+  roles: Map<name, RoleHolders>
+}
+
+class TeamPolicy {
+  name: string
+  description: string
+  privacy: secret | closed
+  notifications: boolean
+  parent: slug
+  rename_from: string[]
+  mode: present | absent
+}
+
+class TeamMembership {
+  maintainers: login[]
+  members: login[]
+  authoritative: boolean
+}
+
+class RoleHolders {
+  users: login[]
+  teams: slug[]
+  authoritative: boolean
+}
+
+class PolicySet {
+  access: AccessPolicy
+  properties: Map<name, value>
+}
+
+class AccessPolicy {
+  users: Map<login, level>
+  teams: Map<slug, level>
+}
+
+OrganizationPolicy "1" *-- "0..*" TeamPolicy
+OrganizationPolicy "1" *-- "0..*" RoleHolders
+TeamPolicy "1" *-- "0..1" TeamMembership
+TeamPolicy "0..*" --> "0..1" TeamPolicy : parent
+RoleHolders "0..*" ..> "0..*" TeamPolicy : grants a role to
+AccessPolicy "0..*" ..> "0..*" TeamPolicy : grants a repository to
+PolicySet "1" *-- "0..1" AccessPolicy
+@enduml

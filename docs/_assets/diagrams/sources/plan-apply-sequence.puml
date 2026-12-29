@@ -1,0 +1,43 @@
+@startuml plan-apply-sequence
+!include _theme.iuml
+hide footbox
+
+actor "Repository operator" as Operator
+participant "cli.ts" as CLI
+participant "commands/\napply.ts" as Apply
+participant "commands/\nplan.ts" as Plan
+participant "commands/\nexecute.ts" as Execute
+participant "resources/\nengine.ts" as Engine
+participant "GitHub API" as GitHub
+
+Operator -> CLI : octoform apply [filters]
+CLI -> CLI : load and validate\nthe configuration
+CLI -> GitHub : check the token\nand its classic scopes
+
+loop each selected account, in declaration order
+  CLI -> Apply : apply(scope, options)
+  Apply -> Plan : plan(scope, filter)
+  Plan -> GitHub : discover, then read\nthe account and each\nselected repository
+  GitHub --> Plan : observed state, or\nunreadable evidence
+  Plan --> Apply : changes, blocked,\nnot examined, skipped
+  Apply -> Operator : show what will be sent, by risk,\nand how many are blocked
+
+  alt no executable change
+    Apply --> CLI : nothing to apply
+  else declined, or destructive changes not authorized
+    Operator --> Apply : any other answer
+    Apply --> CLI : aborted; no mutation
+  else confirmed, or --yes
+    Operator --> Apply : y, or the login of the account\nwhen something is destructive
+    Apply -> Execute : the displayed Change[]
+    Execute -> Engine : account, shared property\nvalues, repositories
+    Engine -> GitHub : ordered writes of each family,\ngrouped by endpoint
+    GitHub --> Engine : success or API error
+    Engine --> Execute : results
+    Execute --> Apply : one outcome per change
+    Apply -> Operator : outcomes
+  end
+end
+
+CLI --> Operator : most severe exit class
+@enduml

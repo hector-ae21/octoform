@@ -1,0 +1,63 @@
+@startuml runtime-components
+!include _theme.iuml
+top to bottom direction
+
+actor "Repository operator or\nautomation workflow" as User
+component "Integrating application" as Consumer
+file "YAML policy\nand imports" as YAML
+file "Saved plan" as SavedPlan
+cloud "GitHub API\nREST and GraphQL" as GitHub
+
+package "Interface adapters" {
+  component "CLI parser and dispatcher" as CLI
+  component "Public ESM exports" as PublicAPI
+  component "Reports\ntext and JSON" as Report
+}
+
+package "Application orchestration" {
+  component "Command services\n\naudit · classify · properties sync\nplan · apply · apply --plan\nconfig · inspect · members" as Commands
+}
+
+package "Domain and configuration" {
+  component "Configuration\nload, compose, select, resolve" as Configuration
+  component "Plan artifact\nbuild, read, verify" as Artifact
+}
+
+package "Resources" {
+  component "Resource engine\nand registry" as Engine
+  component "Resource adapters\none for each family" as Adapters
+  component "Dependency graph" as Graph
+}
+
+package "GitHub infrastructure" {
+  component "Discovery and\ncapability probes" as Observer
+  component "Transports\nREST and GraphQL" as Transports
+}
+
+User --> CLI
+Consumer --> PublicAPI
+YAML --> Configuration
+SavedPlan <--> Artifact
+CLI --> Commands : validated command intent
+CLI --> Artifact : plan --out
+PublicAPI --> Commands : service invocation
+PublicAPI --> Engine : pure planning export
+Commands --> Configuration : policy in force
+Commands --> Artifact : apply --plan
+Commands --> Observer : accounts, repositories,\nevidence
+Commands --> Engine : policy to plan,\nconfirmed Change[]
+Commands --> Report : findings, changes, outcomes
+Engine --> Adapters : observe, plan, apply
+Engine --> Graph : order and\nblocked dependents
+Observer --> Engine : read one target
+Observer --> Transports
+Adapters --> Transports : reads and writes
+Transports --> GitHub : HTTPS
+
+note as Omitted
+  <b>Not drawn, to keep the picture readable</b>
+  The CLI also loads the configuration and opens
+  the GitHub client. The public exports also reach
+  Configuration, Plan artifact and Discovery.
+end note
+@enduml

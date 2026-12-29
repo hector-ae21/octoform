@@ -1,0 +1,54 @@
+@startuml governance-use-cases
+!include _theme.iuml
+left to right direction
+
+actor "Repository operator" as Operator
+actor "Change reviewer" as Reviewer
+actor "Policy author" as Author
+
+rectangle "Octoform 1.x · GitHub-facing governance" {
+  package "Reads only" as Observation {
+    usecase "UC-04\ninspectCapabilities()" as Capabilities
+    usecase "UC-05\nauditRepositories()" as Audit
+    usecase "UC-12\ninspectMembers()" as Members
+    usecase "UC-17\ninspectApps()" as Apps
+    usecase "UC-19\ninitConfiguration()" as Init
+  }
+  package "Planned change" as Reviewed {
+    usecase "UC-18\neditConfiguration()" as Edit
+    usecase "UC-08\napplyPlan()" as Apply
+    usecase "UC-06\nplanChanges()" as Plan
+    usecase "UC-09\napplySavedPlan()" as ApplySaved
+    usecase "UC-07\nsavePlan()" as Save
+  }
+  package "Repository typing" as Typing {
+    usecase "UC-10\nclassifyRepositories()" as Classify
+    usecase "UC-11\nsyncProperties()" as Properties
+  }
+  package "Membership, one login at a time" as Membership {
+    usecase "UC-13\ninviteMember()" as Invite
+    usecase "UC-14\nremoveMember()" as Remove
+    usecase "UC-15\nconvertMember()" as Convert
+  }
+  package "Operations, one target at a time" as Operations {
+    usecase "UC-16\nrunOperation()" as Operate
+  }
+}
+
+Operator --> Observation
+Operator --> Plan
+Operator --> Apply
+Operator --> Edit
+Operator --> Typing
+Operator --> Membership
+Operator --> Operations
+ApplySaved <-- Reviewer
+Save <-- Reviewer
+Init <-- Author
+
+Plan <.. Init : <<include>>
+Plan <. Apply : <<include>>
+Edit .> Plan : <<include>>
+Plan <.. ApplySaved : <<include>>
+Plan <.. Save : <<extend>>
+@enduml

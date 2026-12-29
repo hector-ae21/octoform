@@ -12,7 +12,7 @@
     "compliance",
     "infrastructure-as-code"
   ],
-  "homepage": "https://hector-ae21.github.io/octoform-docs/",
+  "homepage": "https://docs.harrechea.dev/octoform/",
   "bugs": {
     "url": "https://github.com/hector-ae21/octoform/issues"
   },
@@ -43,6 +43,8 @@
     "node": ">=22"
   },
   "scripts": {
+    "examples:check": "npm run build && node scripts/validate-examples.mjs",
+    "diagrams": "node scripts/render-diagrams.mjs",
     "clean": "node scripts/clean.mjs",
     "clean:build": "node scripts/clean.mjs build",
     "clean:test": "node scripts/clean.mjs test",
@@ -59,7 +61,7 @@
     "build:executable": "npm run build && node scripts/build-executable.mjs",
     "test:executable": "node scripts/verify-executable.mjs",
     "benchmark": "npm run clean:test && tsc -p tsconfig.test.json && node scripts/benchmark.mjs",
-    "verify": "npm run format:check && npm run lint && npm run test:source-policy && npm run verify:workflows && npm run typecheck && npm run verify:generated && npm run test:unit && npm run test:package",
+    "verify": "npm run format:check && npm run lint && npm run test:source-policy && npm run verify:workflows && npm run typecheck && npm run verify:generated && npm run examples:check && npm run test:unit && npm run test:package",
     "verify:generated": "npm run api-docs:check && npm run permission-snapshot:check && npm run reference-artifacts:check && npm run api-surface:check",
     "verify:workflows": "node scripts/verify-workflows.mjs",
     "api-docs": "node scripts/generate-api-docs.mjs",

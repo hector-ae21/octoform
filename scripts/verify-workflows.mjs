@@ -38,6 +38,10 @@ for (const workflowName of workflowNames) {
       violations.push(`${jobLabel}: job must be a mapping`);
       continue;
     }
+    if (job.uses !== undefined) {
+      verifyWorkflowCall(job, jobLabel, violations);
+      continue;
+    }
     if (!Number.isInteger(job['timeout-minutes']) || job['timeout-minutes'] <= 0) {
       violations.push(`${jobLabel}: timeout-minutes must be a positive integer`);
     }
@@ -92,6 +96,24 @@ console.log(`${workflowNames.length} workflows satisfy the security and reproduc
 
 function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/** A call to a reusable workflow: pinned, without steps or secrets, and read only. */
+function verifyWorkflowCall(job, label, violations) {
+  if (typeof job.uses !== 'string' || !/@[0-9a-f]{40}$/.test(job.uses)) {
+    violations.push(`${label}: reusable workflow must use a complete commit SHA`);
+  }
+  if (job.steps !== undefined) {
+    violations.push(`${label}: a job that calls a workflow must not have steps`);
+  }
+  if (!isObject(job.permissions)) {
+    violations.push(`${label}: permissions must be an explicit mapping`);
+  } else if (Object.values(job.permissions).some((access) => !['read', 'none'].includes(access))) {
+    violations.push(`${label}: a job that calls a workflow may only read`);
+  }
+  if (job.secrets !== undefined) {
+    violations.push(`${label}: a job that calls a workflow must not pass secrets`);
+  }
 }
 
 function verifyRunScript(script, shell, label, violations) {

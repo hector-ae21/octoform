@@ -1,0 +1,39 @@
+@startuml uc-inspect-apps
+!include _theme.iuml
+
+state inspectApps as "UC-17 inspectApps()" {
+
+  state " " as RequestingInventory
+  state " " as Listing
+
+  [*] --> RequestingInventory
+  note on link
+  <b>Repository operator</b> asks which GitHub Apps are
+  installed in the organization
+  end note
+
+  RequestingInventory --> Listing
+  note on link
+  <b>Octoform</b> reads every installation
+  end note
+
+  Listing --> [*]
+  note on link
+  <b>Repository operator</b> receives, for each app, the
+  repositories it reaches, its permissions, its events
+  and whether it is suspended
+  end note
+}
+
+inspectApps --> INSTALLATIONS_REPORTED
+note on link
+read-only: no app is installed,
+changed or removed; exit 0
+end note
+
+inspectApps -[#A78BFA]-> CONFIGURATION_RESOLVED
+note on link
+a personal account exits 2 · the installations
+could not be read, exit 3 or 5
+end note
+@enduml

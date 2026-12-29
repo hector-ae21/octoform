@@ -1,0 +1,43 @@
+@startuml policy-resolution
+!include _theme.iuml
+
+start
+:Receive normalized Config and RepoState;
+:Select the OwnerScope for the account being planned;
+:Initialize an empty effective PolicySet;
+
+note right
+  Each layer is overlaid field by field.
+  A later layer never removes what it
+  does not mention.
+end note
+
+partition "Per layer, widest first" {
+  :Fold in the policies the layer references, in list order;
+  :Overlay the layer's own keys over them;
+}
+
+:Overlay root defaults;
+:Overlay owner defaults;
+if (Repository has a resolved type?) then (yes)
+  :Overlay types.<type>;
+endif
+if (repos.<name> exists?) then (yes)
+  :Overlay repos.<name>;
+endif
+
+note right
+  Concrete value: replaces the inherited one
+  null: cancels the inherited one
+  Omitted: preserves the inherited one
+  Declared list: replaces the inherited list
+  access and properties: merged entry by entry
+end note
+
+if (Effective manage is false?) then (yes)
+  :Return inventory-only policy boundary;
+else (no)
+  :Return effective desired-state policy;
+endif
+stop
+@enduml

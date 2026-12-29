@@ -1,0 +1,57 @@
+@startuml uc-sync-properties
+!include _theme.iuml
+
+state syncProperties as "UC-11 syncProperties()" {
+
+  state " " as RequestingSync
+  state " " as Reconciling
+  state " " as Confirming
+  state " " as Writing
+
+  [*] --> RequestingSync
+  note on link
+  <b>Repository operator</b> asks for the organization property schema to
+  match the types the configuration declares
+  end note
+
+  RequestingSync --> Reconciling
+  note on link
+  <b>Octoform</b> reads the property definition the organization
+  carries, so that the fields it does not declare survive
+  end note
+
+  Reconciling --> Confirming
+  note on link
+  <b>Octoform</b> shows what it would write and asks, unless the
+  run says --yes
+  end note
+
+  Confirming --> Writing
+  note on link
+  <b>Octoform</b> writes the allowed values, then the types
+  declared for named repositories
+  • a repository the configuration does not mention
+    keeps whatever value it has
+  • an organization custom-property write needs
+    admin:org on a classic token
+  end note
+
+  Writing --> [*]
+  note on link
+  <b>Repository operator</b> receives the outcome of each write separately
+  end note
+}
+
+syncProperties --> PROPERTY_SCHEMA_SYNCHRONIZED
+note on link
+the schema and declared values converged; exit 0
+end note
+
+syncProperties -[#A78BFA]-> CONFIGURATION_RESOLVED
+note on link
+declined at the prompt, exit 1 · a personal
+account, no declared property or no types, exit 2 · no token, or a refused one,
+exit 3 · unreadable definitions, exit 4 ·
+a failed write, exit 5
+end note
+@enduml

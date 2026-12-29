@@ -1,0 +1,55 @@
+@startuml uc-save-plan
+!include _theme.iuml
+
+state savePlan as "UC-07 savePlan()" {
+
+  state " " as RequestingArtifact
+  state " " as Recording
+  state " " as HandingOver
+
+  [*] --> RequestingArtifact
+  note on link
+  <b>Change reviewer</b> asks for a plan that can be reviewed
+  now and carried out later by someone else
+  end note
+
+  RequestingArtifact --> Recording
+  note on link
+  <b>Octoform</b> plans as usual and records the identity the
+  plan was produced under
+  • the Octoform version and the authenticated actor
+  • each account's numeric identity
+  • a digest of every configuration source file
+  • a digest of the resolved configuration itself
+  end note
+
+  Recording --> HandingOver
+  note on link
+  <b>Octoform</b> writes the artifact and gives it an expiry,
+  one hour by default
+  • it is plain JSON: not signed, and not encrypted
+  • it carries no credential
+  • it does name private repositories and their
+    settings, so it is as sensitive as the configuration
+  end note
+
+  HandingOver --> [*]
+  note on link
+  <b>Change reviewer</b> reviews the file and hands it to
+  whoever, or whatever, will apply it
+  end note
+}
+
+savePlan --> PLAN_SAVED
+note on link
+the artifact is on disk and reviewable;
+the exit class is that of the plan
+end note
+
+savePlan -[#A78BFA]-> CONFIGURATION_RESOLVED
+note on link
+no file is written: an account could not be planned,
+exit 3 or 5 · the token exposes no login, exit 2 ·
+the path cannot be written, exit 5
+end note
+@enduml

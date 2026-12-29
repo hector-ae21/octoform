@@ -1,0 +1,60 @@
+@startuml uc-invite-member
+!include _theme.iuml
+
+state inviteMember as "UC-13 inviteMember()" {
+
+  state " " as NamingOnePerson
+  state " " as Resolving
+  state " " as Asking
+  state " " as Sending
+
+  [*] --> NamingOnePerson
+  note on link
+  <b>Repository operator</b> names one login and, optionally, the
+  organization role to offer: admin, direct_member
+  or billing_manager
+  end note
+
+  NamingOnePerson --> Resolving
+  note on link
+  <b>Octoform</b> checks whether the person is already a
+  member or already invited, and stops there if they are
+  • an invitation already waiting is reported with its
+    age rather than sent again
+  end note
+
+  Resolving --> Asking
+  note on link
+  <b>Octoform</b> resolves the login to the numeric user id
+  the endpoint takes, and refuses a login no GitHub
+  account answers to
+  end note
+
+  Asking --> Sending
+  note on link
+  <b>Repository operator</b> is told who will be invited, as what, and
+  that they will be emailed about it, and confirms,
+  unless --yes already did
+  end note
+
+  Sending --> [*]
+  note on link
+  <b>Octoform</b> sends exactly one invitation and reports
+  the outcome
+  end note
+}
+
+inviteMember --> MEMBERSHIP_CHANGED
+note on link
+one invitation was sent; exit 0
+end note
+
+inviteMember -[#A78BFA]-> CONFIGURATION_RESOLVED
+note on link
+already a member or already invited, exit 0 ·
+declining exits 1 and sends nothing · an unknown
+role exits 2 · no token, or a refused one, exits 3 ·
+an unknown login exits 4 ·
+a refused request exits 5
+end note
+@enduml

@@ -1,0 +1,64 @@
+@startuml uc-edit-configuration
+!include _theme.iuml
+
+state editConfiguration as "UC-18 editConfiguration()" {
+
+  state " " as Preparing
+  state " " as Planning
+  state " " as Asking
+  state " " as Writing
+  state " " as Applying
+
+  [*] --> Preparing
+  note on link
+  <b>Repository operator</b> names one setting and its value,
+  or one team, role, access, property or ruleset
+  end note
+
+  Preparing --> Planning
+  note on link
+  <b>Octoform</b> edits the text in memory and refuses
+  • a configuration that would not load
+  • an edit that would mean something else
+  • a file that is outside the folder
+  end note
+
+  Planning --> Asking
+  note on link
+  <b>Octoform</b> keeps the changes that the edit causes,
+  shows them beside the lines of the file,
+  and refuses when one is blocked
+  end note
+
+  Asking --> Writing
+  note on link
+  <b>Repository operator</b> confirms, unless --yes already did;
+  a removal also takes --allow-destructive
+  end note
+
+  Writing --> Applying
+  note on link
+  <b>Octoform</b> checks that nothing moved while it waited,
+  and replaces the file in one step
+  end note
+
+  Applying --> [*]
+  note on link
+  <b>Octoform</b> applies the changes and reports each one
+  end note
+}
+
+editConfiguration --> CHANGES_APPLIED
+note on link
+the file and GitHub agree; exit 0
+end note
+
+editConfiguration -[#A78BFA]-> CONFIGURATION_RESOLVED
+note on link
+nothing to do exits 0 · declining exits 1 ·
+an edit that is not valid exits 2 ·
+no token, or a refused one, exits 3 ·
+a refusal or a blocked change exits 4 ·
+a failed write exits 5
+end note
+@enduml
