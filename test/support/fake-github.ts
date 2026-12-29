@@ -118,6 +118,14 @@ export interface FakeRepository {
   unansweredAnalysis?: boolean;
   /** An organization setting turns deploy keys off. */
   deployKeysDisabled?: boolean;
+  /** The Dependabot runner, standard when left out. */
+  dependabotRunner?: { runner_type: string; runner_labels: string[]; runner_group: string | null };
+  /** The answer to a write of the Dependabot runner keeps what was stored. */
+  keptDependabotRunner?: boolean;
+  /** The AI scans, by GitHub's field name, each disabled when left out. */
+  aiScan?: Record<string, string>;
+  /** Fields of the AI scans a write leaves as they were. */
+  keptAiScans?: string[];
   /** What a configured default setup was given. */
   codeScanningOptions?: Record<string, unknown>;
   /** Actions settings that are not GitHub's defaults, by path under `actions/`. */
@@ -271,6 +279,8 @@ export interface FakeConfiguration {
 }
 
 export interface FakeOwner {
+  /** The AI scans of the organization, by field name, each disabled when left out. */
+  aiScan?: Record<string, string>;
   /** Where GitHub sends a request for a repository that moved, by its old name. */
   redirects?: Record<string, string>;
   interactionLimit?: FakeInteractionLimit;
@@ -412,6 +422,11 @@ type Handler = (match: string[], body: Record<string, unknown>, query: URLSearch
 const ok = (data: unknown = {}): Answer => ({ status: 200, data });
 const empty: Answer = { status: 204 };
 const missing: Answer = { status: 404, data: { message: 'Not Found' } };
+
+const scansOff = { pr_scan: 'disabled', repository_scan: 'disabled' };
+
+const runnerOf = ({ dependabotRunner }: FakeRepository): object =>
+  dependabotRunner ?? { runner_type: 'standard', runner_labels: [], runner_group: null };
 
 function routes(state: FakeState): Array<[string, Handler]> {
   const owner = (login: string): FakeOwner | undefined => named(state.owners, login);
@@ -2074,6 +2089,54 @@ function routes(state: FakeState): Array<[string, Handler]> {
         withRepo(o, r, (held) => {
           (held.toggles ??= {})[toggle] = method === 'PUT';
           return empty;
+        }),
+    ],
+    [
+      `GET ${repo}/dependabot/runner-settings`,
+      ([o = '', r = '']) => withRepo(o, r, (held) => ok(runnerOf(held))),
+    ],
+    [
+      `PUT ${repo}/dependabot/runner-settings`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          if (!held.keptDependabotRunner) {
+            held.dependabotRunner = {
+              runner_type: String(body.runner_type),
+              runner_labels: (body.runner_labels ?? []) as string[],
+              runner_group: (body.runner_group ?? null) as string | null,
+            };
+          }
+          return ok(runnerOf(held));
+        }),
+    ],
+    [
+      `GET ${repo}/code-scanning/ai-scan`,
+      ([o = '', r = '']) =>
+        withRepo(o, r, (held) =>
+          ok({ ...scansOff, scheduled_repository_scan: 'disabled', ...held.aiScan }),
+        ),
+    ],
+    [
+      `PATCH ${repo}/code-scanning/ai-scan`,
+      ([o = '', r = ''], body) =>
+        withRepo(o, r, (held) => {
+          const taken = Object.entries(body as Record<string, string>).filter(
+            ([field]) => !held.keptAiScans?.includes(field),
+          );
+          held.aiScan = { ...held.aiScan, ...Object.fromEntries(taken) };
+          return ok({ ...scansOff, scheduled_repository_scan: 'disabled', ...held.aiScan });
+        }),
+    ],
+    [
+      `GET ${org}/code-scanning/ai-scan`,
+      ([o = '']) => withOrg(o, (held) => ok({ ...scansOff, ...held.aiScan })),
+    ],
+    [
+      `PATCH ${org}/code-scanning/ai-scan`,
+      ([o = ''], body) =>
+        withOrg(o, (held) => {
+          held.aiScan = { ...held.aiScan, ...(body as Record<string, string>) };
+          return ok({ ...scansOff, ...held.aiScan });
         }),
     ],
     [

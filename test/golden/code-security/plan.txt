@@ -1,6 +1,6 @@
 exit 1
 --- stdout
-14 change(s) across 2 repositories:
+18 change(s) across 2 repositories:
 
   alpha
     security.code_security: false -> true
@@ -13,6 +13,10 @@ exit 1
     security.code_scanning.query_suite: (unset) -> extended
     security.code_scanning.threat_model: (unset) -> remote_and_local
     security.code_scanning.runner: (unset) -> labeled code-scanning
+    security.dependabot_runner: standard -> labeled dependabot in group builders
+    security.ai_scan.pull_requests: false -> true
+    security.ai_scan.repository: false -> true
+    security.ai_scan.scheduled: false -> true  [warning: each scheduled scan uses AI credits]
     security.secret_scanning_bypass_reviewers: (none) -> role security_manager (exempt), team security (always)
 
   beta

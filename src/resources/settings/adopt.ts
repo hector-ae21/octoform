@@ -9,7 +9,10 @@ import type {
   AdoptionContexts,
   CodeScanningLanguage,
   CodeScanningPolicy,
+  DependabotRunnerPolicy,
+  ExistingAiScan,
   ExistingCodeScanning,
+  ExistingDependabotRunner,
   Omission,
   PolicySet,
 } from '../../types/index.js';
@@ -23,6 +26,8 @@ const EVERYTHING: PolicySet = {
     private_vulnerability_reporting: true,
     immutable_releases: true,
     code_scanning_default_setup: true,
+    dependabot_runner: { type: 'standard' },
+    ai_scan: { pull_requests: true, repository: true, scheduled: true },
   },
 };
 
@@ -62,6 +67,21 @@ function scanningOptions(held: ExistingCodeScanning): CodeScanningPolicy {
   });
 }
 
+/** The runner worth stating: the standard one is what an unset repository has. */
+function labeledRunner(held: ExistingDependabotRunner): DependabotRunnerPolicy | undefined {
+  const { type, label, group } = held;
+  return type === 'labeled' && label ? { type, label, ...(group ? { group } : {}) } : undefined;
+}
+
+/** The scans that are on, since each one is off until it is turned on. */
+function enabledScans({ refused: _, ...held }: ExistingAiScan): Record<string, true> {
+  return Object.fromEntries(
+    Object.entries(held)
+      .filter(([, on]) => on === true)
+      .map(([name]) => [name, true as const]),
+  );
+}
+
 export async function adoptSettings({
   octokit,
   owner,
@@ -88,6 +108,13 @@ export async function adoptSettings({
     const [group = '', name = ''] = key.split('.');
     (groups[group] ??= {})[name] = value;
   }
+  for (const [claim, family] of [
+    ['security.dependabot_runner', 'security.dependabot_runner'],
+    ['security.ai_scan.', 'security.ai_scan'],
+  ] as const) {
+    const reason = read.readFailures?.[claim]?.reason;
+    if (reason !== undefined) unread.set(reason, [...(unread.get(reason) ?? []), family]);
+  }
   for (const [reason, keys] of unread) {
     omitted.push({ family: keys.join(', '), reason: `could not be read: ${reason}` });
   }
@@ -104,6 +131,10 @@ export async function adoptSettings({
     const options = scanningOptions(read.codeScanning);
     if (Object.keys(options).length > 0) security['code_scanning'] = options;
   }
+  const runner = read.dependabotRunner && labeledRunner(read.dependabotRunner);
+  if (runner) (groups['security'] ??= {})['dependabot_runner'] = runner;
+  const scans = enabledScans(read.aiScan ?? {});
+  if (Object.keys(scans).length > 0) (groups['security'] ??= {})['ai_scan'] = scans;
   if (security?.['secret_scanning_delegated_bypass'] === true && read.bypassReviewers?.length) {
     omitted.push({
       family: 'security.secret_scanning_bypass_reviewers',

@@ -376,6 +376,20 @@ export interface CodeScanningBody {
   runner_label?: string | null;
 }
 
+/** The members a request to set the Dependabot runner sends. */
+export interface DependabotRunnerBody {
+  runner_type: 'standard' | 'labeled';
+  runner_labels?: string[];
+  runner_group?: string | null;
+}
+
+/** The members a request to the AI scan settings can send. */
+export interface AiScanBody {
+  pr_scan?: 'enabled' | 'disabled';
+  repository_scan?: 'enabled' | 'disabled';
+  scheduled_repository_scan?: 'enabled' | 'disabled';
+}
+
 /** What a settings change carries besides the value it sets. */
 export interface SettingsPayload {
   /** The node identity a mutation is addressed to. */
@@ -384,6 +398,9 @@ export interface SettingsPayload {
   requires?: Record<string, unknown>;
   /** The part of the default setup request this option is. */
   codeScanning?: CodeScanningBody;
+  dependabotRunner?: DependabotRunnerBody;
+  /** The part of the AI scan request this scan is. */
+  aiScan?: AiScanBody;
   reviewers?: BypassReviewer[];
 }
 
@@ -396,4 +413,5 @@ export type OrganizationSecurityPayload =
   | { kind: 'delete'; id: number }
   | { kind: 'immutable'; enforced: 'all' | 'none' | 'selected' }
   | { kind: 'immutableRepositories'; ids: number[] }
-  | { kind: 'pattern'; token: string; custom: boolean; setting: string };
+  | { kind: 'pattern'; token: string; custom: boolean; setting: string }
+  | { kind: 'aiScan'; body: AiScanBody };

@@ -157,6 +157,7 @@ export const WARNING_CODES = {
   'pages.may-be-public': 'A site of a repository that is not public may be public.',
   'pages.no-certificate': 'HTTPS cannot be enforced until the domain has a certificate.',
   'security-configuration.moves': 'Attaching takes repositories from another configuration.',
+  'ai-scan.credits': 'The scheduled AI scan uses AI credits each time it runs.',
   'webhook.plain-http': 'A webhook delivers without encryption.',
   'webhook.unverified-tls': 'A webhook delivers without verifying the certificate of the receiver.',
 } as const;

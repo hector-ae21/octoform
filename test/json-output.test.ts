@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import Ajv from 'ajv';
+import { Ajv } from 'ajv';
 import { ERROR_CODES } from '../src/cli-contract.js';
 import { fixture } from './support/cli-harness.js';
 import type { CliRun, Fixture, Surroundings } from './support/cli-harness.js';

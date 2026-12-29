@@ -2,6 +2,8 @@
   "writes": [
     "PATCH /repos/acme/alpha {\"security_and_analysis\":{\"code_security\":{\"status\":\"enabled\"},\"secret_scanning_non_provider_patterns\":{\"status\":\"enabled\"},\"secret_scanning_ai_detection\":{\"status\":\"enabled\"},\"secret_scanning_delegated_alert_dismissal\":{\"status\":\"enabled\"},\"secret_scanning_delegated_bypass\":{\"status\":\"enabled\"},\"secret_scanning_delegated_bypass_options\":{\"reviewers\":[{\"reviewer_id\":31,\"reviewer_type\":\"TEAM\",\"mode\":\"ALWAYS\"},{\"reviewer_id\":41,\"reviewer_type\":\"ROLE\",\"mode\":\"EXEMPT\"}]}}}",
     "PATCH /repos/acme/alpha/code-scanning/default-setup {\"state\":\"configured\",\"languages\":[\"actions\",\"javascript-typescript\"],\"query_suite\":\"extended\",\"threat_model\":\"remote_and_local\",\"runner_type\":\"labeled\",\"runner_label\":\"code-scanning\"}",
+    "PUT /repos/acme/alpha/dependabot/runner-settings {\"runner_type\":\"labeled\",\"runner_labels\":[\"dependabot\"],\"runner_group\":\"builders\"}",
+    "PATCH /repos/acme/alpha/code-scanning/ai-scan {\"pr_scan\":\"enabled\",\"repository_scan\":\"enabled\",\"scheduled_repository_scan\":\"enabled\"}",
     "PATCH /repos/acme/beta {\"security_and_analysis\":{\"advanced_security\":{\"status\":\"disabled\"}}}",
     "PATCH /repos/acme/beta/code-scanning/default-setup {\"state\":\"configured\",\"query_suite\":\"default\",\"runner_type\":\"standard\",\"runner_label\":null}"
   ],
@@ -11,10 +13,15 @@
     "GET /orgs/acme/repos?per_page=100&type=all",
     "GET /orgs/acme/teams/security",
     "GET /repos/acme/alpha",
+    "GET /repos/acme/alpha/actions/permissions",
+    "GET /repos/acme/alpha/code-scanning/ai-scan",
     "GET /repos/acme/alpha/code-scanning/default-setup",
     "GET /repos/acme/alpha/contents/.github/workflows",
+    "GET /repos/acme/alpha/dependabot/runner-settings",
     "GET /repos/acme/beta",
+    "GET /repos/acme/beta/code-scanning/ai-scan",
     "GET /repos/acme/beta/code-scanning/default-setup",
+    "GET /repos/acme/beta/dependabot/runner-settings",
     "GET /user"
   ]
 }

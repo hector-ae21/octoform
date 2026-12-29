@@ -126,6 +126,8 @@ function repo(visibility: 'public' | 'private'): RepoDetail {
     settings: SETTINGS as RepoDetail['settings'],
     structure: STRUCTURE,
     workflowsUploadingCodeScanning: undefined,
+    dependabotRunner: { type: 'labeled', label: 'deps' },
+    aiScan: { pull_requests: false },
   } as RepoDetail;
 }
 
@@ -167,6 +169,14 @@ const EXERCISES: Readonly<Record<string, { policy: PolicySet; key: string }>> = 
   'code-scanning-default-setup': {
     policy: { security: { code_scanning_default_setup: true } },
     key: 'security.code_scanning_default_setup',
+  },
+  'dependabot-runner': {
+    policy: { security: { dependabot_runner: { type: 'standard' } } },
+    key: 'security.dependabot_runner',
+  },
+  'code-scanning-ai-scan': {
+    policy: { security: { ai_scan: { pull_requests: true } } },
+    key: 'security.ai_scan.pull_requests',
   },
   'immutable-releases': {
     policy: { security: { immutable_releases: true } },
@@ -319,6 +329,7 @@ const NOT_PLANNED_PER_REPOSITORY: ReadonlySet<string> = new Set([
   'organization-pull-request-cap',
   'organization-webhooks',
   'organization-security-configurations',
+  'organization-ai-scan',
   'organization-immutable-releases',
   'organization-push-protection-patterns',
   'organization-profile',

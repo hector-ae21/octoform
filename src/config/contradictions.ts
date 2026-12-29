@@ -223,6 +223,12 @@ function securityProblem({ manage, security }: PolicySet): string | undefined {
       'GitHub sells one or the other, so set one of them to null.'
     );
   }
+  if (security.ai_scan?.scheduled === true && security.ai_scan.repository === false) {
+    return (
+      '"security.ai_scan.scheduled: true" with "security.ai_scan.repository: false". ' +
+      'The scheduled scan needs the repository scan, so declare it true or remove it.'
+    );
+  }
   const dependent = [
     ['code_scanning', 'code_scanning_default_setup'],
     ['secret_scanning_bypass_reviewers', 'secret_scanning_delegated_bypass'],

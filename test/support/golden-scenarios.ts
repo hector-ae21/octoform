@@ -1565,12 +1565,16 @@ owners:
             query_suite: extended
             threat_model: remote_and_local
             runner: { type: labeled, label: code-scanning }
+          dependabot_runner: { type: labeled, label: dependabot, group: builders }
+          ai_scan: { pull_requests: true, repository: true, scheduled: true }
       beta:
         security:
           advanced_security: false
           code_scanning:
             query_suite: default
             runner: { type: standard }
+          dependabot_runner: { type: standard }
+          ai_scan: { pull_requests: false }
 `,
   owners: {
     acme: {
@@ -1612,6 +1616,7 @@ owners:
   acme:
     organization:
       security:
+        ai_scan: { pull_requests: true, repository: true }
         configurations:
           - name: Baseline
             rename_from: [Old baseline]

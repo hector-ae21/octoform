@@ -201,6 +201,10 @@
             ]
           },
           "description": "Whether push protection blocks each pattern, by GitHub's token type."
+        },
+        "ai_scan": {
+          "$ref": "#/definitions/OrganizationAiScanPolicy",
+          "description": "The AI scans of code scanning, which repositories inherit."
         }
       },
       "additionalProperties": false,
@@ -409,6 +413,27 @@
       },
       "additionalProperties": false,
       "description": "The repositories whose releases the organization makes immutable."
+    },
+    "OrganizationAiScanPolicy": {
+      "type": "object",
+      "properties": {
+        "pull_requests": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "The scan of pull requests."
+        },
+        "repository": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "The full scan of a repository."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The AI scans an organization allows its repositories."
     },
     "OrganizationActionsPolicy": {
       "type": "object",
@@ -2550,6 +2575,14 @@
           "$ref": "#/definitions/CodeScanningPolicy",
           "description": "Options of the default setup, which has to be on."
         },
+        "dependabot_runner": {
+          "$ref": "#/definitions/DependabotRunnerPolicy",
+          "description": "Where Dependabot runs."
+        },
+        "ai_scan": {
+          "$ref": "#/definitions/AiScanPolicy",
+          "description": "The AI scans of code scanning, each managed on its own."
+        },
         "code_security": {
           "type": [
             "boolean",
@@ -2672,6 +2705,59 @@
       ],
       "additionalProperties": false,
       "description": "Where the default setup of code scanning runs."
+    },
+    "DependabotRunnerPolicy": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "labeled"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "description": "Needed by `labeled`, and only by it."
+        },
+        "group": {
+          "type": "string",
+          "description": "Taken only by `labeled`. Left out, there is no group."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "Where Dependabot runs. Labeled runners need a private or internal repository with Actions."
+    },
+    "AiScanPolicy": {
+      "type": "object",
+      "properties": {
+        "pull_requests": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "The scan of pull requests."
+        },
+        "repository": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "The full scan of the repository."
+        },
+        "scheduled": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "The weekly scan of the default branch, which needs `repository` and uses AI credits."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The AI scans of a repository."
     },
     "BypassReviewerPolicy": {
       "type": "object",

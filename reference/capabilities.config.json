@@ -77,6 +77,15 @@
       "description": "Repository discovery and public repository metadata."
     },
     {
+      "id": "repository-security-events-read",
+      "tokenType": "fine-grained",
+      "githubPermission": "security_events",
+      "scope": "repository",
+      "name": "Code scanning alerts",
+      "access": "read",
+      "description": "Reading the AI scan settings of one repository."
+    },
+    {
       "id": "repository-administration-read",
       "tokenType": "fine-grained",
       "githubPermission": "administration",
@@ -465,6 +474,30 @@
     }
   ],
   "routePermissions": {
+    "GET /repos/{owner}/{repo}/dependabot/runner-settings": [
+      "classic-repo",
+      "repository-administration-read"
+    ],
+    "PUT /repos/{owner}/{repo}/dependabot/runner-settings": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "GET /repos/{owner}/{repo}/code-scanning/ai-scan": [
+      "classic-repo",
+      "repository-security-events-read"
+    ],
+    "PATCH /repos/{owner}/{repo}/code-scanning/ai-scan": [
+      "classic-repo",
+      "repository-administration-write"
+    ],
+    "GET /orgs/{org}/code-scanning/ai-scan": [
+      "classic-admin-org",
+      "organization-administration-read"
+    ],
+    "PATCH /orgs/{org}/code-scanning/ai-scan": [
+      "classic-admin-org",
+      "organization-administration-write"
+    ],
     "GET /orgs/{org}/interaction-limits/pulls/creation-cap": [
       "organization-administration-write"
     ],
@@ -1865,6 +1898,122 @@
         "GitHub configures the default setup in the background, so the plan that follows an apply may still see the previous values.",
         "advanced_security and code_security cannot be declared together.",
         "Enabling either product on a repository that is not public uses paid licenses and is confirmed like a destructive change."
+      ]
+    },
+    {
+      "id": "dependabot-runner",
+      "area": "security",
+      "support": "supported",
+      "configPaths": [
+        "security.dependabot_runner"
+      ],
+      "commands": [
+        "plan",
+        "apply",
+        "edit set",
+        "edit unset"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/dependabot/runner-settings",
+        "GET /repos/{owner}/{repo}/actions/permissions",
+        "GET /repos/{owner}/{repo}"
+      ],
+      "writeRoutes": [
+        "PUT /repos/{owner}/{repo}/dependabot/runner-settings"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-read",
+        "repository-metadata-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "A forbidden or unavailable endpoint is reported as unreadable state.",
+        "Labeled runners apply only to private and internal repositories with GitHub Actions enabled."
+      ]
+    },
+    {
+      "id": "code-scanning-ai-scan",
+      "area": "security",
+      "support": "supported",
+      "configPaths": [
+        "security.ai_scan"
+      ],
+      "commands": [
+        "plan",
+        "apply",
+        "edit set",
+        "edit unset"
+      ],
+      "ownerKinds": [
+        "organization",
+        "personal"
+      ],
+      "readRoutes": [
+        "GET /repos/{owner}/{repo}/code-scanning/ai-scan",
+        "GET /repos/{owner}/{repo}"
+      ],
+      "writeRoutes": [
+        "PATCH /repos/{owner}/{repo}/code-scanning/ai-scan"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "repository-administration-read",
+        "repository-security-events-read",
+        "repository-metadata-read"
+      ],
+      "writePermissions": [
+        "classic-repo",
+        "repository-administration-write"
+      ],
+      "limitations": [
+        "Where GitHub answers 403 or 404 a scan declared on is blocked, and one declared off is accepted.",
+        "The scheduled scan needs the repository scan and uses AI credits."
+      ]
+    },
+    {
+      "id": "organization-ai-scan",
+      "area": "organization",
+      "support": "supported",
+      "configPaths": [
+        "organization.security.ai_scan"
+      ],
+      "commands": [
+        "plan",
+        "apply",
+        "edit set",
+        "edit unset"
+      ],
+      "ownerKinds": [
+        "organization"
+      ],
+      "readRoutes": [
+        "GET /orgs/{org}/code-scanning/ai-scan"
+      ],
+      "writeRoutes": [
+        "PATCH /orgs/{org}/code-scanning/ai-scan"
+      ],
+      "writeMutations": [],
+      "readPermissions": [
+        "classic-repo",
+        "organization-administration-read"
+      ],
+      "writePermissions": [
+        "classic-admin-org",
+        "organization-administration-write"
+      ],
+      "limitations": [
+        "Where GitHub answers 403 or 404 a scan declared on is blocked, and one declared off is accepted.",
+        "Repositories inherit the setting and can turn a scan off."
       ]
     },
     {

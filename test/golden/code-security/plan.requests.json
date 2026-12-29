@@ -6,10 +6,15 @@
     "GET /orgs/acme/repos?per_page=100&type=all",
     "GET /orgs/acme/teams/security",
     "GET /repos/acme/alpha",
+    "GET /repos/acme/alpha/actions/permissions",
+    "GET /repos/acme/alpha/code-scanning/ai-scan",
     "GET /repos/acme/alpha/code-scanning/default-setup",
     "GET /repos/acme/alpha/contents/.github/workflows",
+    "GET /repos/acme/alpha/dependabot/runner-settings",
     "GET /repos/acme/beta",
+    "GET /repos/acme/beta/code-scanning/ai-scan",
     "GET /repos/acme/beta/code-scanning/default-setup",
+    "GET /repos/acme/beta/dependabot/runner-settings",
     "GET /user"
   ]
 }

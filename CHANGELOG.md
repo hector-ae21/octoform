@@ -7,6 +7,27 @@ change bumped the middle number rather than the first; from `1.0.0` it bumps the
 first. Security fixes are always a patch bump. See
 [SECURITY.md](.github/SECURITY.md) for which versions get them.
 
+## [1.4.0] - 2026-12-29
+
+The Dependabot runner and the AI scans of code scanning can be declared.
+Configurations, commands and output from `1.3` need no change.
+
+### Added
+
+- `security.dependabot_runner` sets where Dependabot runs on a repository:
+  `type`, `standard` or `labeled`, with a `label` and an optional `group` for
+  labeled runners. GitHub takes those only on private and internal repositories
+  with Actions enabled, and the change is blocked elsewhere.
+- `security.ai_scan` turns the AI scans of a repository on and off:
+  `pull_requests`, `repository` and `scheduled`, each managed on its own.
+  Turning on the scheduled scan, which needs the repository scan, carries the
+  warning `ai-scan.credits`, since each scan uses AI credits.
+- `organization.security.ai_scan` sets `pull_requests` and `repository` for an
+  organization, applied before its repositories.
+- Where GitHub does not serve the AI scans, a scan declared on is blocked and
+  one declared off is accepted.
+- `init` writes the labeled Dependabot runner and the AI scans that are on.
+
 ## [1.3.2] - 2026-12-28
 
 A `concurrency` that would skip work is refused by the library. Configurations,

@@ -4,13 +4,16 @@ import type { Octokit } from '@octokit/rest';
 import { graphqlRequest } from '../../transports/graphql.js';
 import { errorStatus } from '../../transports/errors.js';
 import { attempt, describeError } from '../outcomes.js';
-import { productRefusal } from '../refusals.js';
+import { scanKept } from '../ai-scan.js';
+import { productRefusal, unmadeInRepository } from '../refusals.js';
 import { ARCHIVE_KEY } from './keys.js';
 import type {
+  AiScanBody,
   BypassReviewer,
   Change,
   ChangeOutcome,
   CodeScanningBody,
+  DependabotRunnerBody,
   PlannedChange,
   ResourceScopes,
   SettingsPayload,
@@ -303,6 +306,8 @@ export async function applySettings(
   }
 
   outcomes.push(...(await applyDefaultSetup(octokit, owner, address, changes)));
+  outcomes.push(...(await applyDependabotRunner(octokit, owner, address, changes)));
+  outcomes.push(...(await applyAiScan(octokit, owner, address, changes)));
 
   if (archive?.to === true) {
     outcomes.push(await attempt(archive, () => setArchived(octokit, owner, address, true)));
@@ -354,6 +359,85 @@ function unmadeSetup(error: unknown): UnattributedOutcome {
     };
   }
   return productRefusal(error) ?? { outcome: 'failed', error: describeError(error) };
+}
+
+/** Send a request and report it for every change it makes. */
+async function sendSetting(
+  changes: ReadonlyArray<PlannedChange<SettingsPayload>>,
+  send: () => Promise<{ data?: unknown }>,
+  kept: (answer: unknown) => boolean,
+): Promise<ChangeOutcome[]> {
+  let result: UnattributedOutcome | { outcome: 'applied' };
+  try {
+    const { data } = await send();
+    result = kept(data) ? UNCHANGED : { outcome: 'applied' };
+  } catch (error) {
+    result = productRefusal(error) ?? unmadeInRepository(error);
+  }
+  return changes.map(({ id }) => ({ id, ...result }));
+}
+
+/** Whether the answer shows another Dependabot runner than the one sent. */
+function runnerKept(sent: DependabotRunnerBody, answer: unknown): boolean {
+  const held = (answer ?? {}) as {
+    runner_type?: string;
+    runner_labels?: string[];
+    runner_group?: string | null;
+  };
+  if (held.runner_type === undefined) return false;
+  if (held.runner_type !== sent.runner_type) return true;
+  if (sent.runner_type === 'standard') return false;
+  return (
+    (held.runner_labels !== undefined &&
+      held.runner_labels.join() !== sent.runner_labels?.join()) ||
+    (held.runner_group !== undefined && (held.runner_group ?? null) !== (sent.runner_group ?? null))
+  );
+}
+
+async function applyDependabotRunner(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  changes: ReadonlyArray<PlannedChange<SettingsPayload>>,
+): Promise<ChangeOutcome[]> {
+  const change = changes.find((candidate) => candidate.key === 'security.dependabot_runner');
+  const body = change?.payload?.dependabotRunner;
+  if (!change || !body) return [];
+  return sendSetting(
+    [change],
+    () =>
+      octokit.request('PUT /repos/{owner}/{repo}/dependabot/runner-settings', {
+        owner,
+        repo,
+        ...body,
+      }),
+    (answer) => runnerKept(body, answer),
+  );
+}
+
+/** Change the AI scans that differ with one request. */
+async function applyAiScan(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  changes: ReadonlyArray<PlannedChange<SettingsPayload>>,
+): Promise<ChangeOutcome[]> {
+  const scans = changes.filter((change) => change.key.startsWith('security.ai_scan.'));
+  if (scans.length === 0) return [];
+  const body: AiScanBody = Object.assign(
+    {},
+    ...scans.map((change) => change.payload?.aiScan ?? {}),
+  );
+  return sendSetting(
+    scans,
+    () =>
+      octokit.request('PATCH /repos/{owner}/{repo}/code-scanning/ai-scan', {
+        owner,
+        repo,
+        ...body,
+      }),
+    (answer) => scanKept(body, answer),
+  );
 }
 
 function setArchived(

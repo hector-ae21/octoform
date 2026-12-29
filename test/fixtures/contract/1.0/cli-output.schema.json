@@ -376,6 +376,7 @@
         "pages.may-be-public",
         "pages.no-certificate",
         "security-configuration.moves",
+        "ai-scan.credits",
         "webhook.plain-http",
         "webhook.unverified-tls"
       ]
@@ -2539,6 +2540,9 @@
       "properties": {
         "resolved": {
           "$ref": "#/definitions/OwnerScope"
+        },
+        "repository": {
+          "$ref": "#/definitions/InspectedRepositoryPolicy"
         }
       },
       "required": [
@@ -2630,6 +2634,12 @@
             "$ref": "#/definitions/OrganizationRulesetPolicy"
           }
         },
+        "actions_policies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OrganizationActionsProtectionPolicy"
+          }
+        },
         "teams": {
           "type": "object",
           "additionalProperties": {
@@ -2667,6 +2677,9 @@
               "not-set"
             ]
           }
+        },
+        "ai_scan": {
+          "$ref": "#/definitions/OrganizationAiScanPolicy"
         }
       },
       "additionalProperties": false
@@ -2861,6 +2874,24 @@
           "items": {
             "type": "string"
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "OrganizationAiScanPolicy": {
+      "type": "object",
+      "properties": {
+        "pull_requests": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "repository": {
+          "type": [
+            "boolean",
+            "null"
+          ]
         }
       },
       "additionalProperties": false
@@ -4169,6 +4200,128 @@
       ],
       "additionalProperties": false
     },
+    "OrganizationActionsProtectionPolicy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "enforcement": {
+          "$ref": "#/definitions/ActionsPolicyEnforcement"
+        },
+        "workflows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exclude_workflows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allowed_events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ActionsPolicyEvent"
+          }
+        },
+        "allowed_actors": {
+          "$ref": "#/definitions/ActionsPolicyActors"
+        },
+        "require_lockfile": {
+          "type": "boolean"
+        },
+        "repositories": {
+          "$ref": "#/definitions/RulesetRepositories"
+        }
+      },
+      "required": [
+        "name",
+        "repositories"
+      ],
+      "additionalProperties": false
+    },
+    "ActionsPolicyEnforcement": {
+      "type": "string",
+      "enum": [
+        "active",
+        "disabled",
+        "evaluate"
+      ]
+    },
+    "ActionsPolicyEvent": {
+      "type": "string",
+      "enum": [
+        "branch_protection_rule",
+        "check_run",
+        "check_suite",
+        "create",
+        "delete",
+        "deployment",
+        "deployment_status",
+        "discussion",
+        "discussion_comment",
+        "fork",
+        "gollum",
+        "image_version",
+        "issue_comment",
+        "issues",
+        "label",
+        "merge_group",
+        "milestone",
+        "page_build",
+        "project",
+        "project_card",
+        "project_column",
+        "public",
+        "pull_request",
+        "pull_request_review",
+        "pull_request_review_comment",
+        "pull_request_target",
+        "push",
+        "registry_package",
+        "release",
+        "repository_dispatch",
+        "schedule",
+        "status",
+        "watch",
+        "workflow_call",
+        "workflow_dispatch",
+        "workflow_run"
+      ]
+    },
+    "ActionsPolicyActors": {
+      "type": "object",
+      "properties": {
+        "users": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "teams": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "apps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PositiveInteger"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "Managed<TeamPolicy>": {
       "anyOf": [
         {
@@ -4407,6 +4560,12 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/RulesetPolicy"
+          }
+        },
+        "actions_policies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ActionsProtectionPolicy"
           }
         },
         "access": {
@@ -4683,6 +4842,12 @@
         "code_scanning": {
           "$ref": "#/definitions/CodeScanningPolicy"
         },
+        "dependabot_runner": {
+          "$ref": "#/definitions/DependabotRunnerPolicy"
+        },
+        "ai_scan": {
+          "$ref": "#/definitions/AiScanPolicy"
+        },
         "code_security": {
           "type": [
             "boolean",
@@ -4795,6 +4960,52 @@
       "required": [
         "type"
       ],
+      "additionalProperties": false
+    },
+    "DependabotRunnerPolicy": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "labeled"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "AiScanPolicy": {
+      "type": "object",
+      "properties": {
+        "pull_requests": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "repository": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "scheduled": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
       "additionalProperties": false
     },
     "BypassReviewerPolicy": {
@@ -5229,6 +5440,45 @@
           "items": {
             "$ref": "#/definitions/RulesetBypass"
           }
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "ActionsProtectionPolicy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "enforcement": {
+          "$ref": "#/definitions/ActionsPolicyEnforcement"
+        },
+        "workflows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exclude_workflows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allowed_events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ActionsPolicyEvent"
+          }
+        },
+        "allowed_actors": {
+          "$ref": "#/definitions/ActionsPolicyActors"
+        },
+        "require_lockfile": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -5902,6 +6152,12 @@
             "$ref": "#/definitions/RulesetPolicy"
           }
         },
+        "actions_policies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ActionsProtectionPolicy"
+          }
+        },
         "access": {
           "$ref": "#/definitions/AccessPolicy"
         },
@@ -5983,6 +6239,63 @@
           }
         }
       },
+      "additionalProperties": false
+    },
+    "InspectedRepositoryPolicy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "typeUnknown": {
+          "type": "boolean",
+          "const": true
+        },
+        "managed": {
+          "type": "boolean"
+        },
+        "policy": {
+          "$ref": "#/definitions/PolicySet"
+        },
+        "origins": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/ValueOrigin"
+            }
+          }
+        }
+      },
+      "required": [
+        "name",
+        "managed",
+        "policy",
+        "origins"
+      ],
+      "additionalProperties": false
+    },
+    "ValueOrigin": {
+      "type": "object",
+      "properties": {
+        "layer": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "canceled": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "layer",
+        "file"
+      ],
       "additionalProperties": false
     },
     "InspectCapabilitiesDocument": {

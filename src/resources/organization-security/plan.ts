@@ -5,9 +5,10 @@ import { UNREADABLE } from '../../config/sentinels.js';
 import { nameKey, sameName } from '../../core/names.js';
 import { external } from '../../report/format.js';
 import { blockedBy, warnedBy, warnedIf } from '../diagnostics.js';
+import { planAiScan } from '../ai-scan.js';
 import { drafted } from '../drafts.js';
 import { planRepositories, resolvedRepositories } from '../selected-repositories.js';
-import { CONFIGURATIONS_KEY, IMMUTABLE_KEY, PATTERNS_KEY } from './endpoints.js';
+import { AI_SCAN_KEY, CONFIGURATIONS_KEY, IMMUTABLE_KEY, PATTERNS_KEY } from './endpoints.js';
 import type { Draft } from '../drafts.js';
 import type {
   Blocked,
@@ -484,11 +485,31 @@ function planPatterns(
   }
 }
 
+/** Turning a scan on or off reaches every repository that inherits it. */
+function planScans(
+  declared: NonNullable<OrganizationSecurityPolicy['ai_scan']>,
+  observed: OrganizationState,
+  draft: Draft,
+): void {
+  for (const { key, from, to, payload, ...extra } of planAiScan(
+    AI_SCAN_KEY,
+    declared,
+    observed.securityAiScan,
+  )) {
+    draft<OrganizationSecurityPayload>(key, from, to, {
+      ...extra,
+      risk: 'sensitive',
+      ...(payload ? { payload: { kind: 'aiScan', body: payload } } : {}),
+    });
+  }
+}
+
 export function planOrganizationSecurity(
   declared: OrganizationSecurityPolicy,
   observed: OrganizationState,
 ): ReturnType<typeof drafted<OrganizationSecurityPayload>> {
   return drafted<OrganizationSecurityPayload>((draft) => {
+    planScans(declared.ai_scan ?? {}, observed, draft);
     planConfigurations({
       observed,
       declared: declared.configurations ?? [],

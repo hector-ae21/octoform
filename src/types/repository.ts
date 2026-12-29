@@ -19,7 +19,7 @@ import type {
   WorkflowTokenPermission,
 } from './config.js';
 import type { Resolution, StoredActor } from './identity.js';
-import type { BlockedCode, ReadFailures, WarningCode } from './diagnostics.js';
+import type { BlockedCode, ReadFailure, ReadFailures, WarningCode } from './diagnostics.js';
 
 /**
  * Whether `owner` turned out to be an organization or a personal account.
@@ -489,6 +489,7 @@ export interface OrganizationState {
   securityRepositoryIds?: Record<string, NameLookup>;
   immutableReleases?: ExistingImmutableReleases;
   pushPatterns?: ExistingPushPatterns;
+  securityAiScan?: ExistingAiScan;
   dependabotAccess?: ExistingDependabotAccess;
   dependabotSecrets?: ExistingOrganizationSecret[];
   /** What the repository names of the Dependabot policy resolved to. */
@@ -597,6 +598,27 @@ export interface ExistingCodeScanning {
   threat_model?: 'remote' | 'remote_and_local';
   runner_type?: 'standard' | 'labeled';
   runner_label?: string;
+}
+
+/** The Dependabot runner of a repository as GitHub answers it. */
+export interface ExistingDependabotRunner {
+  type: 'standard' | 'labeled';
+  label?: string;
+  group?: string;
+  /** Set when GitHub Actions is off, read only when labeled runners are wanted. */
+  actionsDisabled?: true;
+}
+
+/**
+ * The AI scans as GitHub answers them. A scan the answer does not carry is left
+ * out. An organization has no scheduled one.
+ */
+export interface ExistingAiScan {
+  pull_requests?: boolean;
+  repository?: boolean;
+  scheduled?: boolean;
+  /** Why GitHub does not serve the feature, when it answered 403 or 404. */
+  refused?: ReadFailure;
 }
 
 /** A reviewer of the push protection bypass, as GitHub names one. */
@@ -884,6 +906,10 @@ export interface RepoDetail extends RepoState {
   enforced?: Record<string, string>;
   /** The options of a configured code scanning default setup. */
   codeScanning?: ExistingCodeScanning;
+  /** The Dependabot runner, read only when the policy declares it. */
+  dependabotRunner?: ExistingDependabotRunner;
+  /** The AI scans, read only when the policy declares them. */
+  aiScan?: ExistingAiScan;
   /** Who may review a request to bypass push protection, when GitHub says. */
   bypassReviewers?: BypassReviewer[];
   structure?: RepoStructure;

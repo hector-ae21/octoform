@@ -1,7 +1,7 @@
 exit 0
 --- stdout
-14 change(s) to apply:
-Risk: 10 normal, 3 sensitive, 1 destructive.
+18 change(s) to apply:
+Risk: 14 normal, 3 sensitive, 1 destructive.
 
   alpha
     [destructive] security.code_security: false -> true
@@ -14,6 +14,10 @@ Risk: 10 normal, 3 sensitive, 1 destructive.
     security.code_scanning.query_suite: (unset) -> extended
     security.code_scanning.threat_model: (unset) -> remote_and_local
     security.code_scanning.runner: (unset) -> labeled code-scanning
+    security.dependabot_runner: standard -> labeled dependabot in group builders
+    security.ai_scan.pull_requests: false -> true
+    security.ai_scan.repository: false -> true
+    security.ai_scan.scheduled: false -> true  [warning: each scheduled scan uses AI credits]
     [sensitive] security.secret_scanning_bypass_reviewers: (none) -> role security_manager (exempt), team security (always)
 
   beta
@@ -35,6 +39,10 @@ Destructive changes:
   alpha  security.code_scanning.query_suite: done
   alpha  security.code_scanning.threat_model: done
   alpha  security.code_scanning.runner: done
+  alpha  security.dependabot_runner: done
+  alpha  security.ai_scan.pull_requests: done
+  alpha  security.ai_scan.repository: done
+  alpha  security.ai_scan.scheduled: done
   beta  security.advanced_security: done
   beta  security.code_scanning.query_suite: done
   beta  security.code_scanning.runner: done

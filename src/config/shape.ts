@@ -207,6 +207,33 @@ const CODE_SCANNING_POLICY: ObjectShape = {
   },
 };
 
+const DEPENDABOT_RUNNER_POLICY: ObjectShape = {
+  name: 'DependabotRunnerPolicy',
+  fields: { type: enumeration('standard', 'labeled'), label: text, group: text },
+  problem: ({ type, label, group }) => {
+    if (typeof type !== 'string') return 'needs a "type"';
+    const stated = (value: unknown): boolean => value !== undefined && value !== null;
+    const named = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
+    if (type !== 'labeled') {
+      return stated(label) || stated(group)
+        ? 'takes a "label" and a "group" only with "type: labeled"'
+        : undefined;
+    }
+    if (!named(label)) return 'needs a "label" written as text';
+    return !stated(group) || named(group) ? undefined : 'needs a "group" written as text, or none';
+  },
+};
+
+const AI_SCAN_POLICY: ObjectShape = {
+  name: 'AiScanPolicy',
+  fields: { pull_requests: toggle, repository: toggle, scheduled: toggle },
+};
+
+const ORGANIZATION_AI_SCAN_POLICY: ObjectShape = {
+  name: 'OrganizationAiScanPolicy',
+  fields: { pull_requests: toggle, repository: toggle },
+};
+
 const BYPASS_REVIEWER_POLICY: ObjectShape = {
   name: 'BypassReviewerPolicy',
   fields: { team: segment, role: text, mode: enumeration('always', 'exempt') },
@@ -229,6 +256,8 @@ const SECURITY_POLICY: ObjectShape = {
     code_scanning_default_setup: toggle,
     immutable_releases: toggle,
     code_scanning: object(() => CODE_SCANNING_POLICY),
+    dependabot_runner: object(() => DEPENDABOT_RUNNER_POLICY, 'replace'),
+    ai_scan: object(() => AI_SCAN_POLICY),
     code_security: toggle,
     advanced_security: toggle,
     secret_scanning_non_provider_patterns: toggle,
@@ -1446,6 +1475,7 @@ const ORGANIZATION_SECURITY_POLICY: ObjectShape = {
       },
       merge: 'merge-by-key',
     },
+    ai_scan: object(() => ORGANIZATION_AI_SCAN_POLICY),
   },
 };
 

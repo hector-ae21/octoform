@@ -2,6 +2,7 @@
   "writes": [],
   "reads": [
     "GET /orgs/acme",
+    "GET /orgs/acme/code-scanning/ai-scan",
     "GET /orgs/acme/code-security/configurations/1/repositories?per_page=100",
     "GET /orgs/acme/code-security/configurations/2/repositories?per_page=100",
     "GET /orgs/acme/code-security/configurations/defaults",

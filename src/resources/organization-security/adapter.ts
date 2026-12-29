@@ -1,7 +1,11 @@
-/** The security configurations, immutable releases and pattern settings of an organization. */
+/**
+ * The security configurations, immutable releases, pattern settings and AI
+ * scans of an organization.
+ */
 
 import { UNREADABLE } from '../../config/sentinels.js';
 import { blockedForPersonalAccount, manages } from '../organization-family.js';
+import { adoptOrganizationSecurity } from './adopt.js';
 import { applyOrganizationSecurity } from './apply.js';
 import { PREFIX } from './endpoints.js';
 import { planOrganizationSecurity } from './plan.js';
@@ -20,7 +24,8 @@ type Part =
   | 'securityAttachments'
   | 'securityRepositoryIds'
   | 'immutableReleases'
-  | 'pushPatterns';
+  | 'pushPatterns'
+  | 'securityAiScan';
 
 type Observed = Required<Pick<OrganizationState, Part>>;
 
@@ -32,6 +37,7 @@ export const organizationSecurity: ResourceAdapter<
   OrganizationSecurityPayload
 > = {
   id: 'organization_security',
+  adopt: adoptOrganizationSecurity,
   scope: 'organization',
   keys: [PREFIX],
   after: [],
@@ -47,6 +53,7 @@ export const organizationSecurity: ResourceAdapter<
       'securityRepositoryIds',
       'immutableReleases',
       'pushPatterns',
+      'securityAiScan',
     ],
     async read({ octokit, owner, failed }, declared) {
       const state = await readOrganizationSecurity(octokit, owner, declared, failed);
