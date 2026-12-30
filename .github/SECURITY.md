@@ -55,7 +55,7 @@ Use GitHub's private vulnerability reporting: go to this repository's
 **Security** tab and select **Report a vulnerability**. This opens a private
 draft advisory that only the maintainer can see.
 
-If you would rather not use GitHub, email <hectorlazaroarrechea@gmail.com>
+If you would rather not use GitHub, email <security@harrechea.dev>
 with:
 
 - The version of octoform affected.
