@@ -53,7 +53,7 @@ spaces.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to <hectorlazaroarrechea@gmail.com>. All complaints will be
+reported to <support@harrechea.dev>. All complaints will be
 reviewed and investigated promptly and fairly.
 
 ## Attribution
